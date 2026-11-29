@@ -71,7 +71,15 @@ export function BoutonLangue({ taille = "header", className = "" }: Props) {
       onClick={bascule}
       aria-label={libelle}
       title={libelle}
-      className={`group inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#e4e4e4]/25 bg-[#232323] font-semibold text-white transition-colors duration-300 hover:border-[#e4e4e4] hover:bg-[#e4e4e4] hover:text-[#1c1c1c] focus-visible:outline-2 focus-visible:outline-offset-4 ${
+      /* VOLET 34 (29/11/2026) — HOVER = REMPLISSAGE QUI MONTE,
+         exactement comme le bouton CTA « Démarrer Un Projet » du
+         header (demande de l'éditeur) : même mécanique .btn-fill
+         (pseudo-élément ::before qui monte depuis le bas, même
+         courbe cubic-bezier(0.22, 1, 0.36, 1), même durée
+         0,4 s — voir globals.css), même remplissage #e4e4e4, texte
+         qui passe au sombre. L'ancien fondu background-color est
+         retiré : SEULE la couleur monte. */
+      className={`group/btn btn-fill inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#e4e4e4]/25 bg-[#232323] font-semibold text-white transition-[color,border-color] duration-300 hover:border-[#c9baac] hover:text-[#1c1c1c] focus-visible:outline-2 focus-visible:outline-offset-4 [&::before]:bg-[#e4e4e4] ${
         taille === "panneau"
           ? "h-12 px-4 text-[13px] sm:h-14 sm:px-5"
           : /* VOLET 19 (26/11/2026) — hauteur ALIGNÉE sur le bouton CTA

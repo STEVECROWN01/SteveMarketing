@@ -464,6 +464,77 @@ html.hoverable .mockup-zoom:where(:hover, :focus-within) > span > img {
   z-index: 1;
 }
 
+/* ---------- VOLET 34 — CARTES PROJET « ICE » (verre dépoli) ----------
+   Demande de l'éditeur, 29/11/2026 : effet verre transparent
+   « ice » sur les cartes projets (accueil « Mes réalisations » et
+   détail « PROJETS RÉALISÉS »). Fond translucide + flou
+   d'arrière-plan + saturation, bordure claire, arête supérieure
+   éclairée, reflet diagonal discret. Les ambiances .glace-halo
+   posées derrière les grilles donnent au verre une matière à
+   réfracter (sur fond blanc uni, un backdrop-blur serait
+   invisible). */
+.carte-ice {
+  position: relative;
+  /* Translucidité RÉELLE : le halos de la section se devinent
+     À TRAVERS la carte (retour VLM : 0,74 de blanc sur fond blanc
+     restait opaque — abaissé à 0,58/0,30). */
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(255, 255, 255, 0.3) 100%
+  );
+  -webkit-backdrop-filter: blur(16px) saturate(1.45);
+  backdrop-filter: blur(16px) saturate(1.45);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.35),
+    0 24px 48px -30px rgba(28, 28, 28, 0.3);
+}
+/* Reflet diagonal du verre — au-dessus du contenu mais sans
+   bloquer les clics ; rogné par le rounded-2xl de la carte
+   (border-radius: inherit). */
+.carte-ice::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.32) 0%,
+    rgba(255, 255, 255, 0.06) 26%,
+    transparent 46%,
+    transparent 74%,
+    rgba(255, 255, 255, 0.16) 100%
+  );
+  pointer-events: none;
+}
+/* Ambiance derrière les grilles : le VERRE n'est perceptible que
+   s'il y a du DÉTAIL à réfracter (mesuré : un dégradé lissé reste
+   identique une fois flouté) — donc un MOTIF DE GRILLE fin (celui
+   du site, 64 px) + des halos beige/gris-bleu positionnés sur la
+   zone de la grille. À travers la carte, les lignes s'estompent
+   (flou) et les teintes se devinent : l'effet « ice ». */
+.glace-halo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(38% 30% at 28% 36%, rgba(201, 186, 172, 0.52) 0%, transparent 70%),
+    radial-gradient(36% 30% at 74% 58%, rgba(122, 134, 152, 0.42) 0%, transparent 70%),
+    radial-gradient(30% 22% at 50% 88%, rgba(201, 186, 172, 0.3) 0%, transparent 72%),
+    linear-gradient(rgba(28, 28, 28, 0.075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(28, 28, 28, 0.075) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 64px 64px, 64px 64px;
+}
+/* Repli sans backdrop-filter : le verre devient un blanc
+   translucide simple (lisibilité conservée). */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .carte-ice {
+    background: rgba(255, 255, 255, 0.88);
+  }
+}
+
 /* ---------- Motif de fond discret ---------- */
 .bg-grid-dark {
   background-image:
@@ -1085,20 +1156,32 @@ input:checked + .sher-choice-dot--check::before {
    ============================================================ */
 
 /* ---------- Scène ordinateur : perspective + redressement ---------- */
+/* VOLET 34 (29/11/2026) — SOCLE REFAIT « À PLAT » : l'ancien
+   pied + base ELLIPTIQUE dessinait des demi-cercles peu
+   réalistes (retour de l'éditeur). L'ordinateur repose désormais
+   sur une PLAQUE HORIZONTALE épaisse (vrai pied de moniteur,
+   face supérieure en 3D + chant avant), la vue passe à 12°/12°
+   — plus horizontale, plus lisible, plus nette. */
 .mock3d-scene {
-  --m3d-tourne: 15deg;   /* rotation Y de la vue de trois-quarts */
-  --m3d-bascul: 7deg;    /* rotation X (point de vue légèrement au-dessus) */
+  --m3d-tourne: 12deg;   /* rotation Y de la vue de trois-quarts */
+  --m3d-bascul: 12deg;   /* rotation X : assez haut pour LIRE la
+                            plaque à plat, assez bas pour garder
+                            l'écran parfaitement net */
   --m3d-prof: 20px;      /* épaisseur de la coque */
   display: block;
   perspective: 900px;
-  /* Réserve horizontale : les coins de l'écran tourné (11°)
-     dépassent la boîte de quelques px — le padding les garde
-     dans le flux (aucun débordement de page, mobile compris). */
+  /* Réserve horizontale ET verticale : les coins de l'écran
+     tourné dépassent la boîte de quelques px — le padding les
+     garde dans le flux (aucun débordement de page, mobile
+     compris ; VOLET 34 : padding-block AJOUTÉ, le débordement
+     vertical de l'appareil tourné était mesuré à +9 px haut /
+     +17 px bas sur le téléphone, même cause ici). */
   /* Fixe (pas de %) : un padding en pourcentage sur un ancêtre
      de l'img à aspect-ratio crée une circularité de mise en page
      (hauteur verrouillée sur une largeur périmée) — mesuré : +9 px
      fantômes sur le téléphone. Valeur fixe = géométrie exacte. */
-  padding-inline: 10px;
+  padding-inline: 12px;
+  padding-block: 10px 12px;
 }
 .mock3d-assemblage {
   display: block;
@@ -1119,23 +1202,25 @@ html.hoverable .mock3d-scene:where(:hover, :focus-within) .mock3d-assemblage {
   transform: rotateX(0deg) rotateY(0deg);
 }
 
-/* Ombre portée au sol — posée sous la base, peinte derrière
-   l'assemblage (élément absolument positionné AVANT lui dans le
-   DOM : coplanaire à z ≈ 0, l'ordre du DOM s'applique). */
+/* Ombre portée au sol — SOUS LA PLAQUE, plate et large (comme
+   une vraie table), peinte derrière l'assemblage (élément
+   absolument positionné AVANT lui dans le DOM : coplanaire à
+   z ≈ 0, l'ordre du DOM s'applique). VOLET 34 : plus aucune
+   forme de demi-cercle — barre floue aux coins doux, DOUBLÉE
+   d'un léger REFLET CLAIR (une ombre sombre est invisible sur le
+   fond noir de la section — retour VLM : « les objets
+   flottent ») : le support renvoie un soupçon de lumière. */
 .mock3d-ombre-sol {
   position: absolute;
   left: 50%;
-  bottom: -6px;
-  width: 66%;
-  height: clamp(14px, 3%, 26px);
-  transform: translateX(-52%);
-  border-radius: 50%;
-  background: radial-gradient(
-    50% 50% at 50% 50%,
-    rgba(0, 0, 0, 0.55) 0%,
-    rgba(0, 0, 0, 0.3) 52%,
-    transparent 76%
-  );
+  bottom: 0px;
+  width: 102%;
+  height: clamp(12px, 2.6%, 20px);
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background:
+    linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.07) 22%, rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0.07) 78%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.5) 14%, rgba(0, 0, 0, 0.58) 50%, rgba(0, 0, 0, 0.5) 86%, transparent 100%);
   filter: blur(5px);
   pointer-events: none;
 }
@@ -1167,6 +1252,9 @@ html.hoverable .mock3d-scene:where(:hover, :focus-within) .mock3d-assemblage {
   display: block;
   overflow: hidden;
   border-radius: clamp(4px, 1%, 7px);
+  /* VOLET 34 — même garantie de découpe que l'écran du
+     téléphone (clip-path insensible au contexte 3D). */
+  clip-path: inset(0 round clamp(4px, 1%, 7px));
   background: #0a0a0a;
   box-shadow:
     inset 0 0 0 1px rgba(0, 0, 0, 0.72),
@@ -1263,65 +1351,80 @@ html.hoverable .mock3d-scene:where(:hover, :focus-within) .mock3d-assemblage {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03);
 }
 
-/* ---------- Pied + base elliptique ---------- */
+/* ---------- Pied + PLAQUE HORIZONTALE (VOLET 34) ---------- */
+/* Remplace l'ancien col + base elliptique « à moitié
+   circulaire » (retour de l'éditeur, 29/11/2026) : l'ordinateur
+   est POSÉ À PLAT SUR UN SUPPORT — une plaque épaisse et large
+   dont la face SUPÉRIEURE est un vrai plan horizontal en 3D
+   (rotateX(90°) autour de l'arête avant) et le chant AVANT est
+   vertical (épaisseur réelle). Le col court et trapézoïdal
+   relie le menton à la plaque. */
+/* Pied : hauteur du col au-dessus de la plaque. */
 .mock3d-pied {
   display: block;
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 1; /* hauteur du col ∝ largeur de la scène */
-  /* Le col est RECULÉ derrière le plan de l'écran (mi-épaisseur de
-     la coque) : il sort de DERRIÈRE le moniteur, comme sur un vrai
-     écran — la profondeur se lit d'un coup d'œil. */
+  height: 24px; /* fixe : hauteur du col au-dessus de la plaque */
+  /* Le col est RECULÉ derrière le plan de l'écran (mi-épaisseur
+     de la coque) : il sort de DERRIÈRE le moniteur, comme sur un
+     vrai écran — la profondeur se lit d'un coup d'œil. */
   transform: translateZ(calc(-1 * var(--m3d-prof) / 2));
 }
+/* Col trapézoïdal — épaules larges sous le menton, base étroite
+   sur la plaque (profil de pied d'iMac). S'arrête SUR la
+   surface de la plaque (10 px : le chant avant). */
 .mock3d-col {
   display: block;
   position: absolute;
   left: 50%;
-  transform: translateX(-50%);
   top: -2px;
-  bottom: 0;
-  width: clamp(34px, 8%, 58px);
-  border-radius: 0 0 clamp(4px, 1%, 8px) clamp(4px, 1%, 8px);
+  bottom: 10px;
+  width: clamp(34px, 8%, 60px);
+  transform: translateX(-50%);
+  clip-path: polygon(5% 0, 95% 0, 72% 100%, 28% 100%);
   /* Col aluminium : arête centrale éclairée, flancs denses. */
   background: linear-gradient(
     90deg,
     #212121 0%,
     #3d3d3d 32%,
-    #55554f 50%,
+    #57574f 50%,
     #363636 68%,
     #1c1c1c 100%
   );
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
 }
-.mock3d-base {
-  display: block;
-  position: relative;
-  width: 100%;
-  aspect-ratio: 12 / 1; /* hauteur de la base ∝ largeur de la scène */
-  /* Posée dans le même plan reculé que le col (voir .mock3d-pied). */
-  transform: translateZ(calc(-1 * var(--m3d-prof) / 2));
-}
-.mock3d-base::before {
-  content: "";
+/* PLAQUE À PLAT — le support : face supérieure horizontale,
+   profondeur vers l'arrière, coins doux. Posée sur le chant
+   avant (bottom: 10 px = hauteur du chant). L'arête ARRIÈRE
+   (bord haut) accroche la lumière : liseré clair qui dessine
+   la profondeur du plateau (retour VLM VOLET 34 : volume). */
+.mock3d-plaque-haut {
   position: absolute;
   left: 50%;
+  bottom: 10px;
+  width: min(88%, 560px);
+  height: 38px; /* profondeur de la plaque (vers l'arrière) */
+  transform: translateX(-50%) rotateX(90deg);
+  transform-origin: bottom center;
+  border-radius: 0 0 12px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  /* Dessus mat éclairé du bord avant vers l'arrière. */
+  background: linear-gradient(180deg, #5b5b54 0%, #484844 45%, #2e2e2c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+/* Chant avant vertical de la plaque : l'épaisseur réelle. */
+.mock3d-plaque-avant {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(88%, 560px);
+  height: 10px;
   transform: translateX(-50%);
-  top: -1px;
-  width: 40%;
-  height: calc(100% + 2px);
-  border-radius: 50%;
-  /* Base elliptique : dessus éclairé, dessous dense. */
-  background: radial-gradient(
-    52% 88% at 50% 8%,
-    #55554f 0%,
-    #3a3a3a 38%,
-    #232323 72%,
-    #161616 100%
-  );
+  border-radius: 3px 3px 6px 6px;
+  background: linear-gradient(180deg, #4a4a46 0%, #212120 100%);
   box-shadow:
-    0 3px 7px rgba(0, 0, 0, 0.55),
-    inset 0 1px 1px rgba(255, 255, 255, 0.12);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 5px 12px rgba(0, 0, 0, 0.6);
 }
 
 /* ============================================================
@@ -1336,30 +1439,53 @@ html.hoverable .mock3d-scene:where(:hover, :focus-within) .mock3d-assemblage {
   --m3d-tel-prof: 18px;
   display: block;
   perspective: 750px;
+  /* VOLET 34 (29/11/2026) — DÉBORDEMENTS CORRIGÉS : l'appareil
+     tourné projetait ses coins HORS de la scène (mesuré :
+     +8,8 px au-dessus, +16,5 px en dessous — l'ombre dépassait
+     aussi). Réserve verticale ADAPTÉE : 10 px en haut, 20 px en
+     bas. Horizontal inchangé (8 px : la projection réelle du
+     téléphone tourné ne dépasse pas ~5 px de chaque côté). */
   padding-inline: 8px;
+  /* VOLET 34 — réserve calibrée par mesure (10/20) : aucun débord
+     de l'appareil tourné hors de la scène sur 1024→1920, sommets
+     ordinateur/téléphone au plus près. */
+  padding-block: 10px 20px;
+}
+/* Mobile : rotation réduite + réserve horizontale accrue —
+   la perspective amplifie le bord proche (≈ +3 % de largeur
+   visible) : sur un téléphone pleine largeur en 390 px, le
+   cadre touchait les bords de l'écran (mesuré, VOLET 34). */
+@media (max-width: 639px) {
+  .mock3d-scene-tel {
+    --m3d-tel-tourne: 10deg;
+    padding-inline: 14px;
+  }
 }
 .mock3d-tel {
   display: block;
   position: relative;
   transform-style: preserve-3d;
-  transform: rotateX(3deg) rotateY(calc(-1 * var(--m3d-tel-tourne)));
+  /* VOLET 34 : bascule 3° → 1,5° — la projection verticale des
+     coins diminuait d'autant (débordement haut/bas mesuré). */
+  transform: rotateX(1.5deg) rotateY(calc(-1 * var(--m3d-tel-tourne)));
   transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 .mock3d-scene-tel--face-droite .mock3d-tel {
-  transform: rotateX(3deg) rotateY(var(--m3d-tel-tourne));
+  transform: rotateX(1.5deg) rotateY(var(--m3d-tel-tourne));
 }
 html.hoverable .mock3d-scene-tel:where(:hover, :focus-within) .mock3d-tel {
   transform: rotateX(0deg) rotateY(0deg);
 }
-/* Ombre au sol du téléphone. */
+/* Ombre au sol du téléphone — DANS la réserve basse (VOLET 34 :
+   elle débordait de la scène de 4 px). */
 .mock3d-tel-ombre {
   position: absolute;
   left: 50%;
-  bottom: -4px;
-  width: 78%;
-  height: clamp(10px, 6%, 18px);
-  transform: translateX(-52%);
+  bottom: 4px;
+  width: 74%;
+  height: clamp(10px, 5%, 16px);
+  transform: translateX(-50%);
   border-radius: 50%;
   background: radial-gradient(
     50% 50% at 50% 50%,
@@ -1389,12 +1515,18 @@ html.hoverable .mock3d-scene-tel:where(:hover, :focus-within) .mock3d-tel {
     inset 0 -1px 2px rgba(0, 0, 0, 0.6),
     0 30px 60px -22px rgba(0, 0, 0, 0.55);
 }
-/* Écran : capture + îlot + reflet, découpés par le cadre. */
+/* Écran : capture + îlot + reflet, découpés par le cadre.
+   VOLET 34 — DÉCOUPE GARANTIE : overflow + border-radius peut
+   faiblir sur un sous-arbre 3D selon le moteur (retour de
+   l'éditeur : « le contenu continue là où le radius dévie ») —
+   clip-path: inset(0 round …) découpe au niveau de la peinture,
+   insensible au contexte 3D, sur tous les moteurs. */
 .mock3d-tel-ecran {
   position: relative;
   display: block;
   overflow: hidden;
   border-radius: clamp(16px, 10.5%, 27px);
+  clip-path: inset(0 round clamp(16px, 10.5%, 27px));
   background: #000;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.85);
 }

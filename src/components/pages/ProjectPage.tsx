@@ -4,12 +4,12 @@ import React from "react";
 import { Loader2 } from "lucide-react";
 import { PageHero, SectionHeading, CTAButton, CTAIcons, ReassuranceBar } from "@/components/marketing/Marketing";
 import { Reveal } from "@/components/motion/Reveal";
-import { BrowserMockup } from "@/components/media/Media";
-/* VOLET 33 (29/11/2026) — SMARTPHONE EN RELIEF : l'aperçu mobile
-   devient un VRAI TÉLÉPHONE 3D (cadre métal, tranche visible,
-   boutons latéraux, îlot muet, reflet, ombre au sol) qui se
-   redresse face au visiteur au survol. Voir Media/Mockups3D.tsx. */
-import { PhoneMockup3D } from "@/components/media/Mockups3D";
+/* VOLET 34 (29/11/2026) — L'APERÇU BUREAU DEVIENT UN VRAI
+   ORDINATEUR 3D (retour de l'éditeur : « la version téléphone
+   aussi sur la page dédiée » était faite, il manquait le
+   desktop 3D réaliste) : ComputerMockup3D — écran posé sur sa
+   plaque horizontale, même famille que la page Réalisations. */
+import { ComputerMockup3D, PhoneMockup3D } from "@/components/media/Mockups3D";
 import { ProjectCard } from "@/components/marketing/ProjectCard";
 /* VOLET 18 — i18n : CTA_LABELS via useContenu, textes inline et
    attributs interpolés via t()/tf().
@@ -142,30 +142,40 @@ export function ProjectPage({ projectId }: { projectId: string }) {
             }`}
           >
             <Reveal direction="up" delay={0.1} className="min-w-0 flex-1">
-              {/* Aperçu bureau — en COULEUR (mockups projets en couleur,
-                  demande de l'éditeur, 16/11/2026) ; coins un peu plus
-                  arrondis + zoom au survol (17/11/2026). VOLET 19 :
-                  dimensions réelles du projet (admin) pour la réserve
-                  de place. */}
-              <BrowserMockup
+              {/* Aperçu bureau — VRAI ORDINATEUR 3D (VOLET 34,
+                  29/11/2026) : écran en relief sur sa plaque
+                  horizontale, tourné vers le smartphone qui
+                  l'accompagne, redressement face au visiteur au
+                  survol. Capture en COULEUR permanente (16/11/2026).
+                  VOLET 19 : dimensions réelles du projet (admin)
+                  pour la réserve de place. */}
+              <ComputerMockup3D
                 src={project.desktop}
                 src2x={project.desktop2x}
                 alt={tf("Aperçu desktop du site {name}", { name: project.name })}
-                url={project.url}
                 width={project.largeurDesktop ?? 1440}
                 height={project.hauteurDesktop ?? 900}
-                color
-                softRadius
-                zoom
+                face="droite"
                 priority
-                sizes="(max-width: 640px) 92vw, (max-width: 1024px) 80vw, 820px"
+                sizes="(max-width: 640px) 92vw, (max-width: 1024px) 80vw, 760px"
               />
             </Reveal>
             {project.mobile ? (
               <Reveal
                 direction="left"
                 delay={0.2}
-                className="w-full shrink-0 sm:w-1/3 lg:w-[calc((62.5%_+_43px)/2.789)]"
+                /* VOLET 34 — PLAFONNÉ sur mobile : le téléphone
+                   pleine largeur atteignait 706 px de haut en 390 px
+                   (débordement vertical ressenti) — max 300 px,
+                   centré. VOLET 33 : largeur calibrée pour que la
+                   hauteur du téléphone égale celle de l'ORDINATEUR
+                   3D (éq. recalibrée pour ComputerMockup3D par mesure
+                   menton 15 + paddings 20 + pied 22 + chant 8 vs
+                   figcaption 21 + bordure 2 de l'ancien
+                   BrowserMockup — voir le commentaire de mise en
+                   équation ci-dessus, constante vérifiée par
+                   mesure headless). */
+                className="mx-auto w-full max-w-[300px] sm:mx-0 sm:w-1/3 sm:max-w-none lg:w-[calc((62.5%_+_40px)/2.789)]"
               >
                 {/* Aperçu mobile — VRAI SMARTPHONE 3D (VOLET 33,
                     29/11/2026 : « la version téléphone aussi sur la
@@ -206,8 +216,10 @@ export function ProjectPage({ projectId }: { projectId: string }) {
       {/* ---------- Autres projets ---------- */}
       <section
         aria-labelledby="autres-projets-titre"
-        className="section-bright py-16 sm:py-20 lg:py-24"
+        className="section-bright relative py-16 sm:py-20 lg:py-24"
       >
+        {/* VOLET 34 — ambiance derrière la grille (verre « ice »). */}
+        <div className="glace-halo" aria-hidden="true" />
         <div className="container-site">
           <SectionHeading
             eyebrow={t("PROJETS RÉALISÉS")}
@@ -220,12 +232,14 @@ export function ProjectPage({ projectId }: { projectId: string }) {
               LARGEUR que la section « PROJETS RÉALISÉS » de l'accueil
               (mockups plus petits sur tablette et bureau, demande de
               l'éditeur) — la grille était ici pleine largeur du
-              conteneur (cartes jusqu'à ~600 px). */}
+              conteneur (cartes jusqu'à ~600 px).
+              VOLET 34 (29/11/2026) — même remontée « légère » que
+              l'accueil (+8 % : 760/950 et 640/860). */}
           <div
             className={`mx-auto mt-12 grid w-full gap-6 ${
               others.length === 3
-                ? "md:max-w-[700px] md:grid-cols-3 lg:max-w-[900px]"
-                : "md:max-w-[600px] md:grid-cols-2 lg:max-w-[840px]"
+                ? "md:max-w-[760px] md:grid-cols-3 lg:max-w-[950px]"
+                : "md:max-w-[640px] md:grid-cols-2 lg:max-w-[860px]"
             }`}
           >
             {others.map((other) => (

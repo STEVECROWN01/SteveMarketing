@@ -125,15 +125,67 @@ function extraireAnneeMaj(html: string): number | undefined {
 /** Domaines d'images/pièces à ne jamais prendre pour un email. */
 const EXTENSIONS_INTERDITES = /\.(png|jpe?g|gif|webp|svg|css|js|pdf|ico|woff2?|mp4)$/i;
 
-/** Cherche un email de contact sur la page (mailto d'abord, puis
- *  texte) — ignore les emails d'images et les adresses techniques. */
+/** VOLET 34 — DÉOBFUSCATION Cloudflare : de nombreux sites protègent
+ *  les emails par /cdn-cgi/l/email-protection#<hex> ou
+ *  data-cfemail="<hex>". L'hex se décode par XOR : le premier octet
+ *  est la clé, les suivants forment l'adresse. (Méthode publique,
+ *  documentée par Cloudflare.) */
+function deobfusquerCfEmail(hex: string): string | null {
+  if (!/^[0-9a-f]+$/i.test(hex) || hex.length < 8 || hex.length % 2 !== 0) return null;
+  const octets: number[] = [];
+  for (let i = 0; i < hex.length; i += 2) octets.push(parseInt(hex.slice(i, i + 2), 16));
+  const cle = octets[0];
+  let adresse = "";
+  for (let i = 1; i < octets.length; i++) adresse += String.fromCharCode(octets[i] ^ cle);
+  return /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(adresse) ? adresse : null;
+}
+
+/** Cherche un email de contact sur la page — VOLET 34, méthode des
+ *  meilleurs scrapeurs (Outscraper / Apify / GHL) :
+ *  1. les emails OBFUSQUÉS par Cloudflare (souvent les seuls) ;
+ *  2. le JSON-LD (LocalBusiness / Organization → contactPoint.email)
+ *     — l'email STRUCTURÉ, le plus fiable ;
+ *  3. les liens mailto: ;
+ *  4. le texte brut.
+ *  Ignore les emails d'images et les adresses techniques. */
 export function chercherEmailDansHtml(html: string): string | undefined {
   const candidats: string[] = [];
-  const mailto = html.matchAll(/mailto:([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/gi);
-  for (const m of mailto) candidats.push(m[1]);
+  /* 1. Cloudflare obfusqué. */
+  for (const m of html.matchAll(/(?:data-cfemail="|cdn-cgi\/l\/email-protection#)([0-9a-f]{16,})/gi)) {
+    const decode = deobfusquerCfEmail(m[1]);
+    if (decode) candidats.push(decode);
+  }
+  /* 2. JSON-LD (balises <script type="application/ld+json">). */
+  for (const bloc of html.matchAll(/<script[^>]+ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const donnees = JSON.parse(bloc[1].trim());
+      const pile: unknown[] = Array.isArray(donnees) ? [...donnees] : [donnees];
+      while (pile.length > 0) {
+        const noeud = pile.pop();
+        if (!noeud || typeof noeud !== "object") continue;
+        const objet = noeud as Record<string, unknown>;
+        if (typeof objet.email === "string") candidats.push(objet.email);
+        const cp = objet.contactPoint;
+        if (Array.isArray(cp)) {
+          for (const c of cp as unknown[]) {
+            if (c && typeof c === "object" && typeof (c as Record<string, unknown>).email === "string") {
+              candidats.push((c as Record<string, unknown>).email as string);
+            }
+          }
+        } else if (cp && typeof cp === "object" && typeof (cp as Record<string, unknown>).email === "string") {
+          candidats.push((cp as Record<string, unknown>).email as string);
+        }
+        for (const v of Object.values(objet)) if (v && typeof v === "object") pile.push(v);
+      }
+    } catch {
+      /* JSON-LD mal formé : on ignore. */
+    }
+  }
+  /* 3. Liens mailto. */
+  for (const m of html.matchAll(/mailto:([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/gi)) candidats.push(m[1]);
+  /* 4. Texte brut. */
   const texte = html.replace(/<[^>]+>/g, " ");
-  const brut = texte.matchAll(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,24}/gi);
-  for (const m of brut) candidats.push(m[0]);
+  for (const m of texte.matchAll(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,24}/gi)) candidats.push(m[0]);
   for (const c of candidats) {
     const e = c.toLowerCase().replace(/[.,;:]+$/, "");
     if (EXTENSIONS_INTERDITES.test(e)) continue;
@@ -142,6 +194,81 @@ export function chercherEmailDansHtml(html: string): string | undefined {
     return e;
   }
   return undefined;
+}
+
+/* ---------- VOLET 34 — Réseaux sociaux de l'entreprise ---------- */
+
+/** Détecte les réseaux sociaux de l'entreprise sur sa page :
+ *  liens <a href> publics + JSON-LD sameAs (méthode documentée de
+ *  GoHighLevel et Outscraper). Ignore les liens de PARTAGE
+ *  (sharer, share, intent) et les liens vers les PROFILS du site
+ *  lui-même. */
+export function extraireReseauxSociaux(html: string): EntrepriseScraped["reseauxSociaux"] {
+  const reseaux: NonNullable<EntrepriseScraped["reseauxSociaux"]> = {};
+  const urls: string[] = [];
+  for (const m of html.matchAll(/href=["'](https?:\/\/[^"']{6,200})["']/gi)) urls.push(m[1]);
+  for (const bloc of html.matchAll(/<script[^>]+ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const donnees = JSON.parse(bloc[1].trim());
+      const pile: unknown[] = Array.isArray(donnees) ? [...donnees] : [donnees];
+      while (pile.length > 0) {
+        const noeud = pile.pop();
+        if (!noeud || typeof noeud !== "object") continue;
+        const objet = noeud as Record<string, unknown>;
+        if (Array.isArray(objet.sameAs)) for (const u of objet.sameAs) if (typeof u === "string") urls.push(u);
+        for (const v of Object.values(objet)) if (v && typeof v === "object") pile.push(v);
+      }
+    } catch {
+      /* JSON-LD mal formé : on ignore. */
+    }
+  }
+  for (const u of urls) {
+    const url = u.replace(/&amp;/g, "&");
+    if (/sharer|share\?|intent\/tweet|\/plugins\//i.test(url)) continue; // liens de partage, pas des profils
+    if (!reseaux.facebook && /(?:https?:\/\/)?(?:www\.|m\.|web\.)?facebook\.com\/(?!sharer|share|plugins|dialog|login|tr)([A-Za-z0-9._\-/]{2,80})/i.test(url)) {
+      reseaux.facebook = url;
+    } else if (!reseaux.instagram && /(?:https?:\/\/)?(?:www\.)?instagram\.com\/([A-Za-z0-9._]{2,60})/i.test(url)) {
+      reseaux.instagram = url;
+    } else if (!reseaux.linkedin && /(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/(?:company|in|school)\/[A-Za-z0-9._\-%]{2,80}/i.test(url)) {
+      reseaux.linkedin = url;
+    } else if (!reseaux.x && /(?:https?:\/\/)?(?:www\.)?(?:twitter|x)\.com\/([A-Za-z0-9_]{2,30})/i.test(url)) {
+      reseaux.x = url;
+    } else if (!reseaux.tiktok && /(?:https?:\/\/)?(?:www\.)?tiktok\.com\/@([A-Za-z0-9._]{2,40})/i.test(url)) {
+      reseaux.tiktok = url;
+    } else if (!reseaux.youtube && /(?:https?:\/\/)?(?:www\.)?youtube\.com\/(?:@|channel\/|c\/)([A-Za-z0-9._\-]{2,60})/i.test(url)) {
+      reseaux.youtube = url;
+    }
+  }
+  return Object.keys(reseaux).length > 0 ? reseaux : undefined;
+}
+
+/* ---------- VOLET 34 — Score prospect composite ---------- */
+
+/** SCORE PROSPECT (modèle « Prospect Score » de GoHighLevel,
+ *  adapté au service de création de sites) : de 0 à 100, ce qui
+ *  rend ce prospect PRIORITAIRE pour la prospection —
+ *  - SANS SITE WEB : +45 (besoin de création immédiat) ;
+ *  - site À REFAIRE (diagnostic) : +40 ; MOYEN : +22 ; CORRECT : +5 ;
+ *  - site non mis à jour depuis 4 ans ou plus : +8 ;
+ *  - EMAIL trouvé : +15 (joignable directement) ;
+ *  - TÉLÉPHONE trouvé : +7 ;
+ *  - réseaux sociaux détectés : +3 (autre canal d'approche) ;
+ *  - nom du DIRIGEANT trouvé : +5 (message personnalisable).
+ *  Plafonné à 100. */
+export function calculerScoreProspect(e: EntrepriseScraped): number {
+  let score = 0;
+  if (!e.siteWebPresent) score += 45;
+  else if (e.qualiteSite) {
+    if (e.qualiteSite.verdict === "a-refaire") score += 40;
+    else if (e.qualiteSite.verdict === "moyen") score += 22;
+    else score += 5;
+    if (e.qualiteSite.anneeMiseAJour && new Date().getFullYear() - e.qualiteSite.anneeMiseAJour >= 4) score += 8;
+  }
+  if (e.email) score += 15;
+  if (e.telephone) score += 7;
+  if (e.reseauxSociaux) score += 3;
+  if (e.dirigeant) score += 5;
+  return Math.max(0, Math.min(100, score));
 }
 
 /* ---------- Le diagnostic complet d'une page d'accueil ---------- */
@@ -234,6 +361,11 @@ export function analyserPageSite(
 
 /* ---------- Enrichissement d'un lot d'entreprises ---------- */
 
+/** Pages de contact classiques où chercher l'email quand la page
+ *  d'accueil n'en montre pas (méthode Outscraper / Apify : la page
+ *  contact est la source n° 1 des emails d'entreprises). */
+const PAGES_CONTACT = ["/contact", "/contact-us", "/contact.html", "/nous-contacter", "/mentions-legales"];
+
 /** Diagnostic du site web d'une entreprise : UNE SEULE lecture de sa
  *  page d'accueil, qui sert AUSSI au nom du dirigeant et à l'email.
  *  Retourne null si le site ne répond pas (rien n'échoue). */
@@ -265,11 +397,57 @@ async function diagnostiquerSite(
   }
 }
 
+/** VOLET 34 — va chercher l'email (et les réseaux sociaux) sur la
+ *  PAGE CONTACT du site quand la page d'accueil n'a rien donné :
+ *  au plus `maxPages` pages contact, dans le budget de temps restant.
+ *  Retourne le HTML de la page lue (souvent utile aux réseaux). */
+async function chercherSurPagesContact(
+  siteWeb: string,
+  emailsTrouves: boolean,
+  deja: { reseaux?: NonNullable<EntrepriseScraped["reseauxSociaux"]> } | null,
+  maxPages: number,
+): Promise<{ email?: string; reseaux?: NonNullable<EntrepriseScraped["reseauxSociaux"]> } | null> {
+  let base: URL;
+  try {
+    base = new URL(/^https?:\/\//i.test(siteWeb) ? siteWeb : `https://${siteWeb}`);
+  } catch {
+    return null;
+  }
+  if (emailsTrouves && deja?.reseaux) return null; // rien à chercher de plus
+  let email: string | undefined;
+  let reseaux = deja?.reseaux;
+  let lues = 0;
+  for (const chemin of PAGES_CONTACT) {
+    if (lues >= maxPages) break;
+    if (email && reseaux) break;
+    const page = await diagnostiquerSite(new URL(chemin, base).toString());
+    if (!page) continue;
+    lues += 1;
+    if (!email) {
+      const trouve = chercherEmailDansHtml(page.html);
+      if (trouve) email = trouve;
+    }
+    if (!reseaux) reseaux = extraireReseauxSociaux(page.html) ?? undefined;
+  }
+  if (!email && !reseaux) return null;
+  return { email, reseaux };
+}
+
 /** Enrichit les entreprises QUI ONT UN SITE WEB : diagnostic complet
  *  (qualité, plateforme, année, problèmes) + email de la page +
  *  nom du dirigeant — au plus `max` sites, par vagues de
  *  `parallele`, dans un BUDGET DE TEMPS pour garder la réponse
- *  rapide. Une seule lecture de page d'accueil par entreprise. */
+ *  rapide. Une seule lecture de page d'accueil par entreprise.
+ *
+ *  VOLET 34 (29/11/2026) — renforcement inspiré des meilleurs
+ *  scrapeurs (GoHighLevel, Outscraper, Apify), SANS rien retirer :
+ *  - email cherché aussi dans le JSON-LD et les emails OBFUSQUÉS
+ *    Cloudflare, puis sur les PAGES CONTACT si l'accueil n'a rien
+ *    donné (au plus 2 pages, dans le budget) ;
+ *  - RÉSEAUX SOCIAUX détectés (Facebook, Instagram, LinkedIn, X,
+ *    TikTok, YouTube — liens <a> et JSON-LD sameAs) ;
+ *  - SCORE PROSPECT composite calculé pour TOUTES les entreprises
+ *    du lot (avec ou sans site) : la priorité de prospection. */
 export async function enrichirSites(
   entreprises: EntrepriseScraped[],
   options: { max?: number; parallele?: number; budgetMs?: number } = {},
@@ -291,12 +469,24 @@ export async function enrichirSites(
           tailleOctets: page.taille,
           url: e.siteWeb as string,
         });
+        /* VOLET 34 — réseaux sociaux de l'accueil. */
+        e.reseauxSociaux = extraireReseauxSociaux(page.html) ?? undefined;
         if (!e.email) {
           const email = chercherEmailDansHtml(page.html);
           if (email) e.email = email;
         }
         e.dirigeant = await chercherDirigeant(e.siteWeb, page.html);
+        /* VOLET 34 — l'email manque encore ? PAGES CONTACT (au plus
+         *  2, dans le budget) : c'est LA source des emails. */
+        if (!e.email && Date.now() - debut < budgetMs) {
+          const surContact = await chercherSurPagesContact(e.siteWeb as string, false, { reseaux: e.reseauxSociaux }, 2);
+          if (surContact?.email) e.email = surContact.email;
+          if (surContact?.reseaux) e.reseauxSociaux = surContact.reseaux;
+        }
       }),
     );
   }
+  /* VOLET 34 — SCORE PROSPECT pour TOUTES les entreprises (même
+   *  sans site : ce sont souvent les meilleurs prospects). */
+  for (const e of entreprises) e.scoreProspect = calculerScoreProspect(e);
 }

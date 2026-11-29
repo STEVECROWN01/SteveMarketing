@@ -57,6 +57,25 @@ export type EntrepriseScraped = {
   contact?: string;
   /** Lien de la fiche d'origine (page publique). */
   urlSource?: string;
+  /** VOLET 34 (29/11/2026) — RÉSEAUX SOCIAUX de l'entreprise détectés
+   *  sur son site web (liens <a> et JSON-LD sameAs) — comme les
+   *  enrichissements des meilleurs scrapeurs (Outscraper, Apify,
+   *  GoHighLevel) : Facebook, Instagram, LinkedIn, X, TikTok,
+   *  YouTube. */
+  reseauxSociaux?: {
+    facebook?: string;
+    instagram?: string;
+    linkedin?: string;
+    x?: string;
+    tiktok?: string;
+    youtube?: string;
+  };
+  /** VOLET 34 — SCORE PROSPECT composite (modèle GoHighLevel
+   *  « Prospect Score ») : priorité du prospect pour la prospection,
+   *  de 0 à 100 — combine l'absence de site, le diagnostic de son
+   *  site, sa joignabilité (email, téléphone), l'ancienneté et les
+   *  réseaux sociaux. Calculé pour TOUTE entreprise scrapée. */
+  scoreProspect?: number;
   /** VOLET 32 — diagnostic de la qualité du site web (quand la
    *  page d'accueil a pu être lue) : plateforme, année de mise à
    *  jour, HTTPS, mobile, score 0-100, verdict et problèmes —

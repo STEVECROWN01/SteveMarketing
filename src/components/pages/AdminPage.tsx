@@ -15,14 +15,17 @@ import {
   Handshake,
   Inbox,
   Languages,
+  LayoutDashboard,
   Loader2,
   LogOut,
+  Menu,
   Plus,
   Radar,
   Receipt,
   RefreshCw,
   ShieldCheck,
   Users,
+  X,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { LEAD_STATUSES } from "@/lib/validation";
@@ -915,6 +918,10 @@ export function AdminPage() {
   /* VOLET 29 — chaque arrivée dans l'espace Prospects recharge le
    *  tableau (notamment après un import depuis le scraping). */
   const [prospectsRafraichir, setProspectsRafraichir] = useState(0);
+  /* VOLET 34 (29/11/2026) — panneau vertical gauche : sur mobile et
+   *  tablette il devient un TIROIR superposé (bouton menu dans la
+   *  barre du haut) ; ouvert / fermé par cet état. */
+  const [menuOuvert, setMenuOuvert] = useState(false);
 
   /* CORRECTIF 28/11/2026 — SESSION EXPIRÉE (retour de l'éditeur : « une
    *  toast me dit portfolio non autorisé en rouge… corrige-moi ça une
@@ -1265,36 +1272,82 @@ export function AdminPage() {
     );
   }
 
-  /* VOLET 15 — les Propositions commerciales précèdent les Devis ;
-   * « Factures & documents » disparaît au profit de « Factures ».
-   * VOLET 19 — rubrique PORTFOLIO : projets ajoutés au site depuis
-   * l'espace admin (brouillon / publication), demande de
-   * l'éditeur du 26/11/2026. */
-  const NAV: { key: Section; label: string; icone: React.ReactNode; compteur?: number }[] = [
-    /* CORRECTIF 28/11 (soir) — le bouton « Tableau de bord » est
-     * RETIRÉ de la navigation : le LOGO du header joue désormais ce
-     * rôle (demande de l'éditeur). L'option « propositions » porte
-     * le libellé court « Propositions » (l'éditeur) — le contenu et
-     * les titres de l'espace restent inchangés. VOLET 28 — nouvelle
-     * rubrique « Audit » : analyse de sites web (performance, SEO,
-     * design & copywriting). */
-    { key: "demandes", label: "Demandes", icone: <Inbox className="h-4 w-4" aria-hidden="true" />, compteur: nb.demandes },
-    { key: "propositions", label: "Propositions", icone: <Handshake className="h-4 w-4" aria-hidden="true" />, compteur: nb.propositions },
-    { key: "devis", label: "Devis", icone: <FileText className="h-4 w-4" aria-hidden="true" />, compteur: nb.devis },
-    { key: "factures", label: "Factures", icone: <Receipt className="h-4 w-4" aria-hidden="true" />, compteur: nb.factures },
-    /* CORRECTIF 28/11 — l'option s'appelle « Portfolio » (demande de
-     *  l'éditeur) ; son compteur est le TOTAL des projets de l'espace
-     *  (publiés + brouillons). VOLET 27 — nouvelle rubrique
-     *  « Scraping » : prospection d'entreprises (Google Maps,
-     *  Instagram, LinkedIn). */
-    { key: "portfolio", label: "Portfolio", icone: <Briefcase className="h-4 w-4" aria-hidden="true" />, compteur: nb.portfolio },
-    { key: "scraping", label: "Scraping", icone: <Radar className="h-4 w-4" aria-hidden="true" /> },
-    /* VOLET 29 — nouvelle rubrique « Prospects » : le tableau de tous
-     *  les prospects importés du scraping (par lots, avec leur
-     *  message personnalisé et leur suivi RDV / converti). */
-    { key: "prospects", label: "Prospects", icone: <Users className="h-4 w-4" aria-hidden="true" /> },
-    { key: "audit", label: "Audit", icone: <Gauge className="h-4 w-4" aria-hidden="true" /> },
+  /* VOLET 34 (29/11/2026) — RÉORGANISATION COMPLÈTE DU BACK-OFFICE
+   * (demande de l'éditeur) : navigation verticale dans un PANEL
+   * GAUCHE persistant — MENUS GROUPÉS (Pilotage / Documents
+   * commerciaux / Prospection / Site) et SOUS-MENUS contextuels
+   * (les vues de création et de facturation s'ouvrent directement
+   * depuis le panneau). Le bouton « Tableau de bord » REVIENT dans
+   * le panneau (premier item du groupe Pilotage) — le logo en tête
+   * de panneau joue toujours ce rôle aussi. */
+  const NAV_GROUPES: {
+    titre: string;
+    items: { key: Section; label: string; icone: React.ReactNode; compteur?: number }[];
+  }[] = [
+    {
+      titre: "Pilotage",
+      items: [
+        { key: "tableau", label: "Tableau de bord", icone: <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> },
+        { key: "demandes", label: "Demandes", icone: <Inbox className="h-4 w-4" aria-hidden="true" />, compteur: nb.demandes },
+      ],
+    },
+    {
+      titre: "Documents commerciaux",
+      items: [
+        { key: "propositions", label: "Propositions", icone: <Handshake className="h-4 w-4" aria-hidden="true" />, compteur: nb.propositions },
+        { key: "devis", label: "Devis", icone: <FileText className="h-4 w-4" aria-hidden="true" />, compteur: nb.devis },
+        { key: "factures", label: "Factures", icone: <Receipt className="h-4 w-4" aria-hidden="true" />, compteur: nb.factures },
+      ],
+    },
+    {
+      titre: "Prospection",
+      items: [
+        { key: "scraping", label: "Scraping", icone: <Radar className="h-4 w-4" aria-hidden="true" /> },
+        { key: "prospects", label: "Prospects", icone: <Users className="h-4 w-4" aria-hidden="true" /> },
+        { key: "audit", label: "Audit", icone: <Gauge className="h-4 w-4" aria-hidden="true" /> },
+      ],
+    },
+    {
+      titre: "Site",
+      items: [
+        { key: "portfolio", label: "Portfolio", icone: <Briefcase className="h-4 w-4" aria-hidden="true" />, compteur: nb.portfolio },
+      ],
+    },
   ];
+
+  /** SOUS-MENUS contextuels du panneau (VOLET 34) : vues directes
+   *  de la rubrique ACTIVE — listes, créations de documents,
+   *  facturation d'un devis. Renvoie [] pour les rubriques sans
+   *  vues multiples. */
+  function sousMenus(s: Section): { label: string; action: () => void }[] {
+    switch (s) {
+      case "propositions":
+        return [
+          { label: "Liste des propositions", action: () => allerA("propositions") },
+          { label: "Nouvelle proposition", action: () => ouvrirCreation("propositions") },
+        ];
+      case "devis":
+        return [
+          { label: "Liste des devis", action: () => allerA("devis") },
+          { label: "Nouveau devis", action: () => ouvrirCreation("devis") },
+        ];
+      case "factures":
+        return [
+          { label: "Liste des factures", action: () => allerA("factures") },
+          {
+            label: "Facturer un devis",
+            action: () => {
+              setSection("factures");
+              setVueDocs("liste");
+              setDocEnEdition(null);
+              setVueFactures("selection");
+            },
+          },
+        ];
+      default:
+        return [];
+    }
+  }
 
   /* En-tête commun des rubriques de liste (titre + bouton créer). */
   function EnteteListe({
@@ -1349,44 +1402,132 @@ export function AdminPage() {
   }
 
   return (
-    <div className="section-deep min-h-screen">
-      {/* Barre supérieure — VOLET 20 (26/11/2026) : logo AGRANDI
-          pour que sa HAUTEUR VISUELLE s'aligne sur celle des deux
-          boutons de droite (Actualiser / Fermer L'Espace, 44 px —
-          le glyphe du logo n'occupe que ~58 % de la hauteur du
-          fichier, il faut donc ~75 px de boîte pour 44 px de
-          contenu) ; la mention « BACK-OFFICE » est désormais
-          CENTRÉE VERTICALEMENT par rapport au logo (demande de
-          l'éditeur), plus calée vers le bas. */}
-      <div className="border-b border-[#e4e4e4]/10 bg-[#070707]">
-        {/* VOLET 22 — ESPACES INTERNES du header RÉDUITS DE MOITIÉ
-            (py-4 → py-2) : le header du back-office était trop haut
-            verticalement (demande de l'éditeur). */}
-        <div className="container-site flex flex-wrap items-center justify-between gap-4 py-2">
-          <div className="flex items-center gap-4">
-            {/* CORRECTIF 28/11 (soir) — le LOGO joue le rôle du bouton
-                « Tableau de bord » : un clic ramène au tableau de bord
-                (demande de l'éditeur). */}
-            <button
-              type="button"
-              onClick={() => allerA("tableau")}
-              aria-label="Tableau de bord"
-              title="Tableau de bord"
-              className="group/logo flex shrink-0 items-center rounded-xl outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-[#e4e4e4]/60"
-            >
-              <img
-                src={ASSETS.logoLight}
-                alt="Stevens Akpovi"
-                width={55}
-                height={44}
-                className="h-[75px] w-auto self-center transition-opacity group-hover/logo:opacity-85"
-              />
-            </button>
-            <h1 className="self-center text-[13px] font-semibold tracking-[0.24em] text-[#c8c8c8] uppercase">
+    <div className="section-deep min-h-screen lg:flex">
+      {/* ---------- PANEL VERTICAL GAUCHE (VOLET 34, 29/11/2026) ----------
+          Réorganisation complète du back-office (demande de
+          l'éditeur) : navigation verticale dans un panneau gauche
+          persistant — logo + « BACK-OFFICE » en tête, menus groupés
+          (Pilotage / Documents commerciaux / Prospection / Site)
+          avec SOUS-MENUS contextuels, boutons Actualiser et Fermer
+          en pied de panneau, footer « BACK-OFFICE ». Le contenu gagne
+          toute la largeur restante. Mobile / tablette : le panneau
+          devient un TIROIR superposé (bouton menu dans la barre). */}
+      <aside
+        aria-label="Navigation du back-office"
+        className={`fixed inset-y-0 left-0 z-50 flex w-[282px] shrink-0 flex-col border-r border-[#e4e4e4]/10 bg-[#070707] transition-transform duration-300 lg:sticky lg:top-0 lg:h-svh lg:translate-x-0 ${
+          menuOuvert ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        {/* Tête du panneau : logo + BACK-OFFICE */}
+        <div className="flex items-center gap-3 border-b border-[#e4e4e4]/10 px-5 py-4">
+          {/* Le LOGO ramène au tableau de bord (rôle conservé depuis
+              le correctif 28/11 — l'item « Tableau de bord » du
+              panneau fait de même). */}
+          <button
+            type="button"
+            onClick={() => {
+              allerA("tableau");
+              setMenuOuvert(false);
+            }}
+            aria-label="Tableau de bord"
+            title="Tableau de bord"
+            className="group/logo flex shrink-0 items-center rounded-xl outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-[#e4e4e4]/60"
+          >
+            <img
+              src={ASSETS.logoLight}
+              alt="Stevens Akpovi"
+              width={55}
+              height={44}
+              className="h-11 w-auto transition-opacity group-hover/logo:opacity-85"
+            />
+          </button>
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold tracking-[0.22em] text-white uppercase">
               Back-office
-            </h1>
+            </p>
+            <p className="mt-0.5 truncate text-[11px] text-[#8a8a8a]">
+              Espace privé — Stevens Akpovi
+            </p>
           </div>
-          <div className="flex items-center gap-3">
+          {/* Fermeture du tiroir (mobile uniquement) */}
+          <button
+            type="button"
+            onClick={() => setMenuOuvert(false)}
+            aria-label="Fermer le menu"
+            className="ml-auto shrink-0 rounded-lg p-2 text-[#c8c8c8] transition-colors hover:bg-[#e4e4e4]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 lg:hidden"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* MENUS GROUPÉS + SOUS-MENUS contextuels */}
+        <nav className="scroll-slim flex-1 overflow-y-auto px-3 py-4">
+          {NAV_GROUPES.map((groupe) => (
+            <div key={groupe.titre} className="mb-5 last:mb-0">
+              <p className="px-3 pb-2 text-[10px] font-semibold tracking-[0.18em] text-[#8a8a8a] uppercase">
+                {groupe.titre}
+              </p>
+              <ul className="space-y-1">
+                {groupe.items.map((item) => {
+                  const actif = section === item.key;
+                  return (
+                    <li key={item.key}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          allerA(item.key);
+                          setMenuOuvert(false);
+                        }}
+                        aria-current={actif ? "page" : undefined}
+                        className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-left text-[13.5px] transition-colors ${
+                          actif
+                            ? "bg-white font-medium text-[#1c1c1c]"
+                            : "text-[#c8c8c8] hover:bg-[#e4e4e4]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
+                        }`}
+                      >
+                        {item.icone}
+                        <span className="flex-1">{item.label}</span>
+                        {typeof item.compteur === "number" ? (
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                              actif ? "bg-[#1c1c1c] text-white" : "bg-[#e4e4e4]/12 text-[#e4e4e4]"
+                            }`}
+                          >
+                            {item.compteur}
+                          </span>
+                        ) : null}
+                      </button>
+                      {/* Sous-menus : vues de la rubrique active. */}
+                      {actif && sousMenus(item.key).length > 0 ? (
+                        <ul className="mt-1 ml-[26px] space-y-0.5 border-l border-[#e4e4e4]/15 pl-3">
+                          {sousMenus(item.key).map((sous) => (
+                            <li key={sous.label}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  sous.action();
+                                  setMenuOuvert(false);
+                                }}
+                                className="flex min-h-[36px] w-full items-center gap-2 rounded-lg px-2.5 text-left text-[12.5px] text-[#a8a8a8] transition-colors hover:bg-[#e4e4e4]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
+                              >
+                                <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                {sous.label}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        {/* Pied de panneau : boutons Actualiser / Fermer + footer. */}
+        <div className="border-t border-[#e4e4e4]/10 px-4 py-4">
+          <div className="flex flex-col gap-2">
             <BoutonAction
               onClick={() => {
                 chargerDemandes();
@@ -1395,50 +1536,64 @@ export function AdminPage() {
               }}
               disabled={loading || docsChargement}
               titre="Tout actualiser"
+              className="w-full justify-center"
             >
               <RefreshCw className={`h-4 w-4 ${loading || docsChargement ? "animate-spin" : ""}`} aria-hidden="true" />
               Actualiser
             </BoutonAction>
-            <BoutonAction onClick={deconnexion}>
+            <BoutonAction onClick={deconnexion} className="w-full justify-center">
               <LogOut className="h-4 w-4" aria-hidden="true" />
               Fermer L&apos;Espace
             </BoutonAction>
           </div>
+          <p className="mt-4 text-center text-[10px] font-semibold tracking-[0.24em] text-[#6a6a6a] uppercase">
+            Back-office
+          </p>
         </div>
-      </div>
+      </aside>
 
-      {/* Navigation (onglets horizontaux) + contenu */}
-      <div className="container-site py-8">
-        <nav aria-label="Sections du back-office" className="scroll-slim -mx-1 mb-8 flex gap-1.5 overflow-x-auto px-1 pb-1">
-          {/* VOLET 29 — onglets COMPACTS : huit rubriques désormais
-              (Prospects s'ajoute), elles tiennent en une seule ligne
-              sans coupe au bord droit. */}
-          {NAV.map((item) => (
+      {/* Voile de fermeture du tiroir (mobile / tablette). */}
+      {menuOuvert ? (
+        <div
+          className="fixed inset-0 z-40 bg-black/60 lg:hidden"
+          aria-hidden="true"
+          onClick={() => setMenuOuvert(false)}
+        />
+      ) : null}
+
+      {/* ---------- CONTENU : toute la largeur restante ---------- */}
+      <div className="min-w-0 flex-1">
+        {/* Barre mobile : menu + logo + actualiser (bureau : le
+            panneau gauche porte déjà tout). */}
+        <div className="sticky top-0 z-30 border-b border-[#e4e4e4]/10 bg-[#070707]/95 backdrop-blur lg:hidden">
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5">
             <button
-              key={item.key}
               type="button"
-              onClick={() => allerA(item.key)}
-              aria-current={section === item.key ? "page" : undefined}
-              className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-[13px] transition-colors ${
-                section === item.key
-                  ? "border-[#e4e4e4] bg-white text-[#1c1c1c] font-medium"
-                  : "border-[#e4e4e4]/20 text-[#c8c8c8] hover:border-[#e4e4e4]/50 hover:text-white"
-              }`}
+              onClick={() => setMenuOuvert(true)}
+              aria-label="Ouvrir le menu"
+              className="rounded-lg p-2 text-[#c8c8c8] transition-colors hover:bg-[#e4e4e4]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
             >
-              {item.icone}
-              {item.label}
-              {typeof item.compteur === "number" ? (
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-                    section === item.key ? "bg-[#1c1c1c] text-white" : "bg-[#e4e4e4]/12 text-[#e4e4e4]"
-                  }`}
-                >
-                  {item.compteur}
-                </span>
-              ) : null}
+              <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
-          ))}
-        </nav>
+            <img src={ASSETS.logoLight} alt="Stevens Akpovi" width={40} height={32} className="h-9 w-auto" />
+            <button
+              type="button"
+              onClick={() => {
+                chargerDemandes();
+                chargerDocuments();
+                chargerProjets();
+              }}
+              disabled={loading || docsChargement}
+              aria-label="Tout actualiser"
+              title="Tout actualiser"
+              className="rounded-lg p-2 text-[#c8c8c8] transition-colors hover:bg-[#e4e4e4]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-5 w-5 ${loading || docsChargement ? "animate-spin" : ""}`} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <main className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
 
         {/* ---------------- TABLEAU DE BORD ---------------- */}
         {section === "tableau" && (
@@ -1829,6 +1984,7 @@ export function AdminPage() {
             projets — à l&apos;écart de la navigation publique.
           </p>
         </div>
+        </main>
       </div>
 
       {/* ---------- Espace de génération de facture (commun) ----------

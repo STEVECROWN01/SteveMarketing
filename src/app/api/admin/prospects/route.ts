@@ -74,6 +74,10 @@ function construireXlsx(classeur: ClasseurProspects): Buffer {
     "Pays",
     "Site web",
     "Qualité du site",
+    /* VOLET 34 — nouvelles colonnes : priorité de prospection
+       (score composite GoHighLevel) et réseaux sociaux. */
+    "Priorité",
+    "Réseaux sociaux",
     "Niche",
     "Statut",
     "Horaires",
@@ -109,6 +113,13 @@ function construireXlsx(classeur: ClasseurProspects): Buffer {
           : p.siteWeb
             ? "Diagnostic indisponible"
             : "Sans site web",
+        /* VOLET 34 — priorité (score composite) + réseaux sociaux. */
+        typeof p.scoreProspect === "number" ? `${p.scoreProspect}/100` : "",
+        p.reseauxSociaux
+          ? Object.entries(p.reseauxSociaux)
+              .map(([r]) => r.charAt(0).toUpperCase() + r.slice(1))
+              .join(", ")
+          : "",
         p.niche ?? "",
         statutLibelle(p.statut),
         p.horaires ?? "",
@@ -122,7 +133,7 @@ function construireXlsx(classeur: ClasseurProspects): Buffer {
     {
       nom: "Prospects",
       lignes,
-      largeurs: [28, 22, 28, 18, 34, 18, 14, 30, 30, 24, 16, 28, 12, 16, 18],
+      largeurs: [28, 22, 28, 18, 34, 18, 14, 30, 30, 12, 26, 24, 16, 28, 12, 16, 18],
     },
   ]);
 }
@@ -163,8 +174,11 @@ function versProspectEnregistre(e: EntrepriseScraped, importeLe: string, id: str
     anciennete: e.anciennete,
     employes: e.employes,
     bio: e.bio,
-    /* VOLET 32 — le diagnostic du site suit le prospect. */
+    /* VOLET 32 — le diagnostic du site suit le prospect.
+     * VOLET 34 — réseaux sociaux + score prospect aussi. */
     qualiteSite: e.qualiteSite,
+    reseauxSociaux: e.reseauxSociaux,
+    scoreProspect: e.scoreProspect,
     statut: "non-contacte",
     source: e.source,
     urlSource: e.urlSource,

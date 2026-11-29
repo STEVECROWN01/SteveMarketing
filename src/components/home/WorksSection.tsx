@@ -37,8 +37,11 @@ export function WorksSection() {
     <section
       id="realisations"
       aria-labelledby="realisations-titre"
-      className="section-bright scroll-mt-20 py-20 pb-16 sm:py-24 sm:pb-20 lg:py-32 lg:pb-24"
+      className="section-bright relative scroll-mt-20 py-20 pb-16 sm:py-24 sm:pb-20 lg:py-32 lg:pb-24"
     >
+      {/* VOLET 34 — ambiance derrière la grille : la matière que
+          le verre « ice » des cartes réfracte (halos très doux). */}
+      <div className="glace-halo" aria-hidden="true" />
       <div className="container-site">
         {/* Titre + double CTA — comme la colonne gauche de la référence */}
         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
@@ -87,12 +90,16 @@ export function WorksSection() {
             légèrement — trois projets : 700 px / 880 px (au lieu de
             640 / 800) ; quatre et plus : 580 px / 780 px (au lieu de
             540 / 720). Le mobile (< 768 px) garde ses cartes pleine
-            largeur. */}
+            largeur.
+            VOLET 34 (29/11/2026, même jour) — NOUVELLE REMONTÉE
+            « légère » demandée par l'éditeur : +8 % de plus —
+            trois projets : 760 px / 950 px ; quatre et plus :
+            640 px / 860 px. */}
         <div
           className={`mx-auto mt-12 grid w-full gap-5 sm:mt-14 ${
             PROJECTS.length === 3
-              ? "md:max-w-[700px] md:grid-cols-3 lg:max-w-[880px]"
-              : "md:max-w-[580px] md:grid-cols-2 lg:max-w-[780px]"
+              ? "md:max-w-[760px] md:grid-cols-3 lg:max-w-[950px]"
+              : "md:max-w-[640px] md:grid-cols-2 lg:max-w-[860px]"
           }`}
         >
           {PROJECTS.map((project, i) => (

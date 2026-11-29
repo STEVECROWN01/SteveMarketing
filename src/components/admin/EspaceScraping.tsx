@@ -16,6 +16,8 @@ import {
   MapPin,
   Phone,
   Search,
+  Share2,
+  Sparkles,
   Square,
   Users,
 } from "lucide-react";
@@ -340,6 +342,16 @@ function CarteEntreprise({
                 {VERDICTS_LIBELLES[entreprise.qualiteSite.verdict]} · {entreprise.qualiteSite.score}/100
               </Pastille>
             ) : null}
+            {/* VOLET 34 — SCORE PROSPECT (modèle GoHighLevel) : la
+                PRIORITÉ de prospection de ce prospect, calculée sur
+                son besoin (sans site / site à refaire) et sa
+                joignabilité (email, téléphone, réseaux). */}
+            {typeof entreprise.scoreProspect === "number" ? (
+              <Pastille ton={entreprise.scoreProspect >= 60 ? "alerte" : "neutre"}>
+                <Sparkles className="mr-1 inline h-3 w-3" aria-hidden="true" />
+                Priorité {entreprise.scoreProspect}/100
+              </Pastille>
+            ) : null}
           </div>
           <p className="mt-1 text-xs text-[#c8c8c8]">{entreprise.niche}</p>
           {entreprise.localisation || entreprise.pays ? (
@@ -411,6 +423,30 @@ function CarteEntreprise({
               libelle="Site web"
               valeur={entreprise.siteWeb?.replace(/^https?:\/\//, "")}
               lien={entreprise.siteWeb}
+            />
+            {/* VOLET 34 — RÉSEAUX SOCIAUX de l'entreprise (détection
+                GoHighLevel / Outscraper : liens du site + JSON-LD). */}
+            <Donnee
+              icone={<Share2 className="h-3.5 w-3.5" aria-hidden="true" />}
+              libelle="Réseaux sociaux"
+              valeur={
+                entreprise.reseauxSociaux
+                  ? Object.entries(entreprise.reseauxSociaux)
+                      .map(([reseau]) => reseau.charAt(0).toUpperCase() + reseau.slice(1))
+                      .join(" · ")
+                  : null
+              }
+              lien={entreprise.reseauxSociaux?.facebook ?? entreprise.reseauxSociaux?.instagram ?? entreprise.reseauxSociaux?.linkedin ?? entreprise.reseauxSociaux?.x ?? entreprise.reseauxSociaux?.tiktok ?? entreprise.reseauxSociaux?.youtube}
+            />
+            {/* VOLET 34 — PRIORITÉ DE PROSPECTION (score composite). */}
+            <Donnee
+              icone={<Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
+              libelle="Priorité de prospection"
+              valeur={
+                typeof entreprise.scoreProspect === "number"
+                  ? `${entreprise.scoreProspect}/100${entreprise.scoreProspect >= 60 ? " — prioritaire" : ""}`
+                  : null
+              }
             />
             <Donnee
               icone={<CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -574,9 +610,11 @@ export function EspaceScraping({
   const [filtreSite, setFiltreSite] = useState<FiltreSite>("tous");
   /* VOLET 32 — FILTRES ET TRI DES RÉSULTATS : trouver vite les
    * prospects les plus intéressants (sans site, avec email, ou le
-   * site le plus « à refaire » d'abord). */
-  const [filtreResultat, setFiltreResultat] = useState<"tous" | "sans-site" | "avec-email" | "a-refaire">("tous");
-  const [triResultat, setTriResultat] = useState<"defaut" | "score-croissant" | "nom">("defaut");
+   * site le plus « à refaire » d'abord). VOLET 34 — nouveau filtre
+   * « Prioritaires » (score prospect ≥ 60) et nouveau tri
+   * « Priorité de prospection » (score prospect décroissant). */
+  const [filtreResultat, setFiltreResultat] = useState<"tous" | "sans-site" | "avec-email" | "a-refaire" | "prioritaires">("tous");
+  const [triResultat, setTriResultat] = useState<"defaut" | "priorite" | "score-croissant" | "nom">("defaut");
   const [minEmployes, setMinEmployes] = useState(0);
 
   /* Sélection des prospects à importer dans l'espace Prospects. */
@@ -732,11 +770,13 @@ export function EspaceScraping({
   }
 
   /** VOLET 32 — un prospect passe-t-il le FILTRE de la vue
-   *  résultats ? (sans site web, avec email, ou site « à refaire »). */
+   *  résultats ? (sans site web, avec email, ou site « à refaire »).
+   *  VOLET 34 — « prioritaires » : score prospect ≥ 60. */
   function passeFiltreResultat(e: EntrepriseScraped): boolean {
     if (filtreResultat === "sans-site") return !e.siteWebPresent;
     if (filtreResultat === "avec-email") return Boolean(e.email);
     if (filtreResultat === "a-refaire") return e.qualiteSite?.verdict === "a-refaire" || !e.siteWebPresent;
+    if (filtreResultat === "prioritaires") return (e.scoreProspect ?? 0) >= 60;
     return true;
   }
 
@@ -823,7 +863,9 @@ export function EspaceScraping({
     const listeAffichee = resultats.entreprises
       .map((e, i) => ({ e, i }))
       .filter(({ e }) => passeFiltreResultat(e));
-    if (triResultat === "score-croissant") {
+    if (triResultat === "priorite") {
+      listeAffichee.sort((a, b) => (b.e.scoreProspect ?? 0) - (a.e.scoreProspect ?? 0));
+    } else if (triResultat === "score-croissant") {
       listeAffichee.sort((a, b) => (a.e.qualiteSite?.score ?? 999) - (b.e.qualiteSite?.score ?? 999));
     } else if (triResultat === "nom") {
       listeAffichee.sort((a, b) => a.e.nom.localeCompare(b.e.nom, "fr"));
@@ -832,6 +874,8 @@ export function EspaceScraping({
       listeAffichee.length > 0 && listeAffichee.every(({ i }) => selection.has(i));
     const nbSansSite = resultats.entreprises.filter((e) => !e.siteWebPresent).length;
     const nbAvecEmail = resultats.entreprises.filter((e) => e.email).length;
+    /* VOLET 34 — nombre de prospects PRIORITAIRES (score ≥ 60). */
+    const nbPrioritaires = resultats.entreprises.filter((e) => (e.scoreProspect ?? 0) >= 60).length;
     const nbARefaire =
       resultats.sitesARefaire ?? resultats.entreprises.filter((e) => e.qualiteSite?.verdict === "a-refaire").length;
     return (
@@ -868,10 +912,12 @@ export function EspaceScraping({
         </div>
 
         {/* VOLET 32 — FILTRES + TRI DES RÉSULTATS : cibler tout de suite
-            les prospects les plus intéressants. */}
+            les prospects les plus intéressants. VOLET 34 — filtre
+            « Prioritaires » (score prospect ≥ 60). */}
         <div className="mb-4 flex flex-wrap items-center gap-2.5">
           {([
             { cle: "tous", libelle: `Tous (${nb})` },
+            { cle: "prioritaires", libelle: `Prioritaires (${nbPrioritaires})` },
             { cle: "sans-site", libelle: `Sans site web (${nbSansSite})` },
             { cle: "a-refaire", libelle: `À refaire (${nbARefaire + nbSansSite})` },
             { cle: "avec-email", libelle: `Avec email (${nbAvecEmail})` },
@@ -895,10 +941,11 @@ export function EspaceScraping({
             Trier par
             <select
               value={triResultat}
-              onChange={(ev) => setTriResultat(ev.target.value as "defaut" | "score-croissant" | "nom")}
+              onChange={(ev) => setTriResultat(ev.target.value as "defaut" | "priorite" | "score-croissant" | "nom")}
               className="min-h-[40px] cursor-pointer rounded-full border border-[#e4e4e4]/20 bg-[#1c1c1c] px-3 py-2 text-xs text-white focus:border-[#e4e4e4] focus:outline-none"
             >
               <option value="defaut">Ordre de la recherche</option>
+              <option value="priorite">Priorité de prospection — la plus forte d'abord</option>
               <option value="score-croissant">Qualité du site — la pire d'abord</option>
               <option value="nom">Nom (A → Z)</option>
             </select>

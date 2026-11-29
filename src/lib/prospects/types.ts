@@ -91,6 +91,13 @@ export type ProspectEnregistre = {
    *  « pourquoi ce prospect a besoin de vous » suit le prospect
    *  jusque dans le classeur Excel. */
   qualiteSite?: QualiteSite;
+  /** VOLET 34 — réseaux sociaux de l'entreprise détectés sur son
+   *  site (Facebook, Instagram, LinkedIn, X, TikTok, YouTube) :
+   *  ils suivent le prospect dans le classeur. */
+  reseauxSociaux?: import("@/lib/scraping/types").EntrepriseScraped["reseauxSociaux"];
+  /** VOLET 34 — SCORE PROSPECT composite (0-100) au moment de
+   *  l'import : la priorité de prospection du prospect. */
+  scoreProspect?: number;
   /** Date d'import dans l'espace (ISO). */
   importeLe: string;
 };

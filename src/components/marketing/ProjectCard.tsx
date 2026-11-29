@@ -51,7 +51,14 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
         href={`#/projet/${project.id}`}
         onClick={goProject}
         aria-label={tf("Voir Le Projet — {name}", { name: project.name })}
-        className="group media-group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e4e4e4] bg-white transition-all duration-300 hover:border-[#1c1c1c]/25 hover:shadow-[0_30px_60px_-35px_rgba(28,28,28,0.35)]"
+        /* VOLET 34 (29/11/2026) — EFFET VERRE TRANSPARENT « ICE »
+           (demande de l'éditeur : les quatre cartes projets, accueil
+           « réalisations » ET détail « PROJETS RÉALISÉS ») : verre
+           dépoli — fond translucide, flou d'arrière-plan,
+           saturation renforcée, bordure claire et reflet diagonal
+           (voir .carte-ice dans globals.css). Le survol garde le
+           soulèvement + ombre existants. */
+        className="group media-group carte-ice flex h-full flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_30px_60px_-35px_rgba(28,28,28,0.4)]"
       >
         {/* Capture du site — COUVRE LA CARTE de gauche à droite et
             au top (demande de l'éditeur, 16/11/2026) : plein cadre,
@@ -65,9 +72,9 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
           alt={tf("Aperçu du site {name}", { name: project.name })}
           width={project.largeurDesktop ?? 1440}
           height={project.hauteurDesktop ?? 900}
-          sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 400px"
+          sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 420px"
           src2xWidth={1920}
-          className="border-b border-[#e4e4e4]"
+          className="border-b border-white/50"
         />
 
         {/* Nom du projet + bouton — seuls ces contenus gardent les

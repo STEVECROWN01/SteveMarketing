@@ -116,11 +116,18 @@ export function ComputerMockup3D({
           <span className="mock3d-flanc" aria-hidden="true" />
           <span className="mock3d-coque" aria-hidden="true" />
         </figure>
-        {/* Pied + base elliptique posés au sol. */}
+        {/* Pied + PLAQUE HORIZONTALE posée à plat (VOLET 34,
+            29/11/2026 — retour de l'éditeur : l'ancienne base
+            elliptique « à moitié circulaire » n'était pas
+            réaliste). Le col trapézoïdal relie le menton à la
+            plaque ; la face SUPÉRIEURE de la plaque est un vrai
+            plan horizontal (rotateX(90°)) et son chant avant
+            porte l'épaisseur réelle. */}
         <span className="mock3d-pied block" aria-hidden="true">
           <span className="mock3d-col block" />
         </span>
-        <span className="mock3d-base block" aria-hidden="true" />
+        <span className="mock3d-plaque-haut" aria-hidden="true" />
+        <span className="mock3d-plaque-avant" aria-hidden="true" />
       </span>
     </span>
   );

@@ -163,7 +163,7 @@ export function PortfolioPage() {
                       width={project.largeurDesktop ?? 1440}
                       height={project.hauteurDesktop ?? 900}
                       face={i % 2 === 0 ? "gauche" : "droite"}
-                      eager={i === 0}
+                      priority={i === 0}
                       sizes="(max-width: 640px) 88vw, (max-width: 1023px) 86vw, 45vw"
                     />
                   </a>
