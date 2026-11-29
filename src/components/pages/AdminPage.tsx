@@ -182,8 +182,7 @@ function LoginPanel({ onSuccess }: { onSuccess: () => void }) {
    * les petits écrans (clamp), carte plafonnée à la hauteur du
    * viewport — au pire cas irréductible (téléphone en paysage), un
    * défilement INTERNE à la carte prend le relais sans jamais
-   * cacher le haut du bloc. Le contenu éventuellement SOUS la
-   * section (pied de page de l'espace) se découvre au scroll. */
+   * cacher le haut du bloc. */
   return (
     <div className="zone-admin container-site flex min-h-svh items-center justify-center p-4 sm:p-6">
       <div className="flex max-h-[calc(100svh-2rem)] w-full max-w-md flex-col overflow-y-auto rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] p-6 text-center sm:max-h-[calc(100svh-3rem)] sm:p-8 lg:p-10">
@@ -1350,10 +1349,12 @@ export function AdminPage() {
           l'éditeur) : navigation verticale dans un panneau gauche
           persistant — logo + « BACK-OFFICE » en tête, menus groupés
           (Pilotage / Documents commerciaux / Prospection / Site)
-          avec SOUS-MENUS contextuels, boutons Actualiser et Fermer
-          en pied de panneau, footer « BACK-OFFICE ». Le contenu gagne
-          toute la largeur restante. Mobile / tablette : le panneau
-          devient un TIROIR superposé (bouton menu dans la barre). */}
+          avec SOUS-MENUS contextuels ; en pied de panneau ne reste
+          QUE la fermeture de l'espace (volet 35 : plus de footer ni
+          de bouton Actualiser). Le contenu gagne toute la largeur
+          restante. Mobile / tablette : le panneau devient un TIROIR
+          superposé (bouton menu dans la barre). AUCUN footer public
+          n'est rendu dans l'espace admin (voir src/app/page.tsx). */}
       <aside
         aria-label="Navigation du back-office"
         className={`fixed inset-y-0 left-0 z-50 flex w-[282px] shrink-0 flex-col border-r border-[#e4e4e4]/10 bg-[#070707] transition-transform duration-300 lg:sticky lg:top-0 lg:h-svh lg:translate-x-0 ${

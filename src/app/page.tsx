@@ -269,6 +269,11 @@ function Shell() {
   }, []);
 
   // L'espace administrateur se présente sans navigation publique
+  // NI EN-TÊTE NI PIED DE PAGE — demande réitérée de l'éditeur : le
+  // back-office est un outil interne, il n'a rien à voir avec le site
+  // public. Le <Footer /> qui traînait encore ici (erreur maintenue
+  // à plusieurs reprises malgré les demandes de l'éditeur) est
+  // supprimé DÉFINITIVEMENT.
   if (page === "admin") {
     return (
       <div className="section-deep flex min-h-screen flex-col">
@@ -277,7 +282,6 @@ function Shell() {
             pas rendue ici, la levée y est portée par ce clone. */}
         <NettoyageAmorcage />
         <AdminPage />
-        <Footer />
       </div>
     );
   }
