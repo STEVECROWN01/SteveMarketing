@@ -463,7 +463,14 @@ export async function enrichirSites(
     await Promise.all(
       lot.map(async (e) => {
         const page = await diagnostiquerSite(e.siteWeb as string);
-        if (!page) return; // site muet : pas de diagnostic, c'est tout
+        if (!page) {
+          /* VOLET 35 — le site NE RÉPOND PAS : c'est un site CASSÉ
+           * (délai dépassé, erreur serveur…) — exactement la cible
+           * demandée par l'éditeur. Marqué pour que le filtre
+           * « avec site web » (sites à problèmes) le RETIENNE. */
+          e.siteMuet = true;
+          return;
+        }
         e.qualiteSite = analyserPageSite(page.html, {
           https: page.https,
           tailleOctets: page.taille,

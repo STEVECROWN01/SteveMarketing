@@ -1,19 +1,18 @@
 /**
  * VOLET 29 (28/11/2026) — L'AUDIT COMPLET EN UN SEUL OUTIL.
- *
- * Demande de l'éditeur : l'espace Audit ne porte plus trois boutons
- * mais UN SEUL outil — on colle l'URL, l'analyse fait tout à la
- * fois : la PERFORMANCE de chargement, le SEO on-page et la
- * structure / le design / le copywriting / la conversion. Le rapport
- * complet est présenté à l'écran PAR BLOCS (rapport performance,
- * rapport SEO, rapport structure & design), téléchargeable en PDF
- * (« AUDIT COMPLET »), avec ses AXES D'AMÉLIORATION dans une modale
- * (eux aussi téléchargeables en PDF) — et sauvegardé dans le dépôt
- * GitHub privé de stockage du back-office avec l'historique des
- * audits précédents.
+ * VOLET 35 (30/11/2026) — L'ANALYSE « STRUCTURE / DESIGN /
+ * COPYWRITING / CONVERSION » EST SUPPRIMÉE du système d'audit
+ * (demande de l'éditeur : « supprimons l'analyse de structure /
+ * design / copywriting / conversion du système d'audit… je ne veux
+ * plus de ça. On garde juste l'audit performance et SEO ainsi que la
+ * capture de la page »). L'audit complet devient : PERFORMANCE +
+ * SEO + CAPTURES de la page (vue bureau et vue mobile). Le champ
+ * `design` reste accepté à la lecture pour les ANCIENS audits
+ * sauvegardés (historique), mais n'est plus produit ni affiché.
  */
 import type { ReleveDesign, RelevePerformance, ReleveSeo } from "./types";
 import { noteDepuisScore } from "./types";
+import type { CapturesPage } from "./capture";
 
 /** Le prospect à l'origine d'un audit (transmis par l'espace
  *  Prospects, bouton « Analyser ») : il personnalise l'EMAIL proposé
@@ -32,7 +31,7 @@ export type ProspectAudit = {
   niche?: string;
 };
 
-/** Un audit complet enregistré (les trois relevés + identité). */
+/** Un audit complet enregistré (les relevés + identité). */
 export type AuditComplet = {
   /** Identifiant du fichier (audit-20261128-154201-example-fr). */
   id: string;
@@ -46,9 +45,14 @@ export type AuditComplet = {
   performance: RelevePerformance;
   /** Rapport SEO. */
   seo: ReleveSeo;
-  /** Rapport structure / design / copywriting / conversion. */
-  design: ReleveDesign;
-  /** Score global sur 100 (moyenne des trois blocs). */
+  /** VOLET 35 — captures de la page : vue bureau (1280 × 800) et
+   *  vue mobile (390 × 844), présentées en mockups côte à côte. */
+  captures?: CapturesPage;
+  /** ANCIEN rapport structure / design / copywriting / conversion —
+   *  uniquement présent dans les audits sauvegardés AVANT le volet
+   *  35 (plus produit, plus affiché). */
+  design?: ReleveDesign;
+  /** Score global sur 100 (moyenne performance + SEO). */
   scoreGlobal: number;
   /** Note A-F du score global. */
   note: string;
@@ -58,7 +62,7 @@ export type AuditComplet = {
 };
 
 /** Le bloc d'un axe d'amélioration. */
-export type BlocAudit = "Performance" | "SEO" | "Structure / Design";
+export type BlocAudit = "Performance" | "SEO";
 
 /** Un axe d'amélioration priorisé (ce qu'il faut corriger pour
  *  amener le site à 100 %). */
@@ -81,17 +85,17 @@ export function scorePerformanceComposite(r: RelevePerformance): number {
   return Math.round(0.6 * r.scorePerformance + 0.4 * r.scoreStructure);
 }
 
-/** Construit un audit complet à partir des trois relevés. */
+/** Construit un audit complet : performance + SEO + captures. */
 export function construireAudit(
   url: string,
   performance: RelevePerformance,
   seo: ReleveSeo,
-  design: ReleveDesign,
   prospect?: ProspectAudit,
+  captures?: CapturesPage,
 ): AuditComplet {
-  const scoreGlobal = Math.round(
-    (scorePerformanceComposite(performance) + seo.score + design.scoreGlobal) / 3,
-  );
+  /* VOLET 35 — la note globale est la moyenne des DEUX blocs
+   *  conservés (performance et SEO). */
+  const scoreGlobal = Math.round((scorePerformanceComposite(performance) + seo.score) / 2);
   const maintenant = new Date();
   const horodate = [
     maintenant.getFullYear(),
@@ -115,7 +119,7 @@ export function construireAudit(
     date: maintenant.toISOString(),
     performance,
     seo,
-    design,
+    captures,
     scoreGlobal,
     note: noteDepuisScore(scoreGlobal),
     prospect,
@@ -126,7 +130,9 @@ export function construireAudit(
 const ORDRE_PRIORITE = { "élevée": 0, "moyenne": 1, "faible": 2 } as const;
 
 /** Compile TOUS les axes d'amélioration d'un audit, groupés par bloc
- *  et priorisés (ce qu'il faut faire pour amener le site à 100 %). */
+ *  et priorisés (ce qu'il faut faire pour amener le site à 100 %).
+ *  VOLET 35 : plus d'axes « Structure / Design » — performance et
+ *  SEO uniquement. */
 export function compilerAxes(a: AuditComplet): AxeAmelioration[] {
   const axes: AxeAmelioration[] = [];
 
@@ -157,17 +163,6 @@ export function compilerAxes(a: AuditComplet): AxeAmelioration[] {
     });
   }
 
-  /* Structure / design : chaque amélioration repérée est un axe. */
-  for (const amelioration of a.design.ameliorations) {
-    axes.push({
-      bloc: "Structure / Design",
-      titre: amelioration.titre,
-      priorite: "moyenne",
-      detail: amelioration.detail,
-      conseil: "Voir le rapport structure & design pour le détail complet.",
-    });
-  }
-
   return axes.sort(
     (x, y) =>
       ORDRE_PRIORITE[x.priorite] - ORDRE_PRIORITE[y.priorite] || x.bloc.localeCompare(y.bloc),
@@ -183,7 +178,7 @@ export type AuditResume = {
   date: string;
   scoreGlobal: number;
   note: string;
-  scores: { performance: number; seo: number; design: number };
+  scores: { performance: number; seo: number };
   nbAxes: number;
 };
 
@@ -199,7 +194,6 @@ export function resumerAudit(a: AuditComplet): AuditResume {
     scores: {
       performance: scorePerformanceComposite(a.performance),
       seo: a.seo.score,
-      design: a.design.scoreGlobal,
     },
     nbAxes: compilerAxes(a).length,
   };

@@ -23,6 +23,9 @@ export const maxDuration = 60;
  * POST { action: "importer", prospects, intitule? } → importe un lot.
  * POST { action: "statut", id, statut } → met à jour le suivi d'un
  *      prospect (contacté, RDV accepté, RDV tenu, converti…).
+ * POST { action: "supprimer", ids } → supprime les prospects
+ *      SÉLECTIONNÉS (les lots vidés disparaissent) — VOLET 35.
+ * POST { action: "tout-supprimer" } → vide TOUT l'espace — VOLET 35.
  */
 
 const CHEMIN_JSON = "prospects/prospects.json";
@@ -175,8 +178,10 @@ function versProspectEnregistre(e: EntrepriseScraped, importeLe: string, id: str
     employes: e.employes,
     bio: e.bio,
     /* VOLET 32 — le diagnostic du site suit le prospect.
-     * VOLET 34 — réseaux sociaux + score prospect aussi. */
+     * VOLET 34 — réseaux sociaux + score prospect aussi.
+     * VOLET 35 — le marqueur « site muet » (site cassé) aussi. */
     qualiteSite: e.qualiteSite,
+    siteMuet: e.siteMuet,
     reseauxSociaux: e.reseauxSociaux,
     scoreProspect: e.scoreProspect,
     statut: "non-contacte",
@@ -270,6 +275,40 @@ export async function POST(req: NextRequest) {
       }
       await sauvegarderClasseur(classeur);
       return NextResponse.json({ ok: true });
+    }
+
+    /* --- VOLET 35 — SUPPRESSION DES PROSPECTS SÉLECTIONNÉS --- */
+    if (action === "supprimer") {
+      const ids = Array.isArray(body?.ids)
+        ? (body.ids as unknown[]).filter((x): x is string => typeof x === "string" && x.length > 0)
+        : [];
+      if (ids.length === 0) {
+        return NextResponse.json({ ok: false, error: "Aucun prospect sélectionné." }, { status: 422 });
+      }
+      const classeur = await lireClasseur();
+      const aSupprimer = new Set(ids);
+      let supprimes = 0;
+      for (const lot of classeur.lots) {
+        const avant = lot.prospects.length;
+        lot.prospects = lot.prospects.filter((p) => !aSupprimer.has(p.id));
+        supprimes += avant - lot.prospects.length;
+      }
+      /* Les lots vidés disparaissent. */
+      classeur.lots = classeur.lots.filter((l) => l.prospects.length > 0);
+      if (supprimes === 0) {
+        return NextResponse.json({ ok: false, error: "Prospects introuvables." }, { status: 404 });
+      }
+      await sauvegarderClasseur(classeur);
+      return NextResponse.json({ ok: true, supprimes, restants: classeur.lots.reduce((s, l) => s + l.prospects.length, 0) });
+    }
+
+    /* --- VOLET 35 — TOUT SUPPRIMER (vider l'espace) --- */
+    if (action === "tout-supprimer") {
+      const classeur = await lireClasseur();
+      const supprimes = classeur.lots.reduce((s, l) => s + l.prospects.length, 0);
+      classeur.lots = [];
+      await sauvegarderClasseur(classeur);
+      return NextResponse.json({ ok: true, supprimes, restants: 0 });
     }
 
     return NextResponse.json({ ok: false, error: "Action inconnue." }, { status: 422 });

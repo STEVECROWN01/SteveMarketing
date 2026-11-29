@@ -14,6 +14,7 @@ import {
   Loader2,
   Mail,
   MapPin,
+  Monitor,
   Phone,
   Search,
   Share2,
@@ -22,6 +23,7 @@ import {
   Users,
 } from "lucide-react";
 import { BoutonAction, Carte, Champ, ModaleContenu, Pastille, TitreSection, styleInput } from "./elements";
+import { MockupsCapture } from "./MockupsCapture";
 import type { EntrepriseScraped } from "@/lib/scraping/types";
 import { VERDICTS_LIBELLES, VERDICTS_TONS, type VerdictSite } from "@/lib/scraping/qualite-site";
 import {
@@ -227,10 +229,17 @@ function BoutonFiltreSite({
   filtre: FiltreSite;
   setFiltre: (f: FiltreSite) => void;
 }) {
-  const options: { cle: FiltreSite; libelle: string }[] = [
+  const options: { cle: FiltreSite; libelle: string; titre?: string }[] = [
     { cle: "tous", libelle: "Tous" },
     { cle: "sans", libelle: "Sans site web" },
-    { cle: "avec", libelle: "Avec site web" },
+    /* VOLET 35 — « avec site web » ne cible plus que les sites
+     * CASSÉS ou DÉSUETS (demande de l'éditeur). */
+    {
+      cle: "avec",
+      libelle: "Avec site web",
+      titre:
+        "Seules les entreprises dont le site est cassé ou désuet (non optimisé, non référencé, qui ne répond pas) sont scrapées",
+    },
   ];
   return (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrer par site web">
@@ -239,6 +248,7 @@ function BoutonFiltreSite({
           key={o.cle}
           type="button"
           aria-pressed={filtre === o.cle}
+          title={o.titre}
           onClick={() => setFiltre(o.cle)}
           className={`min-h-[32px] cursor-pointer rounded-full border px-3 py-1 text-xs transition-colors ${
             filtre === o.cle
@@ -249,6 +259,111 @@ function BoutonFiltreSite({
           {o.libelle}
         </button>
       ))}
+      {/* VOLET 35 — précision du ciblage sous le filtre. */}
+      {filtre === "avec" ? (
+        <p className="w-full text-[11px] leading-relaxed text-[#c8c8c8]/80">
+          Seuls les sites cassés ou désuets — non optimisés, non référencés, qui ne répondent pas
+          ou non mis à jour — sont scrapés. Les sites sains sont écartés.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------
+ * COMBO DES PAYS — VOLET 35 (30/11/2026) : le champ PAYS devient un
+ * dropdown RECHERCHABLE, exactement comme le dropdown des villes
+ * (demande de l'éditeur : « au lieu d'être obligé de défiler pour
+ * voir le pays qu'on cherche, on peut aussi saisir le pays
+ * rapidement pour que ça se retrouve dans le dropdown »).
+ * ------------------------------------------------------------------ */
+function ComboPays({
+  valeur,
+  onChange,
+}: {
+  valeur: string;
+  onChange: (pays: string) => void;
+}) {
+  const [ouvert, setOuvert] = useState(false);
+  const [recherche, setRecherche] = useState("");
+  const racine = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function clicDehors(e: MouseEvent) {
+      if (racine.current && !racine.current.contains(e.target as Node)) setOuvert(false);
+    }
+    document.addEventListener("mousedown", clicDehors);
+    return () => document.removeEventListener("mousedown", clicDehors);
+  }, []);
+
+  const correspondances = useMemo(() => {
+    const q = recherche.trim().toLowerCase();
+    if (!q) return PAYS_MONDE.slice(0, 80);
+    return PAYS_MONDE.filter((p) => p.nom.toLowerCase().includes(q)).slice(0, 80);
+  }, [recherche]);
+
+  return (
+    <div className="relative" ref={racine}>
+      <button
+        type="button"
+        onClick={() => setOuvert((v) => !v)}
+        className={`${styleInput} flex cursor-pointer items-center justify-between gap-2 text-left`}
+        aria-haspopup="listbox"
+        aria-expanded={ouvert}
+        aria-label="Pays des entreprises"
+      >
+        <span className="truncate">{valeur ? valeur : "Choisir un pays…"}</span>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-[#c8c8c8] transition-transform ${ouvert ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      {ouvert ? (
+        <div className="absolute z-40 mt-2 w-full rounded-xl border border-[#e4e4e4]/15 bg-[#1c1c1c] shadow-[0_18px_50px_rgba(0,0,0,0.55)]">
+          <div className="border-b border-[#e4e4e4]/10 p-2">
+            <input
+              className="w-full rounded-lg border border-[#e4e4e4]/18 bg-[#232323] px-3 py-2 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:border-[#e4e4e4] focus:outline-none"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder="Rechercher un pays…"
+              autoFocus
+            />
+          </div>
+          <ul role="listbox" className="scroll-slim max-h-64 overflow-y-auto py-1">
+            <li>
+              <button
+                type="button"
+                className="w-full cursor-pointer px-3.5 py-2 text-left text-sm text-[#c8c8c8] hover:bg-[#e4e4e4]/8 hover:text-white"
+                onClick={() => {
+                  onChange("");
+                  setOuvert(false);
+                  setRecherche("");
+                }}
+              >
+                Choisir un pays… (effacer)
+              </button>
+            </li>
+            {correspondances.map((p) => (
+              <li key={p.code}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={valeur === p.nom}
+                  className="flex w-full cursor-pointer items-baseline justify-between gap-2 px-3.5 py-2 text-left text-sm text-white hover:bg-[#e4e4e4]/8"
+                  onClick={() => {
+                    onChange(p.nom);
+                    setOuvert(false);
+                    setRecherche("");
+                  }}
+                >
+                  <span>{p.nom}</span>
+                  <span className="shrink-0 text-[10px] tracking-wider text-[#c8c8c8]/60 uppercase">{p.code}</span>
+                </button>
+              </li>
+            ))}
+            {correspondances.length === 0 ? (
+              <li className="px-3.5 py-3 text-sm text-[#c8c8c8]/70">Aucun pays de ce nom.</li>
+            ) : null}
+          </ul>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -290,6 +405,93 @@ function Donnee({
   );
 }
 
+/** Cache des captures par URL (partagé entre les prospectus
+ *  dépliés — une URL n'est capturée qu'une fois par session). */
+const cacheCaptures = new Map<string, CapturesSite>();
+type CapturesSite = { bureau: string; mobile: string };
+
+/** VOLET 35 (30/11/2026) — APERÇU DU SITE D'UN PROSPECT : quand les
+ *  DÉTAILS d'une entreprise qui possède un site web sont dépliés,
+ *  son site est capturé en vue BUREAU et en vue MOBILE, présenté en
+ *  mockups côte à côte, même hauteur, taille moyenne (« pas trop
+ *  large pour exploser l'écran » — demande de l'éditeur). */
+function ApercuSite({ url, sessionExpiree }: { url: string; sessionExpiree: () => void }) {
+  const [captures, setCaptures] = useState<CapturesSite | null>(cacheCaptures.get(url) ?? null);
+  const [chargement, setChargement] = useState(!cacheCaptures.has(url));
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (cacheCaptures.has(url)) {
+      setCaptures(cacheCaptures.get(url) ?? null);
+      setChargement(false);
+      return;
+    }
+    let annule = false;
+    setChargement(true);
+    setErreur(null);
+    (async () => {
+      try {
+        const res = await fetch("/api/admin/audit/capture", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url }),
+        });
+        if (res.status === 401) {
+          sessionExpiree();
+          return;
+        }
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          captures?: CapturesSite;
+          error?: string;
+        } | null;
+        if (annule) return;
+        if (!res.ok || !data?.ok || !data.captures) {
+          setErreur(data?.error ?? "Le site n'a pas pu être capturé.");
+          return;
+        }
+        cacheCaptures.set(url, data.captures);
+        setCaptures(data.captures);
+      } catch {
+        if (!annule) setErreur("Le site n'a pas pu être capturé.");
+      } finally {
+        if (!annule) setChargement(false);
+      }
+    })();
+    return () => {
+      annule = true;
+    };
+  }, [url, sessionExpiree]);
+
+  return (
+    <div className="mt-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
+      <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
+        <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
+        Le site du prospect — vue bureau et vue mobile
+      </p>
+      <div className="mt-3">
+        {chargement ? (
+          <div className="flex items-center justify-center gap-3 py-8">
+            <Loader2 className="h-4 w-4 animate-spin text-[#e4e4e4]" aria-hidden="true" />
+            <p className="text-xs text-[#c8c8c8]">
+              Capture du site en cours (vue bureau et vue mobile)…
+            </p>
+          </div>
+        ) : erreur ? (
+          <p className="py-4 text-center text-xs text-[#ff8080]">{erreur}</p>
+        ) : captures ? (
+          <MockupsCapture
+            bureau={captures.bureau}
+            mobile={captures.mobile}
+            alt={`Site de ${url.replace(/^https?:\/\//, "")}`}
+            hauteur={210}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 /** Un prospect des résultats — bouton « Voir les détails » qui déplie
  *  toutes ses données (un seul prospect déplié à la fois). */
 function CarteEntreprise({
@@ -298,12 +500,16 @@ function CarteEntreprise({
   onOuvrir,
   selectionnee,
   onSelection,
+  sessionExpiree,
 }: {
   entreprise: EntrepriseScraped;
   ouverte: boolean;
   onOuvrir: () => void;
   selectionnee: boolean;
   onSelection: (v: boolean) => void;
+  /** VOLET 35 — pour l'aperçu du site (captures) : session expirée
+   *  pendant la capture → retour propre à la connexion. */
+  sessionExpiree: () => void;
 }) {
   return (
     <Carte className="overflow-hidden">
@@ -453,16 +659,20 @@ function CarteEntreprise({
               libelle="Heures de travail"
               valeur={entreprise.horaires}
             />
-            {/* VOLET 32 — le diagnostic du site web du prospect. */}
+            {/* VOLET 32 — le diagnostic du site web du prospect.
+                VOLET 35 — le site MUET (qui ne répond pas) est
+                explicitement signalé : c'est un site CASSÉ. */}
             <Donnee
               icone={<Gauge className="h-3.5 w-3.5" aria-hidden="true" />}
               libelle="Qualité du site web"
               valeur={
                 entreprise.qualiteSite
                   ? `${entreprise.qualiteSite.score}/100 — ${VERDICTS_LIBELLES[entreprise.qualiteSite.verdict].replace(/^Site /, "")}`
-                  : entreprise.siteWebPresent
-                    ? "Diagnostic indisponible (site muet)"
-                    : null
+                  : entreprise.siteMuet
+                    ? "Site muet — il ne répond pas (site cassé)"
+                    : entreprise.siteWebPresent
+                      ? "Diagnostic indisponible"
+                      : null
               }
             />
             <Donnee
@@ -510,6 +720,12 @@ function CarteEntreprise({
                 {entreprise.qualiteSite.anneeMiseAJour ? ` · dernière mise à jour visible : ${entreprise.qualiteSite.anneeMiseAJour}` : ""}.
               </p>
             </div>
+          ) : null}
+          {/* VOLET 35 — LE SITE DU PROSPECT EN MOCKUPS : vue bureau et
+              vue mobile, côte à côte, même hauteur, taille moyenne
+              (uniquement pour les entreprises qui ont un site web). */}
+          {entreprise.siteWeb ? (
+            <ApercuSite url={entreprise.siteWeb} sessionExpiree={sessionExpiree} />
           ) : null}
           {entreprise.urlSource ? (
             <p className="mt-3 text-[11px] text-[#c8c8c8]/60">
@@ -995,6 +1211,7 @@ export function EspaceScraping({
                     return copie;
                   })
                 }
+                sessionExpiree={sessionExpiree}
               />
             ))
           )}
@@ -1101,21 +1318,10 @@ export function EspaceScraping({
             pays). */}
         {outil === "google-maps" ? (
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Champ label="Pays" indicatif="le pays des entreprises">
-              <select
-                className={`${styleInput} cursor-pointer`}
-                value={pays}
-                onChange={(e) => setPays(e.target.value)}
-              >
-                <option value="" className="bg-[#232323]">
-                  Choisir un pays…
-                </option>
-                {PAYS_MONDE.map((p) => (
-                  <option key={p.code} value={p.nom} className="bg-[#232323]">
-                    {p.nom}
-                  </option>
-                ))}
-              </select>
+            {/* VOLET 35 — le champ PAYS devient un dropdown
+                RECHERCHABLE, comme celui des villes. */}
+            <Champ label="Pays" indicatif="le pays des entreprises — saisissable pour le retrouver vite">
+              <ComboPays valeur={pays} onChange={setPays} />
             </Champ>
             <Champ
               label="Ville"

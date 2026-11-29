@@ -91,6 +91,9 @@ export type ProspectEnregistre = {
    *  « pourquoi ce prospect a besoin de vous » suit le prospect
    *  jusque dans le classeur Excel. */
   qualiteSite?: QualiteSite;
+  /** VOLET 35 — le site existait mais NE RÉPOND PAS au moment du
+   *  scraping (site cassé) : suit le prospect comme le diagnostic. */
+  siteMuet?: boolean;
   /** VOLET 34 — réseaux sociaux de l'entreprise détectés sur son
    *  site (Facebook, Instagram, LinkedIn, X, TikTok, YouTube) :
    *  ils suivent le prospect dans le classeur. */

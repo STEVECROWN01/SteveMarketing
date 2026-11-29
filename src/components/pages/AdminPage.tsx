@@ -285,7 +285,6 @@ function PanneauDemandes({
   onCreerDevis: (lead: Lead, messageTraduit?: string) => void;
 }) {
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [filter, setFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<string>("all");
 
   /* VOLET 18 — TRADUCTION DES DEMANDES (back-office) : les demandes
@@ -339,12 +338,8 @@ function PanneauDemandes({
   }
 
   const filtered = useMemo(
-    () =>
-      leads.filter(
-        (l) =>
-          (filter === "all" || l.status === filter) && (typeFilter === "all" || l.type === typeFilter),
-      ),
-    [leads, filter, typeFilter],
+    () => leads.filter((l) => typeFilter === "all" || l.type === typeFilter),
+    [leads, typeFilter],
   );
 
   function exportCsv() {
@@ -469,35 +464,16 @@ function PanneauDemandes({
         </div>
       </div>
 
-      {/* Filtres */}
+      {/* Filtres — VOLET 35 (30/11/2026) : les boutons de filtre
+          par STATUT (Toutes, Nouvelle, Contacté, Qualifiée, Signée,
+          Non retenue) sont SUPPRIMÉS DÉFINITIVEMENT (demande de
+          l'éditeur) ; restent les filtres par TYPE de demande. */}
       <div className="mt-6 flex flex-wrap items-center gap-2.5">
         {[
-          { key: "all", label: `Toutes (${leads.length})` },
-          ...LEAD_STATUSES.map((s) => ({
-            key: s,
-            label: `${STATUS_LABELS[s]} (${leads.filter((l) => l.status === s).length})`,
-          })),
-        ].map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            onClick={() => setFilter(f.key)}
-            className={`min-h-[40px] rounded-full px-4 py-2 text-xs font-medium transition-colors ${
-              filter === f.key ? "border border-[#e4e4e4] bg-white text-[#1c1c1c]" : "border border-[#e4e4e4]/20 text-[#c8c8c8] hover:border-[#e4e4e4]/40"
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
-        <span className="mx-2 hidden h-4 w-px bg-[#e4e4e4]/20 sm:block" aria-hidden="true" />
-        {/* VOLET 16 : les filtres spécifiques d'abord, l'option
-            combinée « Devis + Audits + Messages » en DERNIÈRE
-            position (demande de l'éditeur). */}
-        {[
+          { key: "all", label: "Toutes" },
           { key: "quote", label: "Devis" },
           { key: "audit", label: "Audits" },
           { key: "contact", label: "Messages" },
-          { key: "all", label: "Devis + Audits + Messages" },
         ].map((f) => (
           <button
             key={f.key}
@@ -1315,40 +1291,6 @@ export function AdminPage() {
     },
   ];
 
-  /** SOUS-MENUS contextuels du panneau (VOLET 34) : vues directes
-   *  de la rubrique ACTIVE — listes, créations de documents,
-   *  facturation d'un devis. Renvoie [] pour les rubriques sans
-   *  vues multiples. */
-  function sousMenus(s: Section): { label: string; action: () => void }[] {
-    switch (s) {
-      case "propositions":
-        return [
-          { label: "Liste des propositions", action: () => allerA("propositions") },
-          { label: "Nouvelle proposition", action: () => ouvrirCreation("propositions") },
-        ];
-      case "devis":
-        return [
-          { label: "Liste des devis", action: () => allerA("devis") },
-          { label: "Nouveau devis", action: () => ouvrirCreation("devis") },
-        ];
-      case "factures":
-        return [
-          { label: "Liste des factures", action: () => allerA("factures") },
-          {
-            label: "Facturer un devis",
-            action: () => {
-              setSection("factures");
-              setVueDocs("liste");
-              setDocEnEdition(null);
-              setVueFactures("selection");
-            },
-          },
-        ];
-      default:
-        return [];
-    }
-  }
-
   /* En-tête commun des rubriques de liste (titre + bouton créer). */
   function EnteteListe({
     titre,
@@ -1418,37 +1360,29 @@ export function AdminPage() {
           menuOuvert ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        {/* Tête du panneau : logo + BACK-OFFICE */}
+        {/* Tête du panneau : logo + BACK-OFFICE — VOLET 35
+            (30/11/2026) : le logo du panneau REDIRIGE VERS LE SITE
+            WEB PUBLIC (le « Tableau de bord » reste dans le menu) ;
+            la mention « Espace privé — Stevens Akpovi » est
+            supprimée, « BACK-OFFICE » est centré verticalement. */}
         <div className="flex items-center gap-3 border-b border-[#e4e4e4]/10 px-5 py-4">
-          {/* Le LOGO ramène au tableau de bord (rôle conservé depuis
-              le correctif 28/11 — l'item « Tableau de bord » du
-              panneau fait de même). */}
-          <button
-            type="button"
-            onClick={() => {
-              allerA("tableau");
-              setMenuOuvert(false);
-            }}
-            aria-label="Tableau de bord"
-            title="Tableau de bord"
+          <a
+            href="https://stevensakpovi.vercel.app"
+            aria-label="Ouvrir le site web Stevens Akpovi"
+            title="Ouvrir le site web"
             className="group/logo flex shrink-0 items-center rounded-xl outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-[#e4e4e4]/60"
           >
             <img
               src={ASSETS.logoLight}
-              alt="Stevens Akpovi"
+              alt="Stevens Akpovi — retour au site web"
               width={55}
               height={44}
               className="h-11 w-auto transition-opacity group-hover/logo:opacity-85"
             />
-          </button>
-          <div className="min-w-0">
-            <p className="text-[13px] font-semibold tracking-[0.22em] text-white uppercase">
-              Back-office
-            </p>
-            <p className="mt-0.5 truncate text-[11px] text-[#8a8a8a]">
-              Espace privé — Stevens Akpovi
-            </p>
-          </div>
+          </a>
+          <p className="min-w-0 flex-1 text-[13px] font-semibold tracking-[0.22em] text-white uppercase">
+            Back-office
+          </p>
           {/* Fermeture du tiroir (mobile uniquement) */}
           <button
             type="button"
@@ -1497,26 +1431,6 @@ export function AdminPage() {
                           </span>
                         ) : null}
                       </button>
-                      {/* Sous-menus : vues de la rubrique active. */}
-                      {actif && sousMenus(item.key).length > 0 ? (
-                        <ul className="mt-1 ml-[26px] space-y-0.5 border-l border-[#e4e4e4]/15 pl-3">
-                          {sousMenus(item.key).map((sous) => (
-                            <li key={sous.label}>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  sous.action();
-                                  setMenuOuvert(false);
-                                }}
-                                className="flex min-h-[36px] w-full items-center gap-2 rounded-lg px-2.5 text-left text-[12.5px] text-[#a8a8a8] transition-colors hover:bg-[#e4e4e4]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
-                              >
-                                <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                {sous.label}
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
                     </li>
                   );
                 })}
@@ -1525,30 +1439,18 @@ export function AdminPage() {
           ))}
         </nav>
 
-        {/* Pied de panneau : boutons Actualiser / Fermer + footer. */}
+        {/* Pied de panneau — VOLET 35 (30/11/2026) : le bouton
+            « Actualiser » et la mention « Back-office » sont
+            SUPPRIMÉS (demande de l'éditeur : « on ne peut pas avoir
+            un footer dans un backoffice » / « supprime le texte
+            backoffice qui est dans le pied du panel vertical, ainsi
+            que le bouton actualiser »). Ne reste que la fermeture de
+            l'espace. */}
         <div className="border-t border-[#e4e4e4]/10 px-4 py-4">
-          <div className="flex flex-col gap-2">
-            <BoutonAction
-              onClick={() => {
-                chargerDemandes();
-                chargerDocuments();
-                chargerProjets();
-              }}
-              disabled={loading || docsChargement}
-              titre="Tout actualiser"
-              className="w-full justify-center"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading || docsChargement ? "animate-spin" : ""}`} aria-hidden="true" />
-              Actualiser
-            </BoutonAction>
-            <BoutonAction onClick={deconnexion} className="w-full justify-center">
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              Fermer L&apos;Espace
-            </BoutonAction>
-          </div>
-          <p className="mt-4 text-center text-[10px] font-semibold tracking-[0.24em] text-[#6a6a6a] uppercase">
-            Back-office
-          </p>
+          <BoutonAction onClick={deconnexion} className="w-full justify-center">
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            Fermer L&apos;Espace
+          </BoutonAction>
         </div>
       </aside>
 
@@ -1975,15 +1877,10 @@ export function AdminPage() {
           />
         )}
 
-        {/* Note de bas d'espace — VOLET 15 : message court et
-            professionnel, sans référence technique. */}
-        <div className="mt-10 flex items-start gap-3 rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] px-6 py-5">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#e4e4e4]" aria-hidden="true" />
-          <p className="text-sm leading-relaxed text-[#c8c8c8]">
-            Espace privé de pilotage : demandes clients, documents commerciaux et suivi des
-            projets — à l&apos;écart de la navigation publique.
-          </p>
-        </div>
+        {/* VOLET 35 (30/11/2026) — la bande « Espace privé de
+            pilotage… » est SUPPRIMÉE DÉFINITIVEMENT (demande de
+            l'éditeur : « supprime la bande […] définitivement du
+            back-office »). La rubrique se termine sur son contenu. */}
         </main>
       </div>
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifySessionToken, SESSION_COOKIE } from "@/lib/admin-auth";
 import { scraperLinkedIn, maximumEmployes } from "@/lib/scraping/linkedin";
 import { appliquerFiltreSite } from "@/lib/scraping/extraction";
+import { enrichirSites } from "@/lib/scraping/qualite-site";
 import type { ResultatScraping } from "@/lib/scraping/types";
 
 export const runtime = "nodejs";
@@ -59,6 +60,12 @@ export async function POST(req: NextRequest) {
           `${avant - candidates.length} entreprise(s) sous ${minEmployes} employés masquée(s) par le filtre.`;
       }
     }
+    /* VOLET 35 — le filtre « avec site web » ne retient que les
+     * sites CASSÉS ou DÉSUETS : diagnostic de TOUS les sites avant
+     * de filtrer (voir appliquerFiltreSite). */
+    if (filtre === "avec") {
+      await enrichirSites(candidates, { max: candidates.length, parallele: 6, budgetMs: 44_000 });
+    }
     const sansSiteWeb = candidates.filter((e) => !e.siteWebPresent).length;
     const resultats = appliquerFiltreSite(candidates, filtre);
     const reponse: ResultatScraping & { entreprises: typeof resultats } = {
@@ -66,7 +73,14 @@ export async function POST(req: NextRequest) {
       entreprises: resultats,
       totalTrouvees: entreprises.length,
       sansSiteWeb,
-      avertissement: note,
+      avertissement: [
+        note,
+        filtre === "avec"
+          ? "Filtre « avec site web » : seules les entreprises dont le site est cassé ou désuet (diagnostic défavorable, ou site qui ne répond pas) sont listées — les sites sains et optimisés sont écartés."
+          : undefined,
+      ]
+        .filter(Boolean)
+        .join(" "),
     };
     return NextResponse.json(reponse);
   } catch (e) {

@@ -81,6 +81,12 @@ export type EntrepriseScraped = {
    *  jour, HTTPS, mobile, score 0-100, verdict et problèmes —
    *  c'est le « pourquoi ce prospect a besoin de vous ». */
   qualiteSite?: import("./qualite-site").QualiteSite;
+  /** VOLET 35 (30/11/2026) — le site web existe mais NE RÉPOND PAS
+   *  (délai dépassé, erreur serveur) : c'est un site CASSÉ — exactement
+   *  la cible demandée par l'éditeur (« des sites web qui ne
+   *  répondent pas, qui sont broken »). Positionné quand le
+   *  diagnostic a été TENTÉ et a échoué. */
+  siteMuet?: boolean;
   /** Le site web est-il présent ? (calculé par l'outil) */
   siteWebPresent: boolean;
 };

@@ -60,23 +60,98 @@ function messageStockageNonConfigure(): string {
   );
 }
 
+/* ------------------------------------------------------------------
+ * VOLET 35 (30/11/2026) — LE « BUG VERCEL » EXPLIQUÉ ET CORRIGÉ.
+ *
+ * Mesuré le 30/11 : l'API GitHub renvoie PAR INTERMITTENCE des 404
+ * sur les chemins /repos/{owner}/{name}/… alors que le jeton est
+ * valide et le dépôt accessible (lecture OK → 404 pendant plusieurs
+ * minutes → lecture OK à nouveau, sans rien changer). Le back-office
+ * se comportait alors « comme si GITHUB_DOCS_TOKEN n'était pas
+ * configuré » : c'est ce bug, côté GitHub — pas un problème de
+ * configuration.
+ *
+ * Les chemins par IDENTIFIANT NUMÉRIQUE (/repositories/{id}/…), eux,
+ * ne sont PAS touchés (vérifié : lecture, écriture et suppression
+ * fonctionnent pendant la panne). La stratégie :
+ *  1. appeler le chemin classique /repos/{repo}/… ;
+ *  2. en cas de 404 / 429 / 5xx, rejouer (backoff court) ;
+ *  3. si ça persiste, résoudre l'IDENTIFIANT du dépôt (via
+ *     /user/repos, épargné par la panne) et rappeler via
+ *     /repositories/{id}/… ;
+ *  4. un VRAI 404 (fichier absent) ressort en 404 : le comportement
+ *     du code appelant ne change pas.
+ * ------------------------------------------------------------------ */
+
+/** Identifiant numérique du dépôt de stockage (résolu une fois). */
+let cacheIdDepot: string | null = null;
+
+async function resoudreIdDepot(): Promise<string | null> {
+  if (cacheIdDepot) return cacheIdDepot;
+  const { token, repo } = getConfig();
+  try {
+    const res = await fetch(`${API}/user/repos?per_page=100`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "SteveMarketing-back-office",
+      },
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const depots = (await res.json()) as { full_name?: string; id?: number }[];
+    const cherche = repo.toLowerCase();
+    const trouve = depots.find((d) => (d.full_name ?? "").toLowerCase() === cherche);
+    if (trouve?.id) {
+      cacheIdDepot = String(trouve.id);
+      return cacheIdDepot;
+    }
+  } catch {
+    /* réseau : on retentera au prochain appel */
+  }
+  return null;
+}
+
 /** Appel brut à l'API GitHub Contents — VOLET 19 : EXPORTÉ pour le
  *  stockage du PORTFOLIO (mêmes dépôt privé, jeton et branche que
  *  les documents commerciaux). */
 export async function gh(chemin: string, init: RequestInit = {}): Promise<Response> {
-  const { token } = getConfig();
-  const res = await fetch(`${API}${chemin}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "Content-Type": "application/json",
-      ...(init.headers ?? {}),
-    },
-    cache: "no-store",
-  });
-  return res;
+  const { token, repo } = getConfig();
+  const tete = {
+    Authorization: `Bearer ${token}`,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "Content-Type": "application/json",
+    ...(init.headers ?? {}),
+  };
+  const appeler = (c: string) =>
+    fetch(`${API}${c}`, { ...init, headers: tete, cache: "no-store" });
+  const transitoire = (s: number) => [404, 429, 500, 502, 503, 504].includes(s);
+
+  /* 1er essai : chemin classique. */
+  let res = await appeler(chemin);
+  if (!transitoire(res.status)) return res;
+
+  /* 2e essai : rejoué après une courte pause (micro-panne). */
+  await new Promise((r) => setTimeout(r, 700));
+  res = await appeler(chemin);
+  if (!transitoire(res.status)) return res;
+
+  /* 3e essai : par l'IDENTIFIANT du dépôt — ces chemins ne sont pas
+   * touchés par la panne (voir le bloc commentaire ci-dessus). */
+  if (chemin.startsWith(`/repos/${repo}`)) {
+    const id = await resoudreIdDepot();
+    if (id) {
+      await new Promise((r) => setTimeout(r, 600));
+      res = await appeler(chemin.replace(`/repos/${repo}`, `/repositories/${id}`));
+      return res; /* 200…404 définitif : la réponse fait foi */
+    }
+  }
+
+  /* Repli : dernier essai sur le chemin classique. */
+  await new Promise((r) => setTimeout(r, 1500));
+  return appeler(chemin);
 }
 
 /** Liste tous les documents enregistrés (plus récents d'abord). */

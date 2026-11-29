@@ -67,8 +67,18 @@ export async function POST(req: NextRequest) {
      * HTTPS, mobile, score, verdict, problèmes) + email de la page
      * + nom du dirigeant — au plus 12 sites, par vagues discrètes,
      * dans un budget de temps ; les autres restent sans diagnostic
-     * (ce n'est pas grave). */
-    await enrichirSites(entreprises, { max: 12, parallele: 4 });
+     * (ce n'est pas grave).
+     *
+     * VOLET 35 (30/11/2026) — le filtre « avec site web » ne retient
+     * plus que les sites CASSÉS ou DÉSUETS (demande de l'éditeur) :
+     * il faut donc diagnostiquer TOUS les sites — le budget
+     * d'enrichissement passe à l'ensemble des entreprises porteuses
+     * d'un site, avec un budget de temps élargi. */
+    const optionsEnrichissement =
+      filtre === "avec"
+        ? { max: entreprises.length, parallele: 6, budgetMs: 44_000 }
+        : { max: 12, parallele: 4 };
+    await enrichirSites(entreprises, optionsEnrichissement);
     const sansSiteWeb = entreprises.filter((e) => !e.siteWebPresent).length;
     const sitesARefaire = entreprises.filter((e) => e.qualiteSite?.verdict === "a-refaire").length;
     const resultats = appliquerFiltreSite(entreprises, filtre);
@@ -78,7 +88,14 @@ export async function POST(req: NextRequest) {
       totalTrouvees: entreprises.length,
       sansSiteWeb,
       sitesARefaire,
-      avertissement,
+      avertissement: [
+        avertissement,
+        filtre === "avec"
+          ? "Filtre « avec site web » : seules les entreprises dont le site est cassé ou désuet (diagnostic défavorable, ou site qui ne répond pas) sont listées — les sites sains et optimisés sont écartés."
+          : undefined,
+      ]
+        .filter(Boolean)
+        .join(" "),
     };
     return NextResponse.json(reponse);
   } catch (e) {

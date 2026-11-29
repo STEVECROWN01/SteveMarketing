@@ -39,28 +39,10 @@ export type MessageEmail = {
  * l'action pour la prise de RDV. », « Un design moderne… »).
  * ------------------------------------------------------------------ */
 
-const PUCES_DESIGN: Record<string, string> = {
-  "Police personnalisée manquante": "Une identité visuelle soignée, avec une typographie qui vous ressemble.",
-  "Mises en page rigides": "Un design moderne, au goût du jour et parfaitement adapté aux différentes tailles d'écrans.",
-  "Profondeur visuelle absente": "Des reliefs visuels et une hiérarchie claire qui mettent vos services en valeur.",
-  "Aucun mouvement": "Des animations subtiles qui rendent la navigation vivante et professionnelle.",
-  "Images aux formats anciens": "De nouvelles images, modernes et légères, qui s'affichent instantanément.",
-  "Bandeau d'en-tête absent": "Un en-tête clair qui identifie votre entreprise dès la première seconde.",
-  "Navigation absente": "Une navigation simple qui guide vos visiteurs vers vos services.",
-  "Pied de page absent": "Un pied de page complet (contact, mentions, liens) qui rassure vos visiteurs.",
-  "Page trop courte en sections": "Des sections construites qui présentent vos services et répondent aux questions de vos visiteurs.",
-  "Défilement horizontal": "Une page parfaitement calée sur tous les écrans, sans aucun débordement.",
-  "Aucun titre principal": "Un message principal limpide, qui dit en quelques mots ce que vos visiteurs gagnent à vous choisir.",
-  "Titre principal trop bref": "Un message principal limpide, qui dit en quelques mots ce que vos visiteurs gagnent à vous choisir.",
-  "Titre trop long": "Un message principal limpide, qui dit en quelques mots ce que vos visiteurs gagnent à vous choisir.",
-  "Presque aucun texte": "Un vrai copywriting qui explique vos services et donne envie d'aller plus loin.",
-  "Le texte ne s'adresse pas au lecteur": "Un texte qui parle directement à vos clients, au lieu de se contenter de décrire.",
-  "Aucun bénéfice mis en avant": "Des bénéfices clairement mis en avant : ce que vos clients gagnent à vous choisir.",
-  "Texte de remplissage détecté": "Le vrai texte de votre entreprise, à la place du contenu provisoire encore en ligne.",
-  "Aucun appel à l'action visible": "Des appels à l'action bien visibles qui guident vos visiteurs vers l'action (vous appeler, demander un devis, prendre rendez-vous).",
-  "Aucun moyen de contact évident": "Vos coordonnées mises en avant, accessibles en un clic depuis chaque page.",
-  "Aucune preuve sociale": "Des avis clients et des preuves rassurantes, à l'endroit exact où vos visiteurs décident.",
-};
+/* VOLET 35 (30/11/2026) — l'analyse structure / design / copywriting
+ * / conversion est supprimée de l'audit : les puces de l'email ne
+ * viennent plus que des axes PERFORMANCE et SEO (les puces de
+ * secours complètent le message). */
 
 const PUCES_SEO: Record<string, string> = {
   "Balise title manquante": "Un titre de page optimisé, pour que vos clients vous trouvent sur Google.",
@@ -131,8 +113,7 @@ function compilerPuces(audit: AuditComplet): string[] {
   const puces: string[] = [];
   for (const axe of axes) {
     if (puces.length >= 5) break;
-    const table =
-      axe.bloc === "Performance" ? PUCES_PERFORMANCE : axe.bloc === "SEO" ? PUCES_SEO : PUCES_DESIGN;
+    const table = axe.bloc === "Performance" ? PUCES_PERFORMANCE : PUCES_SEO;
     const puce = table[axe.titre];
     if (!puce || puces.includes(puce)) continue;
     puces.push(puce);

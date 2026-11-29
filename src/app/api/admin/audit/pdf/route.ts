@@ -25,7 +25,9 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const audit = body?.audit as AuditComplet | undefined;
   const kind = body?.kind === "axes" ? "axes" : "complet";
-  if (!audit || typeof audit.url !== "string" || !audit.performance || !audit.seo || !audit.design) {
+  /* VOLET 35 — le bloc design n'existe plus : performance et SEO
+   *  suffisent (les captures sont optionnelles). */
+  if (!audit || typeof audit.url !== "string" || !audit.performance || !audit.seo) {
     return NextResponse.json({ ok: false, error: "Audit incomplet." }, { status: 422 });
   }
   try {

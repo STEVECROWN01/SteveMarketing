@@ -13,7 +13,6 @@ import {
   History,
   Loader2,
   Mail,
-  MinusCircle,
   Save,
   Search,
   SearchCheck,
@@ -22,24 +21,29 @@ import {
   XCircle,
 } from "lucide-react";
 import { BoutonAction, Carte, Champ, ModaleContenu, Pastille, TitreSection, styleInput } from "./elements";
-import type { CritereSeo, ReleveDesign, RelevePerformance, ReleveSeo } from "@/lib/audit/types";
+import { MockupsCapture } from "./MockupsCapture";
+import type { CritereSeo, RelevePerformance, ReleveSeo } from "@/lib/audit/types";
 import type { AuditComplet, AxeAmelioration, AuditResume, ProspectAudit } from "@/lib/audit/complet";
 import { compilerAxes, construireAudit, scorePerformanceComposite } from "@/lib/audit/complet";
+import type { CapturesPage } from "@/lib/audit/capture";
 import { genererEmailAudit, emailEnTexte } from "@/lib/audit/email";
 
 /**
  * VOLET 28 (28/11/2026) — ESPACE « AUDIT » DU BACK-OFFICE.
  * VOLET 29 (28/11/2026 soir) — UN SEUL OUTIL, comme demandé par
- * l'éditeur : plus les trois boutons performance / SEO / audit
- * complet — on colle l'URL, le bouton analyser fait TOUT à la fois
- * (vitesse de chargement, SEO on-page, structure / design /
- * copywriting / conversion) et le RAPPORT COMPLET s'affiche à
- * l'écran PAR BLOCS : rapport performance, rapport SEO, rapport
- * structure & design. Le rapport se télécharge en PDF (« AUDIT
- * COMPLET »), ses AXES D'AMÉLIORATION s'ouvrent dans une modale
- * (eux aussi en PDF), et l'audit peut être SAUVEGARDÉ dans le dépôt
- * GitHub de stockage — l'historique des audits précédents reste
- * consultable à tout moment.
+ * l'éditeur : on colle l'URL, le bouton analyser fait TOUT à la
+ * fois et le RAPPORT COMPLET s'affiche à l'écran PAR BLOCS.
+ *
+ * VOLET 35 (30/11/2026) — L'ANALYSE « STRUCTURE / DESIGN /
+ * COPYWRITING / CONVERSION » EST SUPPRIMÉE du système d'audit
+ * (demande de l'éditeur : « je ne veux plus de ça. On garde juste
+ * l'audit performance et SEO ainsi que la Capture de la page »).
+ * L'audit devient : RAPPORT PERFORMANCE + RAPPORT SEO + CAPTURES
+ * DE LA PAGE — en mockup bureau ET mobile, même hauteur, côte à
+ * côte. Le PDF « AUDIT COMPLET » suit la même structure, les AXES
+ * D'AMÉLIORATION ne couvrent plus que performance et SEO, et
+ * l'audit peut être SAUVEGARDÉ dans le dépôt GitHub de stockage
+ * avec l'historique des audits précédents.
  *
  * PRÉCISION DU 28/11 (nuit) — L'EMAIL PROPOSÉ : à côté du rapport et
  * du rapport d'amélioration, un bouton « Proposer l'email » ouvre
@@ -400,92 +404,24 @@ function ResultatSeo({ r }: { r: ReleveSeo }) {
  * RAPPORT STRUCTURE / DESIGN / COPYWRITING / CONVERSION
  * ------------------------------------------------------------------ */
 
-function ResultatDesign({ r }: { r: ReleveDesign }) {
+/* ------------------------------------------------------------------
+ * CAPTURES DE LA PAGE — VOLET 35 : mockup bureau + mockup mobile,
+ * même hauteur, côte à côte (remplace le rapport structure / design
+ * / copywriting / conversion, supprimé à la demande de l'éditeur).
+ * Les audits d'avant le volet 35 n'ont que la capture bureau
+ * (ancien champ design.capture) : elle reste affichée.
+ * ------------------------------------------------------------------ */
+function BlocCaptures({ audit }: { audit: AuditComplet }) {
+  const bureau = audit.captures?.bureau ?? audit.design?.capture;
+  const mobile = audit.captures?.mobile;
+  if (!bureau && !mobile) return null;
   return (
-    <div className="space-y-6">
-      <Carte className="flex flex-wrap items-center gap-6 p-5 sm:p-6">
-        <div className="flex items-center gap-5">
-          <NoteRonde note={r.note} score={r.scoreGlobal} />
-          <div>
-            <p className="font-display text-lg font-semibold text-white">{r.scoreGlobal}/100</p>
-            <p className="mt-1 text-sm text-[#c8c8c8]">Design, structure, copywriting et conversion</p>
-            <p className="mt-2 max-w-[260px] truncate text-xs text-[#c8c8c8]/70">{r.url}</p>
-          </div>
-        </div>
-        <div className="min-w-[220px] flex-1 space-y-3.5">
-          {r.axes.map((a) => (
-            <BarreScore key={a.nom} libelle={a.nom} score={a.score} />
-          ))}
-        </div>
-      </Carte>
-
-      {/* Capture d'écran */}
-      <Carte className="p-5 sm:p-6">
-        <TitreSection note="partie visible de la page (1280 × 800)">Capture de la page</TitreSection>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={r.capture}
-          alt={`Capture d'écran de ${r.url}`}
-          className="w-full rounded-xl border border-[#e4e4e4]/10"
-        />
-      </Carte>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* Points forts */}
-        <Carte className="p-5 sm:p-6">
-          <TitreSection>Ce qui fonctionne</TitreSection>
-          {r.forces.length === 0 ? (
-            <p className="text-sm text-[#c8c8c8]">Aucun point fort majeur détecté.</p>
-          ) : (
-            <ul className="space-y-2.5">
-              {r.forces.map((f) => (
-                <li key={f} className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#22c55e]" aria-hidden="true" />
-                  <p className="text-sm leading-relaxed text-white">{f}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Carte>
-        {/* À améliorer */}
-        <Carte className="p-5 sm:p-6">
-          <TitreSection>À améliorer</TitreSection>
-          {r.ameliorations.length === 0 ? (
-            <p className="text-sm text-[#c8c8c8]">Rien à signaler — la page est solide.</p>
-          ) : (
-            <ul className="space-y-2.5">
-              {r.ameliorations.map((a) => (
-                <li key={a.titre} className="flex items-start gap-2.5">
-                  <MinusCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#f5b700]" aria-hidden="true" />
-                  <div>
-                    <p className="text-sm font-medium text-white">{a.titre}</p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-[#c8c8c8]">{a.detail}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Carte>
-      </div>
-
-      {/* Avis par axe */}
-      <Carte className="p-5 sm:p-6">
-        <TitreSection>Verdict par axe</TitreSection>
-        <div className="space-y-3">
-          {r.axes.map((a) => (
-            <div key={a.nom} className="rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-sm font-medium text-white">{a.nom}</p>
-                <p className="font-mono text-sm" style={{ color: couleurNote(a.score) }}>
-                  {a.score}/100
-                </p>
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-[#c8c8c8]">{a.avis}</p>
-            </div>
-          ))}
-        </div>
-      </Carte>
-    </div>
+    <Carte className="p-5 sm:p-6">
+      <TitreSection note="vue bureau (1280 × 800) · vue mobile (390 × 844)">
+        Capture de la page
+      </TitreSection>
+      <MockupsCapture bureau={bureau} mobile={mobile} alt={`Capture de ${audit.hote}`} hauteur={260} />
+    </Carte>
   );
 }
 
@@ -542,8 +478,9 @@ export function EspaceAudit({
     void chargerHistorique();
   }, [chargerHistorique]);
 
-  /* L'audit complet : les trois analyses en parallèle, le rapport
-   * complet assemblé bloc par bloc. */
+  /* L'audit complet — VOLET 35 : performance et SEO en parallèle,
+   *  puis les CAPTURES de la page (vue bureau + vue mobile) ; plus
+   *  aucune analyse design / copywriting / conversion. */
   const analyser = useCallback(
     async (urlAnalysee?: string, prospectAnalyse?: ProspectAudit) => {
       const cible = (urlAnalysee ?? url).trim();
@@ -561,7 +498,7 @@ export function EspaceAudit({
       setDejaSauvegarde(false);
       setEtape("Analyse de la performance…");
       try {
-        const appeler = async (outil: "performance" | "seo" | "design") => {
+        const appeler = async (outil: "performance" | "seo") => {
           const res = await fetch(`/api/admin/audit/${outil}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -574,22 +511,39 @@ export function EspaceAudit({
         };
         /* La performance est la plus longue (vrai navigateur) : on
          * la lance, on présente le SEO pendant qu'elle tourne, puis
-         * le design (capture d'écran). */
+         * les captures de la page (vue bureau et vue mobile). */
         const promessePerformance = appeler("performance").finally(() =>
-          setEtape((e) => (e ? "Analyse du design et du copywriting…" : e)),
+          setEtape((e) => (e ? "Capture de la page (bureau et mobile)…" : e)),
         );
         setEtape("Analyse du SEO on-page…");
         const [performance, seo] = await Promise.all([
           promessePerformance,
-          appeler("seo").finally(() => setEtape("Analyse du design et du copywriting…")),
+          appeler("seo").finally(() => setEtape("Capture de la page (bureau et mobile)…")),
         ]);
-        const design = await appeler("design");
+        /* VOLET 35 — les captures (vue bureau + vue mobile)
+         * remplacent l'analyse design : elles habillent le rapport
+         * en mockups côte à côte. Si la capture échoue, l'audit
+         * continue SANS captures (rien ne bloque). */
+        let captures: CapturesPage | undefined;
+        try {
+          const res = await fetch("/api/admin/audit/capture", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: cible }),
+          });
+          if (res.status === 401) throw new Error("session");
+          const data = await res.json();
+          if (res.ok && data?.ok) captures = data.captures as CapturesPage;
+        } catch (e) {
+          if (e instanceof Error && e.message === "session") throw e;
+          /* capture impossible : l'audit est livré sans captures */
+        }
         const complet = construireAudit(
           cible,
           performance as RelevePerformance,
           seo as ReleveSeo,
-          design as ReleveDesign,
           prospectAnalyse,
+          captures,
         );
         setAudit(complet);
         toast({
@@ -623,7 +577,6 @@ export function EspaceAudit({
       setUrl(amorce.url);
       void analyser(amorce.url, amorce.prospect);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [amorce?.url, amorce?.prospect?.nom]);
 
   /** Télécharge le PDF de l'audit complet ou des axes d'amélioration. */
@@ -777,7 +730,7 @@ export function EspaceAudit({
           <h2 className="font-display text-xl font-semibold text-white sm:text-2xl">Audit</h2>
           <p className="mt-1 max-w-2xl text-sm text-[#c8c8c8]">
             Analysez n&apos;importe quel site web : entrez l&apos;URL, tout le travail se fait — performance
-            de chargement, SEO on-page, design et copywriting.
+            de chargement et SEO on-page, avec capture de la page.
           </p>
         </div>
         <Pastille ton="valide">Analyse</Pastille>
@@ -785,14 +738,7 @@ export function EspaceAudit({
 
       {/* L'outil unique : URL + Analyser */}
       <Carte className="mb-6 p-5 sm:p-6">
-        <TitreSection note="performance · SEO · structure & design">Audit complet</TitreSection>
-        <p className="mb-4 text-sm leading-relaxed text-[#c8c8c8]">
-          La vitesse de chargement de la page : note A-F, scores Performance et Structure, Web Vitals
-          (LCP, TBT, CLS), poids et requêtes par type, recommandations et cascade. L&apos;audit SEO
-          on-page : score sur 100, note et verdict, critères par famille et plan d&apos;action priorisé.
-          La structure, le design, le copywriting et la conversion : ce qui fonctionne, ce qui doit
-          être amélioré, avec capture de la page.
-        </p>
+        <TitreSection note="performance · SEO · capture de la page">Audit complet</TitreSection>
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[260px] flex-1">
             <Champ label="URL de la page" indicatif="https://…">
@@ -842,7 +788,6 @@ export function EspaceAudit({
           <div className="min-w-[230px] flex-1 space-y-3">
             <BarreScore libelle="Performance" score={scorePerformanceComposite(audit.performance)} />
             <BarreScore libelle="SEO" score={audit.seo.score} />
-            <BarreScore libelle="Structure / Design" score={audit.design.scoreGlobal} />
           </div>
           <div className="flex w-full flex-wrap gap-3 sm:w-auto sm:flex-col">
             <BoutonAction variant="principal" onClick={() => void telechargerPdf("complet")} disabled={pdfEnCours}>
@@ -886,8 +831,10 @@ export function EspaceAudit({
           <ResultatPerformance r={audit.performance} />
           <TitreBloc libelle="Rapport SEO" note={`${audit.seo.score}/100`} />
           <ResultatSeo r={audit.seo} />
-          <TitreBloc libelle="Rapport structure / design / copywriting / conversion" note={`${audit.design.scoreGlobal}/100`} />
-          <ResultatDesign r={audit.design} />
+          {/* VOLET 35 — la capture de la page remplace le rapport
+              structure / design / copywriting / conversion. */}
+          <TitreBloc libelle="Capture de la page" note="bureau · mobile" />
+          <BlocCaptures audit={audit} />
         </div>
       ) : null}
 
@@ -916,7 +863,7 @@ export function EspaceAudit({
                     {new Date(h.date).toLocaleString("fr-FR")} · {h.nbAxes} axe{h.nbAxes > 1 ? "s" : ""} d&apos;amélioration
                   </p>
                   <p className="mt-1 text-[11px] text-[#c8c8c8]/70">
-                    Perf {h.scores.performance} · SEO {h.scores.seo} · Design {h.scores.design}
+                    Perf {h.scores.performance} · SEO {h.scores.seo}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">

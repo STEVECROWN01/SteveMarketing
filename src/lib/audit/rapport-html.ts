@@ -4,10 +4,10 @@
  * Deux documents professionnels, générés en HTML puis rendus en PDF
  * par le navigateur du back-office (même moteur que les documents
  * commerciaux) :
- *  - l'AUDIT COMPLET (le titre dit « AUDIT COMPLET », jamais
- *    « rapport », demande de l'éditeur) : synthèse notée puis les
- *    trois blocs — performance, SEO, structure / design /
- *    copywriting / conversion ;
+ * VOLET 35 (30/11/2026) — l'analyse « structure / design /
+ *    copywriting / conversion » est SUPPRIMÉE : le document porte
+ *    la synthèse, les blocs PERFORMANCE et SEO, puis les CAPTURES
+ *    DE LA PAGE (vue bureau et vue mobile, mockups côte à côte) ;
  *  - les AXES D'AMÉLIORATION : tout ce qu'il faut corriger, par
  *    bloc et par priorité, pour amener le site à 100 %.
  *
@@ -87,6 +87,15 @@ const CSS = `
   ul.forces li { padding-left: 20px; position: relative; margin-bottom: 5px; page-break-inside: avoid; }
   ul.forces li:before { content: "✓"; position: absolute; left: 0; color: #16a34a; font-weight: 700; }
   .capture { width: 100%; border: 1px solid #e3e3e3; border-radius: 10px; margin-top: 10px; page-break-inside: avoid; }
+  .captures { display: flex; align-items: flex-start; justify-content: center; gap: 16px; margin-top: 10px; page-break-inside: avoid; }
+  .captures img { display: block; height: 170px; width: auto; border-radius: 4px; }
+  .mock-bureau { border: 1px solid #d7d7d7; border-radius: 10px; padding: 7px 7px 10px 7px; background: #fbfbfb; }
+  .mock-bureau .mock-barre { display: flex; gap: 4px; margin-bottom: 6px; }
+  .mock-bureau .mock-barre span { width: 7px; height: 7px; border-radius: 50%; background: #d2d2d2; }
+  .mock-bureau img { border: 1px solid #e3e3e3; height: 170px; }
+  .mock-mobile { border: 6px solid #1d1d1f; border-radius: 22px; padding: 10px 5px 5px 5px; background: #1d1d1f; }
+  .mock-mobile .mock-encoche { width: 44px; height: 5px; border-radius: 3px; background: #3d3d3f; margin: -4px auto 5px auto; }
+  .mock-mobile img { border-radius: 2px; height: 170px; }
   .axe { border: 1px solid #e3e3e3; border-left: 5px solid #d97706; border-radius: 10px; padding: 12px 14px; margin-bottom: 9px; page-break-inside: avoid; }
   .axe.haute { border-left-color: #dc2626; }
   .axe.basse { border-left-color: #65a30d; }
@@ -101,13 +110,13 @@ function htmlValeurSecurisee(s: string): string {
   return esc(s);
 }
 
-/** La synthèse notée (bandeau + note globale + trois blocs). */
+/** La synthèse notée (bandeau + note globale + les deux blocs —
+ *  VOLET 35 : performance et SEO uniquement). */
 function htmlSynthese(a: AuditComplet): string {
   const perf = scorePerformanceComposite(a.performance);
   const lignes = [
     { nom: "Rapport performance", score: perf, detail: `${a.performance.scorePerformance} perf × 60 % + ${a.performance.scoreStructure} structure × 40 %` },
     { nom: "Rapport SEO on-page", score: a.seo.score, detail: a.seo.verdict },
-    { nom: "Rapport structure / design / copywriting", score: a.design.scoreGlobal, detail: a.design.axes.map((x) => `${x.nom} ${x.score}`).join(" · ") },
   ];
   return `
   <div class="bandeau">
@@ -216,34 +225,21 @@ function htmlSeo(a: AuditComplet): string {
   </div>`;
 }
 
-/** Le bloc STRUCTURE / DESIGN du rapport. */
-function htmlDesign(a: AuditComplet): string {
-  const r = a.design;
+/** Le bloc CAPTURES DE LA PAGE — VOLET 35 : vue bureau et vue
+ *  mobile en mockups CÔTE À CÔTE, même hauteur (remplace l'ancien
+ *  bloc structure / design / copywriting / conversion). Les audits
+ *  d'avant le volet 35 n'ont que la capture bureau (design.capture). */
+function htmlCaptures(a: AuditComplet): string {
+  const bureau = a.captures?.bureau ?? a.design?.capture ?? "";
+  const mobile = a.captures?.mobile ?? "";
+  if (!bureau && !mobile) return "";
   return `
-  <h2 class="section">RAPPORT STRUCTURE / DESIGN / COPYWRITING / CONVERSION</h2>
-  <p class="sous-section">Le site est-il bien designé, moderne, bien structuré, écrit pour convertir ? ${r.scoreGlobal}/100 — note ${esc(r.note)}</p>
-  <div class="grille">
-    ${r.axes
-      .map(
-        (x) => `<div class="case">
-      <div class="k">${esc(x.nom)}</div>
-      <div class="v" style="color:${couleur(x.score)};">${x.score}/100</div>
-      <div class="s">${esc(x.avis.slice(0, 110))}${x.avis.length > 110 ? "…" : ""}</div>
-    </div>`,
-      )
-      .join("")}
-  </div>
-  <div style="display:flex;gap:14px;margin-top:12px;">
-    <div style="flex:1;">
-      <h3 style="font-size:12.5px;margin-bottom:6px;">Ce qui fonctionne</h3>
-      <ul class="forces">${r.forces.map((f) => `<li>${esc(f)}</li>`).join("") || '<li class="aucun">Aucun point fort majeur détecté.</li>'}</ul>
-    </div>
-    <div style="flex:1;">
-      <h3 style="font-size:12.5px;margin-bottom:6px;">À améliorer</h3>
-      <ul class="forces">${r.ameliorations.map((m) => `<li><b>${esc(m.titre)}.</b> <span style="color:#666;">${esc(m.detail)}</span></li>`).join("") || '<li class="aucun">Rien à signaler — la page est solide.</li>'}</ul>
-    </div>
-  </div>
-  ${r.capture ? `<img class="capture" src="${htmlValeurSecurisee(r.capture)}" alt="Capture de la page analysée" />` : ""}`;
+  <h2 class="section">CAPTURES DE LA PAGE</h2>
+  <p class="sous-section">La page telle qu'elle s'affiche pour vos visiteurs — vue bureau (1280 × 800) et vue mobile (390 × 844).</p>
+  <div class="captures">
+    ${bureau ? `<div class="mock-bureau"><div class="mock-barre"><span></span><span></span><span></span></div><img src="${htmlValeurSecurisee(bureau)}" alt="Capture bureau de la page" /></div>` : ""}
+    ${mobile ? `<div class="mock-mobile"><div class="mock-encoche"></div><img src="${htmlValeurSecurisee(mobile)}" alt="Capture mobile de la page" /></div>` : ""}
+  </div>`;
 }
 
 /** Le document complet « AUDIT COMPLET ». */
@@ -252,7 +248,7 @@ export function htmlAuditComplet(a: AuditComplet): string {
   ${htmlSynthese(a)}
   ${htmlPerformance(a)}
   ${htmlSeo(a)}
-  ${htmlDesign(a)}
+  ${htmlCaptures(a)}
 </body></html>`;
 }
 
