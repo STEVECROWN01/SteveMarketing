@@ -4,7 +4,12 @@ import React from "react";
 import { ArrowRight, Star } from "lucide-react";
 import { PageHero, CTAButton, CTAIcons, ReassuranceBar } from "@/components/marketing/Marketing";
 import { Reveal, RevealText } from "@/components/motion/Reveal";
-import { MonoImage } from "@/components/media/Media";
+/* VOLET 33 (29/11/2026) — MOCKUP 3D RÉEL : la grande capture de
+   chaque projet devient un VRAI ORDINATEUR POSÉ — moniteur en
+   perspective (coque avec épaisseur, écran allumé montrant le
+   site, pied et base elliptiques, ombre au sol) qui se redresse
+   face au visiteur au survol. Voir Media/Mockups3D.tsx. */
+import { ComputerMockup3D } from "@/components/media/Mockups3D";
 import { useRouter } from "@/components/router-context";
 /* VOLET 18 — i18n : CTA_LABELS / WORKS via useContenu, textes
    inline et attributs interpolés via t()/tf().
@@ -129,27 +134,37 @@ export function PortfolioPage() {
                   </Reveal>
                 </div>
 
-                {/* Grande capture du site — sur bureau : noir et
-                    blanc au repos, la véritable couleur se révèle +
-                    zoom léger au survol ; sur tablette et mobile :
-                    couleur d'origine directe (demande de l'éditeur,
-                    16/11/2026). */}
+                {/* VOLET 33 (29/11/2026) — VRAI MOCKUP 3D RÉALISTE :
+                    chaque projet est présenté comme un ORDINATEUR
+                    POSÉ — « comme si c'était un ordinateur qui est
+                    déposé et le site est affiché à l'écran de
+                    l'ordinateur. Voilà, en 3D réel, le très réel,
+                    réaliste » (demande de l'éditeur). Moniteur en
+                    vraie perspective CSS, légèrement tourné vers
+                    le texte qui l'accompagne (face gauche / droite
+                    alternée), écran allumé en COULEUR PERMANENTE
+                    (demande du 16/11/2026 : les mockups projets
+                    sont en couleur), redressement au survol sur
+                    bureau. Le clic (appareil ou bouton) mène à la
+                    page de présentation du projet. */}
                 <Reveal direction={i % 2 === 1 ? "right" : "left"} delay={0.1} className={i % 2 === 1 ? "lg:order-1" : ""}>
                   <a
                     href={`#/projet/${project.id}`}
                     onClick={(e) => goProject(e, project.id)}
                     aria-label={tf("Aperçu du site {name} — Voir Le Projet", { name: project.name })}
-                    className="group media-group block overflow-hidden rounded-2xl border border-[#e4e4e4]/12"
+                    className="block"
                   >
-                    <MonoImage
+                    <ComputerMockup3D
                       src={project.desktop}
                       src2x={project.desktop2x}
+                      srcSmall={project.desktopSmall}
+                      srcSmallWidth={project.desktopSmall ? 640 : undefined}
                       alt={tf("Aperçu du site {name}", { name: project.name })}
                       width={project.largeurDesktop ?? 1440}
                       height={project.hauteurDesktop ?? 900}
+                      face={i % 2 === 0 ? "gauche" : "droite"}
                       eager={i === 0}
-                      sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 560px"
-                      src2xWidth={1920}
+                      sizes="(max-width: 640px) 88vw, (max-width: 1023px) 86vw, 45vw"
                     />
                   </a>
                 </Reveal>

@@ -78,20 +78,21 @@ export function WorksSection() {
             QUATRE OU PLUS → TOUJOURS DEUX PAR LIGNE. Les projets
             ajoutés depuis l'espace admin suivent la même
             présentation, partout.
-            VOLET 20 (26/11/2026) — MOCKUPS ENCORE RÉDUITS sur
-            tablette et bureau (nouvelle demande de l'éditeur :
-            « dans la section MES RÉALISATIONS de cette page,
-            reduit la taille des mockup des projects ») : les
-            plafonds de largeur de la grille sont resserrés d'un
-            cran — trois projets : 640 px / 800 px (au lieu de
-            700 / 900) ; quatre et plus : 540 px / 720 px (au lieu
-            de 600 / 840). Le mobile (< 768 px) garde ses cartes
-            pleine largeur. */}
+            VOLET 20 (26/11/2026) — mockups réduits sur tablette et
+            bureau (demande de l'éditeur).
+            VOLET 33 (29/11/2026) — REMONTÉE D'UN CRAN (demande de
+            l'éditeur : « je veux que tu augmentes un peu légèrement
+            la taille des mockups des projets parce que c'est trop
+            petit sur desktop ») : les plafonds de largeur remontent
+            légèrement — trois projets : 700 px / 880 px (au lieu de
+            640 / 800) ; quatre et plus : 580 px / 780 px (au lieu de
+            540 / 720). Le mobile (< 768 px) garde ses cartes pleine
+            largeur. */}
         <div
           className={`mx-auto mt-12 grid w-full gap-5 sm:mt-14 ${
             PROJECTS.length === 3
-              ? "md:max-w-[640px] md:grid-cols-3 lg:max-w-[800px]"
-              : "md:max-w-[540px] md:grid-cols-2 lg:max-w-[720px]"
+              ? "md:max-w-[700px] md:grid-cols-3 lg:max-w-[880px]"
+              : "md:max-w-[580px] md:grid-cols-2 lg:max-w-[780px]"
           }`}
         >
           {PROJECTS.map((project, i) => (

@@ -4,7 +4,12 @@ import React from "react";
 import { Loader2 } from "lucide-react";
 import { PageHero, SectionHeading, CTAButton, CTAIcons, ReassuranceBar } from "@/components/marketing/Marketing";
 import { Reveal } from "@/components/motion/Reveal";
-import { BrowserMockup, PhoneMockup } from "@/components/media/Media";
+import { BrowserMockup } from "@/components/media/Media";
+/* VOLET 33 (29/11/2026) — SMARTPHONE EN RELIEF : l'aperçu mobile
+   devient un VRAI TÉLÉPHONE 3D (cadre métal, tranche visible,
+   boutons latéraux, îlot muet, reflet, ombre au sol) qui se
+   redresse face au visiteur au survol. Voir Media/Mockups3D.tsx. */
+import { PhoneMockup3D } from "@/components/media/Mockups3D";
 import { ProjectCard } from "@/components/marketing/ProjectCard";
 /* VOLET 18 — i18n : CTA_LABELS via useContenu, textes inline et
    attributs interpolés via t()/tf().
@@ -98,18 +103,36 @@ export function ProjectPage({ projectId }: { projectId: string }) {
           {/* Bureau et smartphone CÔTE À CÔTE, À LA MÊME HAUTEUR
               (demande de l'éditeur, 17/11/2026 : « la hauteur du
               mockup téléphone doit être à la même hauteur que le
-              mockup desktop »). Le mockup téléphone garde son ratio
-              390×844 : c'est sa LARGEUR qui est calculée pour que
-              sa hauteur naturelle égale celle du mockup bureau.
-              Mise en équation (bureau = figcaption c = 26 px mesurés
-              + image 1440×900, 2 px de bordure ; téléphone = image
-              390×844, 5 px de padding + 2 px de bordure) :
-                7 + 2,1641·(X−7) = c + 2 + 0,625·(C − g − X − 2)
-              avec C = largeur de la rangée et g = gouttière (48 px,
-              lg:gap-12 à partir de lg et au-delà) — d'où
-                X = (62,5 % + 4,9 px) / 2,7891
+              mockup desktop »). VOLET 33 (29/11/2026) : le mockup
+              téléphone devient un VRAI SMARTPHONE 3D (« la version
+              téléphone aussi sur la page dédiée à la présentation
+              de chaque projet », demande de l'éditeur) — cadre métal
+              en relief, tranche visible avec boutons, îlot muet,
+              reflet d'écran, ombre au sol ; il se redresse face au
+              visiteur au survol (bureau).
+              Le téléphone garde son ratio 390×844 : c'est sa
+              LARGEUR qui est calculée pour que sa hauteur
+              naturelle égale celle du mockup bureau.
+              Mise en équation (bureau = figcaption c = 21 px mesurés
+              + 2 px de bordure + image 1440×900 ; téléphone 3D =
+              image 390×844, cadre FIXE p = 7 px de chaque côté + la
+              réserve horizontale de la scène, 8 px — paddings FIXES
+              et non en % : un padding en pourcentage crée une
+              circularité de mise en page avec l'aspect-ratio, et le
+              ratio est porté par le WRAPPER de l'img, pas l'img
+              elle-même : un élément remplacé avec srcset+sizes subit
+              un dimensionnement fantôme de +1,7 % sous Chromium) :
+                (X − 30)·2,1641 + 14 = 23 + 0,625·(C − g − X − 2)
+              avec C = largeur de la rangée et g = gouttière
+              (48 px, lg:gap-12) — d'où, calibré par mesure
+              headless (scripts/calibrage-tel-volet33.js) :
+                X = (62,5 % + 43 px) / 2,789
+              MESURE FINALE (29/11/2026) : écart résiduel 0 px sur
+              1024, 1180, 1280, 1440, 1600 et 1920 — les DEUX
+              appareils ont exactement la même hauteur et le même
+              sommet (top 395 px / h 549 px à 1440).
               constante calibrée au pixel par mesure navigateur
-              headless (écart résiduel ≤ 0,3 px sur 1024–1920).
+              headless (voir scripts/calibrage-tel-volet33.js).
               En dessous de lg, la colonne empilée d'origine est
               conservée (téléphone sous le bureau, pleine largeur
               puis 1/3). */}
@@ -142,22 +165,23 @@ export function ProjectPage({ projectId }: { projectId: string }) {
               <Reveal
                 direction="left"
                 delay={0.2}
-                className="w-full shrink-0 sm:w-1/3 lg:w-[calc((62.5%_+_4.9px)/2.789)]"
+                className="w-full shrink-0 sm:w-1/3 lg:w-[calc((62.5%_+_43px)/2.789)]"
               >
-                {/* Aperçu mobile — coins adoucis (20 px : « l'angle est
-                    trop pointu », 17/11/2026) + zoom au survol.
-                    VOLET 19 : OPTIONNEL (projet admin sans capture
-                    mobile → seul l'aperçu bureau est affiché). */}
-                <PhoneMockup
+                {/* Aperçu mobile — VRAI SMARTPHONE 3D (VOLET 33,
+                    29/11/2026 : « la version téléphone aussi sur la
+                    page dédiée à la présentation de chaque projet »).
+                    Il fait face au mockup bureau qui l'accompagne et
+                    se redresse au survol. OPTIONNEL (projet admin
+                    sans capture mobile → seul l'aperçu bureau est
+                    affiché). */}
+                <PhoneMockup3D
                   src={project.mobile}
                   src2x={project.mobile2x}
                   alt={tf("Aperçu mobile du site {name}", { name: project.name })}
                   width={project.largeurMobile ?? 390}
                   height={project.hauteurMobile ?? 844}
-                  color
-                  softRadius
-                  zoom
-                  sizes="(max-width: 640px) 92vw, (max-width: 1023px) 33vw, 290px"
+                  face="gauche"
+                  sizes="(max-width: 640px) 92vw, (max-width: 1023px) 32vw, 250px"
                 />
               </Reveal>
             ) : null}

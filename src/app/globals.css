@@ -1053,3 +1053,436 @@ input:checked + .sher-choice-dot--check::before {
   color: inherit;
   text-decoration: underline;
 }
+
+/* ============================================================
+   VOLET 33 (29/11/2026) — MOCKUPS 3D RÉALISTES
+   Demande de l'éditeur : « je veux que les mockups de projets
+   soient présentés comme des vrais mockups, comme si c'était un
+   ordinateur qui est déposé et le site est affiché à l'écran de
+   l'ordinateur. Voilà, en 3D réel, le très réel, réaliste. »
+   (+ « ou la version téléphone aussi sur la page dédiée à la
+   présentation de chaque projet »).
+
+   Construction : VRAIE perspective CSS — perspective (contexte
+   3D de la scène), rotateX/rotateY (vue de trois-quarts, léger
+   point de vue au-dessus), transform-style: preserve-3d, faces
+   avant / flanc / coque arrière pour l'ÉPAISSEUR réelle de la
+   coque, matériaux en dégradés (aluminium anodisé, écran allumé
+   avec reflet), pied et base elliptique posés au sol, ombre
+   portée douce au sol. Au survol (appareils qui le peuvent
+   seulement — html.hoverable), l'appareil SE REDRESSE face au
+   visiteur : la preuve du volume. Aucune image supplémentaire,
+   aucune librairie 3D : tout est CSS composited sur GPU.
+
+   STABILITÉ (zéro CLS) : la hauteur de chaque appareil est la
+   hauteur de sa capture (aspect-ratio inline de l'img) PLUS des
+   valeurs en clamp(…, %, …) — proportionnelles à la largeur,
+   déterminées dès la première frame, jamais déplacées par la
+   suite. Les coins tournés restent dans le flux grâce à la
+   réserve horizontale de .mock3d-scene (padding-inline).
+   En prefers-reduced-motion, la règle globale du site ramène
+   la transition du redressement à ~0 ms.
+   ============================================================ */
+
+/* ---------- Scène ordinateur : perspective + redressement ---------- */
+.mock3d-scene {
+  --m3d-tourne: 15deg;   /* rotation Y de la vue de trois-quarts */
+  --m3d-bascul: 7deg;    /* rotation X (point de vue légèrement au-dessus) */
+  --m3d-prof: 20px;      /* épaisseur de la coque */
+  display: block;
+  perspective: 900px;
+  /* Réserve horizontale : les coins de l'écran tourné (11°)
+     dépassent la boîte de quelques px — le padding les garde
+     dans le flux (aucun débordement de page, mobile compris). */
+  /* Fixe (pas de %) : un padding en pourcentage sur un ancêtre
+     de l'img à aspect-ratio crée une circularité de mise en page
+     (hauteur verrouillée sur une largeur périmée) — mesuré : +9 px
+     fantômes sur le téléphone. Valeur fixe = géométrie exacte. */
+  padding-inline: 10px;
+}
+.mock3d-assemblage {
+  display: block;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--m3d-bascul)) rotateY(calc(-1 * var(--m3d-tourne)));
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+/* Variante « face à droite » : même vue de trois-quarts, miroir
+   (le flanc visible passe à gauche, l'ombre glisse à droite). */
+.mock3d-scene--face-droite .mock3d-assemblage {
+  transform: rotateX(var(--m3d-bascul)) rotateY(var(--m3d-tourne));
+}
+/* Redressement au survol (périphériques capables de survoler
+   uniquement — même porte que .mockup-zoom). */
+html.hoverable .mock3d-scene:where(:hover, :focus-within) .mock3d-assemblage {
+  transform: rotateX(0deg) rotateY(0deg);
+}
+
+/* Ombre portée au sol — posée sous la base, peinte derrière
+   l'assemblage (élément absolument positionné AVANT lui dans le
+   DOM : coplanaire à z ≈ 0, l'ordre du DOM s'applique). */
+.mock3d-ombre-sol {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 66%;
+  height: clamp(14px, 3%, 26px);
+  transform: translateX(-52%);
+  border-radius: 50%;
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    rgba(0, 0, 0, 0.55) 0%,
+    rgba(0, 0, 0, 0.3) 52%,
+    transparent 76%
+  );
+  filter: blur(5px);
+  pointer-events: none;
+}
+
+/* ---------- Écran avant : bezel, capture, reflet, menton ---------- */
+.mock3d-ecran {
+  position: relative;
+  margin: 0;
+  transform-style: preserve-3d;
+  /* Bezel aluminium — proportionnel à la largeur (clamp) :
+     ~10 px sur un écran de 600 px, ~7 px sur un mobile. */
+  padding: 10px;
+  border-radius: clamp(10px, 2.4%, 16px);
+  background: linear-gradient(180deg, #303030 0%, #232323 58%, #1a1a1a 100%);
+  /* Lumière venant du dessus : arête supérieure éclairée, arête
+     inférieure dense + ombre portée douce (l'appareil « flotte »
+     à peine au-dessus du sol). */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.6),
+    inset 1px 0 0 rgba(255, 255, 255, 0.04),
+    0 34px 68px -22px rgba(0, 0, 0, 0.6),
+    0 10px 24px -12px rgba(0, 0, 0, 0.4);
+}
+/* Écran allumé : la capture du site, cerclée d'un joint noir,
+   avec un reflet diagonal discret (verre). */
+.mock3d-bloc-image {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: clamp(4px, 1%, 7px);
+  background: #0a0a0a;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.72),
+    inset 0 1px 10px rgba(0, 0, 0, 0.38);
+}
+/* Remplissage absolu de l'écran (le ratio est sur le wrapper). */
+.mock3d-plein,
+.mock3d-plein-haut {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mock3d-plein-haut {
+  object-position: top;
+}
+.mock3d-reflet {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    113deg,
+    rgba(255, 255, 255, 0.15) 0%,
+    rgba(255, 255, 255, 0.045) 24%,
+    transparent 44%
+  );
+  pointer-events: none;
+}
+/* Caméra : point sombre à l'arête supérieure, reflet bleuté. */
+.mock3d-camera {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: #0d0d0c;
+  box-shadow:
+    inset 0 1px 1px rgba(120, 150, 255, 0.4),
+    0 0 0 1px rgba(255, 255, 255, 0.07);
+  z-index: 2;
+}
+/* Mento : bandeau sous l'écran avec une graveur muette (aucun
+   texte ni URL — demande de l'éditeur, 24/11/2026). */
+.mock3d-menton {
+  display: block;
+  height: 15px;
+  position: relative;
+}
+.mock3d-graveur {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 26px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.04));
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- Épaisseur de la coque : flanc + arrière ---------- */
+/* Flanc visible (côté opposé à celui vers lequel l'écran face) :
+   plan perpendiculaire à l'écran, en retrait de --m3d-prof. */
+.mock3d-flanc {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  right: 0;
+  width: var(--m3d-prof);
+  transform: rotateY(-90deg);
+  transform-origin: right center;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #424242 0%, #2e2e2e 45%, #1b1b1b 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+.mock3d-scene--face-droite .mock3d-flanc {
+  right: auto;
+  left: 0;
+  transform: rotateY(90deg);
+  transform-origin: left center;
+  background: linear-gradient(270deg, #424242 0%, #2e2e2e 45%, #1b1b1b 100%);
+}
+/* Coque arrière : même surface que l'écran, en retrait de
+   --m3d-prof — ferme le volume. */
+.mock3d-coque {
+  position: absolute;
+  inset: 0;
+  border-radius: clamp(9px, 2.2%, 15px);
+  transform: translateZ(calc(-1 * var(--m3d-prof)));
+  background: linear-gradient(180deg, #232323 0%, #171717 70%, #121212 100%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03);
+}
+
+/* ---------- Pied + base elliptique ---------- */
+.mock3d-pied {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 1; /* hauteur du col ∝ largeur de la scène */
+  /* Le col est RECULÉ derrière le plan de l'écran (mi-épaisseur de
+     la coque) : il sort de DERRIÈRE le moniteur, comme sur un vrai
+     écran — la profondeur se lit d'un coup d'œil. */
+  transform: translateZ(calc(-1 * var(--m3d-prof) / 2));
+}
+.mock3d-col {
+  display: block;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -2px;
+  bottom: 0;
+  width: clamp(34px, 8%, 58px);
+  border-radius: 0 0 clamp(4px, 1%, 8px) clamp(4px, 1%, 8px);
+  /* Col aluminium : arête centrale éclairée, flancs denses. */
+  background: linear-gradient(
+    90deg,
+    #212121 0%,
+    #3d3d3d 32%,
+    #55554f 50%,
+    #363636 68%,
+    #1c1c1c 100%
+  );
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+}
+.mock3d-base {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 12 / 1; /* hauteur de la base ∝ largeur de la scène */
+  /* Posée dans le même plan reculé que le col (voir .mock3d-pied). */
+  transform: translateZ(calc(-1 * var(--m3d-prof) / 2));
+}
+.mock3d-base::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -1px;
+  width: 40%;
+  height: calc(100% + 2px);
+  border-radius: 50%;
+  /* Base elliptique : dessus éclairé, dessous dense. */
+  background: radial-gradient(
+    52% 88% at 50% 8%,
+    #55554f 0%,
+    #3a3a3a 38%,
+    #232323 72%,
+    #161616 100%
+  );
+  box-shadow:
+    0 3px 7px rgba(0, 0, 0, 0.55),
+    inset 0 1px 1px rgba(255, 255, 255, 0.12);
+}
+
+/* ============================================================
+   VOLET 33 — SMARTPHONE EN RELIEF (pages de présentation des
+   projets) : cadre métal, tranche visible avec boutons, coque
+   arrière, îlot dynamique muet, reflet d'écran, ombre au sol.
+   Même mécanique 3D que l'ordinateur, même redressement au
+   survol.
+   ============================================================ */
+.mock3d-scene-tel {
+  --m3d-tel-tourne: 15deg;
+  --m3d-tel-prof: 18px;
+  display: block;
+  perspective: 750px;
+  padding-inline: 8px;
+}
+.mock3d-tel {
+  display: block;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(3deg) rotateY(calc(-1 * var(--m3d-tel-tourne)));
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.mock3d-scene-tel--face-droite .mock3d-tel {
+  transform: rotateX(3deg) rotateY(var(--m3d-tel-tourne));
+}
+html.hoverable .mock3d-scene-tel:where(:hover, :focus-within) .mock3d-tel {
+  transform: rotateX(0deg) rotateY(0deg);
+}
+/* Ombre au sol du téléphone. */
+.mock3d-tel-ombre {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 78%;
+  height: clamp(10px, 6%, 18px);
+  transform: translateX(-52%);
+  border-radius: 50%;
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    rgba(0, 0, 0, 0.42) 0%,
+    rgba(0, 0, 0, 0.22) 55%,
+    transparent 78%
+  );
+  filter: blur(4px);
+  pointer-events: none;
+}
+/* Cadre métal : coins proportionnels, arêtes internes. */
+.mock3d-tel-cadre {
+  position: relative;
+  margin: 0;
+  /* Fixe (circularité % ↔ aspect-ratio : voir .mock3d-scene) */
+  padding: 7px;
+  border-radius: clamp(22px, 13.5%, 34px);
+  background: linear-gradient(
+    145deg,
+    #404040 0%,
+    #1d1d1d 26%,
+    #292929 55%,
+    #131313 100%
+  );
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.11),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.6),
+    0 30px 60px -22px rgba(0, 0, 0, 0.55);
+}
+/* Écran : capture + îlot + reflet, découpés par le cadre. */
+.mock3d-tel-ecran {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: clamp(16px, 10.5%, 27px);
+  background: #000;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.85);
+}
+/* (le ratio est sur .mock3d-tel-ecran lui-même ; l'img le remplit
+   via .mock3d-plein-haut — voir le correctif de dimensionnement
+   fantôme en tête de section Mockups3D) */
+.mock3d-tel-ilot {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 56px;
+  height: 12px;
+  border-radius: 999px;
+  background: #050505;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.045);
+  z-index: 2;
+}
+.mock3d-tel-reflet {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    113deg,
+    rgba(255, 255, 255, 0.17) 0%,
+    rgba(255, 255, 255, 0.05) 28%,
+    transparent 48%
+  );
+  pointer-events: none;
+  z-index: 3;
+}
+/* Tranche visible du téléphone (côté opposé à celui vers lequel
+   l'écran face) + coque arrière : le volume. */
+.mock3d-tel-flanc {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  right: 0;
+  width: var(--m3d-tel-prof);
+  transform: rotateY(-90deg);
+  transform-origin: right center;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #4a4a4a 0%, #232323 60%, #151515 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.mock3d-scene-tel--face-droite .mock3d-tel-flanc {
+  right: auto;
+  left: 0;
+  transform: rotateY(90deg);
+  transform-origin: left center;
+  background: linear-gradient(270deg, #4a4a4a 0%, #232323 60%, #151515 100%);
+}
+.mock3d-tel-coque {
+  position: absolute;
+  inset: 0;
+  border-radius: clamp(21px, 13%, 33px);
+  transform: translateZ(calc(-1 * var(--m3d-tel-prof)));
+  background: linear-gradient(180deg, #1e1e1e 0%, #141414 100%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03);
+}
+/* Boutons latéraux : alimentation (tranche visible), volume
+   (tranche opposée — visible au redressement au survol). */
+.mock3d-tel-bouton {
+  position: absolute;
+  border-radius: 999px;
+  /* Titane clair : les boutons se détachent de la tranche
+     (retouche VLM : invisibles à 3 px). */
+  background: linear-gradient(180deg, #8a8a84, #4a4a46 60%, #2c2c2a);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.mock3d-tel-bouton--alim {
+  right: -3px;
+  top: 24%;
+  width: 4px;
+  height: 14%;
+}
+.mock3d-tel-bouton--vol1,
+.mock3d-tel-bouton--vol2 {
+  left: -3px;
+  width: 4px;
+  height: 8%;
+  background: linear-gradient(180deg, #7c7c76, #3c3c38 60%, #242424);
+}
+.mock3d-tel-bouton--vol1 {
+  top: 21%;
+}
+.mock3d-tel-bouton--vol2 {
+  top: 31%;
+}

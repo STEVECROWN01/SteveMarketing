@@ -142,7 +142,7 @@ import { ASSETS } from "@/lib/site";
  *   (globals.css), sans jamais rogner ni chevaucher.
  */
 export function Hero() {
-  const { t, tf, lang } = useT();
+  const { t, tf } = useT();
   const { HERO } = useContenu();
   const { PROJECTS } = useSite();
 
@@ -198,112 +198,20 @@ export function Hero() {
   }, []);
 
   /* VOLET 19 — précision (26/11/2026) — CENTRAGE VERTICAL DE
-     L'IMAGE SUR MOBILE / TABLETTE (< 1024 px, demande de l'éditeur :
-     « peu importe la taille d'écran, que [l'image] soit toujours
-     verticalement centrée dans l'espace qui commence au bottom du
-     header et qui arrive à la fin du hero »). Les zones flexibles
-     répartissent l'air restant à parts égales, mais chacune reste
-     au moins aussi haute que son contenu : quand la zone basse
-     (description, CTA, réassurance) est plus haute que la zone
-     haute (étoiles, titre), l'image reste au-dessus de l'axe — la
-     géométrie d'un empilement ne permet pas de centrer l'image et
-     le bloc texte à la fois. Un ajustement MESURÉ déplace le bloc
-     visuel pour poser le CENTRE DE L'IMAGE sur le centre de
-     l'espace [bas du header → fin du hero] :
-     - RÉ-OPTIMISATION 28/11/2026 : le déplacement passe par un
-       TRANSFORM COMPOSITÉ (translateY) et non plus par la MARGE
-       haute — l'ancienne version relançait la distribution flex de
-       tout le hero APRÈS le premier rendu (passes à ~0,7 s,
-       ~1,7 s — polices prêtes — et 2,4 s) : le texte montait de
-       25 à 50 px sous les yeux du visiteur, CLS 0,30 mesuré en
-       conditions réelles (seuil « mauvais » de Google : 0,25).
-       Le transform ne touche PAS la mise en page : l'image arrive
-       au même endroit, le texte ne bouge plus d'un pixel ;
-     - il s'exécute dès que les polices sont prêtes, AVANT que
-       l'image n'apparaisse (son animation d'arrivée court de 1 à
-       2 s : elle se pose directement centrée) puis se re-vérifie
-       à 2,4 s, au redimensionnement et au changement de langue ;
-     - le hero ne peut plus GRANDIR : le transform n'affecte pas
-       la mise en page (l'ancien garde-fou de hauteur devient
-       inutile) ;
-     - sur BUREAU (≥ 1024 px) il s'efface : la grille lg:items-center
-       + le conteneur justify-center centrent déjà tout, le
-       transform est retiré. */
-  const visualRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const visual = visualRef.current;
-    if (!visual) return;
-    let raf = 0;
-    let raf2 = 0;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    let timerResize: ReturnType<typeof setTimeout> | undefined;
-    const ajuste = () => {
-      raf = requestAnimationFrame(() => {
-        if (window.matchMedia("(min-width: 1024px)").matches) {
-          if (visual.style.transform) visual.style.transform = "";
-          return;
-        }
-        const container = visual.closest(".container-site");
-        const img = visual.querySelector("figure:not(.hero-portrait) img");
-        if (!container || !img) return;
-        const cs = getComputedStyle(container);
-        const rect = container.getBoundingClientRect();
-        const espaceHaut = rect.top + parseFloat(cs.paddingTop);
-        const espaceBas = rect.bottom - parseFloat(cs.paddingBottom);
-        const centreEspace = (espaceHaut + espaceBas) / 2;
-        const ri = img.getBoundingClientRect();
-        const ecart = ri.top + ri.height / 2 - centreEspace; // < 0 : image trop haute
-        if (Math.abs(ecart) < 1.5) return;
-        /* RÉ-OPTIMISATION 28/11/2026 — CLS 0,301 MESURÉ : l'ajustement
-           posait la marge haute du bloc visuel APRÈS le premier rendu
-           (polices prêtes ~1,7 s puis re-vérification) : chaque passe
-           RELANÇAIT la distribution flex de tout le hero — le texte
-           montait de 25 à 50 px SOUS LES YEUX du visiteur (deux
-           décalages de mise en page : +0,256 et +0,046, soit CLS 0,30
-           en conditions réelles — seuil « mauvais » de Google : 0,25).
-           Désormais l'ajustement passe par un TRANSFORM COMPOSITÉ :
-           le centre de l'image arrive à la même place (même mesure,
-           même cible), mais le déplacement n'est PLUS un changement
-           de mise en page — l'API layout-shift l'ignore, le texte ne
-           bouge plus d'un pixel. Le transform se re-mesure à partir
-           de la position RÉELLE (rects incluant le transform courant)
-           : une seule passe suffit, pas de doublement de l'écart. */
-        const transformActuel = visual.style.transform
-          ? parseFloat(visual.style.transform.replace(/[^-\d.]/g, "")) || 0
-          : 0;
-        const cible = transformActuel - ecart;
-        visual.style.transform = `translateY(${cible}px)`;
-        /* garde-fou : le hero ne peut pas grandir (le transform ne
-           touche pas la mise en page) — rien à compenser ; on garde
-           simplement la mesure au prochain passage. */
-        raf2 = requestAnimationFrame(() => {});
-      });
-    };
-    const planifie = (delai: number) => {
-      timers.push(setTimeout(ajuste, delai));
-    };
-    // Dès que les polices sont prêtes (avant l'arrivée de l'image,
-    // 1-2 s) + filet de sécurité, puis re-vérification tardive.
-    planifie(650);
-    if (typeof document !== "undefined" && document.fonts?.ready) {
-      document.fonts.ready.then(() => planifie(40)).catch(() => undefined);
-    }
-    planifie(2400);
-    const onResize = () => {
-      if (timerResize) clearTimeout(timerResize);
-      timerResize = setTimeout(ajuste, 160);
-    };
-    window.addEventListener("resize", onResize);
-    return () => {
-      window.removeEventListener("resize", onResize);
-      timers.forEach(clearTimeout);
-      if (timerResize) clearTimeout(timerResize);
-      cancelAnimationFrame(raf);
-      cancelAnimationFrame(raf2);
-    };
-    // lang : un changement de langue change la hauteur des textes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang]);
+     L'IMAGE SUR MOBILE / TABLETTE : CORRECTIF du 29/11/2026.
+     L'ajustement MESURÉ historique (transform translateY qui posait
+     le centre de l'image sur le centre de l'espace) est SUPPRIMÉ :
+     sur les écrans où la pile remplit le viewport (la quasi-totalité
+     des mobiles), il poussait l'image et ses mockups épinglés SUR la
+     description (chevauchement mesuré de 37 px à 375×667 ET à
+     390×844 — c'était le « le hero n'est pas responsive sur mobile »
+     signalé par l'éditeur). Or la colonne flex (zones « flex-1
+     basis-0 » au-dessus et en-dessous de l'image) répartit DÉJÀ
+     l'air restant à parts égales : l'image est centrée PAR
+     CONSTRUCTION, sans aucun décalage post-rendu — et quand l'espace
+     manque, chaque zone retombe à son contenu sans jamais
+     chevaucher. Plus de JS, plus de course avec le chargement des
+     polices, zéro CLS : le rendu est stable dès la première frame. */
 
   /* Description : première phrase en gras, suite normale — plus des
      segments internes en gras (HERO.textBoldSpans, demande de
@@ -466,15 +374,13 @@ export function Hero() {
               conteneur centre l'ensemble sous le header : conserver
               une marge haute décalerait l'image d'autant sous son
               axe central. Sur MOBILE/TABLETTE, le rythme autour de
-              l'image passe sur le bloc visuel lui-même — mt-5/mb-4
-              (sm:mt-7/mb-5), quasi symétrique : la colonne flex
-              répartit l'air restant à parts égales au-dessus et
-              en-dessous de l'image, l'ajustement mesuré
-              (visualRef) la pose en plus au centre de l'espace.
+              l'image passe sur le bloc visuel lui-même — mt-5/mb-5
+              (sm:mt-6/mb-6), strictement symétrique : la colonne
+              flex répartit l'air restant à parts égales au-dessus et
+              en-dessous de l'image, qui reste centrée dans l'espace.
               shrink-0 : l'image ne peut jamais être comprimée. */}
           <div
-            ref={visualRef}
-            className="hero-visual order-2 relative mx-auto mt-5 mb-4 w-full max-w-md shrink-0 sm:mt-7 sm:mb-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:mb-0 lg:max-w-none"
+            className="hero-visual order-2 relative mx-auto mt-5 mb-5 w-full max-w-md shrink-0 sm:mt-6 sm:mb-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:mb-0 lg:max-w-none"
           >
             {/* Enveloppe « w-fit » : exactement la largeur de l'image —
                 les pourcentages des mockups épinglés (largeur,
