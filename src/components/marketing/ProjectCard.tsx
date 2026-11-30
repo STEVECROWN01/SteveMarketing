@@ -48,17 +48,21 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
   return (
     <Reveal direction="up" delay={index * 0.06} as="article" className="h-full">
       <a
-        href={`#/projet/${project.id}`}
+        href={`/projet/${project.id}`}
         onClick={goProject}
         aria-label={tf("Voir Le Projet — {name}", { name: project.name })}
-        /* VOLET 34 (29/11/2026) — EFFET VERRE TRANSPARENT « ICE »
-           (demande de l'éditeur : les quatre cartes projets, accueil
-           « réalisations » ET détail « PROJETS RÉALISÉS ») : verre
-           dépoli — fond translucide, flou d'arrière-plan,
-           saturation renforcée, bordure claire et reflet diagonal
-           (voir .carte-ice dans globals.css). Le survol garde le
-           soulèvement + ombre existants. */
-        className="group media-group carte-ice flex h-full flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_30px_60px_-35px_rgba(28,28,28,0.4)]"
+        /* VOLET 42 (30/11/2026) — LE VERRE TRANSPARENT QUITTE LE
+           MOCKUP (demande de l'éditeur : « le mockup des projets
+           est un peu flou (…) genre avec une vignette blanche qui
+           rend ça flou. Ce n'est pas bien (…) on va juste mettre la
+           partie en dessous qui présente et qui affiche les boutons
+           et le texte seulement en place ») : l'effet « ice » ne
+           couvre plus la CAPTURE — elle est rendue à sa qualité
+           d'origine, sans voile, sans flou d'arrière-plan, sans
+           reflet diagonal ; seule la ZONE DU BAS (nom, catégorie,
+           bouton) garde le verre dépoli (voir .carte-ice-bas dans
+           globals.css). Le contour et l'ombre au survol restent. */
+        className="group media-group carte-nette flex h-full flex-col overflow-hidden rounded-2xl bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_30px_60px_-35px_rgba(28,28,28,0.4)]"
       >
         {/* Capture du site — COUVRE LA CARTE de gauche à droite et
             au top (demande de l'éditeur, 16/11/2026) : plein cadre,
@@ -74,12 +78,14 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
           height={project.hauteurDesktop ?? 900}
           sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 420px"
           src2xWidth={1920}
-          className="border-b border-white/50"
+          className="border-b border-[#e4e4e4]/60"
         />
 
         {/* Nom du projet + bouton — seuls ces contenus gardent les
-            marges intérieures de la carte. */}
-        <div className="flex flex-1 flex-col p-4 sm:p-5">
+            marges intérieures de la carte. VOLET 42 : c'est ici,
+            SEULEMENT ici, que vit le verre dépoli (le mockup
+            au-dessus reste net). */}
+        <div className="carte-ice-bas flex flex-1 flex-col p-4 sm:p-5">
           <div className="flex items-end justify-between gap-4">
             <div className="min-w-0">
               <p className="text-eyebrow">{tf("Projet {num}", { num: String(index + 1).padStart(2, "0") })}</p>

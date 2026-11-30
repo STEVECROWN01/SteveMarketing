@@ -527,6 +527,35 @@ html.hoverable .mockup-zoom:where(:hover, :focus-within) > span > img {
     linear-gradient(90deg, rgba(28, 28, 28, 0.075) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 100% 100%, 64px 64px, 64px 64px;
 }
+/* ---------- VOLET 42 — VERRE « ICE » DE LA ZONE BASSE SEULEMENT ----------
+   Demande de l'éditeur, 30/11/2026 : l'effet de verre couvrant la
+   CARTE ENTIÈRE rendait le MOCKUP flou (« une vignette blanche qui
+   rend ça flou ») — la capture doit retrouver sa qualité d'origine.
+   La carte devient .carte-nette (fond blanc NET, aucune couche sur
+   l'image) et SEULE la zone du bas — nom, catégorie, bouton — garde
+   le verre dépoli : translucidité douce, flou d'arrière-plan,
+   arête supérieure éclairée, sans reflet diagonal au-dessus du
+   mockup. */
+.carte-ice-bas {
+  position: relative;
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.42) 100%
+  );
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  backdrop-filter: blur(14px) saturate(1.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.35);
+  border-top: 1px solid rgba(255, 255, 255, 0.85);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .carte-ice-bas {
+    background: rgba(255, 255, 255, 0.92);
+  }
+}
+
 /* Repli sans backdrop-filter : le verre devient un blanc
    translucide simple (lisibilité conservée). */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

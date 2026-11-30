@@ -119,7 +119,7 @@ export function PortfolioPage() {
                           bouton hero (fond #ffffff, bordure #e4e4e4 devenue
                           beige au survol, remplissage progressif, flèche). */}
                       <a
-                        href={`#/projet/${project.id}`}
+                        href={`/projet/${project.id}`}
                         onClick={(e) => goProject(e, project.id)}
                         aria-label={tf("Voir Le Projet — {name}", { name: project.name })}
                         className="group/btn btn-fill inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-full border border-[#e4e4e4] bg-white px-6 py-3.5 text-sm font-medium tracking-[0.01em] text-[#1c1c1c] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-[#c9baac] focus-visible:outline-2 focus-visible:outline-offset-4 [&::before]:bg-[#e4e4e4]"
@@ -149,7 +149,7 @@ export function PortfolioPage() {
                     page de présentation du projet. */}
                 <Reveal direction={i % 2 === 1 ? "right" : "left"} delay={0.1} className={i % 2 === 1 ? "lg:order-1" : ""}>
                   <a
-                    href={`#/projet/${project.id}`}
+                    href={`/projet/${project.id}`}
                     onClick={(e) => goProject(e, project.id)}
                     aria-label={tf("Aperçu du site {name} — Voir Le Projet", { name: project.name })}
                     className="block"

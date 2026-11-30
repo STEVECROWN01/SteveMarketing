@@ -37,6 +37,10 @@ const KEYWORDS: readonly string[] = [
   "Attirer Les Bons Visiteurs",
   "Publicité Meta Ads",
   "Design Premium",
+  /* VOLET 42 (30/11/2026) — mot-clé demandé par l'éditeur :
+     « Web Design » rejoint la bande (identique en anglais et en
+     français — aucune traduction nécessaire). */
+  "Web Design",
   "Site Vitrine Professionnel",
   "Page De Vente",
   "Refonte De Site Web",
