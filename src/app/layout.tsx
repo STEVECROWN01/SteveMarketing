@@ -72,7 +72,10 @@ export const metadata: Metadata = {
   authors: [{ name: "Stevens Akpovi", url: SITE.linkedin }],
   creator: "Stevens Akpovi",
   publisher: "Stevens Akpovi",
-  alternates: { canonical: "/" },
+  /* VOLET 40 — le canonical est porté par CHAQUE route (page.tsx de
+   * la racine, route attrape-tout, pages piliers) : un canonical
+   * global « / » ici aurait déclaré toutes les pages doublons de
+   * l'accueil. Le layout ne garde que les valeurs PAR DÉFAUT. */
   openGraph: {
     type: "website",
     locale: "fr_FR",
@@ -240,39 +243,21 @@ export default function RootLayout({
             avant l'interaction. */}
         <link rel="preconnect" href="https://assets.calendly.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://calendly.com" crossOrigin="anonymous" />
-        {/* ÉCRAN D'AMORÇAGE DES LIENS PROFONDS (volet 7 de l'audit,
-            19/11/2026 — LCP ≤ 1 s). Le routage par fragment ne donne
-            au serveur AUCUNE indication de page : un chargement direct
-            de #/methode reçoit le HTML complet de l'ACCUEIL, que
-            l'hydratation remplace ensuite par la page demandée — le
-            visiteur voyait défiler l'accueil (texte révélé ~950 ms,
-            images du hero) puis un fondu de sortie puis l'attente de
-            morceau avant SA page. Ce script INLINE BRUT est rendu à sa
-            place dans le HTML (comme le JSON-LD en fin de body) et
-            s'exécute AU PARSE, avant le balisage de l'application qui
-            le suit : l'attribut data-boot="deep" est posé AVANT la
-            première paint. Pourquoi pas next/script beforeInteractive
-            comme le script detect-hoverable ci-dessous ? Vérifié au
-            volet 7 : dans ce Next.js (16.4.6), les scripts inline
-            beforeInteractive sont sérialisés dans le payload Flight
-            (self.__next_f.push) et ne s'exécutent qu'au boot du
-            runtime — mesuré 223 ms, APRÈS le FCP (180 ms) : trop
-            tard pour couvrir le contenu SSR. Tout le visuel (voile +
-            spinner) est porté par les règles CSS statiques de
-            globals.css : AUCUN nœud n'est inséré (React hydrate
-            <html>/<body> : une insertion casserait l'hydratation à la
-            racine — mesuré 1284-2524 ms au volet 7). La levée est
-            portée par <NettoyageAmorcage /> (page.tsx) au montage de
-            la page demandée ; le filet de sécurité retire l'attribut
-            après 6 s si l'application ne prend jamais la main
-            (erreur JS — comportement dégradé = celui d'avant le
-            volet, jamais un écran bloqué). La liste des fragments
-            doit rester synchronisée avec HASH_TO_PAGE
-            (router-context.tsx) ; un fragment inconnu n'amorce rien
-            (le routeur le replie sur l'accueil). */}
+        {/* VOLET 40 (30/11/2026) — REDIRECTION DES ANCIENS LIENS «#/».
+            Le site vivait en routage par fragment (#/methode…) : des
+            liens partagés sur WhatsApp, des posts, des résultats déjà
+            scrapés par les plateformes pointent encore vers ces
+            fragments. Le fragment N'EST JAMAIS ENVOYÉ AU SERVEUR —
+            la redirection ne peut être que côté client, AU PARSE du
+            HTML (script inline brut, avant la première paint) pour
+            éviter tout flash : #/methode → /methode, #/accueil ou
+            #/ → /, #/accueil/<section> → /#<section>,
+            #/projet/<id> → /projet/<id>, alias historiques inclus.
+            location.replace : l'ancienne URL ne pollue pas
+            l'historique. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var h=window.location.hash||"";if(!h||h==="#/"||h==="#/accueil"||h.indexOf("#/accueil/")===0)return;var c=h.indexOf("#/")===0?h.slice(2):h.slice(1);var p=c.split("/")[0];var P={methode:1,processus:1,services:1,"referencement-seo":1,"publicite-meta-ads":1,realisations:1,projet:1,"a-propos":1,contact:1,"demander-un-devis":1,"audit-gratuit":1,"reserver-un-appel":1,"mentions-legales":1,admin:1};if(!P[p])return;var d=document.documentElement;d.setAttribute("data-boot","deep");window.__amorcageProfond=true;setTimeout(function(){d.removeAttribute("data-boot")},6000)}catch(e){}})()`,
+            __html: `(function(){try{var h=window.location.hash||"";if(h.indexOf("#/")!==0)return;var c=h.slice(2);if(!c){window.location.replace("/");return}var m=c.split("/");var p=m[0],s=m[1];var C={methode:"/methode",processus:"/methode",services:"/methode","referencement-seo":"/referencement-seo","publicite-meta-ads":"/publicite-meta-ads",realisations:"/realisations","a-propos":"/a-propos",contact:"/contact","demander-un-devis":"/demander-un-devis","devis-referencement-seo":"/devis-referencement-seo","devis-publicite-meta-ads":"/devis-publicite-meta-ads","audit-gratuit":"/audit-gratuit","reserver-un-appel":"/reserver-un-appel","mentions-legales":"/mentions-legales",admin:"/admin"};var t;if(!p||p==="accueil"){t="/"+(s?"#"+s:"")}else if(p==="projet"){t=s?"/projet/"+s:"/realisations"}else{t=C[p]||"/"}window.location.replace(t)}catch(e){}})()`,
           }}
         />
         {/* Détection d'un périphérique capable de survol : exécutée au

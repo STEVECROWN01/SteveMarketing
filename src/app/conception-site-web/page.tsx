@@ -164,8 +164,8 @@ export default function PageConceptionSiteWeb() {
             clients — conçus avec du code pur, dans un délai très court.
           </p>
           <div className="mt-9 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
-            <LienCta href="/#/demander-un-devis">Demander Un Devis Personnalisé</LienCta>
-            <LienCta href="/#/reserver-un-appel">Réserver Un Appel</LienCta>
+            <LienCta href="/demander-un-devis">Demander Un Devis Personnalisé</LienCta>
+            <LienCta href="/reserver-un-appel">Réserver Un Appel</LienCta>
           </div>
           <p className="on-dark-muted mt-5 text-sm">30 minutes · Gratuit · Sans engagement</p>
         </div>
@@ -328,7 +328,7 @@ export default function PageConceptionSiteWeb() {
             ))}
           </ol>
           <div className="mt-10">
-            <LienCta href="/#/methode">Découvrir ma méthode en détail</LienCta>
+            <LienCta href="/methode">Découvrir ma méthode en détail</LienCta>
           </div>
         </div>
       </section>

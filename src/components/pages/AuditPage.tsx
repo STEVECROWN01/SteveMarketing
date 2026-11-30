@@ -150,7 +150,7 @@ export function AuditPage() {
             <p className="mx-auto mt-8 max-w-xl text-center text-sm on-dark-muted">
               {avantAppel}
               <a
-                href="#/reserver-un-appel"
+                href="/reserver-un-appel"
                 className="font-medium text-white underline decoration-[#e4e4e4]/50 decoration-2 underline-offset-[6px] transition-colors hover:decoration-[#e4e4e4]"
               >
                 {libelleAppel}

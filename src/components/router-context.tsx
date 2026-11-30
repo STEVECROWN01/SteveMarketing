@@ -6,42 +6,44 @@ import React, {
   useContext,
   useEffect,
   useMemo,
-  useRef,
-  useSyncExternalStore,
+  useState,
 } from "react";
-import { PAGES, PROJECTS, type PageKey } from "@/lib/site";
+import { PAGES, PROJECTS } from "@/lib/site";
 import { traduit, traduitModele, useLang } from "@/i18n";
+import {
+  PAGE_KEYS,
+  parseChemin,
+  cheminDe,
+  type AppPage,
+  type EtatRoute,
+} from "@/lib/routes";
 
 /**
- * Routeur applicatif du site (pages virtuelles dans la route `/`).
- * URLs propres par fragment : #/methode, #/referencement-seo,
- * #/publicite-meta-ads, #/realisations, #/a-propos, #/contact,
- * #/demander-un-devis, #/audit-gratuit, #/reserver-un-appel,
- * #/mentions-legales, #/projet/<id> (page de présentation d'une
- * réalisation) — ancrage de section possible : #/accueil/portfolio…
+ * Routeur applicatif du site — VOLET 40 (30/11/2026) : URLs RÉELLES.
+ *
+ * AVANT : pages virtuelles derrière un fragment (#/methode…) — le
+ * serveur ne voyait JAMAIS la page demandée (un seul HTML pour tout
+ * le site, celui de l'accueil) : Google n'indexait que la racine,
+ * chaque chargement direct attendait l'hydratation (écran d'amorçage),
+ * et les métadonnées n'étaient posées que côté client.
+ *
+ * MAINTENANT : chaque page vit sous sa PROPRE URL (/methode,
+ * /referencement-seo, /contact, /projet/<id>…) servie par la route
+ * attrape-tout src/app/[...slug]/page.tsx : HTML et métadonnées
+ * (title, description, Open Graph, canonical) RENDUS CÔTÉ SERVEUR
+ * pour chaque URL — indexables sans exécuter JavaScript. La
+ * navigation interne reste un SPA : history.pushState + popstate,
+ * transitions et préchargements inchangés. Les ancres de section
+ * deviennent des fragments NATURELS (/methode#etapes) au lieu
+ * d'un second segment de chemin.
+ *
+ * L'API publique est inchangée (page/section/navigate/href) : les
+ * 60+ points d'appel du site n'ont pas bougé. Anciens alias
+ * conservés en REDIRECTION serveur : /processus et /services →
+ * /methode, /accueil → /.
  */
 
-export type AppPage =
-  | "accueil"
-  | "processus"
-  | "referencement"
-  | "publicite"
-  | "realisations"
-  | "projet"
-  | "aPropos"
-  | "contact"
-  | "devis"
-  | "devisSeo"
-  | "devisMetaAds"
-  | "audit"
-  | "appel"
-  | "legal"
-  | "admin";
-
-interface RouterState {
-  page: AppPage;
-  section: string | null;
-}
+type RouterState = EtatRoute;
 
 interface RouterContextValue extends RouterState {
   navigate: (page: AppPage, section?: string | null) => void;
@@ -50,79 +52,12 @@ interface RouterContextValue extends RouterState {
 
 const RouterContext = createContext<RouterContextValue | null>(null);
 
-const PAGE_KEYS: Record<AppPage, keyof typeof PAGES | "admin"> = {
-  accueil: "accueil",
-  processus: "processus",
-  referencement: "referencement",
-  publicite: "publicite",
-  realisations: "realisations",
-  projet: "realisations",
-  aPropos: "aPropos",
-  contact: "contact",
-  devis: "devis",
-  devisSeo: "devisSeo",
-  devisMetaAds: "devisMetaAds",
-  audit: "audit",
-  appel: "appel",
-  legal: "legal",
-  admin: "admin",
-};
-
-const SERVER_HASH = "";
-
-/** Correspondance URL (fragment) → clé de page applicative.
- *  Anciens fragments conservés en alias : « processus » (page
- *  renommée « méthode », 15/11/2026) et « services » (page
- *  supprimée — ses contenus vivent désormais sur la page Méthode :
- *  l'ancienne URL y ramène). */
-const HASH_TO_PAGE: Record<string, AppPage> = {
-  accueil: "accueil",
-  methode: "processus",
-  processus: "processus",
-  services: "processus",
-  "referencement-seo": "referencement",
-  "publicite-meta-ads": "publicite",
-  realisations: "realisations",
-  projet: "projet",
-  "a-propos": "aPropos",
-  contact: "contact",
-  "demander-un-devis": "devis",
-  "devis-referencement-seo": "devisSeo",
-  "devis-publicite-meta-ads": "devisMetaAds",
-  "audit-gratuit": "audit",
-  "reserver-un-appel": "appel",
-  "mentions-legales": "legal",
-  admin: "admin",
-};
-
-function subscribe(onStoreChange: () => void): () => void {
-  window.addEventListener("hashchange", onStoreChange);
-  return () => window.removeEventListener("hashchange", onStoreChange);
-}
-
-function getHash(): string {
-  return window.location.hash;
-}
-
-function getServerHash(): string {
-  return SERVER_HASH;
-}
-
 /* ---------- Garde-fou anti-écrasement des métadonnées ----------
-   (audit intégral du site, 18/11/2026). Constat : au CHARGEMENT
-   DIRECT d'une page profonde (lien partagé #/methode, sitemap,
-   indexation), le useEffect ci-dessous applique le bon <title> —
-   puis l'hydratation des métadonnées STATIQUES de Next.js
-   (layout.tsx : titre et description de l'accueil) le RÉÉCRIT
-   ~50 ms plus tard. Résultat : mauvais titre et mauvaise
-   description d'onglet pour toute entrée autre que #/accueil,
-   contrairement à l'objectif du dispositif SEO du 16/11 (« les
-   moteurs et aperçus qui exécutent le JavaScript voient les méta
-   de CHAQUE page »). Solution : un MutationObserver sur <head>
-   ré-applique les métadonnées attendues de la page courante dès
-   qu'une écriture externe les remplace. Boucle impossible : on
-   n'écrit QUE lorsque la valeur courante diffère de l'attendue —
-   la ré-écriture converge et l'observateur se calme. */
+   (volet 18/11) : avec les URLs réelles du volet 40, le SERVEUR pose
+   déjà les bonnes métadonnées pour chaque URL — la garde ne sert plus
+   qu'aux changements de LANGUE (PAGES est traduit côté client) et
+   reste un filet si une écriture externe survenait. Boucle
+   impossible : on n'écrit QUE si la valeur diffère de l'attendue. */
 let metaAttendue: { titre: string; description: string } | null = null;
 let metaGardeInstallee = false;
 
@@ -158,57 +93,33 @@ function installerGardeMeta(): void {
   });
 }
 
-function parseHash(hash: string): RouterState {
-  const clean = hash.replace(/^#\/?/, "");
-  if (!clean || clean === "accueil") return { page: "accueil", section: null };
-  const [rawPage, rawSection] = clean.split("/");
-  const page = HASH_TO_PAGE[rawPage] ?? "accueil";
-  const section = rawSection && rawSection.length > 0 ? rawSection : null;
-  return { page, section };
-}
-
-/** Clé de page → fragment d'URL propre. */
-const PAGE_TO_HASH: Record<AppPage, string> = {
-  accueil: "accueil",
-  processus: "methode",
-  referencement: "referencement-seo",
-  publicite: "publicite-meta-ads",
-  realisations: "realisations",
-  projet: "projet",
-  aPropos: "a-propos",
-  contact: "contact",
-  devis: "demander-un-devis",
-  devisSeo: "devis-referencement-seo",
-  devisMetaAds: "devis-publicite-meta-ads",
-  audit: "audit-gratuit",
-  appel: "reserver-un-appel",
-  legal: "mentions-legales",
-  admin: "admin",
-};
-
-export function RouterProvider({ children }: { children: React.ReactNode }) {
-  // Le hash est un système externe → useSyncExternalStore (SSR-safe)
-  const hash = useSyncExternalStore(subscribe, getHash, getServerHash);
-  const state = useMemo(() => parseHash(hash), [hash]);
-  /* VOLET 18 — les TITRES et méta descriptions de pages suivent la
-     LANGUE courante (PAGES est traduit via traduit()) : le changement
-     de langue ré-applique les méta de la page visualisée — la garde
-     anti-écrasement ré-écrit désormais les valeurs traduites. */
+export function RouterProvider({
+  children,
+  pageInitial,
+}: {
+  children: React.ReactNode;
+  /* État de route rendu par le SERVEUR pour CETTE URL (volet 40) :
+   * l'HTML envoyé au visiteur et aux crawlers est celui de la BONNE
+   * page — plus d'écran d'amorçage, plus de remplacement après
+   * hydratation. */
+  pageInitial: RouterState;
+}) {
+  const [state, setState] = useState<RouterState>(pageInitial);
   const { lang } = useLang();
 
-  // Titre + méta description dynamiques, puis défilement après changement
-  // de page.
+  /* popstate : boutons précédent/suivant du navigateur (et les
+   * pushState d'ailleurs). L'état suit TOUJOURS l'URL affichée. */
   useEffect(() => {
-    /** SEO (16/11/2026) : chaque page virtuelle applique AUSSI sa
-     *  méta description et ses balises Open Graph / Twitter — le titre
-     *  était déjà dynamique, la description et les balises de partage
-     *  suivent désormais la page affichée. Les moteurs et aperçus qui
-     *  exécutent le JavaScript voient ainsi les méta de CHAQUE page,
-     *  pas seulement celles de l'accueil. */
+    const onPop = () => setState(parseChemin(window.location.pathname, window.location.hash));
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  /* Métadonnées au changement de langue : PAGES est traduit via
+   * traduit() — la langue courante ré-écrit les méta de la page
+   * affichée (le serveur, lui, sert toujours le français). */
+  useEffect(() => {
     const applyMeta = (title: string, description: string) => {
-      // Enregistrer les valeurs attendues AVANT d'écrire : la garde
-      // anti-écrasement (installée au premier passage) les
-      // ré-appliquera si l'hydratation Next.js les écrase ensuite.
       metaAttendue = { titre: title, description };
       installerGardeMeta();
       document.title = title;
@@ -223,37 +134,30 @@ export function RouterProvider({ children }: { children: React.ReactNode }) {
       setContent('meta[name="twitter:title"]', title);
       setContent('meta[name="twitter:description"]', description);
     };
-    // Page projet : le fragment porte l'identifiant du projet (ex.
-    // #/projet/mrsteveenglish) — titre dédié, retour en haut sans
-    // tentative d'ancrage.
     if (state.page === "projet") {
       const project = PROJECTS.find((p) => p.id === state.section);
-      if (typeof document !== "undefined") {
-        applyMeta(
-          project
-            ? traduitModele("{name} — Projet web | Stevens Akpovi", { name: project.name }, lang)
-            : traduit("Réalisations — Projets web | Stevens Akpovi", lang),
-          project ? traduit(project.description, lang) : traduit(PAGES.realisations.description, lang)
-        );
-      }
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      applyMeta(
+        project
+          ? traduitModele("{name} — Projet web | Stevens Akpovi", { name: project.name }, lang)
+          : traduit("Réalisations — Projets web | Stevens Akpovi", lang),
+        project ? traduit(project.description, lang) : traduit(PAGES.realisations.description, lang)
+      );
       return;
     }
-    const meta =
-      state.page !== "admin"
-        ? PAGES[PAGE_KEYS[state.page] as keyof typeof PAGES]
-        : null;
-    if (meta && typeof document !== "undefined") {
+    const meta = state.page !== "admin" ? PAGES[PAGE_KEYS[state.page] as keyof typeof PAGES] : null;
+    if (meta) {
       applyMeta(traduit(meta.title, lang), traduit(meta.description, lang));
     }
-    // Laisse le nouveau contenu monter avant l'ancrage : la transition
-    // de page (AnimatePresence mode="wait") retarde le montage du
-    // composant cible — on réessaie jusqu'à ce que la section existe
-    // (borné ~1 s), sinon retour en haut.
+  }, [state.page, state.section, lang]);
+
+  /* Défilement après changement de page : ancre de section si le
+   * fragment en porte une, sinon retour en haut. Réessaie jusqu'à ce
+   * que la section existe (transition de page, borné ~1 s). */
+  useEffect(() => {
     let tries = 0;
     let rafId = 0;
     const attempt = () => {
-      if (state.section) {
+      if (state.section && state.page !== "projet") {
         const el = document.getElementById(state.section);
         if (el) {
           el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -268,12 +172,12 @@ export function RouterProvider({ children }: { children: React.ReactNode }) {
     };
     rafId = requestAnimationFrame(attempt);
     return () => cancelAnimationFrame(rafId);
-  }, [state.page, state.section, lang]);
+  }, [state.page, state.section]);
 
   const navigate = useCallback((page: AppPage, section: string | null = null) => {
-    const fragment = PAGE_TO_HASH[page] ?? "accueil";
-    const target = `#/${fragment}${section ? `/${section}` : ""}`;
-    if (window.location.hash === target) {
+    const cible = cheminDe(page, section);
+    const courant = `${window.location.pathname}${window.location.hash}`;
+    if (courant === cible) {
       // Même cible : forcer l'ancrage / le retour en haut
       if (section) {
         const el = document.getElementById(section);
@@ -283,16 +187,15 @@ export function RouterProvider({ children }: { children: React.ReactNode }) {
       }
       return;
     }
-    window.location.hash = target;
+    /* URL réelle : pushState — aucun rechargement, l'état React
+     * prend le relais (transitions et préchargements inchangés). */
+    window.history.pushState(null, "", cible);
+    setState({ page, section });
   }, []);
 
-  const href = useCallback(
-    (page: AppPage, section: string | null = null) => {
-      const fragment = PAGE_TO_HASH[page] ?? "accueil";
-      return `#/${fragment}${section ? `/${section}` : ""}`;
-    },
-    []
-  );
+  const href = useCallback((page: AppPage, section: string | null = null) => {
+    return cheminDe(page, section);
+  }, []);
 
   const value = useMemo<RouterContextValue>(
     () => ({ ...state, navigate, href }),
@@ -308,4 +211,7 @@ export function useRouter(): RouterContextValue {
   return ctx;
 }
 
-export { PAGE_KEYS };
+/* Ré-exports pour les consommateurs historiques (Marketing.tsx
+ * importe le type AppPage d'ici ; PAGE_KEYS reste exposé). */
+export { PAGE_KEYS } from "@/lib/routes";
+export type { AppPage } from "@/lib/routes";

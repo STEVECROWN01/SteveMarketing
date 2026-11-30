@@ -14,8 +14,9 @@ import {
   WhatsAppBrandIcon,
 } from "@/components/media/BrandIcons";
 
+/* VOLET 40 — chemins RÉELS : l'accueil vit à la racine. */
 const NAV_PAGES: Record<string, string> = {
-  accueil: "accueil",
+  accueil: "",
   processus: "methode",
   referencement: "referencement-seo",
   publicite: "publicite-meta-ads",
@@ -187,12 +188,16 @@ export function Header() {
         }
       }
     };
-    const onHash = () => setMenuOpen(false);
+    /* VOLET 40 : routage par chemin réel — le menu se ferme au
+       changement d'URL (navigation) et au fragment (ancre). */
+    const onNav = () => setMenuOpen(false);
     window.addEventListener("keydown", onKey);
-    window.addEventListener("hashchange", onHash);
+    window.addEventListener("hashchange", onNav);
+    window.addEventListener("popstate", onNav);
     return () => {
       window.removeEventListener("keydown", onKey);
-      window.removeEventListener("hashchange", onHash);
+      window.removeEventListener("hashchange", onNav);
+      window.removeEventListener("popstate", onNav);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [menuOpen]);
@@ -277,7 +282,7 @@ export function Header() {
             demande de l'éditeur, 16/11/2026) pour loger un logo plus
             grand — la pastille hamburger suit, par symétrie. */}
         <a
-          href="#/accueil"
+          href="/"
           onClick={(e) => goPage(e, "accueil")}
           aria-label={t("Stevens Akpovi — retour à l'accueil")}
           className="flex h-16 w-16 items-center justify-center rounded-b-lg bg-[#1c1c1c] transition-colors duration-300 hover:bg-[#232323] lg:h-[104px] lg:w-[100px] lg:rounded-b-[9px]"
@@ -317,7 +322,7 @@ export function Header() {
                 {/* Soulignement actif : pleine largeur, aligné à gauche.
                     Chaque état porte ses propres utilitaires left/w. */}
                 <a
-                  href={`#/${NAV_PAGES[item.key]}`}
+                  href={`/${NAV_PAGES[item.key]}`.replace("//", "/")}
                   onClick={(e) => {
                     e.preventDefault();
                     router.navigate(item.key as never);
@@ -432,7 +437,7 @@ export function Header() {
                         transition={{ delay: 0.08 + 0.05 * i, duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                       >
                         <a
-                          href={`#/${NAV_PAGES[item.key]}${item.section ? `/${item.section}` : ""}`}
+                          href={`/${NAV_PAGES[item.key]}${item.section ? `#${item.section}` : ""}`.replace("//", "/")}
                           onClick={(e) => goPage(e, item.key, item.section)}
                           aria-current={isActive(item.key) ? "page" : undefined}
                           className={`group relative inline-block py-1.5 font-display text-[clamp(1.25rem,5vw,2.5rem)] font-medium leading-tight text-white transition-colors duration-300 hover:text-[#efefef] after:absolute after:bottom-1.5 after:h-px after:bg-white after:transition-all after:duration-300 sm:py-2.5 lg:py-3 ${
@@ -470,7 +475,7 @@ export function Header() {
                         transition={{ delay: 0.16 + 0.05 * i, duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                       >
                         <a
-                          href={`#/${NAV_PAGES[item.key]}`}
+                          href={`/${NAV_PAGES[item.key]}`.replace("//", "/")}
                           onClick={(e) => goPage(e, item.key)}
                           aria-current={isActive(item.key) ? "page" : undefined}
                           className={`group relative inline-block py-1.5 font-display text-[16px] font-medium leading-tight text-white transition-colors duration-300 hover:text-[#efefef] after:absolute after:bottom-1.5 after:h-px after:bg-white after:transition-all after:duration-300 sm:py-2 ${

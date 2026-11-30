@@ -87,14 +87,14 @@ export function EntetePilier({ actif }: { actif: keyof typeof PILLIERS }) {
           >
             Refonte de site web
           </a>
-          <a href="/#/realisations" className={lienNav}>
+          <a href="/realisations" className={lienNav}>
             Réalisations
           </a>
-          <a href="/#/a-propos" className={lienNav}>
+          <a href="/a-propos" className={lienNav}>
             À propos
           </a>
         </nav>
-        <LienCta href="/#/demander-un-devis" compact>
+        <LienCta href="/demander-un-devis" compact>
           Demander Un Devis
         </LienCta>
       </div>
@@ -155,11 +155,14 @@ export function BlocRealisations() {
         </h2>
         <div className="mt-10 grid gap-6 sm:grid-cols-2">
           {PROJECTS.map((projet) => {
-            const visuel = projet.desktopSmall ?? projet.desktop;
+            /* desktopSmall n'existe que sur certains projets (types
+             * de PROJECTS hétérogènes) — accès sûr par index. */
+            const avecVariante = projet as { desktopSmall?: string };
+            const visuel = avecVariante.desktopSmall ?? projet.desktop;
             return (
               <a
                 key={projet.id}
-                href={`/#/projet/${projet.id}`}
+                href={`/projet/${projet.id}`}
                 className="group overflow-hidden rounded-2xl border border-[#e4e4e4]/15 bg-[#232323] transition-colors duration-300 hover:border-[#e4e4e4]/35 focus-visible:outline-2 focus-visible:outline-offset-4"
               >
                 <div className="aspect-[16/10] overflow-hidden">
@@ -182,7 +185,7 @@ export function BlocRealisations() {
           })}
         </div>
         <div className="mt-10">
-          <LienCta href="/#/realisations">Voir Mes Réalisations</LienCta>
+          <LienCta href="/realisations">Voir Mes Réalisations</LienCta>
         </div>
       </div>
     </section>
@@ -207,8 +210,8 @@ export function SectionCtaFinale() {
           en clients.
         </p>
         <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
-          <LienCta href="/#/reserver-un-appel">Réserver Un Appel</LienCta>
-          <LienCta href="/#/demander-un-devis">Demander Un Devis Personnalisé</LienCta>
+          <LienCta href="/reserver-un-appel">Réserver Un Appel</LienCta>
+          <LienCta href="/demander-un-devis">Demander Un Devis Personnalisé</LienCta>
         </div>
         <p className="on-dark-muted mt-5 text-sm">30 minutes · Gratuit · Sans engagement</p>
       </div>
@@ -258,12 +261,12 @@ export function PiedPilier() {
                   </a>
                 </li>
                 <li className="mb-[5px]">
-                  <a href="/#/referencement-seo" className={PIED_LIEN}>
+                  <a href="/referencement-seo" className={PIED_LIEN}>
                     Référencement SEO
                   </a>
                 </li>
                 <li className="mb-[5px]">
-                  <a href="/#/publicite-meta-ads" className={PIED_LIEN}>
+                  <a href="/publicite-meta-ads" className={PIED_LIEN}>
                     Publicité Meta Ads
                   </a>
                 </li>
@@ -298,7 +301,7 @@ export function PiedPilier() {
                   </a>
                 </li>
                 <li className="mb-[5px]">
-                  <a href="/#/reserver-un-appel" className={PIED_LIEN}>
+                  <a href="/reserver-un-appel" className={PIED_LIEN}>
                     Réserver Un Appel
                   </a>
                 </li>
@@ -309,7 +312,7 @@ export function PiedPilier() {
         <div aria-hidden="true" className="separator-fade separator-fade-half" />
         <div className="flex items-center justify-between gap-3 py-[15px] text-[13px] sm:text-[18px]">
           <p className="whitespace-nowrap text-[#f5f5f5]">© Stevens Akpovi - {new Date().getFullYear()}</p>
-          <a href="/#/mentions-legales" className={PIED_LIEN}>
+          <a href="/mentions-legales" className={PIED_LIEN}>
             Mentions légales
           </a>
         </div>

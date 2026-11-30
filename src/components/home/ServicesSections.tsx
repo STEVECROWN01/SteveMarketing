@@ -51,7 +51,7 @@ export function ServicesSection() {
                 15/11/2026) — le détail de l'offre et le processus vivent
                 désormais sur la page Méthode. */}
             <a
-              href="#/methode"
+              href="/methode"
               onClick={(e) => {
                 e.preventDefault();
                 router.navigate("processus");

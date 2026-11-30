@@ -43,16 +43,17 @@ const FOOTER_PROFESSIONAL = [
   { label: "À propos", page: "aPropos" },
 ] as const;
 
-/** Liens internes du pied de page — clés du routeur applicatif. */
+/** Liens internes du pied de page — clés du routeur applicatif.
+ *  VOLET 40 : chemins RÉELS (l'accueil vit à la racine). */
 const FOOTER_LINK_PAGES: Record<string, string> = {
-  accueil: "#/accueil",
-  processus: "#/methode",
-  referencement: "#/referencement-seo",
-  publicite: "#/publicite-meta-ads",
-  realisations: "#/realisations",
-  contact: "#/contact",
-  aPropos: "#/a-propos",
-  legal: "#/mentions-legales",
+  accueil: "/",
+  processus: "/methode",
+  referencement: "/referencement-seo",
+  publicite: "/publicite-meta-ads",
+  realisations: "/realisations",
+  contact: "/contact",
+  aPropos: "/a-propos",
+  legal: "/mentions-legales",
 };
 
 /** Classe commune des liens des colonnes : AUCUN changement de

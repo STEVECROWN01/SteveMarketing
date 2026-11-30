@@ -200,7 +200,7 @@ export function DevisPage({ service = "site" }: { service?: ServiceDevis }) {
             <p className="mx-auto mt-8 max-w-xl text-center text-sm on-paper-muted">
               {avantAppel}
               <a
-                href="#/reserver-un-appel"
+                href="/reserver-un-appel"
                 className="font-medium text-[#1c1c1c] underline underline-offset-4"
               >
                 {libelleAppel}

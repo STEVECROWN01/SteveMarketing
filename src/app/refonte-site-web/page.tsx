@@ -155,8 +155,8 @@ export default function PageRefonteSiteWeb() {
             visiteurs en clients.
           </p>
           <div className="mt-9 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
-            <LienCta href="/#/audit-gratuit">Demander Mon Audit Gratuit</LienCta>
-            <LienCta href="/#/demander-un-devis">Demander Un Devis Personnalisé</LienCta>
+            <LienCta href="/audit-gratuit">Demander Mon Audit Gratuit</LienCta>
+            <LienCta href="/demander-un-devis">Demander Un Devis Personnalisé</LienCta>
           </div>
           <p className="on-dark-muted mt-5 text-sm">
             Audit concret : ce qui fonctionne, ce qui freine vos visiteurs, les priorités.
@@ -195,7 +195,7 @@ export default function PageRefonteSiteWeb() {
             véritable outil au service de votre entreprise.
           </p>
           <div className="mt-8">
-            <LienCta href="/#/audit-gratuit">Demander Mon Audit Gratuit</LienCta>
+            <LienCta href="/audit-gratuit">Demander Mon Audit Gratuit</LienCta>
           </div>
         </div>
       </section>

@@ -7,7 +7,9 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/"],
+        /* VOLET 40 — /admin est une vraie URL désormais : espace
+         * privé, exclu de l'indexation (noindex côté route aussi). */
+        disallow: ["/api/", "/admin"],
       },
     ],
     sitemap: `${SITE.url}/sitemap.xml`,
