@@ -14,16 +14,23 @@ import {
    RENDU pour rester réactifs à la langue. */
 import { useT } from "@/i18n";
 
-/** Liens de la colonne « Services » — à la demande de l'éditeur
- *  (15/11/2026) : trois services, chacun vers SA page dédiée —
- *  « Conception de Sites Web » vers la page Méthode,
- *  « Référencement SEO » vers la page dédiée au référencement,
- *  « Publicité Meta Ads » vers la page dédiée à la publicité. */
-const FOOTER_SERVICES = [
-  { label: "Conception de Sites Web", page: "processus" },
+/** Liens de la colonne « Services » — VOLET 38 (30/11/2026) :
+ *  MAILLAGE INTERNE SEO. « Conception de site web » et « Refonte de
+ *  site web » pointent désormais vers les PAGES PILIERS RÉELLES
+ *  (/conception-site-web, /refonte-site-web — routes statiques
+ *  indexables créées le même jour) : l’ancre exacte du mot-clé cible
+ *  enlace la page qui le cible, depuis TOUTES les pages de
+ *  l’application. « Référencement SEO » et « Publicité Meta Ads »
+ *  restent des fragments applicatifs (leur URL indexable viendra si
+ *  l’éditeur le demande). Historique (15/11/2026) : trois services,
+ *  chacun vers sa page dédiée. */
+type LienService = { label: string; page: string } | { label: string; href: string };
+const FOOTER_SERVICES: LienService[] = [
+  { label: "Conception de site web", href: "/conception-site-web" },
+  { label: "Refonte de site web", href: "/refonte-site-web" },
   { label: "Référencement SEO", page: "referencement" },
   { label: "Publicité Meta Ads", page: "publicite" },
-] as const;
+];
 
 /** Liens de la colonne « Professionnel » (demande de l'éditeur,
  *  15/11/2026) : le nom de colonne ne doit plus évoquer une
@@ -191,13 +198,24 @@ export function Footer() {
                 <ul className="mt-[25px]">
                   {FOOTER_SERVICES.map((item) => (
                     <li key={item.label} className="mb-[5px]">
-                      <a
-                        href={FOOTER_LINK_PAGES[item.page]}
-                        onClick={(e) => go(e, item.page)}
-                        className={FOOTER_LINK_CLASS}
-                      >
-                        {t(item.label)}
-                      </a>
+                      {/* VOLET 38 — deux types de liens : les pages
+                          piliers sont de VRAIES routes (navigation
+                          complète, pas d’interception du routeur par
+                          fragment) ; les autres restent des fragments
+                          applicatifs. */}
+                      {"href" in item ? (
+                        <a href={item.href} className={FOOTER_LINK_CLASS}>
+                          {t(item.label)}
+                        </a>
+                      ) : (
+                        <a
+                          href={FOOTER_LINK_PAGES[item.page]}
+                          onClick={(e) => go(e, item.page)}
+                          className={FOOTER_LINK_CLASS}
+                        >
+                          {t(item.label)}
+                        </a>
+                      )}
                     </li>
                   ))}
                 </ul>

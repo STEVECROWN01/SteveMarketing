@@ -248,8 +248,10 @@ export const TRAD_SITE: Record<string, string> = {
   /* ==================== lib/site.ts — PAGES (titres + méta descriptions) ==================== */
   /* PAGES.appel.label (« Réserver Un Appel ») est couvert par CTA_LABELS. */
   "Accueil": "Home",
-  "Stevens Akpovi — Votre site web qui travaille pour vous": "Stevens Akpovi — Your Website That Works For You",
-  "Sites vitrines, multipages, landing pages et pages de vente pensés pour convertir. Copywriting et SEO de base inclus. Demandez votre devis personnalisé.": "Showcase websites, multi-page sites, landing pages, and sales pages designed to convert. Copywriting and basic SEO included. Request your custom quote.",
+  /* VOLET 38 — nouveaux title/description de l'accueil, optimisés
+     pour les requêtes cibles (voir lib/site.ts). */
+  "Conception de site web & refonte — Stevens Akpovi": "Website Design & Redesign — Stevens Akpovi",
+  "Conception et refonte de site web : sites vitrines, landing pages et pages de vente pensés pour convertir. Copywriting et SEO inclus. Devis personnalisé.": "Website design and redesign: showcase websites, landing pages, and sales pages built to convert. Copywriting and SEO included. Custom quote.",
   "Méthode": "Method",
   "Méthode — Comment je travaille | Stevens Akpovi": "Method — How I Work | Stevens Akpovi",
   "La méthode de Stevens Akpovi : compréhension de votre activité, parcours de vos visiteurs, conception, rédaction, développement et mise en ligne.": "Stevens Akpovi's method: understanding your business, your visitors' journey, design, copywriting, development, and launch.",

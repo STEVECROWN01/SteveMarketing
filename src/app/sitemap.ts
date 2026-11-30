@@ -1,27 +1,37 @@
 import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
+import { PILLIERS } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  /* SITEMAP À UNE SEULE ENTRÉE (audit serveur du 19/11 — cinquième
-     volet de l'audit intégral) : le site est une application à routage
-     par fragment (#/methode, #/contact…). Les crawleurs IGNARENT les
-     fragments d'URL : « https://…/#/methode » est lu comme
-     « https://…/ » — la version précédente du sitemap listait 11 URLs
-     qui se réduisaient toutes à la même page racine (10 entrées
-     inutiles, bruit de duplication dans Search Console). Le sitemap
-     honnête d'un site à une seule URL indexable est d'une entrée :
-     la racine, qui porte tout le contenu. Les pages virtuelles
-     restent atteignables par la navigation (et les moteurs qui
-     exécutent le JavaScript en voient le contenu sur l'URL racine),
-     mais aucune n'est une URL indexable distincte.
-     lastModified : date du build (le contenu change au fil des
-     déploiements, « monthly » reste une fréquence raisonnable). */
+  /* VOLET 38 (30/11/2026) — TROIS ENTRÉES INDEXABLES.
+   * Historique : le site étant une application à routage par fragment
+   * (#/methode, #/contact…), les crawleurs ignorent les fragments —
+   * le sitemap honnête était d'une seule entrée, la racine (audit
+   * serveur du 19/11). Les pages piliers SEO du volet 38 sont de
+   * VRAIES ROUTES statiques, indexables chacune sous sa propre URL :
+   *   /conception-site-web  — pilier « conception de site web »
+   *   /refonte-site-web     — pilier « refonte de site web »
+   * La racine reste l'entrée prioritaire : elle porte l'application
+   * complète. Les pages virtuelles restent atteignables par la
+   * navigation sur l'URL racine. lastModified : date du build. */
   return [
     {
       url: `${SITE.url}/`,
       lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 1,
+    },
+    {
+      url: `${SITE.url}${PILLIERS.conception}`,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.9,
+    },
+    {
+      url: `${SITE.url}${PILLIERS.refonte}`,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.9,
     },
   ];
 }

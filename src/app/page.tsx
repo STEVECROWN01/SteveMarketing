@@ -303,17 +303,44 @@ function Shell() {
 
 export default function App() {
   return (
-    <LangProvider>
-      <RouterProvider>
-        <CalendlyProvider>
-          {/* Défilement fluide à la sheragency (inertie douce de la
-              molette) — composant « sans rendu » monté une seule fois. */}
-          <SmoothScroll />
-          <Shell />
-          <Toaster />
-        </CalendlyProvider>
-      </RouterProvider>
-    </LangProvider>
+    <>
+      {/* PRÉCHARGEMENT DES DEUX IMAGES DU HERO — déplacé ici depuis
+          layout.tsx au VOLET 38 (30/11/2026) : le layout enveloppe
+          aussi les pages piliers SEO statiques qui n'affichent pas le
+          hero ; rendus depuis la coquille applicative, les préchargements
+          ne couvrent que la route / (et ses fragments). Chaque image
+          pour SON écran seul (media query) : le portrait VERTICAL
+          (bureau, lg:block) et la photo HORIZONTALE (mobile/tablette,
+          lg:hidden). Découverts au parse du HTML, AVANT les scripts :
+          l'image LCP part en tête de file (mesures et historique
+          complet : voir l'ancien commentaire du 28/11 dans
+          layout.tsx, git history). */}
+      <link
+        rel="preload"
+        as="image"
+        href="/assets/stevens-akpovi-portrait-long.webp"
+        media="(max-width: 1023px)"
+        fetchPriority="high"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href="/assets/stevens-akpovi-portrait.webp"
+        media="(min-width: 1024px)"
+        fetchPriority="high"
+      />
+      <LangProvider>
+        <RouterProvider>
+          <CalendlyProvider>
+            {/* Défilement fluide à la sheragency (inertie douce de la
+                molette) — composant « sans rendu » monté une seule fois. */}
+            <SmoothScroll />
+            <Shell />
+            <Toaster />
+          </CalendlyProvider>
+        </RouterProvider>
+      </LangProvider>
+    </>
   );
 }
 

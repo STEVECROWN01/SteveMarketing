@@ -55,12 +55,14 @@ export const metadata: Metadata = {
   },
   description: PAGES.accueil.description,
   keywords: [
+    /* VOLET 38 — les deux requêtes cibles de l'éditeur en tête. */
+    "conception de site web",
+    "refonte de site web",
     "création site web professionnel",
     "concepteur de sites web",
     "site vitrine",
     "landing page",
     "page de vente",
-    "refonte de site web",
     "système d'acquisition client",
     "copywriting web",
     "SEO",
@@ -218,34 +220,16 @@ export default function RootLayout({
       <body className={`${inter.variable} ${sora.variable} antialiased`}>
         {/* RÉ-OPTIMISATION 28/11/2026 (retour de l'éditeur : « repasse
             sur l'optimisation entière — performance, rapidité,
-            fluidité ») — PRÉCHARGEMENT DES DEUX IMAGES DU HERO,
-            chacune pour SON écran seul (media query) : le portrait
-            VERTICAL (bureau, lg:block) et la photo HORIZONTALE
-            (mobile/tablette, lg:hidden) se partagent la même place ;
-            les <img> du hero restent loading="lazy" (la variante
-            masquée par display:none n'est jamais téléchargée) — mais
-            l'image VISIBLE, ÉLÉMENT LCP de l'accueil, se disputait la
-            bande passante des scripts au point de ne se peindre
-            qu'à 7,0 s en émulation mobile Slow 4G (Lighthouse 13 :
-            performance 64-65, contre 97 avant le volet 14). Le
-            <link rel="preload"> est découvert AU PARSE du HTML, AVANT
-            les scripts : l'image LCP part EN TÊTE de la file et se
-            peint dès la première mise en page ; la requête du <img>
-            est fusionnée avec le préchargement (même URL). */}
-        <link
-          rel="preload"
-          as="image"
-          href="/assets/stevens-akpovi-portrait-long.webp"
-          media="(max-width: 1023px)"
-          fetchPriority="high"
-        />
-        <link
-          rel="preload"
-          as="image"
-          href="/assets/stevens-akpovi-portrait.webp"
-          media="(min-width: 1024px)"
-          fetchPriority="high"
-        />
+            fluidité ») — PRÉCHARGEMENT DES DEUX IMAGES DU HERO.
+            VOLET 38 (30/11/2026) : DÉPLACÉ DU LAYOUT VERS LA COQUILLE
+            APPLICATIVE (src/app/page.tsx). Le layout enveloppe
+            désormais AUSSI les pages piliers SEO statiques
+            (/conception-site-web, /refonte-site-web) qui n'affichent
+            PAS le hero : précharger ses images y gaspillait ~130 Ko
+            de bande passante par visite crawler ou humaine. Rendus
+            depuis page.tsx, les <link rel="preload"> ne couvrent plus
+            que la route / (et ses fragments) — comportement inchangé
+            pour l'application. */}
         {/* VOLET 31 (29/11/2026) — PRÉCONNEXION CALENDLY : le widget
             de rendez-vous ne se charge qu'AU CLIC sur un CTA (aucun
             script au premier rendu) ; la préconnexion DNS + TLS des

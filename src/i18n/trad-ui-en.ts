@@ -42,6 +42,10 @@ export const TRAD_UI: Record<string, string> = {
 
   /* ============================== components/layout/Footer.tsx ============================== */
   "Conception de Sites Web": "Website Design",
+  /* VOLET 38 — libellés de la colonne Services, désormais liés aux
+     pages piliers réelles (/conception-site-web, /refonte-site-web). */
+  "Conception de site web": "Website Design",
+  "Refonte de site web": "Website Redesign",
   "Services": "Services",
   "Services — pied de page": "Services — footer",
   "Professionnel": "Professional",

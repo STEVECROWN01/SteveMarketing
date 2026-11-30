@@ -66,9 +66,17 @@ export const PAGES = {
   accueil: {
     hash: "#/accueil",
     label: "Accueil",
-    title: "Stevens Akpovi — Votre site web qui travaille pour vous",
+    /* VOLET 38 (30/11/2026) — TITLE OPTIMISÉ POUR LES REQUÊTES CIBLES
+     * (« conception de site web » / « refonte de site web ») : le
+     * mot-clé principal en tête, la marque en fin, ≤ 60 caractères
+     * (contrat de longueur du 18/11 vérifié par
+     * scripts/mesurer-metas-2026-11-18.py). L'ancien titre « Stevens
+     * Akpovi — Votre site web qui travaille pour vous » était
+     * orienté marque : aucun des deux mots-clés n'y figurait.
+     * Traduction anglaise : trad-site-en.ts. */
+    title: "Conception de site web & refonte — Stevens Akpovi",
     description:
-      "Sites vitrines, multipages, landing pages et pages de vente pensés pour convertir. Copywriting et SEO de base inclus. Demandez votre devis personnalisé.",
+      "Conception et refonte de site web : sites vitrines, landing pages et pages de vente pensés pour convertir. Copywriting et SEO inclus. Devis personnalisé.",
   },
   processus: {
     hash: "#/methode",
