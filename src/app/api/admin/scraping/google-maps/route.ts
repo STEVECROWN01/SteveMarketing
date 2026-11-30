@@ -3,41 +3,39 @@ import { verifySessionToken, SESSION_COOKIE } from "@/lib/admin-auth";
 import { scraperGoogleMaps } from "@/lib/scraping/google-maps";
 import { appliquerFiltreSite } from "@/lib/scraping/extraction";
 import { enrichirSites } from "@/lib/scraping/qualite-site";
-import { filtrerCiblageStrict, noteCiblage } from "@/lib/scraping/ciblage";
+import { PAYS_MONDE } from "@/lib/scraping/pays";
 import type { ResultatScraping } from "@/lib/scraping/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /**
- * OUTIL DE SCRAPING « GOOGLE MAPS » :
- * fiches d'entreprises PAR LIEU ET PAR NICHE, avec les coordonnées
- * (nom, catégorie/niche, adresse, ville, pays, téléphone, email,
- * site web) et le FILTRE « avec site web / sans site web ».
+ * OUTIL DE SCRAPING « GOOGLE MAPS » : les VRAIES fiches Google
+ * Maps (nom, note et avis Google, catégorie, adresse complète,
+ * téléphone, site web, horaires) par lieu et par niche.
  *
- * :
+ * LA REQUÊTE PORTE LE CIBLAGE : « pharmacie Cotonou, Bénin » ne
+ * renvoie QUE des fiches de pharmacies de Cotonou — ce qui est
+ * scrapé est ce qui est affiché, RIEN d'autre (demande de
+ * l'éditeur : « ce n'est pas normal qu'un système scrape ce qu'on
+ * ne lui demande pas »). Plus aucune fiche hors cible, plus de
+ * bande « résultats écartés ».
+ *
  * - `nicheProspection` : la clé de la niche du fichier de
- * prospection d'origine de la recherche (ex. « #11 ») suit chaque
- * entreprise scrapée — elle sert à adapter le message personnalisé
- * de l'espace Prospects ;
- * - le NOM DU DIRIGEANT est recherché sur le site web des
- * entreprises qui en ont un (« s'il le trouve » — sinon la fiche
- * affiche « Non trouvé ») ;
- * - les horaires d'ouverture, l'adresse complète et l'ancienneté
- * (depuis quand l'entreprise existe) sont récupérés des fiches.
+ *   prospection d'origine (ex. « #11 ») suit chaque entreprise
+ *   scrapée — elle sert à adapter le message personnalisé de
+ *   l'espace Prospects ;
+ * - le site web des fiches est son URL PRINCIPALE (la racine du
+ *   domaine, pas une page interne) ; une page Facebook ou
+ *   Instagram à la place du site n'est PAS un site web (l'entreprise
+ *   reste un prospect « sans site ») ;
+ * - l'EMAIL et le nom du DIRIGEANT sont recherchés sur le site des
+ *   entreprises qui en ont un (« s'il le trouve ») ;
+ * - chaque site diagnostiqué reçoit plateforme, année, HTTPS,
+ *   mobile, score 0-100 et verdict — le filtre « avec site web » ne
+ *   retient que les sites CASSÉS ou DÉSUETS.
  *
- * DIAGNOSTIC DE QUALITÉ DU SITE WEB : chaque
- * entreprise qui a un site reçoit, sur UNE SEULE lecture de sa page
- * d'accueil, sa PLATEFORME (WordPress, Wix…), son ANNÉE de mise à
- * jour, ce qui lui MANQUE (HTTPS, version mobile, titre, description
- * Google, H1), son POIDS, un SCORE 0-100 et un VERDICT (« À
- * refaire » / « Moyen » / « Correct ») avec la liste des PROBLÈMES
- * en français — plus l'EMAIL de la page et le nom du DIRIGEANT :
- * c'est la recherche des entreprises DONT LE SITE A DE VRAIS
- * PROBLÈMES — les prospects idéaux d'un service de création de
- * sites.
- *
- * POST { niche, lieu, filtreSite?, limite?, nicheProspection? } → ResultatScraping.
+ * POST { niche, lieu, pays?, filtreSite?, limite?, nicheProspection? } → ResultatScraping.
  * Réservé à l'espace administrateur authentifié.
  */
 export async function POST(req: NextRequest) {
@@ -47,15 +45,9 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const niche = typeof body?.niche === "string" ? body.niche.trim() : "";
   const lieu = typeof body?.lieu === "string" ? body.lieu.trim() : "";
-  /* PAYS et VILLE séparés pour le CIBLAGE STRICT : le
-   * lieu seul borne la recherche géographique ; le pays et la
-   * ville sont désormais VÉRIFIÉS sur chaque fiche (voir
-   * filtrerCiblageStrict) — plus aucune entreprise hors du pays
-   * ciblé ne passe. */
   const paysCible = typeof body?.pays === "string" ? body.pays.trim() : "";
-  const villeCible = typeof body?.ville === "string" ? body.ville.trim() : "";
   const filtre = body?.filtreSite === "avec" || body?.filtreSite === "sans" ? body.filtreSite : "tous";
-  const limite = Math.min(50, Math.max(5, Number(body?.limite) || 40));
+  const limite = Math.min(60, Math.max(5, Number(body?.limite) || 40));
   const nicheProspection =
     typeof body?.nicheProspection === "string" && /^#\d{1,2}$/.test(body.nicheProspection.trim())
       ? body.nicheProspection.trim()
@@ -68,54 +60,38 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { entreprises, avertissement } = await scraperGoogleMaps({ niche, lieu, limite });
-    /* CIBLAGE STRICT : seules les entreprises du PAYS
-     * ciblé (et de la VILLE, quand une ville est choisie, et de la
-     * NICHE demandée) sont conservées — les autres sont écartées
-     * et comptées dans un avertissement honnête. */
-    const ciblage = filtrerCiblageStrict(entreprises, {
-      pays: paysCible || undefined,
-      ville: villeCible || undefined,
-      motsCles: niche,
+    /* Le PAYS de la recherche : la requête Google Maps porte le
+     * lieu (« pharmacie Cotonou, Bénin ») et le CODE du pays sert
+     * à formater les téléphones en international (+229…). */
+    const codePays = PAYS_MONDE.find((p) => p.nom === paysCible)?.code ?? "";
+    const { entreprises, avertissement } = await scraperGoogleMaps({
+      niche,
+      lieu,
+      limite,
+      codePays,
     });
-    const gardees = ciblage.gardees;
-    const noteStrict = noteCiblage(ciblage, paysCible, villeCible);
-    for (const e of gardees) e.nicheProspection = nicheProspection;
-    /* UNE SEULE lecture de la page d'accueil de chaque
-     * entreprise avec un site : diagnostic complet (plateforme, année,
-     * HTTPS, mobile, score, verdict, problèmes) + email de la page
-     * + nom du dirigeant — au plus 12 sites, par vagues discrètes,
-     * dans un budget de temps ; les autres restent sans diagnostic
-     * (ce n'est pas grave).
-     *
-     * le filtre « avec site web » ne retient
-     * plus que les sites CASSÉS ou DÉSUETS :
-     * il faut donc diagnostiquer TOUS les sites — le budget
-     * d'enrichissement passe à l'ensemble des entreprises porteuses
-     * d'un site, avec un budget de temps élargi. */
+    for (const e of entreprises) e.nicheProspection = nicheProspection;
+    /* UNE SEULE lecture de la page d'accueil de chaque entreprise
+     * qui a un site : diagnostic complet (plateforme, année, HTTPS,
+     * mobile, score, verdict, problèmes) + email de la page + nom
+     * du dirigeant — le filtre « avec site web » (sites cassés ou
+     * désuets) exige de diagnostiquer TOUS les sites ; sinon les
+     * premiers du lot, dans un budget de temps. */
     const optionsEnrichissement =
       filtre === "avec"
-        ? { max: gardees.length, parallele: 6, budgetMs: 44_000 }
-        : { max: 12, parallele: 4 };
-    await enrichirSites(gardees, optionsEnrichissement);
-    const sansSiteWeb = gardees.filter((e) => !e.siteWebPresent).length;
-    const sitesARefaire = gardees.filter((e) => e.qualiteSite?.verdict === "a-refaire").length;
-    const resultats = appliquerFiltreSite(gardees, filtre);
+        ? { max: entreprises.length, parallele: 6, budgetMs: 40_000 }
+        : { max: 14, parallele: 5, budgetMs: 26_000 };
+    await enrichirSites(entreprises, optionsEnrichissement);
+    const sansSiteWeb = entreprises.filter((e) => !e.siteWebPresent).length;
+    const sitesARefaire = entreprises.filter((e) => e.qualiteSite?.verdict === "a-refaire").length;
+    const resultats = appliquerFiltreSite(entreprises, filtre);
     const reponse: ResultatScraping & { entreprises: typeof resultats; sitesARefaire: number } = {
       ok: true,
       entreprises: resultats,
-      totalTrouvees: gardees.length,
+      totalTrouvees: entreprises.length,
       sansSiteWeb,
       sitesARefaire,
-      avertissement: [
-        avertissement,
-        noteStrict,
-        filtre === "avec"
-          ? "Filtre « avec site web » : seules les entreprises dont le site est cassé ou désuet (diagnostic défavorable, ou site qui ne répond pas) sont listées — les sites sains et optimisés sont écartés."
-          : undefined,
-      ]
-        .filter(Boolean)
-        .join(" "),
+      avertissement: avertissement || undefined,
     };
     return NextResponse.json(reponse);
   } catch (e) {

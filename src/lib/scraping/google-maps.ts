@@ -1,262 +1,303 @@
 /**
  * OUTIL « GOOGLE MAPS » : fiches d'entreprises PAR LIEU ET
- * PAR NICHE : données publiques OpenStreetMap (Nominatim).
+ * PAR NICHE — VRAIES DONNÉES DE GOOGLE MAPS.
  *
- * Champs renvoyés : nom, catégorie (niche), adresse complète, ville,
- * pays, téléphone, email, site web, horaires — tout ce qui est
- * disponible sur la fiche publique de l'entreprise.
+ * Demande de l'éditeur : « Je t'ai dit que c'est un outil de
+ * scraping de Google Maps. Mais ça ne scrape pas les données sur
+ * Google Maps. Ça scrape plutôt sur une autre source qui est
+ * OpenStreetMap. Il faut que ça scrape les données sur Google
+ * Maps. » — l'outil lit désormais les fiches PUBLIQUES de Google
+ * Maps, par le même point d'entrée que la page google.com/maps :
+ *
+ * 1. la page de recherche /maps/search/<requête> contient le lien
+ *    de préchargement « /search?tbm=map… » (le JSON que la page
+ *    charge pour sa liste de résultats) ;
+ * 2. ce JSON livre 20 fiches par page : nom, note et avis Google,
+ *    catégorie, adresse complète, quartier, téléphone, site web,
+ *    coordonnées, horaires, état ouvert/fermé, identifiant de fiche ;
+ * 3. la pagination insère le jeton « !8i<décalage> » dans le lien
+ *    (20, 40, 60… résultats suivants) — les fiches sont
+ *    dédoublonnées par leur identifiant Google.
+ *
+ * Champs renvoyés : nom, catégorie (niche), note et avis Google,
+ * adresse complète, ville/quartier, pays, téléphone (formaté en
+ * international), email et site web (l'URL PRINCIPALE du site — sa
+ * racine, pas une page interne), horaires d'ouverture en français,
+ * lien de la fiche Google Maps et lien de localisation cliquable.
  */
 import { telechargerTexte, nettoyerTexte } from "./http";
 import { normaliserSiteWeb } from "./extraction";
+import { INDICATIFS } from "./drapeaux";
 import type { EntrepriseScraped } from "./types";
 
-type ReponseNominatim = {
-  name?: string;
-  osm_type?: string;
-  osm_id?: number;
-  type?: string;
-  category?: string;
-  display_name?: string;
-  extratags?: Record<string, string> | null;
-  address?: Record<string, string> | null;
-  boundingbox?: [string, string, string, string];
-  lat?: string;
-  lon?: string;
-};
-
-/** Traduction française des catégories OSM les plus courantes. */
-const NICHES_FR: Record<string, string> = {
-  restaurant: "Restaurant",
-  fast_food: "Restauration rapide",
-  cafe: "Café",
-  bar: "Bar",
-  pub: "Pub",
-  bakery: "Boulangerie",
-  pastry: "Pâtisserie",
-  butcher: "Boucherie",
-  supermarket: "Supermarché",
-  convenience: "Épicerie",
-  hairdresser: "Salon de coiffure",
-  beauty: "Institut de beauté",
-  pharmacy: "Pharmacie",
-  hospital: "Hôpital",
-  clinic: "Clinique",
-  doctors: "Cabinet médical",
-  dentist: "Dentiste",
-  bank: "Banque",
-  atm: "Distributeur",
-  clothes: "Boutique de vêtements",
-  shoes: "Chaussures",
-  jewelry: "Bijouterie",
-  furniture: "Meubles",
-  electronics: "Électronique",
-  mobile_phone: "Téléphonie mobile",
-  computer: "Informatique",
-  hardware: "Quincaillerie",
-  hotel: "Hôtel",
-  guest_house: "Maison d'hôtes",
-  hostel: "Auberge",
-  car_repair: "Garage automobile",
-  car: "Concession automobile",
-  fuel: "Station-service",
-  laundry: "Laverie",
-  travel_agency: "Agence de voyage",
-  real_estate_agency: "Agence immobilière",
-  insurance: "Assurance",
-  lawyer: "Avocat",
-  accountant: "Comptable",
-  office: "Bureau / Entreprise",
-  company: "Entreprise",
-  studio: "Studio",
-  ngo: "ONG / Association",
-  school: "École",
-  college: "Enseignement supérieur",
-  university: "Université",
-  kindergarten: "Maternelle",
-  gym: "Salle de sport",
-  fitness_centre: "Centre de fitness",
-  park: "Parc",
-  place_of_worship: "Lieu de culte",
-  marketplace: "Marché",
-  tailor: "Tailleur",
-  copyshop: "Reprographie",
-  photo: "Photographe",
-  funeral_directors: "Pompes funèbres",
-  veterinary: "Vétérinaire",
-  bicycle: "Vélos",
-  books: "Librairie",
-  toys: "Jouets",
-  gifts: "Cadeaux / Souvenirs",
-  greengrocer: "Fruits et légumes",
-  alcoholic: "Boissons",
-  coffee: "Torréfaction café",
-  deli: "Épicerie fine",
-};
-
-function nicheFrancaise(type?: string, categorie?: string): string {
-  const cle = (type ?? categorie ?? "").toLowerCase();
-  return NICHES_FR[cle] ?? (cle ? cle.replace(/_/g, " ") : "Entreprise");
+/** Indexation sûre d'un tableau de position (JSON Google sans
+ * noms de champs) : at(p, 11) → p[11] ou null. */
+function at(o: unknown, ...chemin: number[]): unknown {
+  let courant = o;
+  for (const i of chemin) {
+    if (!Array.isArray(courant) || i >= courant.length) return null;
+    courant = courant[i];
+  }
+  return courant === undefined ? null : courant;
 }
 
-/** Traduit les horaires d'ouverture OpenStreetMap (« Mo-Su, PH
- * 06:00-22:00 ») en français lisible (« lun–dim et jours fériés
- * 06:00-22:00 ») — les horaires s'affichent dans le bloc
- * de détails du prospect. */
-function horairesFrancais(horaires: string): string {
-  return horaires
-    .replace(/\bMo\b/g, "lun")
-    .replace(/\bTu\b/g, "mar")
-    .replace(/\bWe\b/g, "mer")
-    .replace(/\bTh\b/g, "jeu")
-    .replace(/\bFr\b/g, "ven")
-    .replace(/\bSa\b/g, "sam")
-    .replace(/\bSu\b/g, "dim")
-    .replace(/\bPH\b/g, "jours fériés")
-    .replace(/\bSH\b/g, "vacances scolaires")
-    .replace(/\boff\b/gi, "fermé")
-    .replace(/\s*;\s*/g, " · ");
+function texteCourt(v: unknown, max = 120): string {
+  return typeof v === "string" ? nettoyerTexte(v, max) : "";
 }
 
-/** Géocode un lieu (ville, pays…) : nom affiché + cadre (boundingbox). */
-async function geocoderLieu(lieu: string): Promise<{
-  nomAffiche: string;
-  viewbox: string;
-  pays: string;
-} | null> {
-  const html = await telechargerTexte(
-    `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(lieu)}&format=jsonv2&limit=1&accept-language=fr`,
-    { timeoutMs: 15000, entetes: { Accept: "application/json" } },
-  );
-  if (!html) return null;
+/** Déplie le lien de site que Google sert aux clients non
+ * navigateurs : « /url?q=<site>&… » → l'adresse réelle. */
+function deplierLienGoogle(brut: unknown): string | null {
+  if (typeof brut !== "string" || !brut) return null;
+  if (brut.startsWith("/url?")) {
+    try {
+      const cible = new URL(`https://www.google.com${brut}`).searchParams.get("q");
+      if (cible) return cible;
+    } catch {
+      /* lien mal formé : ignoré */
+    }
+  }
+  return brut;
+}
+
+/* ---------- Le site web : URL PRINCIPALE ou réseau social ---------- */
+
+/** Domaines qui ne sont PAS le site web d'une entreprise : une
+ * page Facebook ou Instagram n'est pas un site — l'entreprise qui
+ * n'en a pas d'autre reste un prospect « sans site web » (ses
+ * clients potentiels : les vendeurs Facebook sans site). */
+const DOMAINES_RESEAUX: { domaine: string; reseau: keyof NonNullable<EntrepriseScraped["reseauxSociaux"]> | "autre" }[] = [
+  { domaine: "facebook.com", reseau: "facebook" },
+  { domaine: "instagram.com", reseau: "instagram" },
+  { domaine: "linkedin.com", reseau: "linkedin" },
+  { domaine: "twitter.com", reseau: "x" },
+  { domaine: "x.com", reseau: "x" },
+  { domaine: "tiktok.com", reseau: "tiktok" },
+  { domaine: "youtube.com", reseau: "youtube" },
+  { domaine: "wa.me", reseau: "autre" },
+  { domaine: "whatsapp.com", reseau: "autre" },
+  { domaine: "t.me", reseau: "autre" },
+  { domaine: "pinterest.com", reseau: "autre" },
+  { domaine: "snapchat.com", reseau: "autre" },
+];
+
+/** Classe le lien publié sur la fiche : URL PRINCIPALE du site
+ * (racine du domaine — jamais une page interne, demande de
+ * l'éditeur) ou réseau social (l'entreprise reste « sans site
+ * web », le réseau est conservé). */
+function classerLien(lien: string): { siteWeb?: string; reseaux?: EntrepriseScraped["reseauxSociaux"] } {
+  const normalise = normaliserSiteWeb(lien);
+  if (!normalise) return {};
+  let hote: string;
   try {
-    const liste = JSON.parse(html) as ReponseNominatim[];
-    const premier = liste?.[0];
-    if (!premier?.boundingbox) return null;
-    const [sud, nord, ouest, est] = premier.boundingbox;
-    return {
-      nomAffiche: nettoyerTexte(premier.name || premier.display_name, 100),
-      /* viewbox Nominatim = <lon1>,<lat1>,<lon2>,<lat2> (gauche,haut,droite,bas) */
-      viewbox: `${ouest},${nord},${est},${sud}`,
-      pays: nettoyerTexte(premier.address?.country, 60),
-    };
+    hote = new URL(normalise).hostname.replace(/^www\./, "").toLowerCase();
   } catch {
-    return null;
+    return {};
+  }
+  const reseau = DOMAINES_RESEAUX.find((d) => hote === d.domaine || hote.endsWith(`.${d.domaine}`));
+  if (reseau) {
+    if (reseau.reseau === "autre") return {};
+    return { reseaux: { [reseau.reseau]: normalise } };
+  }
+  /* l'URL PRINCIPALE du site : la RACINE seule, sans page interne
+   * ni paramètres de suivi. */
+  try {
+    return { siteWeb: new URL(normalise).origin };
+  } catch {
+    return {};
   }
 }
 
-/** Cherche les fiches d'entreprises d'une niche dans un lieu. */
-async function chercherEntreprises(
-  niche: string,
-  viewbox: string,
-  limite: number,
-): Promise<ReponseNominatim[]> {
-  const url =
-    `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(niche)}` +
-    `&format=jsonv2&limit=${Math.min(50, Math.max(1, limite))}&extratags=1&addressdetails=1` +
-    `&bounded=1&viewbox=${encodeURIComponent(viewbox)}`;
-  const html = await telechargerTexte(url, {
-    timeoutMs: 20000,
-    entetes: { Accept: "application/json" },
-  });
-  if (!html) return [];
+/* ---------- Téléphone : format international lisible ---------- */
+
+/** Téléphone de la fiche en international lisible : « 01 45 67
+ * 05 32 » (France) devient « +33 1 45 67 05 32 » ; les numéros
+ * déjà internationaux (« +229 21 35 40 84 ») restent tels quels. */
+function telephoneInternational(affiche: unknown, codePays: string): string | undefined {
+  const brut = texteCourt(affiche, 40);
+  if (!brut) return undefined;
+  if (brut.startsWith("+")) return brut;
+  const indicatif = INDICATIFS[codePays.toUpperCase()] ?? "";
+  const chiffres = brut.replace(/\D/g, "");
+  if (!indicatif || !chiffres.startsWith("0")) return brut;
+  return `${indicatif} ${brut.replace(/^0/, "")}`;
+}
+
+/* ---------- Horaires : « lundi 8:00–18:00 · mardi… » ---------- */
+
+/** Les horaires bruts de Google ([jour, n, date, [[créneau…]]])
+ * deviennent une ligne lisible en français. */
+function horairesLisibles(brut: unknown): string | undefined {
+  if (!Array.isArray(brut)) return undefined;
+  const parties: string[] = [];
+  for (const jour of brut) {
+    if (!Array.isArray(jour) || typeof jour[0] !== "string") continue;
+    const creneaux = (Array.isArray(jour[3]) ? jour[3] : [])
+      .map((c) => (Array.isArray(c) && typeof c[0] === "string" ? c[0] : null))
+      .filter((c): c is string => Boolean(c));
+    if (creneaux.length === 0) continue;
+    parties.push(`${jour[0]} ${creneaux.join(" et ")}`);
+  }
+  return parties.length > 0 ? nettoyerTexte(parties.join(" · "), 300) : undefined;
+}
+
+/* ---------- Une fiche Google Maps → EntrepriseScraped ---------- */
+
+/** Le pays retiré de l'adresse quand il y figure (« Cotonou,
+ * Bénin » → « Cotonou ») et le code postal nettoyé. */
+function villeDeAdresse(adresse: string, quartier: string, pays: string): string {
+  const morceaux = adresse
+    .split(",")
+    .map((m) => nettoyerTexte(m, 60))
+    .filter(Boolean)
+    .filter((m) => !pays || !m.toLowerCase().includes(pays.toLowerCase()));
+  const derniere = morceaux[morceaux.length - 1] ?? "";
+  return quartier || derniere.replace(/^\d{4,5}\s+/, "");
+}
+
+/** Une fiche du JSON Google Maps → entreprise. */
+function versEntreprise(
+  fiche: unknown,
+  params: { pays: string; codePays: string },
+): EntrepriseScraped | null {
+  const nom = texteCourt(at(fiche, 11), 90);
+  if (!nom) return null;
+  const adresse = texteCourt(at(fiche, 39), 180);
+  const quartier = texteCourt(at(fiche, 14), 80);
+  const categories = Array.isArray(at(fiche, 13))
+    ? (at(fiche, 13) as unknown[]).map((c) => texteCourt(c, 60)).filter(Boolean)
+    : [];
+  const telAffiche = at(fiche, 178, 0, 0);
+  const note = typeof at(fiche, 4, 7) === "number" ? (at(fiche, 4, 7) as number) : undefined;
+  const avis = typeof at(fiche, 4, 8) === "number" ? (at(fiche, 4, 8) as number) : undefined;
+  const lat = typeof at(fiche, 9, 2) === "number" ? (at(fiche, 9, 2) as number) : undefined;
+  const lng = typeof at(fiche, 9, 3) === "number" ? (at(fiche, 9, 3) as number) : undefined;
+  const placeId = texteCourt(at(fiche, 78), 120);
+  const lienBrut = deplierLienGoogle(at(fiche, 7, 0));
+  const { siteWeb, reseaux } = lienBrut ? classerLien(lienBrut) : {};
+  const lienLocalisation =
+    typeof lat === "number" && typeof lng === "number"
+      ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
+      : adresse
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adresse)}`
+        : undefined;
+  return {
+    source: "google-maps",
+    nom,
+    niche: categories[0] || "Entreprise",
+    bio: categories.length > 1 ? categories.slice(1, 4).join(" · ") : undefined,
+    localisation: villeDeAdresse(adresse, quartier, params.pays) || undefined,
+    pays: params.pays || undefined,
+    adresse: adresse || undefined,
+    telephone: telephoneInternational(telAffiche, params.codePays) || undefined,
+    email: undefined,
+    siteWeb,
+    horaires: horairesLisibles(at(fiche, 203, 0)) || undefined,
+    reseauxSociaux: reseaux,
+    noteGoogle: note,
+    avisGoogle: avis,
+    lienLocalisation,
+    urlSource: placeId ? `https://www.google.com/maps/place/?q=place_id:${placeId}` : lienLocalisation,
+    siteWebPresent: Boolean(siteWeb),
+  };
+}
+
+/* ---------- Lecture d'une page de résultats ---------- */
+
+/** Le lien de préchargement « /search?tbm=map… » de la page de
+ * recherche Google Maps — le JSON que la page charge elle-même. */
+async function lienTbmMap(requete: string): Promise<string | null> {
+  const html = await telechargerTexte(
+    `https://www.google.com/maps/search/${encodeURIComponent(requete)}?hl=fr`,
+    { timeoutMs: 20000 },
+  );
+  if (!html) return null;
+  const m = html.match(/href="(\/search\?tbm=map[^"]+)"/);
+  return m ? `https://www.google.com${m[1].replace(/&amp;/g, "&")}` : null;
+}
+
+/** Une page du JSON tbm=map : la liste des fiches (20 par page,
+ * parfois des doublons des pages précédentes — dédoublonnés). */
+async function lirePage(url: string): Promise<unknown[]> {
+  const brut = await telechargerTexte(url, { timeoutMs: 20000 });
+  if (!brut) return [];
   try {
-    return (JSON.parse(html) as ReponseNominatim[]).filter((r) => Boolean(r.name));
+    const json = JSON.parse(brut.slice(brut.indexOf("\n") + 1)) as unknown;
+    const lignes = at(json, 64);
+    return Array.isArray(lignes) ? lignes : [];
   } catch {
     return [];
   }
 }
 
-/** Pause de courtoisie pour respecter la politique d'usage de
- * Nominatim (AU MAXIMUM une requête par seconde). */
+/** Pause de courtoisie entre deux pages de résultats Google. */
 function attendre(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-/** Construit une entreprise à partir d'une fiche Nominatim. */
-function versEntreprise(fiche: ReponseNominatim, paysGeocode: string): EntrepriseScraped | null {
-  const nom = nettoyerTexte(fiche.name, 80);
-  if (!nom) return null;
-  const adresse = fiche.address ?? {};
-  const extras = fiche.extratags ?? {};
-  const ville =
-    adresse.city || adresse.town || addrVillage(adresse) || adresse.suburb || adresse.state_district || adresse.state || "";
-  const localisation = [adresse.road, ville].filter(Boolean).join(", ");
-  const siteWeb = normaliserSiteWeb(extras.website || extras["contact:website"] || extras["contact:url"]);
-  const telephone = nettoyerTexte(
-    extras.phone || extras["contact:phone"] || extras["contact:mobile"] || extras["phone:mobile"],
-    40,
-  );
-  return {
-    source: "google-maps",
-    nom,
-    niche: nicheFrancaise(fiche.type, fiche.category),
-    bio: nettoyerTexte(extras.description || extras.cuisine || extras.operator, 200) || undefined,
-    localisation: localisation || nettoyerTexte(fiche.display_name, 120) || undefined,
-    pays: nettoyerTexte(adresse.country, 60) || paysGeocode || undefined,
-    /* adresse complète, horaires d'ouverture et ancienneté
-     * (depuis quand l'entreprise existe) quand la fiche les publie. */
-    adresse: nettoyerTexte(fiche.display_name, 180) || undefined,
-    horaires: horairesFrancais(nettoyerTexte(extras.opening_hours, 300)) || undefined,
-    anciennete: nettoyerTexte(extras.start_date, 40) || undefined,
-    telephone: telephone || undefined,
-    email: (nettoyerTexte(extras.email || extras["contact:email"], 90) || undefined)?.toLowerCase(),
-    siteWeb: siteWeb ?? undefined,
-    employes: undefined,
-    contact: undefined,
-    urlSource:
-      fiche.osm_type && fiche.osm_id
-        ? `https://www.openstreetmap.org/${fiche.osm_type}/${fiche.osm_id}`
-        : undefined,
-    siteWebPresent: Boolean(siteWeb),
-  };
-}
-
-function addrVillage(adresse: Record<string, string>): string {
-  return adresse.village || adresse.municipality || "";
-}
-
-/** POINT D'ENTRÉE : fiches d'entreprises par lieu et niche. */
+/** POINT D'ENTRÉE : fiches Google Maps par lieu et niche.
+ *
+ * La requête porte ELLE-MÊME le ciblage (« pharmacie Cotonou,
+ * Bénin ») : Google Maps ne renvoie que des entreprises du lieu
+ * demandé — ce qui est scrapé est ce qui est affiché, rien d'autre
+ * (demande de l'éditeur : « ce n'est pas normal qu'un système
+ * scrape ce qu'on ne lui demande pas »). */
 export async function scraperGoogleMaps(params: {
   niche: string;
   lieu: string;
   limite?: number;
+  codePays?: string;
 }): Promise<{ entreprises: EntrepriseScraped[]; avertissement?: string }> {
-  const limite = params.limite ?? 40;
-  const lieu = await geocoderLieu(params.lieu.trim());
-  if (!lieu) {
+  const limite = Math.min(60, Math.max(5, params.limite ?? 40));
+  const requete = `${params.niche.trim()} ${params.lieu.trim()}`.trim();
+  const base = await lienTbmMap(requete);
+  if (!base) {
     return {
       entreprises: [],
-      avertissement: `Lieu introuvable (« ${params.lieu} ») — précisez la ville et le pays, ex. « Cotonou, Bénin ».`,
+      avertissement:
+        "Google Maps n'a pas répondu depuis ce serveur (page de connexion ou refus passager) — réessayez dans un instant.",
     };
   }
-  /* Première passe : la niche TELLE QUELLE (« salon de coiffure »). */
-  let fiches = await chercherEntreprises(params.niche.trim(), lieu.viewbox, limite);
-  let avertissement: string | undefined;
-  /* Seconde passe si la première est trop pauvre : le MOT LE PLUS
-     SPÉCIFIQUE de la niche (« coiffure ») élargit la recherche aux
-     noms et catégories — politesse Nominatim : UN INTERVALLE d'au
-     moins une seconde entre les requêtes. */
-  const mots = params.niche.trim().toLowerCase().split(/\s+/).filter((m) => m.length > 3);
-  const motCle = mots.length > 0 ? mots[mots.length - 1] : "";
-  if (fiches.length < 8 && motCle && motCle !== params.niche.trim().toLowerCase()) {
-    await attendre(1100);
-    const elargies = await chercherEntreprises(motCle, lieu.viewbox, limite);
-    const ids = new Set(fiches.map((f) => f.osm_id));
-    fiches = [...fiches, ...elargies.filter((f) => !ids.has(f.osm_id))];
-  }
-  if (fiches.length === 0) {
-    avertissement = `Aucune fiche « ${params.niche} » trouvée à ${lieu.nomAffiche} dans les données publiques (OpenStreetMap) — essayez un autre terme (ex. « restaurant », « pharmacie », « salon de coiffure ») ou un lieu voisin.`;
-  }
+  /* pagination : le jeton de taille de page (!7i20, servi encodé
+   * %217i20) reçoit le décalage !8i<offset> juste après lui. */
+  const taille = base.includes("%217i20") ? "%217i20" : base.includes("!7i20") ? "!7i20" : "";
+  const bang = taille.startsWith("%") ? "%21" : "!";
   const entreprises: EntrepriseScraped[] = [];
   const vus = new Set<string>();
-  for (const fiche of fiches) {
-    const entreprise = versEntreprise(fiche, lieu.pays);
-    if (!entreprise) continue;
-    const cle = `${entreprise.nom}|${entreprise.localisation ?? ""}`;
-    if (vus.has(cle)) continue;
-    vus.add(cle);
-    entreprises.push(entreprise);
+  let pagesSansNouveau = 0;
+  const maxPages = Math.ceil(limite / 20);
+  for (let page = 0; page < maxPages; page += 1) {
+    if (page > 0) await attendre(1500);
+    const url =
+      page === 0 || !taille
+        ? base
+        : base.replace(taille, `${taille}${bang}8i${page * 20}`);
+    const lignes = await lirePage(url);
+    if (lignes.length === 0) break;
+    const avant = entreprises.length;
+    for (const ligne of lignes) {
+      const entreprise = versEntreprise(at(ligne, 1), {
+        pays: params.lieu.split(",").pop()?.trim() ?? "",
+        codePays: params.codePays ?? "",
+      });
+      if (!entreprise) continue;
+      const cle = entreprise.urlSource ?? entreprise.nom;
+      if (vus.has(cle)) continue;
+      vus.add(cle);
+      entreprises.push(entreprise);
+      if (entreprises.length >= limite) break;
+    }
+    if (entreprises.length === avant) {
+      pagesSansNouveau += 1;
+      if (pagesSansNouveau >= 1) break; // page sans aucune nouvelle fiche : terminé
+    }
     if (entreprises.length >= limite) break;
   }
-  return { entreprises, avertissement };
+  if (entreprises.length === 0) {
+    return {
+      entreprises: [],
+      avertissement: `Aucune fiche Google Maps pour « ${requete} » — précisez la niche (ex. « pharmacie », « salon de coiffure ») ou le lieu (ville, pays).`,
+    };
+  }
+  return { entreprises };
 }

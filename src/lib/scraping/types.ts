@@ -49,6 +49,16 @@ export type EntrepriseScraped = {
   dirigeant?: string;
   /** horaires d'ouverture (quand disponibles). */
   horaires?: string;
+  /** NOTE GOOGLE de l'entreprise (étoiles sur 5 — fiches Google
+   * Maps) : la réputation du prospect. */
+  noteGoogle?: number;
+  /** NOMBRE D'AVIS GOOGLE de l'entreprise. */
+  avisGoogle?: number;
+  /** LIEN GOOGLE MAPS localisant l'entreprise : l'adresse est
+   * CLIQUABLE et ouvre Google Maps directement sur le lieu
+   * (demande de l'éditeur : « quand on clique dessus, ça doit nous
+   * amener directement dans Google Maps en localisant ça »). */
+  lienLocalisation?: string;
   /** ancienneté de l'entreprise : depuis quand elle
    * existe (quand la source la publie). */
   anciennete?: string;

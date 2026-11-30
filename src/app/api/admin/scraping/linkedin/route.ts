@@ -3,7 +3,7 @@ import { verifySessionToken, SESSION_COOKIE } from "@/lib/admin-auth";
 import { scraperLinkedIn, maximumEmployes } from "@/lib/scraping/linkedin";
 import { appliquerFiltreSite } from "@/lib/scraping/extraction";
 import { enrichirSites } from "@/lib/scraping/qualite-site";
-import { filtrerCiblagePreuve, noteCiblage } from "@/lib/scraping/ciblage";
+import { filtrerCiblagePreuve } from "@/lib/scraping/ciblage";
 import type { ResultatScraping } from "@/lib/scraping/types";
 
 export const runtime = "nodejs";
@@ -55,23 +55,17 @@ export async function POST(req: NextRequest) {
 
   try {
     const { entreprises, avertissement } = await scraperLinkedIn({ recherche: rechercheCiblee, limite });
-    /* CIBLAGE PAR PREUVE (autre pays → écarté). */
-    const ciblage = filtrerCiblagePreuve(entreprises, {
+    /* CIBLAGE PAR PREUVE : toute entreprise dont la fiche
+     * montre un AUTRE pays que la cible est écartée — ce qui est
+     * scrapé est ce qui est affiché (aucune bande « résultats
+     * écartés »). */
+    let candidates = filtrerCiblagePreuve(entreprises, {
       pays: paysCible || undefined,
-      ville: villeCible || undefined,
-    });
-    const noteStrict = noteCiblage(ciblage, paysCible, villeCible);
-    for (const e of ciblage.gardees) e.nicheProspection = nicheProspection;
-    let candidates = ciblage.gardees;
-    let note = [avertissement, noteStrict].filter(Boolean).join(" ") || undefined;
+    }).gardees;
+    for (const e of candidates) e.nicheProspection = nicheProspection;
+    let note = avertissement || undefined;
     if (minEmployes > 0) {
-      const avant = candidates.length;
       candidates = candidates.filter((e) => maximumEmployes(e.employes) >= minEmployes);
-      if (candidates.length < avant) {
-        note =
-          (note ? `${note} ` : "") +
-          `${avant - candidates.length} entreprise(s) sous ${minEmployes} employés masquée(s) par le filtre.`;
-      }
     }
     /* le filtre « avec site web » ne retient que les
      * sites CASSÉS ou DÉSUETS : diagnostic de TOUS les sites avant
@@ -86,14 +80,7 @@ export async function POST(req: NextRequest) {
       entreprises: resultats,
       totalTrouvees: entreprises.length,
       sansSiteWeb,
-      avertissement: [
-        note,
-        filtre === "avec"
-          ? "Filtre « avec site web » : seules les entreprises dont le site est cassé ou désuet (diagnostic défavorable, ou site qui ne répond pas) sont listées — les sites sains et optimisés sont écartés."
-          : undefined,
-      ]
-        .filter(Boolean)
-        .join(" "),
+      avertissement: note || undefined,
     };
     return NextResponse.json(reponse);
   } catch (e) {

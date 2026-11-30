@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Camera,
+  Check,
+  ChevronDown,
   ExternalLink,
   Image as ImageIcon,
   Loader2,
@@ -598,6 +600,97 @@ function FormulaireProjet({
   );
 }
 
+/* ------------------------------------------------------------------
+ * FILTRE DES PROJETS EN DROPDOWN : les deux boutons « X projets
+ * publiés » / « Y brouillons » deviennent UN SEUL bouton dropdown
+ * (demande de l'éditeur : « je veux que tu transformes les deux
+ * boutons comme un filtre réel, un bouton sous forme de dropdown ;
+ * quand on clique on sélectionne : tous les projets, projet
+ * publié, brouillon — c'est sur ce qu'on sélectionne que le filtre
+ * sera fait »). Le panneau s'ouvre VERS LE BAS, aligné à GAUCHE du
+ * bouton : il reste dans l'espace du back-office, sans déborder.
+ * ------------------------------------------------------------------ */
+function MenuFiltreProjets({
+  filtre,
+  changer,
+  nbTous,
+  nbPublies,
+  nbBrouillons,
+}: {
+  filtre: "tous" | "publie" | "brouillon";
+  changer: (f: "tous" | "publie" | "brouillon") => void;
+  nbTous: number;
+  nbPublies: number;
+  nbBrouillons: number;
+}) {
+  const [ouvert, setOuvert] = useState(false);
+  const racine = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function clicDehors(e: MouseEvent) {
+      if (racine.current && !racine.current.contains(e.target as Node)) setOuvert(false);
+    }
+    document.addEventListener("mousedown", clicDehors);
+    return () => document.removeEventListener("mousedown", clicDehors);
+  }, []);
+
+  const options: { cle: "tous" | "publie" | "brouillon"; libelle: string; compte: number }[] = [
+    { cle: "tous", libelle: "Tous les projets", compte: nbTous },
+    { cle: "publie", libelle: "Projets publiés", compte: nbPublies },
+    { cle: "brouillon", libelle: "Brouillons", compte: nbBrouillons },
+  ];
+  const actif = options.find((o) => o.cle === filtre) ?? options[0];
+  return (
+    <div className="relative shrink-0" ref={racine}>
+      <button
+        type="button"
+        onClick={() => setOuvert((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={ouvert}
+        aria-label="Filtrer les projets par statut"
+        className="inline-flex min-h-[32px] cursor-pointer items-center gap-2 rounded-full border border-[#e4e4e4]/25 px-3.5 py-1 text-xs text-[#c8c8c8] transition-colors hover:border-[#e4e4e4]/60 hover:text-white"
+      >
+        {actif.libelle}
+        <span className="text-[#c8c8c8]/60">({actif.compte})</span>
+        <ChevronDown
+          className={`h-3.5 w-3.5 shrink-0 transition-transform ${ouvert ? "rotate-180" : ""}`}
+          aria-hidden="true"
+        />
+      </button>
+      {ouvert ? (
+        <div
+          role="menu"
+          className="scroll-slim absolute left-0 z-50 mt-2 w-64 rounded-xl border border-[#e4e4e4]/15 bg-[#1c1c1c] p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)]"
+        >
+          {options.map((o) => (
+            <button
+              key={o.cle}
+              type="button"
+              role="menuitemradio"
+              aria-checked={filtre === o.cle}
+              onClick={() => {
+                changer(o.cle);
+                setOuvert(false);
+              }}
+              className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-[#e4e4e4]/8 ${
+                filtre === o.cle ? "bg-[#e4e4e4]/8" : ""
+              }`}
+            >
+              <span className={`min-w-0 flex-1 ${filtre === o.cle ? "font-medium text-white" : "text-[#c8c8c8]"}`}>
+                {o.libelle}
+              </span>
+              <span className="shrink-0 text-[11px] text-[#c8c8c8]/60">{o.compte}</span>
+              {filtre === o.cle ? (
+                <Check className="h-4 w-4 shrink-0 text-[#e4e4e4]" aria-hidden="true" />
+              ) : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Section complète (liste + formulaire) */
 /* ------------------------------------------------------------------ */
@@ -663,11 +756,9 @@ export function GestionPortfolio({
   const [depublication, setDepublication] = useState<ProjetAdmin | null>(null);
   const [depublicationSite, setDepublicationSite] = useState<ProjetStatique | null>(null);
   const router = useRouter();
-  /* le compteur du titre devient un
-   * FILTRE : « X projets publiés » / « Y brouillons » filtrent la
-   * liste ; recliquer sur le filtre actif revient à TOUT afficher
-   * (demande de l'éditeur : « transforme ça en un filtre pour qu'on
-   * puisse filtrer par projet publié ou par projet en brouillon »). */
+  /* FILTRE DES PROJETS (dropdown « Tous les projets » / « Projets
+   * publiés » / « Brouillons ») : ce qu'on sélectionne dans le
+   * menu est ce que la liste affiche. */
   const [filtreStatut, setFiltreStatut] = useState<"tous" | "publie" | "brouillon">("tous");
 
   const charger = useCallback(async () => {
@@ -1020,12 +1111,12 @@ export function GestionPortfolio({
    * lieu de « projets en ligne » (« publié » au singulier, « publiés »
    * au pluriel — retour de l'éditeur : « le "(4 projets en ligne ·
    * 0 brouillon)" devrait utiliser le terme "projets publiés" »).
-   * les deux nombres deviennent des
-   * FILTRES : « X projets publiés » affiche les publiés, « Y
-   * brouillons » les brouillons ; recliquer sur le filtre actif
-   * revient à TOUT afficher (demande de l'éditeur : « transforme ça
-   * en un filtre pour qu'on puisse filtrer par projet publié ou par
-   * projet en brouillon »). */
+   * ces deux nombres alimentent le FILTRE en dropdown : « Tous les
+   * projets » / « Projets publiés » / « Brouillons » — la liste
+   * affiche exactement ce qu'on sélectionne dans le menu (demande
+   * de l'éditeur : « transforme ces filtres en un filtre réel, un
+   * bouton dropdown avec trois éléments : tous les projets,
+   * projet publié, brouillon »). */
   const publiesAdmin = projets.filter((p) => p.statut === "publie");
   const publiesCount = publiesAdmin.length + statiquesRestants.length;
   const brouillonsCount = projets.length - publiesAdmin.length;
@@ -1042,42 +1133,21 @@ export function GestionPortfolio({
         <div className="flex flex-wrap items-center gap-3">
           {/* l'espace s'appelle « Portfolio » (demande
            * de l'éditeur : « renomme l'espace “Portfolio du site” en
-           * “Portfolio” ») ; les filtres « X projets publiés » /
-           * « Y brouillons » restent cliquables. */}
+           * “Portfolio” »). */}
           <h2 className="font-display text-xl font-semibold text-white sm:text-2xl">Portfolio</h2>
-          {/* les compteurs entre parenthèses deviennent
-              des FILTRES cliquables (basculer = filtrer ; recliquer =
-              tout afficher). */}
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrer les projets par statut">
-            {(
-              [
-                {
-                  cle: "publie" as const,
-                  actif: filtreStatut === "publie",
-                  libelle: `${publiesCount} projet${publiesCount > 1 ? "s" : ""} publié${publiesCount > 1 ? "s" : ""}`,
-                },
-                {
-                  cle: "brouillon" as const,
-                  actif: filtreStatut === "brouillon",
-                  libelle: `${brouillonsCount} brouillon${brouillonsCount > 1 ? "s" : ""}`,
-                },
-              ] satisfies { cle: "publie" | "brouillon"; actif: boolean; libelle: string }[]
-            ).map((f) => (
-              <button
-                key={f.cle}
-                type="button"
-                aria-pressed={f.actif}
-                onClick={() => setFiltreStatut(f.actif ? "tous" : f.cle)}
-                className={`min-h-[32px] rounded-full border px-3 py-1 text-xs transition-colors ${
-                  f.actif
-                    ? "border-[#e4e4e4] bg-white font-medium text-[#1c1c1c]"
-                    : "border-[#e4e4e4]/25 text-[#c8c8c8] hover:border-[#e4e4e4]/60 hover:text-white"
-                }`}
-              >
-                {f.libelle}
-              </button>
-            ))}
-          </div>
+          {/* FILTRE EN DROPDOWN : un seul bouton — Tous les projets
+           * (défaut), Projets publiés, Brouillons ; le filtre
+           * s'applique sur la sélection (demande de l'éditeur :
+           * « transforme ces filtres en un filtre réel, un bouton
+           * dropdown avec trois éléments : tous les projets,
+           * projet publié, brouillon »). */}
+          <MenuFiltreProjets
+            filtre={filtreStatut}
+            changer={setFiltreStatut}
+            nbTous={publiesCount + brouillonsCount}
+            nbPublies={publiesCount}
+            nbBrouillons={brouillonsCount}
+          />
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <BoutonAction onClick={charger} disabled={chargement} titre="Actualiser la liste">

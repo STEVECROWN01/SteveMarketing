@@ -23,7 +23,6 @@
  * (la même lecture sert au dirigeant, à l'email et au diagnostic),
  * dans un budget de temps borné — jamais d'échec du scraping.
  */
-import { telechargerTexte } from "./http";
 import { chercherDirigeant } from "./proprietaire";
 import type { EntrepriseScraped } from "./types";
 
@@ -368,7 +367,15 @@ const PAGES_CONTACT = ["/contact", "/contact-us", "/contact.html", "/nous-contac
 
 /** Diagnostic du site web d'une entreprise : UNE SEULE lecture de sa
  * page d'accueil, qui sert AUSSI au nom du dirigeant et à l'email.
- * Retourne null si le site ne répond pas (rien n'échoue). */
+ * Retourne null si le site ne répond pas (rien n'échoue).
+ *
+ * FINI LES FAUX « SITE CASSÉ » (demande de l'éditeur : « le
+ * résultat dit que le site est cassé mais le site fonctionne très
+ * bien quand je le vérifie moi-même ») : DEUX tentatives à délais
+ * progressifs (8 s puis 12 s — un serveur lent à froid répond à
+ * la seconde), repli HTTP quand HTTPS échoue, et les refus 4xx
+ * (anti-robots) comptent comme un site VIVANT — seul un serveur
+ * réellement injoignable ou en erreur est déclaré muet. */
 async function diagnostiquerSite(
   siteWeb: string,
 ): Promise<{ html: string; https: boolean; taille: number } | null> {
@@ -378,23 +385,36 @@ async function diagnostiquerSite(
   } catch {
     return null;
   }
-  try {
-    const res = await fetch(base.toString(), {
-      redirect: "follow",
-      signal: AbortSignal.timeout(5000),
-      headers: {
-        "User-Agent": "SteveMarketing-Scraping/1.0 (back-office; https://stevensakpovi.vercel.app)",
-        "Accept-Language": "fr,fr-FR;q=0.9,en;q=0.6",
-      },
-    });
-    if (!res.ok && res.status >= 500) return null;
-    const texte = await res.text().catch(() => null);
-    if (!texte) return null;
-    const httpsFinal = new URL(res.url).protocol === "https:";
-    return { html: texte, https: httpsFinal, taille: texte.length };
-  } catch {
-    return null;
+  const lire = async (url: string, timeoutMs: number) => {
+    try {
+      const res = await fetch(url, {
+        redirect: "follow",
+        signal: AbortSignal.timeout(timeoutMs),
+        headers: {
+          "User-Agent": "SteveMarketing-Scraping/1.0 (back-office; https://stevensakpovi.vercel.app)",
+          "Accept-Language": "fr,fr-FR;q=0.9,en;q=0.6",
+        },
+      });
+      if (!res.ok && res.status >= 500) return null;
+      const texte = await res.text().catch(() => null);
+      if (!texte) return null;
+      const httpsFinal = new URL(res.url).protocol === "https:";
+      return { html: texte, https: httpsFinal, taille: texte.length };
+    } catch {
+      return null;
+    }
+  };
+  const premiere = await lire(base.toString(), 8000);
+  if (premiere) return premiere;
+  /* Seconde tentative : délai élargi, puis repli HTTP pour les
+   * rares sites servis sans HTTPS. */
+  const seconde = await lire(base.toString(), 12000);
+  if (seconde) return seconde;
+  if (base.protocol === "https:") {
+    const http = await lire(`http://${base.host}${base.pathname}`, 8000);
+    if (http) return http;
   }
+  return null;
 }
 
 /** va chercher l'email (et les réseaux sociaux) sur la

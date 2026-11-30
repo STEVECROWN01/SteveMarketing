@@ -15,7 +15,7 @@ const globalForPrisma = globalThis as unknown as {
 function getPrisma(): PrismaClient {
   if (!globalForPrisma.prisma) {
     globalForPrisma.prisma = new PrismaClient({
-      log: ['query'],
+      log: ['error'],
     })
   }
   return globalForPrisma.prisma

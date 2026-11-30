@@ -1,28 +1,23 @@
 /**
- * DRAPEAUX ET INDICATIFS TÉLÉPHONIQUES des
- * pays du drop-down de ciblage du scraping.
+ * INDICATIFS TÉLÉPHONIQUES des pays du drop-down de
+ * ciblage du scraping.
  *
  * Demande de l'éditeur : « au niveau des dropdowns des pays à
  * droite, ce sont des codes en lettres qui s'affichent au lieu des
  * drapeaux. Ça doit être les drapeaux des pays. Avec bien sûr le
  * code du pays, c'est-à-dire +229, +33, etc. entre parenthèses. »
  *
- * - drapeau(code) : emoji drapeau dérivé du code ISO 3166-1 alpha-2
- * (symboles d'indicateurs régionaux Unicode — affichage natif,
- * aucune image à télécharger) ;
  * - INDICATIFS : indicatifs téléphoniques internationaux (ITU-T
  * E.164) indexés par code ISO — les pays du plan NANP partagent
  * le +1 (États-Unis, Canada, Caraïbes…) : c'est le code réel à
  * composer pour chacun.
+ *
+ * Les DRAPEAUX ne sont plus des EMOJIS (ils ne s'affichent pas
+ * sous Windows — des codes en lettres à la place) : les drop-downs
+ * de pays utilisent désormais de VRAIES IMAGES (flagcdn), rendues
+ * par le composant DrapeauPays de l'espace Scraping — ce fichier ne
+ * fournit plus que les indicatifs.
  */
-
-/** Drapeau emoji du pays à partir de son code ISO alpha-2. */
-export function drapeau(code: string): string {
-  if (!/^[A-Za-z]{2}$/.test(code)) return "🏳";
-  const base = 0x1f1e6;
-  const points = [...code.toUpperCase()].map((c) => base + (c.charCodeAt(0) - 65));
-  return String.fromCodePoint(...points);
-}
 
 /** Indicatifs téléphoniques internationaux par code ISO alpha-2. */
 export const INDICATIFS: Record<string, string> = {

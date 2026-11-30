@@ -83,12 +83,14 @@ function extraireResultats(html: string): ResultatMoteur[] {
   return sorties;
 }
 
-/** Moteurs gratuits essayés en chaîne (ordre = préférence). */
+/** Moteurs gratuits essayés en chaîne (ordre = préférence) :
+ * Bing d'abord — le plus fiable depuis les serveurs (DuckDuckGo
+ * refuse parfois les connexions des centres de données). */
 const MOTEURS: ((q: string) => string)[] = [
+  (q) => `https://www.bing.com/search?q=${encodeURIComponent(q)}&count=30`,
   (q) => `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`,
   (q) => `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(q)}`,
   (q) => `https://www.google.com/search?q=${encodeURIComponent(q)}&num=30&hl=fr`,
-  (q) => `https://www.bing.com/search?q=${encodeURIComponent(q)}&count=30`,
 ];
 
 /** Recherche : renvoie les résultats du premier moteur qui répond. */
