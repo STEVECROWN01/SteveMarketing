@@ -36,9 +36,9 @@ type Props = { params: Promise<{ slug: string[] }> };
  *  redirection AVANT tout prérendu. */
 export function generateStaticParams(): { slug: string[] }[] {
   return [
-    ...CHEMINS_PUBLICS.map((chemin) => chemin.replace(/^\//, "").split("/")),
-    ...PROJECTS.map((p) => ["projet", p.id]),
-    ["admin"],
+    ...CHEMINS_PUBLICS.map((chemin) => ({ slug: chemin.replace(/^\//, "").split("/") })),
+    ...PROJECTS.map((p) => ({ slug: ["projet", p.id] })),
+    { slug: ["admin"] },
   ];
 }
 

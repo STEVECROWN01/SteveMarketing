@@ -3,6 +3,7 @@ import { verifySessionToken, SESSION_COOKIE } from "@/lib/admin-auth";
 import { scraperInstagram } from "@/lib/scraping/instagram";
 import { appliquerFiltreSite } from "@/lib/scraping/extraction";
 import { enrichirSites } from "@/lib/scraping/qualite-site";
+import { filtrerCiblagePreuve, noteCiblage } from "@/lib/scraping/ciblage";
 import type { ResultatScraping } from "@/lib/scraping/types";
 
 export const runtime = "nodejs";
@@ -25,6 +26,14 @@ export async function POST(req: NextRequest) {
   }
   const body = await req.json().catch(() => null);
   const recherche = typeof body?.recherche === "string" ? body.recherche.trim() : "";
+  /* VOLET 41 — PAYS (et VILLE) de ciblage : ils entrent dans la
+   * RECHERCHE (les comptes du pays ciblé remontent en priorité) et
+   * toute entreprise qui prouve un AUTRE pays est ÉCARTÉE du
+   * résultat (demande de l'éditeur : cibler la France ne doit plus
+   * renvoyer d'entreprises du Gabon ou de Chine). */
+  const paysCible = typeof body?.pays === "string" ? body.pays.trim() : "";
+  const villeCible = typeof body?.ville === "string" ? body.ville.trim() : "";
+  const rechercheCiblee = [recherche, villeCible, paysCible].filter(Boolean).join(" ");
   const filtre = body?.filtreSite === "avec" || body?.filtreSite === "sans" ? body.filtreSite : "tous";
   const limite = Math.min(40, Math.max(3, Number(body?.limite) || 25));
   /* VOLET 29 — clé de la niche du fichier de prospection d'origine de
@@ -42,23 +51,33 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { entreprises, avertissement } = await scraperInstagram({ recherche, limite });
-    for (const e of entreprises) e.nicheProspection = nicheProspection;
+    const { entreprises, avertissement } = await scraperInstagram({ recherche: rechercheCiblee, limite });
+    /* VOLET 41 — CIBLAGE PAR PREUVE : la recherche porte déjà le
+     * pays ; on écarte en plus toute entreprise dont la fiche
+     * montre un AUTRE pays que la cible. */
+    const ciblage = filtrerCiblagePreuve(entreprises, {
+      pays: paysCible || undefined,
+      ville: villeCible || undefined,
+    });
+    const gardees = ciblage.gardees;
+    const noteStrict = noteCiblage(ciblage, paysCible, villeCible);
+    for (const e of gardees) e.nicheProspection = nicheProspection;
     /* VOLET 35 — le filtre « avec site web » ne retient que les
      * sites CASSÉS ou DÉSUETS : diagnostic de TOUS les sites avant
      * de filtrer (voir appliquerFiltreSite). */
     if (filtre === "avec") {
-      await enrichirSites(entreprises, { max: entreprises.length, parallele: 6, budgetMs: 44_000 });
+      await enrichirSites(gardees, { max: gardees.length, parallele: 6, budgetMs: 44_000 });
     }
-    const sansSiteWeb = entreprises.filter((e) => !e.siteWebPresent).length;
-    const resultats = appliquerFiltreSite(entreprises, filtre);
+    const sansSiteWeb = gardees.filter((e) => !e.siteWebPresent).length;
+    const resultats = appliquerFiltreSite(gardees, filtre);
     const reponse: ResultatScraping & { entreprises: typeof resultats } = {
       ok: true,
       entreprises: resultats,
-      totalTrouvees: entreprises.length,
+      totalTrouvees: gardees.length,
       sansSiteWeb,
       avertissement: [
         avertissement,
+        noteStrict,
         filtre === "avec"
           ? "Filtre « avec site web » : seules les entreprises dont le site est cassé ou désuet (diagnostic défavorable, ou site qui ne répond pas) sont listées — les sites sains et optimisés sont écartés."
           : undefined,

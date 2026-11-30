@@ -7,6 +7,46 @@ import type { ClasseurProspects, LotProspects, ProspectEnregistre, StatutProspec
 import { statutLibelle } from "@/lib/prospects/types";
 import { VERDICTS_LIBELLES } from "@/lib/scraping/qualite-site";
 
+/* ------------------------------------------------------------------
+ * VOLET 41 (30/11/2026) — IDENTITÉ D'UN PROSPECT pour le
+ * DÉDOUBLONNAGE À L'IMPORT (demande de l'éditeur : « s'il y a des
+ * résultats qui existent déjà dans l'espace de prospects, ça doit
+ * le dire. Ça va importer tout ce qui n'existe pas encore (…) et
+ * tout ce qui existe (…) ça va afficher (…) ces prospects qui
+ * existent déjà »).
+ *
+ * Clé : nom NORMALISÉ (minuscules, sans accents ni ponctuation,
+ * sans mentions légales parasites) + le premier identifiant
+ * disponible parmi site web (domaine nu), téléphone (chiffres) et
+ * email — deux fiches partageant le même nom ET le même site / le
+ * même téléphone sont la MÊME entreprise.
+ * ------------------------------------------------------------------ */
+function normaliserNomEntreprise(nom: string): string {
+  return nom
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\b(sarl|sa|sas|suarl|eurl|sas|gmbh|ltd|llc|inc|co)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function domaineNu(url?: string): string {
+  if (!url) return "";
+  try {
+    return new URL(url.startsWith("http") ? url : `https://${url}`).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+function cleProspect(e: { nom: string; siteWeb?: string; telephone?: string; email?: string }): string {
+  const nom = normaliserNomEntreprise(e.nom ?? "");
+  const identifiant = domaineNu(e.siteWeb) || (e.telephone ?? "").replace(/\D/g, "") || (e.email ?? "").toLowerCase() || "";
+  return `${nom}|${identifiant}`;
+}
+
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
@@ -225,7 +265,10 @@ export async function POST(req: NextRequest) {
   const action = typeof body?.action === "string" ? body.action : "";
 
   try {
-    /* --- Import d'un lot de prospects sélectionnés --- */
+    /* --- Import d'un lot de prospects sélectionnés ---
+     * VOLET 41 — DÉDOUBLONNAGE : ce qui EXISTE DÉJÀ n'est pas
+     * réimporté ; la réponse distingue les NOUVEAUX (importés) des
+     * DOUBLONS (déjà présents, listés pour l'affichage). */
     if (action === "importer") {
       const brutes = Array.isArray(body?.prospects) ? (body.prospects as EntrepriseScraped[]) : [];
       const valides = brutes.filter((e) => e && typeof e.nom === "string" && e.nom.trim());
@@ -233,6 +276,27 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: false, error: "Aucun prospect sélectionné." }, { status: 422 });
       }
       const classeur = await lireClasseur();
+      /* Clés de tout ce qui existe déjà (tous lots confondus). */
+      const existantes = new Set<string>();
+      for (const lot of classeur.lots) {
+        for (const p of lot.prospects) existantes.add(cleProspect(p));
+      }
+      const nouveaux: EntrepriseScraped[] = [];
+      const doublons: { nom: string; localisation?: string; siteWeb?: string }[] = [];
+      const vues = new Set<string>();
+      for (const e of valides) {
+        const cle = cleProspect({ ...e, nom: e.nom.trim() });
+        if (existantes.has(cle) || vues.has(cle)) {
+          doublons.push({
+            nom: e.nom.trim(),
+            localisation: e.localisation ?? e.pays,
+            siteWeb: e.siteWeb,
+          });
+          continue;
+        }
+        vues.add(cle);
+        nouveaux.push({ ...e, nom: e.nom.trim() });
+      }
       const maintenant = new Date().toISOString();
       const identifiant = `lot-${maintenant.replace(/[-:TZ.]/g, "").slice(0, 14)}`;
       const intitule = typeof body?.intitule === "string" ? body.intitule.trim().slice(0, 120) : "";
@@ -240,17 +304,22 @@ export async function POST(req: NextRequest) {
         id: identifiant,
         importeLe: maintenant,
         intitule,
-        prospects: valides.map((e, i) =>
-          versProspectEnregistre(
-            { ...e, nom: e.nom.trim() },
-            maintenant,
-            `${identifiant}-${String(i + 1).padStart(3, "0")}`,
-          ),
+        prospects: nouveaux.map((e, i) =>
+          versProspectEnregistre(e, maintenant, `${identifiant}-${String(i + 1).padStart(3, "0")}`),
         ),
       };
-      classeur.lots.push(lot);
-      await sauvegarderClasseur(classeur);
-      return NextResponse.json({ ok: true, lot, total: classeur.lots.reduce((s, l) => s + l.prospects.length, 0) });
+      if (lot.prospects.length > 0) classeur.lots.push(lot);
+      if (lot.prospects.length > 0) await sauvegarderClasseur(classeur);
+      return NextResponse.json({
+        ok: true,
+        lot,
+        total: classeur.lots.reduce((s, l) => s + l.prospects.length, 0),
+        /* VOLET 41 — chiffres du dédoublonnage pour le toast et la
+         * liste des doublons pour le panneau. */
+        importes: lot.prospects.length,
+        ignorers: doublons.length,
+        doublons,
+      });
     }
 
     /* --- Mise à jour du suivi d'un prospect --- */

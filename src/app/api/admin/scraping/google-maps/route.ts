@@ -3,6 +3,7 @@ import { verifySessionToken, SESSION_COOKIE } from "@/lib/admin-auth";
 import { scraperGoogleMaps } from "@/lib/scraping/google-maps";
 import { appliquerFiltreSite } from "@/lib/scraping/extraction";
 import { enrichirSites } from "@/lib/scraping/qualite-site";
+import { filtrerCiblageStrict, noteCiblage } from "@/lib/scraping/ciblage";
 import type { ResultatScraping } from "@/lib/scraping/types";
 
 export const runtime = "nodejs";
@@ -46,6 +47,13 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const niche = typeof body?.niche === "string" ? body.niche.trim() : "";
   const lieu = typeof body?.lieu === "string" ? body.lieu.trim() : "";
+  /* VOLET 41 — PAYS et VILLE séparés pour le CIBLAGE STRICT : le
+   * lieu seul borne la recherche géographique ; le pays et la
+   * ville sont désormais VÉRIFIÉS sur chaque fiche (voir
+   * filtrerCiblageStrict) — plus aucune entreprise hors du pays
+   * ciblé ne passe (demande de l'éditeur). */
+  const paysCible = typeof body?.pays === "string" ? body.pays.trim() : "";
+  const villeCible = typeof body?.ville === "string" ? body.ville.trim() : "";
   const filtre = body?.filtreSite === "avec" || body?.filtreSite === "sans" ? body.filtreSite : "tous";
   const limite = Math.min(50, Math.max(5, Number(body?.limite) || 40));
   const nicheProspection =
@@ -61,7 +69,18 @@ export async function POST(req: NextRequest) {
 
   try {
     const { entreprises, avertissement } = await scraperGoogleMaps({ niche, lieu, limite });
-    for (const e of entreprises) e.nicheProspection = nicheProspection;
+    /* VOLET 41 — CIBLAGE STRICT : seules les entreprises du PAYS
+     * ciblé (et de la VILLE, quand une ville est choisie, et de la
+     * NICHE demandée) sont conservées — les autres sont écartées
+     * et comptées dans un avertissement honnête. */
+    const ciblage = filtrerCiblageStrict(entreprises, {
+      pays: paysCible || undefined,
+      ville: villeCible || undefined,
+      motsCles: niche,
+    });
+    const gardees = ciblage.gardees;
+    const noteStrict = noteCiblage(ciblage, paysCible, villeCible);
+    for (const e of gardees) e.nicheProspection = nicheProspection;
     /* VOLET 32 — UNE SEULE lecture de la page d'accueil de chaque
      * entreprise avec un site : diagnostic complet (plateforme, année,
      * HTTPS, mobile, score, verdict, problèmes) + email de la page
@@ -76,20 +95,21 @@ export async function POST(req: NextRequest) {
      * d'un site, avec un budget de temps élargi. */
     const optionsEnrichissement =
       filtre === "avec"
-        ? { max: entreprises.length, parallele: 6, budgetMs: 44_000 }
+        ? { max: gardees.length, parallele: 6, budgetMs: 44_000 }
         : { max: 12, parallele: 4 };
-    await enrichirSites(entreprises, optionsEnrichissement);
-    const sansSiteWeb = entreprises.filter((e) => !e.siteWebPresent).length;
-    const sitesARefaire = entreprises.filter((e) => e.qualiteSite?.verdict === "a-refaire").length;
-    const resultats = appliquerFiltreSite(entreprises, filtre);
+    await enrichirSites(gardees, optionsEnrichissement);
+    const sansSiteWeb = gardees.filter((e) => !e.siteWebPresent).length;
+    const sitesARefaire = gardees.filter((e) => e.qualiteSite?.verdict === "a-refaire").length;
+    const resultats = appliquerFiltreSite(gardees, filtre);
     const reponse: ResultatScraping & { entreprises: typeof resultats; sitesARefaire: number } = {
       ok: true,
       entreprises: resultats,
-      totalTrouvees: entreprises.length,
+      totalTrouvees: gardees.length,
       sansSiteWeb,
       sitesARefaire,
       avertissement: [
         avertissement,
+        noteStrict,
         filtre === "avec"
           ? "Filtre « avec site web » : seules les entreprises dont le site est cassé ou désuet (diagnostic défavorable, ou site qui ne répond pas) sont listées — les sites sains et optimisés sont écartés."
           : undefined,

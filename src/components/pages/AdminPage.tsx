@@ -1392,7 +1392,7 @@ export function AdminPage() {
               className="h-11 w-auto transition-opacity group-hover/logo:opacity-85"
             />
           </a>
-          <p className="min-w-0 flex-1 text-[13px] font-semibold tracking-[0.22em] text-white uppercase">
+          <p className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-[0.22em] text-white uppercase">
             Back-office
           </p>
           {/* Fermeture de l'espace (déconnexion) — VOLET 37 :
@@ -1419,11 +1419,16 @@ export function AdminPage() {
           </button>
         </div>
 
-        {/* MENUS GROUPÉS + SOUS-MENUS contextuels */}
-        <nav className="scroll-slim flex-1 overflow-y-auto px-3 py-4">
+        {/* MENUS GROUPÉS + SOUS-MENUS contextuels
+            VOLET 41 (30/11/2026) — PLUS AUCUNE BARRE DE DÉFILEMENT
+            HORIZONTALE : le débordement horizontal est ROGNÉ (les
+            libellés trop longs sont élégamment tronqués en points de
+            suspension) — le panneau reste NET, quelle que soit la
+            taille de l'écran. */}
+        <nav className="scroll-slim flex-1 overflow-y-auto overflow-x-hidden px-3 py-4">
           {NAV_GROUPES.map((groupe) => (
             <div key={groupe.titre} className="mb-5 last:mb-0">
-              <p className="px-3 pb-2 text-[10px] font-semibold tracking-[0.18em] text-[#8a8a8a] uppercase">
+              <p className="truncate px-3 pb-2 text-[10px] font-semibold tracking-[0.18em] text-[#8a8a8a] uppercase">
                 {groupe.titre}
               </p>
               <ul className="space-y-1">
@@ -1445,7 +1450,7 @@ export function AdminPage() {
                         }`}
                       >
                         {item.icone}
-                        <span className="flex-1">{item.label}</span>
+                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
                         {typeof item.compteur === "number" ? (
                           <span
                             className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${

@@ -3,6 +3,7 @@ import { verifySessionToken, SESSION_COOKIE } from "@/lib/admin-auth";
 import { scraperLinkedIn, maximumEmployes } from "@/lib/scraping/linkedin";
 import { appliquerFiltreSite } from "@/lib/scraping/extraction";
 import { enrichirSites } from "@/lib/scraping/qualite-site";
+import { filtrerCiblagePreuve, noteCiblage } from "@/lib/scraping/ciblage";
 import type { ResultatScraping } from "@/lib/scraping/types";
 
 export const runtime = "nodejs";
@@ -29,6 +30,12 @@ export async function POST(req: NextRequest) {
   }
   const body = await req.json().catch(() => null);
   const recherche = typeof body?.recherche === "string" ? body.recherche.trim() : "";
+  /* VOLET 41 — PAYS (et VILLE) de ciblage : ils entrent dans la
+   * RECHERCHE et toute entreprise prouvant un AUTRE pays est
+   * écartée (même correctif que Instagram — voir ciblage.ts). */
+  const paysCible = typeof body?.pays === "string" ? body.pays.trim() : "";
+  const villeCible = typeof body?.ville === "string" ? body.ville.trim() : "";
+  const rechercheCiblee = [recherche, villeCible, paysCible].filter(Boolean).join(" ");
   const filtre = body?.filtreSite === "avec" || body?.filtreSite === "sans" ? body.filtreSite : "tous";
   const minEmployes = Math.max(0, Math.min(100000, Number(body?.minEmployes) || 0));
   const limite = Math.min(40, Math.max(3, Number(body?.limite) || 25));
@@ -47,10 +54,16 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { entreprises, avertissement } = await scraperLinkedIn({ recherche, limite });
-    for (const e of entreprises) e.nicheProspection = nicheProspection;
-    let candidates = entreprises;
-    let note = avertissement;
+    const { entreprises, avertissement } = await scraperLinkedIn({ recherche: rechercheCiblee, limite });
+    /* VOLET 41 — CIBLAGE PAR PREUVE (autre pays → écarté). */
+    const ciblage = filtrerCiblagePreuve(entreprises, {
+      pays: paysCible || undefined,
+      ville: villeCible || undefined,
+    });
+    const noteStrict = noteCiblage(ciblage, paysCible, villeCible);
+    for (const e of ciblage.gardees) e.nicheProspection = nicheProspection;
+    let candidates = ciblage.gardees;
+    let note = [avertissement, noteStrict].filter(Boolean).join(" ") || undefined;
     if (minEmployes > 0) {
       const avant = candidates.length;
       candidates = candidates.filter((e) => maximumEmployes(e.employes) >= minEmployes);
