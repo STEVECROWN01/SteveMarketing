@@ -23,7 +23,33 @@ import { VERDICTS_LIBELLES } from "@/lib/scraping/qualite-site";
  * stockage du back-office : prospects/prospects.json (source de
  * vérité) et prospects/prospects.xlsx, mis à jour à chaque
  * modification — on ne les perd jamais.
+ *
+ * VOLET 39 (30/11/2026) — AFFICHAGE INSTANTANÉ (demande de
+ * l'éditeur : « quand on ouvre l'espace des prospects, ça prend
+ * trop de temps pour s'afficher »). Cause mesurée : chaque
+ * ouverture attendait l'aller-retour complet serveur → API
+ * GitHub (1 à 3 s de spinner), même quand les données venaient
+ * d'être lues. Correctif « stale-while-revalidate » :
+ *  - les derniers lots lus restent en MÉMOIRE (portée module :
+ *  le panneau se rouvre instantanément tant que le site reste
+ *  chargé) ;
+ *  - à l'ouverture, le tableau s'affiche IMMÉDIATEMENT depuis
+ *  cette mémoire, et un rafraîchissement SILENCIEUX vers GitHub
+ *  part en arrière-plan — les données fraîches (dernier import
+ *  du scraping compris) remplacent les anciennes dès qu'elles
+ *  arrivent, sans jamais faire disparaître le tableau ;
+ *  - le grand spinner ne s'affiche plus que au TOUT PREMIER
+ *  chargement (aucune donnée connue) ;
+ *  - la sélection est préservée sur les rafraîchissements (seuls
+ *  les prospects disparus de la source en sortent) ;
+ *  - si le rafraîchissement échoue alors que des données
+ *  s'affichent, le tableau RESTE et un bandeau explique que les
+ *  dernières données connues sont affichées.
  */
+
+/** VOLET 39 — mémoire des derniers lots lus (partagée entre les
+ *  montages du panneau tant que la page est chargée). */
+let cacheLots: LotProspects[] | null = null;
 
 type TypeToast = (t: { title: string; description?: string; variant?: "default" | "destructive" }) => void;
 
@@ -65,8 +91,11 @@ export function EspaceProspects({
   /** Clé changée par l'appelant pour forcer le rechargement. */
   rafraichir: number;
 }) {
-  const [lots, setLots] = useState<LotProspects[]>([]);
-  const [chargement, setChargement] = useState(true);
+  /* VOLET 39 — amorcée depuis la mémoire au remontage : le tableau
+   *  est rendu DÈS LA PREMIÈRE IMAGE ; « chargement » ne vaut vrai
+   *  que si rien n'est encore connu (première ouverture). */
+  const [lots, setLots] = useState<LotProspects[]>(() => cacheLots ?? []);
+  const [chargement, setChargement] = useState(() => cacheLots === null);
   const [erreur, setErreur] = useState<string | null>(null);
 
   /* VOLET 35 — SÉLECTION pour la suppression + modales de
@@ -91,7 +120,15 @@ export function EspaceProspects({
         return;
       }
       setLots(data.lots ?? []);
-      setSelection(new Set());
+      cacheLots = data.lots ?? []; /* VOLET 39 : mémoire à jour */
+      /* VOLET 39 — la sélection est conservée : seuls les prospects
+       *  disparus de la source en sortent (suppression, autre
+       *  onglet) ; les toujours-présents restent cochés. */
+      setSelection((precedente) => {
+        if (precedente.size === 0) return precedente;
+        const presents = new Set((data.lots ?? []).flatMap((l) => l.prospects.map((p) => p.id)));
+        return new Set([...precedente].filter((id) => presents.has(id)));
+      });
     } catch {
       setErreur("Le serveur n'a pas répondu — réessayez dans un instant.");
     } finally {
@@ -252,12 +289,18 @@ export function EspaceProspects({
         </div>
       </div>
 
-      {chargement ? (
+      {/* VOLET 39 — le grand spinner ne s'affiche plus qu'au TOUT
+       *  PREMIER chargement (aucune donnée en mémoire) ; ensuite,
+       *  le tableau reste TOUJOURS à l'écran : les rafraîchissements
+       *  se font en arrière-plan (seule l'icône du bouton Actualiser
+       *  tourne) et remplacent les données sans faire disparaître la
+       *  table. */}
+      {chargement && lots.length === 0 ? (
         <Carte className="flex items-center justify-center gap-3 px-6 py-16">
           <Loader2 className="h-5 w-5 animate-spin text-[#e4e4e4]" aria-hidden="true" />
           <p className="text-sm text-[#c8c8c8]">Lecture des prospects enregistrés…</p>
         </Carte>
-      ) : erreur ? (
+      ) : erreur && lots.length === 0 ? (
         <Carte className="p-8 text-center">
           <p className="text-sm text-[#ffdede]">{erreur}</p>
           <div className="mt-4">
@@ -277,6 +320,20 @@ export function EspaceProspects({
         </Carte>
       ) : (
         <>
+          {/* VOLET 39 — rafraîchissement arrière-plan échoué : le
+           *  tableau reste affiché, un bandeau non bloquant explique
+           *  que ce sont les dernières données connues. */}
+          {erreur ? (
+            <Carte className="mb-4 flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+              <p className="text-sm text-[#ffdede]">
+                {erreur} Les dernières données connues restent affichées.
+              </p>
+              <BoutonAction onClick={() => void charger()}>
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Réessayer
+              </BoutonAction>
+            </Carte>
+          ) : null}
           {/* Compteur + sélection globale */}
           <div className="mb-5 flex flex-wrap items-center gap-2 text-xs text-[#c8c8c8]">
             <Pastille ton="neutre">{tous.length} prospects</Pastille>

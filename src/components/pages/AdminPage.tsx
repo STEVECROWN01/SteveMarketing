@@ -1075,6 +1075,9 @@ export function AdminPage() {
     setVueFactures("liste");
     /* VOLET 29 — arrivée dans Prospects : le tableau se RECHARGE
      *  (il reflète immédiatement le dernier import du scraping) ;
+     *  VOLET 39 : ce rechargement est devenu SILENCIEUX — le tableau
+     *  s'affiche instantanément depuis la mémoire et les données
+     *  fraîches arrivent en arrière-plan sans le faire disparaître ;
      *  arrivée dans Audit par la NAVIGATION (pas par le bouton
      *  « Analyser », qui passe par amenerVersAudit) : l'amorce est
      *  oubliée — le champ URL repart vide. */
@@ -1370,8 +1373,11 @@ export function AdminPage() {
             monte dans l'entête, TOTALEMENT à droite du texte
             « BACK-OFFICE », en bouton ICÔNE SEULE (demande de
             l'éditeur) — le pied de panneau disparaît donc
-            entièrement : plus rien sous la navigation. */}
-        <div className="flex items-center gap-3 border-b border-[#e4e4e4]/10 px-5 py-4">
+            entièrement : plus rien sous la navigation.
+            VOLET 39 (30/11/2026) : l'espace interne HAUT et BAS de
+            cette entête est RÉDUIT DE MOITIÉ (py-4 → py-2, demande
+            de l'éditeur) — l'entête passe de 76 à 60 px de haut. */}
+        <div className="flex items-center gap-3 border-b border-[#e4e4e4]/10 px-5 py-2">
           <a
             href="https://stevensakpovi.vercel.app"
             aria-label="Ouvrir le site web Stevens Akpovi"
