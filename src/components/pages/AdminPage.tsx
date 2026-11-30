@@ -1365,7 +1365,12 @@ export function AdminPage() {
             (30/11/2026) : le logo du panneau REDIRIGE VERS LE SITE
             WEB PUBLIC (le « Tableau de bord » reste dans le menu) ;
             la mention « Espace privé — Stevens Akpovi » est
-            supprimée, « BACK-OFFICE » est centré verticalement. */}
+            supprimée, « BACK-OFFICE » est centré verticalement.
+            VOLET 37 (30/11/2026) : le bouton « Fermer l'espace »
+            monte dans l'entête, TOTALEMENT à droite du texte
+            « BACK-OFFICE », en bouton ICÔNE SEULE (demande de
+            l'éditeur) — le pied de panneau disparaît donc
+            entièrement : plus rien sous la navigation. */}
         <div className="flex items-center gap-3 border-b border-[#e4e4e4]/10 px-5 py-4">
           <a
             href="https://stevensakpovi.vercel.app"
@@ -1384,12 +1389,25 @@ export function AdminPage() {
           <p className="min-w-0 flex-1 text-[13px] font-semibold tracking-[0.22em] text-white uppercase">
             Back-office
           </p>
+          {/* Fermeture de l'espace (déconnexion) — VOLET 37 :
+              icône seule, même traitement visuel que le bouton de
+              fermeture du tiroir ; le libellé complet reste
+              accessible (aria-label + info-bulle au survol). */}
+          <button
+            type="button"
+            onClick={deconnexion}
+            aria-label="Fermer l'espace"
+            title="Fermer l'espace"
+            className="shrink-0 rounded-lg p-2 text-[#c8c8c8] transition-colors hover:bg-[#e4e4e4]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <LogOut className="h-5 w-5" aria-hidden="true" />
+          </button>
           {/* Fermeture du tiroir (mobile uniquement) */}
           <button
             type="button"
             onClick={() => setMenuOuvert(false)}
             aria-label="Fermer le menu"
-            className="ml-auto shrink-0 rounded-lg p-2 text-[#c8c8c8] transition-colors hover:bg-[#e4e4e4]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 lg:hidden"
+            className="shrink-0 rounded-lg p-2 text-[#c8c8c8] transition-colors hover:bg-[#e4e4e4]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 lg:hidden"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -1440,19 +1458,6 @@ export function AdminPage() {
           ))}
         </nav>
 
-        {/* Pied de panneau — VOLET 35 (30/11/2026) : le bouton
-            « Actualiser » et la mention « Back-office » sont
-            SUPPRIMÉS (demande de l'éditeur : « on ne peut pas avoir
-            un footer dans un backoffice » / « supprime le texte
-            backoffice qui est dans le pied du panel vertical, ainsi
-            que le bouton actualiser »). Ne reste que la fermeture de
-            l'espace. */}
-        <div className="border-t border-[#e4e4e4]/10 px-4 py-4">
-          <BoutonAction onClick={deconnexion} className="w-full justify-center">
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            Fermer L&apos;Espace
-          </BoutonAction>
-        </div>
       </aside>
 
       {/* Voile de fermeture du tiroir (mobile / tablette). */}
