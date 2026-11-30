@@ -21,13 +21,13 @@ import {
   ReassuranceBar,
 } from "@/components/marketing/Marketing";
 import { Reveal } from "@/components/motion/Reveal";
-/* VOLET 18 — i18n : CTA_LABELS via useContenu ; textes inline (y compris
+/* i18n : CTA_LABELS via useContenu ; textes inline (y compris
    les libellés des tableaux module-level, enveloppés AU RENDU pour
    rester réactifs à la langue) via t()/tf(). */
 import { useContenu, useT } from "@/i18n";
 
 /**
- * PAGE RÉFÉRENCEMENT SEO (demande de l'éditeur, 15/11/2026) — page
+ * PAGE RÉFÉRENCEMENT SEO — page
  * dédiée au service de référencement, designée dans la même langue
  * visuelle que le reste du site (alternance de fonds sombres/clairs,
  * grands titres, cartes, boutons pilule). Contenu éditorial dérivé

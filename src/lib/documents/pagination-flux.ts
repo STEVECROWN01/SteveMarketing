@@ -1,5 +1,5 @@
 /**
- * PAGINATION PAR BLOCS — moteur commun (VOLET 17, 25/11/2026).
+ * PAGINATION PAR BLOCS — moteur commun.
  *
  * Le contenu d'un document (proposition commerciale, devis, facture)
  * est généré en flux continu de blocs balisés `data-bloc` ; ce script
@@ -12,12 +12,12 @@
  * dans Chromium (route PDF, Puppeteer) ; il re-pagine quand les
  * polices web arrivent (hauteurs gonflées en police de repli —
  * mesuré : 12 pages au lieu de 6) et expose :
- *   window.__paginePc / __paginePcAt / __pagesPc
+ * window.__paginePc / __paginePcAt / __pagesPc
  * (contrat attendu par la route PDF et l'aperçu).
  *
  * Protocole d'aperçu (postMessage) :
- *  - enfant → parent : { source:'apercu-document', type:'pages', total }
- *  - parent → enfant : { type:'aller-page', page } (0 = toutes, impression)
+ * - enfant → parent : { source:'apercu-document', type:'pages', total }
+ * - parent → enfant : { type:'aller-page', page } (0 = toutes, impression)
  */
 
 export type ConfPagination = {
@@ -30,36 +30,36 @@ export type ConfPagination = {
   /** Pages 2+ : cloner l'en-tête compact (.entete-n) ? */
   enteteCompacte: boolean;
   /** Format de numérotation du pied : « belle » (01 / 06, en gras
-   *  sur le numéro courant) ou « simple » (Page 1 sur 2). */
+   * sur le numéro courant) ou « simple » (Page 1 sur 2). */
   formatPage?: "belle" | "simple";
-  /** VOLET 22 (27/11/2026) — RÉSERVE BASSE (px) : espace minimal
-   *  garanti entre le BAS du dernier bloc de la page (le tableau
-   *  quand il remplit la page) et le PIED DE PAGE. Sans réserve,
+  /** RÉSERVE BASSE (px) : espace minimal
+   * garanti entre le BAS du dernier bloc de la page (le tableau
+   * quand il remplit la page) et le PIED DE PAGE. Sans réserve,
    * un tableau qui remplit la PREMIÈRE page venait coller le pied
    * (demande de l'éditeur : « sur la première page, ça coince le
-   *  footer ; l'espace tableau-footer doit être comme celui des
-   *  pages suivantes »). 0 = comportement inchangé (propositions :
-   *  pagination calée sur l'exemple, ne pas toucher). */
+   * footer ; l'espace tableau-footer doit être comme celui des
+   * pages suivantes »). 0 = comportement inchangé (propositions :
+   * pagination calée sur l'exemple, ne pas toucher). */
   reserveBasPx?: number;
-  /** CORRECTIF M29 (28/11/2026) — ÉCLATEMENT AU NIVEAU LIGNE : quand
-   *  une rangée du tableau ne tient plus sur la page, son dernier
-   *  paragraphe (ou élément de liste à texte simple) est COUPÉ AU MOT
-   *  PRÈS pour remplir la page EXACTEMENT — il ne reste qu'UNE LIGNE
-   *  d'espace entre le bas du tableau et le pied avant de poursuivre
-   *  sur la page suivante (retour de l'éditeur, demandé à trois
-   *  reprises : « le tableau doit arriver jusqu'à un niveau où il ne
-   *  reste qu'une ligne d'espace proche du footer avant de poursuivre
-   *  sur la page suivante — pour toutes les pages, devis des
-   *  propositions comme devis directs et factures »). Le reste
-   *  poursuit en tête de page suivante (rangée de continuation,
-   *  cellules vides à droite — comme dans Word). FALSE (propositions)
-   *  : pagination calée sur l'exemple, ne pas toucher. */
+  /** ÉCLATEMENT AU NIVEAU LIGNE : quand
+   * une rangée du tableau ne tient plus sur la page, son dernier
+   * paragraphe (ou élément de liste à texte simple) est COUPÉ AU MOT
+   * PRÈS pour remplir la page EXACTEMENT — il ne reste qu'UNE LIGNE
+   * d'espace entre le bas du tableau et le pied avant de poursuivre
+   * sur la page suivante (retour de l'éditeur, demandé à trois
+   * reprises : « le tableau doit arriver jusqu'à un niveau où il ne
+   * reste qu'une ligne d'espace proche du footer avant de poursuivre
+   * sur la page suivante — pour toutes les pages, devis des
+   * propositions comme devis directs et factures »). Le reste
+   * poursuit en tête de page suivante (rangée de continuation,
+   * cellules vides à droite — comme dans Word). FALSE (propositions)
+   * : pagination calée sur l'exemple, ne pas toucher. */
   eclatementLigne?: boolean;
 };
 
 /** Construit le script de pagination (chaîne littérale, aucune
- *  interpolation de valeurs dynamiques — uniquement les constantes
- *  de configuration, injectées sous forme de nombres). */
+ * interpolation de valeurs dynamiques — uniquement les constantes
+ * de configuration, injectées sous forme de nombres). */
 export function fabriquerScriptPagination(conf: ConfPagination): string {
   return `
 (function () {
@@ -109,7 +109,7 @@ export function fabriquerScriptPagination(conf: ConfPagination): string {
     for (var i = 0; i < pages.length; i++) pages[i].remove();
     pages = [];
 
-    /* CORRECTIF M29 — FUSION DES ÉCLATEMENTS D'UNE PASSE PRÉCÉDENTE :
+    /* FUSION DES ÉCLATEMENTS D'UNE PASSE PRÉCÉDENTE :
        la pagination est RELANCÉE quand les polices web arrivent (les
        métriques changent) ; les coupures au niveau ligne calculées
        pendant une passe antérieure (avec les mauvaises métriques de la
@@ -178,7 +178,7 @@ export function fabriquerScriptPagination(conf: ConfPagination): string {
       flux.appendChild(blocs[r]);
     }
 
-    /* VOLET 20 (26/11/2026) — EN-TÊTE DU TABLEAU « Détail » : quand
+    /* EN-TÊTE DU TABLEAU « Détail » : quand
        le tableau se POURSUIT sur une page suivante (une ligne-bloc
        svc-part ouvre la page), l'en-tête du tableau (svc-head) est
        REPRIS en tête de cette page (demande de l'éditeur : « sur la
@@ -197,7 +197,7 @@ export function fabriquerScriptPagination(conf: ConfPagination): string {
 
     var hauteurs = blocs.map(hPx);
 
-    /* CORRECTIF M29 (28/11/2026) — ÉCLATEMENT AU NIVEAU LIGNE (activé
+    /* ÉCLATEMENT AU NIVEAU LIGNE (activé
        pour les DEVIS et FACTURES via conf.eclatementLigne) : quand une
        rangée du tableau ne tient plus dans l'espace restant de la
        page, son DERNIER élément à TEXTE SIMPLE (le <p> d'une phrase,
@@ -354,7 +354,7 @@ export function fabriquerScriptPagination(conf: ConfPagination): string {
        NOTE : le PREMIER bloc d'une page de suite voit sa marge
        haute ANNULÉE au montage (marginTop = 0) — elle ne doit donc
        pas compter dans la capacité (bug mesuré : pages sur-numéraires).
-       VOLET 20 : une page qui OUVRIRA avec une ligne du tableau
+       une page qui OUVRIRA avec une ligne du tableau
        (continuation) voit sa capacité réduite de la hauteur de
        l'en-tête du tableau qui y est REPRIS. */
     var repartis = [[]];
@@ -369,13 +369,13 @@ export function fabriquerScriptPagination(conf: ConfPagination): string {
         bh = b.offsetHeight; /* marge haute annulée → hors capacité */
       }
       var heading = b.hasAttribute('data-heading');
-      /* CORRECTIF 28/11/2026 (retour de l'éditeur) : « il y a
+      /* CORRECTIF : « il y a
          suffisamment d'espace sous le bloc paiement, mais tu as
          envoyé la validité du document ainsi que la note sur AUTRE
          PAGE. Tant qu'il y a de l'espace et que ça ne va pas coincer
          au footer, il faut le mettre là au lieu d'aller sur une
          autre page. »
-         CAUSE : la réserve basse (VOLET 22 — espace tableau↔pied)
+         CAUSE : la réserve basse (espace tableau↔pied)
          était retranchée pour TOUS les blocs : le bloc validité+notes
          (33 px) manquait la place de 2 px et partait seul sur une
          page supplémentaire, avec ~250 px de vide sous le bloc
@@ -385,7 +385,7 @@ export function fabriquerScriptPagination(conf: ConfPagination): string {
          le tableau (total, CGV, PAIEMENT, validité et notes) : tant
          qu'ils tiennent au-dessus de la limite du contenu (elle-même
          au-dessus du pied), ils RESTENT sur la page. Le tableau garde
-         sa réserve (VOLET 22 inchangé). */
+         sa réserve. */
       var estBlocTableau =
         b.classList &&
         (b.classList.contains('svc-part') || b.classList.contains('svc-foot'));
@@ -402,7 +402,7 @@ export function fabriquerScriptPagination(conf: ConfPagination): string {
         if (j + 2 < blocs.length) suite += Math.min(hauteurs[j + 2], 48);
         garder = Math.min(suite + 12, hauteurs[j + 1] + 112);
       }
-      /* CORRECTIF M29 — la rangée ne tient pas : tenter l'ÉCLATEMENT
+      /* la rangée ne tient pas : tenter l'ÉCLATEMENT
          AU NIVEAU LIGNE d'abord (le texte coupé REMPLIT la page, le
          reste poursuit en page suivante) ; en cas d'échec, la rangée
          part entière sur la page suivante (comportement d'avant). */
@@ -417,7 +417,7 @@ export function fabriquerScriptPagination(conf: ConfPagination): string {
       } else if (reste < 0 || (heading && reste < garder)) {
         repartis.push([]);
         h = 0;
-        /* VOLET 20 — la page qui s'ouvre sur une LIGNE DU TABLEAU
+        /* la page qui s'ouvre sur une LIGNE DU TABLEAU
            (svc-part) est une page de CONTINUATION : l'en-tête du
            tableau y est repris — sa hauteur est retranchée de la
            capacité pour ne rien déborder. */
@@ -438,7 +438,7 @@ export function fabriquerScriptPagination(conf: ConfPagination): string {
       h += bh;
     }
 
-    /* VOLET 23 — TRAIT DE FERMETURE EN BAS DE PAGE COUPÉE : quand le
+    /* TRAIT DE FERMETURE EN BAS DE PAGE COUPÉE : quand le
        tableau se POURSUIT sur la page suivante (le premier bloc de
        la page suivante est une ligne du tableau ou son pied noir),
        la portion laissée sur la page en cours se TERMINE par un
@@ -480,8 +480,7 @@ export function fabriquerScriptPagination(conf: ConfPagination): string {
       }
       var corps = document.createElement('div');
       corps.className = 'corps';
-      /* VOLET 20 — page de CONTINUATION du tableau : l'en-tête du
-         tableau (svc-head) est REPRIS en tête de page (clone sans
+      /* page de CONTINUATION du tableau : l'en-tête tableau (svc-head) est REPRIS en tête de page (clone sans
          data-bloc — jamais re-collecté lors d'une re-pagination). */
       if (p > 0 && avecEntete[p] && enteteTableau) {
         var cloneEntete = enteteTableau.cloneNode(true);

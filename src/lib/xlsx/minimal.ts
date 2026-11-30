@@ -1,5 +1,5 @@
 /**
- * VOLET 29 (28/11/2026) — GÉNÉRATEUR XLSX MINIMAL, SANS DÉPENDANCE.
+ * GÉNÉRATEUR XLSX MINIMAL, SANS DÉPENDANCE.
  *
  * L'espace Prospects enregistre ses données dans le dépôt GitHub de
  * stockage sous la forme d'un CLASSEUR EXCEL mis à jour à chaque

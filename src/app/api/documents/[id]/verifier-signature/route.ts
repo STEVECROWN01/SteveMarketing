@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /**
- * VOLET 22 (27/11/2026) — ANALYSE DU DEVIS SIGNÉ À L'UPLOAD.
+ * ANALYSE DU DEVIS SIGNÉ À L'UPLOAD.
  *
  * Demande de l'éditeur : « ce n'est pas lors de l'enregistrement que
  * le système doit vérifier la correspondance : c'est lors de

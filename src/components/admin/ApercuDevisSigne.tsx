@@ -5,7 +5,7 @@ import { Download, Loader2, X } from "lucide-react";
 import type { DocumentRecord } from "@/lib/documents/types";
 
 /**
- * VISIONNEUSE DU DEVIS SIGNÉ — VOLET 21 (27/11/2026).
+ * VISIONNEUSE DU DEVIS SIGNÉ — .
  *
  * Demande de l'éditeur : les DEUX versions d'un devis restent
  * VISUALISABLES — la version générée (bouton « œil » de la liste :
@@ -107,7 +107,7 @@ export function ApercuDevisSigne({
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {/* VOLET 21 — le TÉLÉCHARGEMENT vit DANS l'aperçu (le
+          {/* le TÉLÉCHARGEMENT vit DANS l'aperçu (le
               bouton de la liste ne fait qu'ouvrir la visionneuse). */}
           <button
             type="button"

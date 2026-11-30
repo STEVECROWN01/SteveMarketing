@@ -16,50 +16,50 @@ import {
 } from "lucide-react";
 import { AnneauProgression, BoutonAction, BoutonIcone, Carte, Champ, ModaleConfirmation, Pastille, styleInput, TitreSection } from "./elements";
 import type { ProjetAdmin, ImageProjet } from "@/lib/portfolio/types";
-/* VOLET 20 (26/11/2026) — l'espace portfolio ne doit JAMAIS être
+/* l'espace portfolio ne doit JAMAIS être
    vide : les projets STATIQUES du site (ceux en ligne actuellement)
    sont TOUJOURS listés — en plus des projets administrés ici. */
 import { PROJECTS as PROJETS_SITE } from "@/lib/site";
 import { useRouter } from "@/components/router-context";
 
 /**
- * GESTION DU PORTFOLIO DEPUIS L'ESPACE ADMIN (VOLET 19 → VOLET 22).
+ * GESTION DU PORTFOLIO DEPUIS L'ESPACE ADMIN.
  *
- * VOLET 22 (27/11/2026) — reprise EXACTE des demandes de l'éditeur,
+ * reprise EXACTE des demandes de l'éditeur,
  * formulées À TROIS REPRISES :
  *
- *  - « TOUS les projets affichés dans cet espace — même ceux déjà en
- *    ligne, les projets du site — doivent être MODIFIABLES,
- *    SUPPRIMABLES et DÉPUBLIABLES. Dépublier = l'enlever du site ;
- *    supprimer = l'enlever du site ET de l'espace ; modifier = ouvrir
- *    l'espace d'édition. Les boutons de suppression et de
- *    dépublication demandent une CONFIRMATION avec alerte sur les
- *    risques. »
- *    → chaque projet (administré OU réalisation du site) porte ses
- *    trois boutons ; les réalisations du site converties deviennent
- *    des projets administrés (même identifiant, origine "site") ;
- *    suppression d'une réalisation du site = définitive (elle
- *    disparaît du site et de l'espace) ;
+ * - « TOUS les projets affichés dans cet espace — même ceux déjà en
+ * ligne, les projets du site — doivent être MODIFIABLES,
+ * SUPPRIMABLES et DÉPUBLIABLES. Dépublier = l'enlever du site ;
+ * supprimer = l'enlever du site ET de l'espace ; modifier = ouvrir
+ * l'espace d'édition. Les boutons de suppression et de
+ * dépublication demandent une CONFIRMATION avec alerte sur les
+ * risques. »
+ * → chaque projet (administré OU réalisation du site) porte ses
+ * trois boutons ; les réalisations du site converties deviennent
+ * des projets administrés (même identifiant, origine "site") ;
+ * suppression d'une réalisation du site = définitive (elle
+ * disparaît du site et de l'espace) ;
  *
- *  - « quand on clique sur "ajouter un projet", la PREMIÈRE ÉTAPE est
- *    un CHAMP qui demande l'URL du projet + un bouton SCRAPER. Le
- *    scraping récupère les informations (nom du site, titre selon ce
- *    que fait le site, description) et les aperçus mobile/desktop
- *    automatiquement ; le formulaire s'ouvre ensuite PRÉ-REMPLI —
- *    tout reste modifiable. »
- *    → ÉTAPE 1 : URL + Scraper (chargement circulaire 0 → 100 %) ;
- *    ÉTAPE 2 : le formulaire habituel, pré-rempli ;
+ * - « quand on clique sur "ajouter un projet", la PREMIÈRE ÉTAPE est
+ * un CHAMP qui demande l'URL du projet + un bouton SCRAPER. Le
+ * scraping récupère les informations (nom du site, titre selon ce
+ * que fait le site, description) et les aperçus mobile/desktop
+ * automatiquement ; le formulaire s'ouvre ensuite PRÉ-REMPLI —
+ * tout reste modifiable. »
+ * → ÉTAPE 1 : URL + Scraper (chargement circulaire 0 → 100 %) ;
+ * ÉTAPE 2 : le formulaire habituel, pré-rempli ;
  *
- *  - « l'aperçu desktop est trop petit : augmente sa taille pour
- *    s'aligner avec l'aperçu mobile, les deux côte à côte, centrés. »
- *    → les DEUX aperçus partagent la même HAUTEUR, côte à côte,
- *    centrés.
+ * - « l'aperçu desktop est trop petit : augmente sa taille pour
+ * s'aligner avec l'aperçu mobile, les deux côte à côte, centrés. »
+ * → les DEUX aperçus partagent la même HAUTEUR, côte à côte,
+ * centrés.
  */
 
 type TypeToast = (t: { title: string; description?: string; variant?: "default" | "destructive" }) => void;
 
-/** VOLET 22 — forme d'une réalisation STATIQUE du site (PROJECTS de
- *  src/lib/site.ts, `as const`) — vue locale tolérante. */
+/** forme d'une réalisation STATIQUE du site (PROJECTS de
+ * src/lib/site.ts, `as const`) — vue locale tolérante. */
 type ProjetStatique = {
   id: string;
   name: string;
@@ -73,7 +73,7 @@ type ProjetStatique = {
 };
 
 /* ------------------------------------------------------------------ */
-/* Aperçu d'une capture                                               */
+/* Aperçu d'une capture */
 /* ------------------------------------------------------------------ */
 
 function apercuDataUri(image: ImageProjet | null | undefined): string {
@@ -89,9 +89,9 @@ function formatDateCourte(iso: string): string {
   }
 }
 
-/** VOLET 22 — charge une image du SITE (même origine) en ImageProjet
- *  (base64 + dimensions) : sert à pré-remplir le formulaire quand on
- *  MODIFIE une réalisation statique du site (conversion). */
+/** charge une image du SITE (même origine) en ImageProjet
+ * (base64 + dimensions) : sert à pré-remplir le formulaire quand on
+ * MODIFIE une réalisation statique du site (conversion). */
 async function chargerImageDepuisUrl(url: string): Promise<ImageProjet | null> {
   if (!url || !url.startsWith("/")) return null;
   try {
@@ -120,7 +120,7 @@ async function chargerImageDepuisUrl(url: string): Promise<ImageProjet | null> {
 }
 
 /* ------------------------------------------------------------------ */
-/* Formulaire de projet                                               */
+/* Formulaire de projet */
 /* ------------------------------------------------------------------ */
 
 type Formulaire = {
@@ -131,7 +131,7 @@ type Formulaire = {
   url: string;
   desktop: ImageProjet | null;
   mobile: ImageProjet | null;
-  /** VOLET 22 — conversion d'une réalisation STATIQUE du site. */
+  /** conversion d'une réalisation STATIQUE du site. */
   origine: "site" | null;
 };
 
@@ -151,7 +151,7 @@ function FormulaireProjet({
   onAnnuler,
   onEnregistre,
   toast,
-  /* VOLET 22 — nouvelle création : ÉTAPE 1 = URL + SCRAPER, puis le
+  /* nouvelle création : ÉTAPE 1 = URL + SCRAPER, puis le
    * formulaire pré-rempli (ETAPE 2). */
   departScraper = false,
 }: {
@@ -179,10 +179,10 @@ function FormulaireProjet({
       : FORMULAIRE_VIDE,
   );
   const [enregistrement, setEnregistrement] = useState<"brouillon" | "publie" | null>(null);
-  /* VOLET 20 — capture automatique des mockups depuis l'URL. */
+  /* capture automatique des mockups depuis l'URL. */
   const [captureEnCours, setCaptureEnCours] = useState(false);
 
-  /* ---- VOLET 22 — ÉTAPE 1 : URL + SCRAPER ---- */
+  /* ---- ÉTAPE 1 : URL + SCRAPER ---- */
   const [etape, setEtape] = useState<"url" | "formulaire">(
     initial || !departScraper ? "formulaire" : "url",
   );
@@ -194,8 +194,7 @@ function FormulaireProjet({
   const maj = <K extends keyof Formulaire>(cle: K, valeur: Formulaire[K]) =>
     setF((ancien) => ({ ...ancien, [cle]: valeur }));
 
-  /* VOLET 22 — SCRAPER : ouvre le site, lit ses informations (nom du
-   * site, titre selon ce qu'il présente, description) et capture les
+  /* SCRAPER : ouvre le site, lit ses informations (nom * site, titre selon ce qu'il présente, description) et capture les
    * aperçus ordinateur + mobile — le formulaire est ensuite PRÉ-REMPLI
    * (tout reste modifiable). Pendant le scraping : chargement
    * circulaire VERT 0 → 100 % avec le pourcentage au centre. */
@@ -254,7 +253,7 @@ function FormulaireProjet({
     }
   }
 
-  /* VOLET 20 — CAPTURE AUTOMATIQUE : le site en ligne est ouvert et
+  /* CAPTURE AUTOMATIQUE : le site en ligne est ouvert et
    * capturé (ordinateur 1280 × 800 + mobile 390 × 844) — l'éditeur
    * n'a qu'à donner l'URL du projet. Retourne les captures (posées
    * dans le formulaire), ou null en cas d'échec. */
@@ -353,7 +352,7 @@ function FormulaireProjet({
           statut,
           desktop,
           mobile,
-          /* VOLET 22 — une réalisation du site modifiée reste reliée à
+          /* une réalisation du site modifiée reste reliée à
            * son original (même identifiant) : la version administrée
            * la REMPLACE sur le site, sa suppression est définitive. */
           origine: f.origine,
@@ -472,7 +471,7 @@ function FormulaireProjet({
             placeholder="Ex. MAISON KÔDA"
           />
         </Champ>
-        {/* VOLET 20 — l'ancien champ « Catégorie » s'appelle
+        {/* l'ancien champ « Catégorie » s'appelle
             « TITRE » : ce n'est pas une catégorie, c'est un titre
             (demande de l'éditeur). */}
         <Champ label="Titre" indicatif="sous le nom du projet (ex. Site web immobilier)">
@@ -497,7 +496,7 @@ function FormulaireProjet({
       </div>
 
       <div className="mt-4">
-        {/* VOLET 20 — URL SEULE : les mockups ordinateur et mobile
+        {/* URL SEULE : les mockups ordinateur et mobile
             sont EXTRAILS AUTOMATIQUEMENT du site en ligne (capture)
             — plus aucun téléversement d'image. */}
         <Champ label="URL du site en ligne" indicatif="obligatoire pour publier — les aperçus en sont extraits automatiquement">
@@ -525,7 +524,7 @@ function FormulaireProjet({
         </Champ>
       </div>
 
-      {/* VOLET 22 — APERÇUS : même HAUTEUR pour l'ordinateur et le
+      {/* APERÇUS : même HAUTEUR pour l'ordinateur et le
           mobile, CÔTE À CÔTE, CENTRÉS (demande de l'éditeur : «
           l'aperçu desktop est trop petit — augmente sa taille pour
           s'aligner avec l'aperçu mobile, et que ces deux aperçus
@@ -600,14 +599,14 @@ function FormulaireProjet({
 }
 
 /* ------------------------------------------------------------------ */
-/* Section complète (liste + formulaire)                               */
+/* Section complète (liste + formulaire) */
 /* ------------------------------------------------------------------ */
 
 export function GestionPortfolio({
   stockageConfigure,
   toast,
   sessionExpiree,
-  /* CORRECTIF M26 (28/11/2026) — remontée de CHANGEMENT au tableau de
+  /* remontée de CHANGEMENT au tableau de
    * bord : après CHAQUE action (publication, dépublication,
    * suppression, enregistrement), le COMPTEUR de l'option « Portfolio
    * du site » de la navigation se met à jour IMMÉDIATEMENT (retour de
@@ -628,7 +627,7 @@ export function GestionPortfolio({
 }: {
   stockageConfigure: boolean;
   toast: TypeToast;
-  /* CORRECTIF 28/11 — remontée du 401 (session expirée) vers
+  /* remontée du 401 (session expirée) vers
    * l'écran de connexion de l'espace admin, avec un message clair —
    * plus JAMAIS de toast rouge « Non autorisé » (retour de
    * l'éditeur). */
@@ -638,14 +637,11 @@ export function GestionPortfolio({
   onSupprimeProjet?: (id: string, site?: boolean) => void;
 }) {
   const [projets, setProjets] = useState<ProjetAdmin[]>([]);
-  /* VOLET 22 — identifiants des réalisations STATIQUES du site
+  /* identifiants des réalisations STATIQUES du site
    * supprimées DÉFINITIVEMENT (elles ne s'affichent plus ici). */
   const [siteSupprimes, setSiteSupprimes] = useState<string[]>([]);
   const [chargement, setChargement] = useState(true);
-  /* CORRECTIF 28/11 (retour de l'éditeur : « quand on clique sur le
-   * bouton publier, le bouton supprimer aussi se charge — je veux que
-   * tu me règles ça ; rassure-toi que tous les boutons agissent
-   * seulement à le clic ») — l'action en cours porte le N° du projet
+  /* l'action en cours porte le N° du projet
    * ET le NOM de l'action : SEUL le bouton cliqué affiche son
    * chargement ; les autres boutons du projet restent immobiles
    * (simplement inactifs le temps de l'action). */
@@ -658,16 +654,16 @@ export function GestionPortfolio({
   /* Conversion (édition) d'une réalisation du site : chargement des
    * captures de l'original avant d'ouvrir le formulaire. */
   const [conversionEnCours, setConversionEnCours] = useState<string | null>(null);
-  /* VOLET 20 — modale de confirmation PERSONNALISÉE pour la
+  /* modale de confirmation PERSONNALISÉE pour la
    * suppression d'un projet (plus de window.confirm).
-   * VOLET 22 — la DÉPUBLICATION (admin ET réalisations du site)
+   * la DÉPUBLICATION (admin ET réalisations du site)
    * demande AUSSI une confirmation, avec alerte sur les risques. */
   const [suppression, setSuppression] = useState<ProjetAdmin | null>(null);
   const [suppressionSite, setSuppressionSite] = useState<ProjetStatique | null>(null);
   const [depublication, setDepublication] = useState<ProjetAdmin | null>(null);
   const [depublicationSite, setDepublicationSite] = useState<ProjetStatique | null>(null);
   const router = useRouter();
-  /* CORRECTIF M28 (28/11/2026) — le compteur du titre devient un
+  /* le compteur du titre devient un
    * FILTRE : « X projets publiés » / « Y brouillons » filtrent la
    * liste ; recliquer sur le filtre actif revient à TOUT afficher
    * (demande de l'éditeur : « transforme ça en un filtre pour qu'on
@@ -679,7 +675,7 @@ export function GestionPortfolio({
     try {
       const res = await fetch("/api/admin/projects", { cache: "no-store" });
       /* session expirée : écran de connexion + message clair — plus de
-       * toast rouge « Portfolio — Non autorisé. » (correctif 28/11). */
+       * toast rouge « Portfolio — Non autorisé ». */
       if (res.status === 401) {
         sessionExpiree();
         return;
@@ -688,10 +684,9 @@ export function GestionPortfolio({
       if (res.ok && data?.ok) {
         setProjets((data.projets ?? []) as ProjetAdmin[]);
         setSiteSupprimes(Array.isArray(data.siteSupprimes) ? (data.siteSupprimes as string[]) : []);
-        /* CORRECTIF M26 — le compteur du tableau de bord suit TOUJOURS
+        /* le compteur du tableau de bord suit TOUJOURS
          * la liste réelle : chaque chargement (entrée dans l'espace,
-         * actualisation, action) resynchronise l'option « Portfolio du
-         * site ». */
+         * actualisation, action) resynchronise l'option « Portfolio * site ». */
         onProjetsChangent?.();
       } else if (data?.error) {
         toast({ title: "Portfolio", description: data.error, variant: "destructive" });
@@ -707,11 +702,10 @@ export function GestionPortfolio({
     charger();
   }, [charger]);
 
-  /* CORRECTIF M26 — application locale d'une MUTATION RÉUSSIE, à
+  /* application locale d'une MUTATION RÉUSSIE, à
    * partir de la RÉPONSE du serveur (le projet complet enregistré) :
    * la liste de l'espace ET le compteur du tableau de bord se
-   * mettent à jour AU MÊME INSTANT, sans attendre une relecture du
-   * stockage (qui peut être périmée juste après l'écriture). */
+   * mettent à jour AU MÊME INSTANT, sans attendre une relecture * stockage (qui peut être périmée juste après l'écriture). */
   const appliquerProjet = useCallback(
     (projet: ProjetAdmin | null | undefined) => {
       if (!projet?.id) return;
@@ -748,7 +742,7 @@ export function GestionPortfolio({
         desktop: projet.desktop,
         mobile: projet.mobile,
         traductions: projet.traductions,
-        /* VOLET 22 — origine conservée (réalisation du site convertie). */
+        /* origine conservée (réalisation du site convertie). */
         origine: projet.origine ?? undefined,
       },
       statut,
@@ -780,12 +774,12 @@ export function GestionPortfolio({
     });
     setEnCreation(false);
     setEnEdition(null);
-    /* CORRECTIF M26 — mise à jour IMMÉDIATE depuis la RÉPONSE (le
+    /* mise à jour IMMÉDIATE depuis la RÉPONSE (le
      * rechargement serait périmé juste après l'écriture GitHub). */
     appliquerProjet(data.projet as ProjetAdmin | undefined);
   }
 
-  /* VOLET 22 — DÉPUBLICATION d'un projet ADMIN (confirmation d'abord) :
+  /* DÉPUBLICATION d'un projet ADMIN (confirmation d'abord) :
    * le projet quitte le site public et redevient un brouillon privé. */
   async function confirmerDepublication() {
     const projet = depublication;
@@ -814,7 +808,7 @@ export function GestionPortfolio({
           description: `« ${projet.nom} » a été retiré du site — il reste dans cet espace comme brouillon.`,
         });
       }
-      /* CORRECTIF M26 — mise à jour immédiate depuis la réponse. */
+      /* mise à jour immédiate depuis la réponse. */
       appliquerProjet(data.projet as ProjetAdmin | undefined);
     } finally {
       setActionRapide(null);
@@ -822,7 +816,7 @@ export function GestionPortfolio({
     }
   }
 
-  /* VOLET 22 — DÉPUBLICATION d'une réalisation STATIQUE du site
+  /* DÉPUBLICATION d'une réalisation STATIQUE du site
    * (confirmation d'abord) : l'original est CONVERTI en projet admin
    * « brouillon » (même identifiant, origine "site") — il quitte le
    * site public mais reste dans cet espace (modifiable,
@@ -854,7 +848,7 @@ export function GestionPortfolio({
           description: `« ${projet.name} » a été retirée du site — elle reste dans cet espace comme brouillon.`,
         });
       }
-      /* CORRECTIF M26 — mise à jour immédiate depuis la réponse (la
+      /* mise à jour immédiate depuis la réponse (la
        * réalisation convertie rejoint la liste administrée). */
       appliquerProjet(data.projet as ProjetAdmin | undefined);
     } finally {
@@ -863,7 +857,7 @@ export function GestionPortfolio({
     }
   }
 
-  /* VOLET 20 — suppression derrière une MODALE DE CONFIRMATION
+  /* suppression derrière une MODALE DE CONFIRMATION
    * PERSONNALISÉE (plus de window.confirm). */
   async function confirmerSuppression() {
     const projet = suppression;
@@ -885,7 +879,7 @@ export function GestionPortfolio({
       } else {
         toast({ title: "Projet supprimé", description: `« ${projet.nom} » a été retiré.` });
       }
-      /* CORRECTIF M26 — mise à jour immédiate depuis la réponse. */
+      /* mise à jour immédiate depuis la réponse. */
       appliquerSuppression(projet.id);
     } finally {
       setActionRapide(null);
@@ -893,8 +887,7 @@ export function GestionPortfolio({
     }
   }
 
-  /* VOLET 22 — SUPPRESSION DÉFINITIVE d'une réalisation STATIQUE du
-   * site : elle disparaît du site public ET de cet espace,
+  /* SUPPRESSION DÉFINITIVE d'une réalisation STATIQUE * site : elle disparaît du site public ET de cet espace,
    * définitivement (identifiant enregistré dans le stockage). */
   async function confirmerSuppressionSite() {
     const projet = suppressionSite;
@@ -919,7 +912,7 @@ export function GestionPortfolio({
           description: `« ${projet.name} » a été retirée du site et de cet espace — définitivement.`,
         });
       }
-      /* CORRECTIF M26 — mise à jour immédiate depuis la réponse (la
+      /* mise à jour immédiate depuis la réponse (la
        * réalisation statique est masquée du site et de l'espace). */
       appliquerSuppression(projet.id, true);
     } finally {
@@ -928,7 +921,7 @@ export function GestionPortfolio({
     }
   }
 
-  /* VOLET 22 — MODIFIER une réalisation STATIQUE du site : l'original
+  /* MODIFIER une réalisation STATIQUE du site : l'original
    * est converti en projet ADMIN (même identifiant, origine "site",
    * captures chargées depuis les images du site) et le formulaire
    * s'ouvre pré-rempli — enregistrer (brouillon ou publication)
@@ -1005,7 +998,7 @@ export function GestionPortfolio({
   }
 
   /* ---------- Liste ----------
-   * VOLET 22 — les réalisations STATIQUES du site gérées ici :
+   * les réalisations STATIQUES du site gérées ici :
    * celles CONVERTIES (même identifiant qu'un projet admin) sont
    * affichées par leur version administrée (boutons habituels) ;
    * celles SUPPRIMÉES DÉFINITIVEMENT disparaissent ; les autres
@@ -1014,25 +1007,25 @@ export function GestionPortfolio({
   const statiquesRestants = (PROJETS_SITE as readonly unknown[] as readonly ProjetStatique[]).filter(
     (p) => !idsAdmin.has(p.id) && !siteSupprimes.includes(p.id),
   );
-  /* VOLET 24 — COMPTEUR DU TITRE : SEULEMENT DEUX nombres (demande de
-   *  l'éditeur : « affiche seulement et uniquement le nombre total de
-   *  projets disponibles en ligne sur le site et le nombre total de
-   *  projets brouillons — c'est tout ; plus d'histoire de
-   *  “réalisations du site”, “publiés”, “brouillon” en trois
-   *  catégories ») :
-   *  - PROJETS PUBLIÉS = projets administrés PUBLIÉS + réalisations
-   *    du site encore en place (tout ce que le site présente) ;
-   *  - BROUILLONS = projets administrés non publiés.
-   *  CORRECTIF M25 (28/11/2026) — VOCABULAIRE : « projets publiés » au
-   *  lieu de « projets en ligne » (« publié » au singulier, « publiés »
-   *  au pluriel — retour de l'éditeur : « le "(4 projets en ligne ·
-   *  0 brouillon)" devrait utiliser le terme "projets publiés" »).
-   *  CORRECTIF M28 (28/11/2026) — les deux nombres deviennent des
-   *  FILTRES : « X projets publiés » affiche les publiés, « Y
-   *  brouillons » les brouillons ; recliquer sur le filtre actif
-   *  revient à TOUT afficher (demande de l'éditeur : « transforme ça
-   *  en un filtre pour qu'on puisse filtrer par projet publié ou par
-   *  projet en brouillon »). */
+  /* COMPTEUR DU TITRE : SEULEMENT DEUX nombres (demande de
+   * l'éditeur : « affiche seulement et uniquement le nombre total de
+   * projets disponibles en ligne sur le site et le nombre total de
+   * projets brouillons — c'est tout ; plus d'histoire de
+   * “réalisations du site”, “publiés”, “brouillon” en trois
+   * catégories ») :
+   * - PROJETS PUBLIÉS = projets administrés PUBLIÉS + réalisations
+   * du site encore en place (tout ce que le site présente) ;
+   * - BROUILLONS = projets administrés non publiés.
+   * VOCABULAIRE : « projets publiés » au
+   * lieu de « projets en ligne » (« publié » au singulier, « publiés »
+   * au pluriel — retour de l'éditeur : « le "(4 projets en ligne ·
+   * 0 brouillon)" devrait utiliser le terme "projets publiés" »).
+   * les deux nombres deviennent des
+   * FILTRES : « X projets publiés » affiche les publiés, « Y
+   * brouillons » les brouillons ; recliquer sur le filtre actif
+   * revient à TOUT afficher (demande de l'éditeur : « transforme ça
+   * en un filtre pour qu'on puisse filtrer par projet publié ou par
+   * projet en brouillon »). */
   const publiesAdmin = projets.filter((p) => p.statut === "publie");
   const publiesCount = publiesAdmin.length + statiquesRestants.length;
   const brouillonsCount = projets.length - publiesAdmin.length;
@@ -1040,19 +1033,19 @@ export function GestionPortfolio({
     (p) => filtreStatut === "tous" || p.statut === filtreStatut,
   );
   /* le filtre « publiés » montre AUSSI les réalisations du site (tout
-   *  ce qui est publié) ; « brouillons » les masque (elles sont
-   *  publiées d'origine). */
+   * ce qui est publié) ; « brouillons » les masque (elles sont
+   * publiées d'origine). */
   const statiquesVisibles = filtreStatut !== "brouillon";
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          {/* CORRECTIF 28/11 — l'espace s'appelle « Portfolio » (demande
-           *  de l'éditeur : « renomme l'espace “Portfolio du site” en
-           *  “Portfolio” ») ; les filtres « X projets publiés » /
-           *  « Y brouillons » restent cliquables. */}
+          {/* l'espace s'appelle « Portfolio » (demande
+           * de l'éditeur : « renomme l'espace “Portfolio du site” en
+           * “Portfolio” ») ; les filtres « X projets publiés » /
+           * « Y brouillons » restent cliquables. */}
           <h2 className="font-display text-xl font-semibold text-white sm:text-2xl">Portfolio</h2>
-          {/* CORRECTIF M28 — les compteurs entre parenthèses deviennent
+          {/* les compteurs entre parenthèses deviennent
               des FILTRES cliquables (basculer = filtrer ; recliquer =
               tout afficher). */}
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrer les projets par statut">
@@ -1119,8 +1112,8 @@ export function GestionPortfolio({
         </div>
       ) : (
         <div className="space-y-3">
-          {/* VOLET 20 — PROJETS ADMINISTRÉS (brouillons et publiés),
-              filtrés par statut (CORRECTIF M28). */}
+          {/* PROJETS ADMINISTRÉS (brouillons et publiés),
+              filtrés par statut (). */}
           {projetsFiltres.map((projet) => (
             <Carte key={projet.id} className="flex flex-wrap items-center gap-4 p-4 sm:p-5">
               <div className="h-[64px] w-[104px] shrink-0 overflow-hidden rounded-lg border border-[#e4e4e4]/12 bg-[#1c1c1c]">
@@ -1141,15 +1134,10 @@ export function GestionPortfolio({
               <div className="min-w-[180px] flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-medium text-white">{projet.nom || "— sans nom —"}</p>
-                  {/* CORRECTIF M27 (28/11/2026) — UN SEUL badge de
+                  {/* UN SEUL badge de
                       statut pour TOUS les projets, administrés comme
                       réalisations du site : « Publié » quand c'est
-                      publié, « Brouillon » sinon (retour de l'éditeur :
-                      « tout ce qui est projet doit avoir simplement le
-                      badge publié quand c'est publié — même les
-                      projets existants ; c'est tout pour tous les
-                      projets, peu importe existants ou qui viennent
-                      d'être publiés »). Plus de badge distinct «
+                      publié, « Brouillon » sinon. Plus de badge distinct «
                       Réalisation du site ». */}
                   <Pastille ton={projet.statut === "publie" ? "valide" : "neutre"}>
                     {projet.statut === "publie" ? "Publié" : "Brouillon"}
@@ -1170,7 +1158,7 @@ export function GestionPortfolio({
                   </a>
                 ) : null}
               </div>
-              {/* VOLET 23 — TOUS les boutons des projets sont des ICÔNES
+              {/* TOUS les boutons des projets sont des ICÔNES
                   SEULES (demande de l'éditeur : « je veux que les
                   boutons soient sans texte, juste les icônes.
                   Simplement. ») ; chaque icône garde son INFO-BULLE.
@@ -1198,9 +1186,9 @@ export function GestionPortfolio({
                   <Pencil className="h-4 w-4" />
                 </BoutonIcone>
                 {projet.statut === "publie" ? (
-                  /* VOLET 22 — DÉPUBLICATION avec confirmation (le
+                  /* DÉPUBLICATION avec confirmation (le
                      projet quitte le site, il reste dans l'espace).
-                     CORRECTIF 28/11 — le chargement n'apparaît QUE sur
+                     le chargement n'apparaît QUE sur
                      le bouton de l'ACTION en cours (ici « dépublier »). */
                   <BoutonIcone
                     titre="Dépublier (retirer du site)"
@@ -1217,7 +1205,7 @@ export function GestionPortfolio({
                   <BoutonIcone
                     titre="Publier sur le site"
                     onClick={async () => {
-                      /* CORRECTIF 28/11 — le clic n'agit que si AUCUNE
+                      /* le clic n'agit que si AUCUNE
                        * action n'est déjà en cours SUR CE projet ; les
                        * autres projets restent utilisables. */
                       if (actionRapide?.id === projet.id) return;
@@ -1268,16 +1256,15 @@ export function GestionPortfolio({
             </Carte>
           ))}
 
-          {/* VOLET 22 — RÉALISATIONS DU SITE (projets statiques en
+          {/* RÉALISATIONS DU SITE (projets statiques en
               ligne) : MODIFIABLES, DÉPUBLIABLES, SUPPRIMABLES comme
-              tous les autres (demandé à trois reprises par
-              l'éditeur). « Modifier » convertit l'original en projet
+              tous les autres. « Modifier » convertit l'original en projet
               administré (même identifiant) ; « Dépublier » le retire
               du site (brouillon dans cet espace) ; « Supprimer »
               l'efface définitivement du site ET de l'espace.
-              CORRECTIF M27 — même badge unique « Publié » que les
+              même badge unique « Publié » que les
               autres projets (plus de « En ligne sur le site »).
-              CORRECTIF M28 — masquées par le filtre « brouillons ». */}
+              masquées par le filtre « brouillons ». */}
           {statiquesVisibles
             ? statiquesRestants.map((projet) => (
                 <Carte key={projet.id} className="flex flex-wrap items-center gap-4 border-[#e4e4e4]/12 bg-[#1c1c1c] p-4 sm:p-5">
@@ -1292,10 +1279,9 @@ export function GestionPortfolio({
               <div className="min-w-[180px] flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-medium text-white">{projet.name}</p>
-                  {/* CORRECTIF M27 — le badge « En ligne sur le site »
+                  {/* le badge « En ligne sur le site »
                       devient « Publié » : UN SEUL badge pour tous les
-                      projets, peu importe leur origine (retour de
-                      l'éditeur). */}
+                      projets, peu importe leur origine. */}
                   <Pastille ton="valide">Publié</Pastille>
                 </div>
                 <p className="mt-1 text-xs text-[#c8c8c8]">{projet.category}</p>
@@ -1311,7 +1297,7 @@ export function GestionPortfolio({
                   </a>
                 ) : null}
               </div>
-              {/* VOLET 23 — mêmes ICÔNES SEULES que les projets
+              {/* mêmes ICÔNES SEULES que les projets
                   administrés : voir, modifier, dépublier, supprimer. */}
               <div className="flex flex-wrap items-center gap-2">
                 <BoutonIcone
@@ -1361,7 +1347,7 @@ export function GestionPortfolio({
         </div>
       )}
 
-      {/* VOLET 20 — MODALE DE CONFIRMATION PERSONNALISÉE pour la
+      {/* MODALE DE CONFIRMATION PERSONNALISÉE pour la
           suppression d'un projet du portfolio. */}
       <ModaleConfirmation
         ouvert={Boolean(suppression)}
@@ -1386,7 +1372,7 @@ export function GestionPortfolio({
         onConfirmer={() => void confirmerSuppression()}
       />
 
-      {/* VOLET 22 — SUPPRESSION DÉFINITIVE d'une réalisation du site :
+      {/* SUPPRESSION DÉFINITIVE d'une réalisation du site :
           elle disparaît du site ET de cet espace. */}
       <ModaleConfirmation
         ouvert={Boolean(suppressionSite)}
@@ -1412,9 +1398,9 @@ export function GestionPortfolio({
         onConfirmer={() => void confirmerSuppressionSite()}
       />
 
-      {/* VOLET 22 — DÉPUBLICATION d'un projet administré : il quitte
+      {/* DÉPUBLICATION d'un projet administré : il quitte
           le site public mais reste dans cet espace (brouillon).
-          CORRECTIF 28/11 — alerte JAUNE (demande de l'éditeur) : la
+          alerte JAUNE (demande de l'éditeur) : la
           dépublication ne supprime RIEN ; le rouge reste réservé aux
           suppressions. */}
       <ModaleConfirmation
@@ -1445,9 +1431,9 @@ export function GestionPortfolio({
         onConfirmer={() => void confirmerDepublication()}
       />
 
-      {/* VOLET 22 — DÉPUBLICATION d'une réalisation du site
+      {/* DÉPUBLICATION d'une réalisation du site
           (conversion en brouillon administré) — alerte JAUNE comme
-          toute dépublication (correctif 28/11). */}
+          toute dépublication. */}
       <ModaleConfirmation
         ouvert={Boolean(depublicationSite)}
         ton="jaune"

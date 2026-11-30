@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /**
- * VOLET 29 (28/11/2026) — PDF DE L'AUDIT COMPLET.
+ * PDF DE L'AUDIT COMPLET.
  *
  * Demande de l'éditeur : le résultat de l'audit est présenté « sous
  * forme de rapport audit directement en PDF… un rapport très bien
@@ -25,8 +25,8 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const audit = body?.audit as AuditComplet | undefined;
   const kind = body?.kind === "axes" ? "axes" : "complet";
-  /* VOLET 35 — le bloc design n'existe plus : performance et SEO
-   *  suffisent (les captures sont optionnelles). */
+  /* le bloc design n'existe plus : performance et SEO
+   * suffisent (les captures sont optionnelles). */
   if (!audit || typeof audit.url !== "string" || !audit.performance || !audit.seo) {
     return NextResponse.json({ ok: false, error: "Audit incomplet." }, { status: 422 });
   }

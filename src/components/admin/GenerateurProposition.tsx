@@ -13,9 +13,8 @@ import {
   type PropositionRecord,
 } from "@/lib/documents/proposition";
 import { buildNumero, fmtMontantSimple } from "@/lib/documents/format";
-/* VOLET 24 — BUDGETS DE CARACTÈRES (demande de l'éditeur : « il faut
- * calculer le nombre de caractères que chaque espace réservé du
- * gabarit supporte et le MENTIONNER au niveau des champs, pour que
+/* BUDGETS DE CARACTÈRES (demande de l'éditeur : « il faut
+ * calculer le nombre de caractères que chaque espace réservé * gabarit supporte et le MENTIONNER au niveau des champs, pour que
  * le contenu ne dépasse jamais — même quantité de texte que le
  * modèle, même nombre de pages, sections à leur place ») : chaque
  * champ affiche son maximum et la saisie s'y arrête. */
@@ -28,7 +27,7 @@ import {
 } from "@/lib/documents/budgets-proposition";
 
 /**
- * GÉNÉRATEUR DE PROPOSITION COMMERCIALE — VOLET 16 (25/11/2026).
+ * GÉNÉRATEUR DE PROPOSITION COMMERCIALE — .
  *
  * Template personnel de l'éditeur (PDF fourni en exemple) : le
  * formulaire suit EXACTEMENT la structure du document — un champ
@@ -90,13 +89,13 @@ export function GenerateurProposition({
   onEnregistre,
   toast,
   initial = null,
-  /* VOLET 23 — ANTI-DOUBLON : numéros des propositions déjà
-   *  générées — générer une seconde fois le même numéro est REFUSÉ
-   *  par un toast (l'édition d'une proposition existante reste
-   *  libre). */
+  /* ANTI-DOUBLON : numéros des propositions déjà
+   * générées — générer une seconde fois le même numéro est REFUSÉ
+   * par un toast (l'édition d'une proposition existante reste
+   * libre). */
   numerosExistants = [],
-  /* CORRECTIF 28/11 — session expirée : retour propre à l'écran de
-   *  connexion (plus jamais un toast rouge « Non autorisé »). */
+  /* session expirée : retour propre à l'écran de
+   * connexion (plus jamais un toast rouge « Non autorisé »). */
   sessionExpiree,
 }: {
   prochainNumero: number;
@@ -149,13 +148,13 @@ export function GenerateurProposition({
     0,
   );
 
-  /* VOLET 20 — GÉNÉRATION SANS TÉLÉCHARGEMENT AUTOMATIQUE (demande de
+  /* GÉNÉRATION SANS TÉLÉCHARGEMENT AUTOMATIQUE (demande de
    * l'éditeur) : la génération ENREGISTRE la proposition dans le
-   * stockage privé (VOLET 30 — plus de copie email : tout est
+   * stockage privé (plus de copie email : tout est
    * archivé dans GitHub, la boîte mail reste libre) — le
    * téléchargement passe UNIQUEMENT par le bouton dédié de la
    * liste.
-   * VOLET 23 — ANTI-DOUBLON (demande de l'éditeur : « une fois que
+   * ANTI-DOUBLON (demande de l'éditeur : « une fois que
    * c'est enregistré, si on clique encore sur générer, ça doit
    * REFUSER par un toast et dire que le document existe déjà ») : le
    * numéro de la proposition est comparé aux numéros DÉJÀ générés
@@ -215,7 +214,7 @@ export function GenerateurProposition({
     }
   }
 
-  /* VOLET 23 — CHARGER LE MODÈLE PAR DÉFAUT (demande de l'éditeur :
+  /* CHARGER LE MODÈLE PAR DÉFAUT (demande de l'éditeur :
    * « remplace le bouton “enregistrer seulement” par le bouton
    * “charger le modèle par défaut” comme sur les devis ») : le
    * gabarit personnel complet de la proposition revient dans le
@@ -235,7 +234,7 @@ export function GenerateurProposition({
 
   const zonesTexte = (v: string) => v;
 
-  /* VOLET 24 — budgets + compteurs : « x/N car. » au niveau de chaque
+  /* budgets + compteurs : « x/N car. » au niveau de chaque
    * champ (capacité de son espace réservé, calée sur le modèle par
    * défaut) ; les listes montrent aussi leurs lignes ; la
    * présentation (page 1) montre ses paragraphes ET ses lignes. */
@@ -247,13 +246,13 @@ export function GenerateurProposition({
     `${sommeLignes(lignes)}/${B.presentation.maxTotal} car. · ${lignes.length}/${B.presentation.maxLignes} paragraphes · ${lignesEstimeesPresentation(lignes)}/10 lignes`;
 
   return (
-    /* VOLET 31 — min-w-0 sur les DEUX colonnes : sans lui, la piste
+    /* min-w-0 sur les DEUX colonnes : sans lui, la piste
        de grille (auto) ne descend jamais sous la largeur min. de
        l'aperçu — le formulaire débordait de 35px sur mobile. */
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_470px]">
       {/* ---------------- Formulaire ---------------- */}
       <div className="min-w-0 space-y-6">
-        {/* VOLET 24 — note des budgets : chaque champ porte son maximum. */}
+        {/* note des budgets : chaque champ porte son maximum. */}
         <p className="rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] px-4 py-3 text-xs leading-relaxed text-[#c8c8c8]/85">
           Chaque champ affiche son maximum de caractères — la capacité de son espace
           réservé dans le document, calée sur le modèle par défaut. La saisie s'arrête au
@@ -276,7 +275,7 @@ export function GenerateurProposition({
             <Champ label="Votre projet" indicatif={compteur(form.projet.length, B.projet)}>
               <input className={styleInput} value={form.projet} maxLength={B.projet} onChange={(e) => maj("projet", e.target.value)} placeholder="Site web professionnel, éditorial et évolutif" />
             </Champ>
-            {/* VOLET 21 (27/11/2026) — DISPOSITION demandée par
+            {/* DISPOSITION demandée par
                 l'éditeur : le « Numéro client » prend la place de
                 l'ancien champ « Prestataire » (à droite de « Votre
                 projet »), et le « Nom complet du destinataire »
@@ -291,7 +290,7 @@ export function GenerateurProposition({
                 onChange={(e) => maj("numeroClient", Number(e.target.value) || 1)}
               />
             </Champ>
-            {/* VOLET 20 — DESTINATAIRE (demande de l'éditeur) : « sur la
+            {/* DESTINATAIRE : « sur la
                 première page, dans le bloc où il y a le budget, mon
                 nom, délai estimé… ajouter le nom complet de celui à
                 qui on adresse la proposition. S'il y a un champ nom
@@ -341,7 +340,7 @@ export function GenerateurProposition({
               <input className={styleInput} value={form.delai} maxLength={B.delai} onChange={(e) => maj("delai", e.target.value)} placeholder="02 à 03 semaines" />
             </Champ>
             <Champ label="Date d'émission">
-              {/* VOLET 20 — pictogramme calendrier natif BLANC
+              {/* pictogramme calendrier natif BLANC
                   ([color-scheme:dark]). */}
               <input className={styleInputDate} type="date" value={form.date} onChange={(e) => maj("date", e.target.value)} />
             </Champ>
@@ -361,7 +360,7 @@ export function GenerateurProposition({
               onChange={(e) => majSection("presentation", bornerPresentation(e.target.value.split("\n")))}
             />
           </Champ>
-          {/* CORRECTIF 28/11 — le texte d'aide sous le champ de
+          {/* le texte d'aide sous le champ de
               présentation est SUPPRIMÉ (demande de l'éditeur) : le
               compteur du champ suffit. */}
         </Carte>
@@ -562,7 +561,7 @@ export function GenerateurProposition({
           </div>
         </Carte>
 
-        {/* Actions — VOLET 20 : génération = enregistrement + copie
+        {/* Actions — génération = enregistrement + copie
             email, SANS téléchargement automatique (le téléchargement
             vit dans la liste, bouton dédié). */}
         <div className="flex flex-wrap items-center gap-3">

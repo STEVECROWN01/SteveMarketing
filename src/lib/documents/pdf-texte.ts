@@ -1,5 +1,5 @@
 /**
- * EXTRACTION DU TEXTE D'UN PDF — VOLET 21 (27/11/2026).
+ * EXTRACTION DU TEXTE D'UN PDF — .
  *
  * Sert la VALIDATION des devis signés téléversés (demande de
  * l'éditeur : « quand je téléverse le devis signé, il faut VÉRIFIER
@@ -13,7 +13,7 @@
  * native. Les polices embarquées du PDF (Identity-H) sont décodées
  * via leurs tables ToUnicode — un extracteur « naïf » (regex sur les
  * opérateurs Tj/TJ) ne trouve RIEN sur les PDF produits par
- * Chromium (vérifié au volet 21).
+ * Chromium (vérifié au).
  *
  * En cas d'échec d'extraction (PDF illisible, scanné en image…),
  * la fonction répond "" — l'appelant décide (un PDF scanné n'a PAS
@@ -35,7 +35,7 @@ type DocumentPdf = {
 const MAX_PAGES = 20;
 
 /** Extrait le TEXTE d'un PDF (toutes ses pages, jusqu'à MAX_PAGES).
- *  Renvoie "" si aucune couche texte n'est extractible. */
+ * Renvoie "" si aucune couche texte n'est extractible. */
 export async function extraireTextePdf(buffer: Buffer): Promise<string> {
   /* En-tête %PDF : pas un PDF → aucun texte. */
   if (buffer.subarray(0, 5).toString("latin1") !== "%PDF-") return "";
@@ -47,7 +47,7 @@ export async function extraireTextePdf(buffer: Buffer): Promise<string> {
      * DIRECTEMENT le module worker via globalThis.pdfjsWorker
      * (chemin d'API public de pdf.js — #mainThreadWorkerMessageHandler). */
     const pdfjs = (await import(
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
+
       "pdfjs-dist/legacy/build/pdf.mjs" as string
     )) as {
       getDocument: (opts: { data: Uint8Array; isEvalSupported: boolean; useSystemFonts: boolean }) => {
@@ -57,7 +57,7 @@ export async function extraireTextePdf(buffer: Buffer): Promise<string> {
     const portee = globalThis as { pdfjsWorker?: { WorkerMessageHandler?: unknown } };
     if (!portee.pdfjsWorker?.WorkerMessageHandler) {
       portee.pdfjsWorker = (await import(
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
+
         "pdfjs-dist/legacy/build/pdf.worker.mjs" as string
       )) as { WorkerMessageHandler?: unknown };
     }
@@ -94,15 +94,14 @@ function normaliser(texte: string): string {
 }
 
 /** Le PDF téléversé CORRESPOND-IL au devis attendu ?
- *  - `texte` : texte extrait du PDF (extraireTextePdf) ;
- *  - `numero` : numéro du devis (D2600001).
+ * - `texte` : texte extrait du PDF (extraireTextePdf) ;
+ * - `numero` : numéro du devis (D2600001).
  *
- *  Règles :
- *  - texte extrait PRÉSENT (PDF avec couche texte) : le NUMÉRO du
- *    devis doit y figurer → sinon REFUS (document étranger) ;
- *  - AUCUN texte extractible (PDF scanné en image — le cas d'un
- *    devis imprimé, signé puis scanné) : on ne peut pas vérifier →
- *    ACCEPTÉ (la vérification ne bloque pas les scans légitimes). */
+ * Règles :
+ * - texte extrait PRÉSENT (PDF avec couche texte) : le NUMÉRO * devis doit y figurer → sinon REFUS (document étranger) ;
+ * - AUCUN texte extractible (PDF scanné en image — le cas d'un
+ * devis imprimé, signé puis scanné) : on ne peut pas vérifier →
+ * ACCEPTÉ (la vérification ne bloque pas les scans légitimes). */
 export function pdfCorrespondAuDevis(texte: string, numero: string): boolean {
   const plat = normaliser(texte);
   /* Seuil : en dessous, on considère qu'il n'y a pas de vraie
@@ -112,7 +111,7 @@ export function pdfCorrespondAuDevis(texte: string, numero: string): boolean {
 }
 
 /* ------------------------------------------------------------------
- * VOLET 22 (27/11/2026) — ANALYSE STRICTE À L'UPLOAD (devis signé).
+ * ANALYSE STRICTE À L'UPLOAD (devis signé).
  *
  * Demande de l'éditeur : « c'est lors de l'upload que le système
  * doit vérifier STRICTEMENT le document, lire les informations et
@@ -135,12 +134,11 @@ export type AnalyseDevisSigne = {
   manques: string[];
 };
 
-/** Analyse STRICTE du PDF téléversé : le numéro du devis, le nom du
- *  client, la zone de signature (« Bon pour accord » / « Signature
- *  et cachet »), la date d'émission (formatée comme sur le devis)
- *  et le tableau de détails (en-tête « Détail » + colonnes) doivent
- *  tous figurer dans le texte du PDF. Un PDF SANS couche texte
- *  (scan image) est refusé : impossible de vérifier strictement. */
+/** Analyse STRICTE du PDF téléversé : le numéro du devis, le nom * client, la zone de signature (« Bon pour accord » / « Signature
+ * et cachet »), la date d'émission (formatée comme sur le devis)
+ * et le tableau de détails (en-tête « Détail » + colonnes) doivent
+ * tous figurer dans le texte du PDF. Un PDF SANS couche texte
+ * (scan image) est refusé : impossible de vérifier strictement. */
 export function analyserDevisSigne(
   texte: string,
   devis: { numero: string; clientNom: string; date: string },
@@ -174,7 +172,7 @@ export function analyserDevisSigne(
     manques.push("la zone de signature (« Bon pour accord ») n'y figure pas");
   }
   /* Date d'émission : formats imprimés par le gabarit (« 26 novembre
-   * 2026 », « 26 Nov 2026 », « 26/11/2026 »). */
+   * 2026 », « 26 Nov 2026 », « »). */
   const d = new Date(`${devis.date}T00:00:00`);
   let datePresente = false;
   if (!isNaN(d.getTime())) {

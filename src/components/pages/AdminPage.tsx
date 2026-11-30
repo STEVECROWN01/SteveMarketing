@@ -45,38 +45,37 @@ import type { DocumentRecord } from "@/lib/documents/types";
 import { estPropositionV2, type PropositionRecord } from "@/lib/documents/proposition";
 import type { ToutDocument } from "@/lib/documents/github";
 import { formatCurrency, totalDocument, formatDate } from "@/lib/documents/format";
-/* VOLET 20 — pré-remplissage expert d'un devis depuis une
+/* pré-remplissage expert d'un devis depuis une
    proposition commerciale (bouton « générer le devis »). */
 import { preRemplissageDevisDepuisProposition } from "@/lib/documents/devis-depuis-proposition";
 
 /**
- * ESPACE ADMINISTRATEUR — BACK-OFFICE (VOLET 14, restructuré VOLET 15
- * du 25/11/2026).
+ * ESPACE ADMINISTRATEUR — BACK-OFFICE.
  *
  * Le back-office conserve le design du site (fonds #070707/#232323,
  * bordures #e4e4e4, Sora) avec la structure demandée par l'éditeur :
  *
- *  - BARRE SUPÉRIEURE : logo du site (version blanche) + mention
- *    « BACK-OFFICE » à droite du logo (volet 15 — remplace le titre
- *    « Stevens Akpovi — Espace administrateur » et l'ancien
- *    sur-titre) ;
- *  - TABLEAU DE BORD : compteurs (demandes, propositions, devis,
- *    factures), état du stockage et de l'email, raccourcis ;
- *  - DEMANDES : l'existant (demandes devis/audit/messages reçues,
- *    statuts, export CSV) ;
- *  - PROPOSITIONS COMMERCIALES / DEVIS / FACTURES (volet 15) : chaque
- *    rubrique liste TOUS ses documents dans l'ordre de création (comme
- *    la rubrique Demandes), avec un bouton « Créer… » en haut à
- *    droite qui ouvre l'espace de création. Chaque document porte ses
- *    icônes d'action : modifier, générer la facture (devis),
- *    supprimer, plus aperçu et téléchargement. « Créer une nouvelle
- *    facture » ouvre d'abord la SÉLECTION DU DEVIS à facturer, puis
- *    l'espace de génération de facture pour le devis choisi ;
- *  - l'ancienne rubrique « Factures & documents » disparaît (plus
- *    d'utilité : chaque type vit dans sa rubrique).
+ * - BARRE SUPÉRIEURE : logo du site (version blanche) + mention
+ * « BACK-OFFICE » à droite du logo (remplace le titre
+ * « Stevens Akpovi — Espace administrateur » et l'ancien
+ * sur-titre) ;
+ * - TABLEAU DE BORD : compteurs (demandes, propositions, devis,
+ * factures), état du stockage et de l'email, raccourcis ;
+ * - DEMANDES : l'existant (demandes devis/audit/messages reçues,
+ * statuts, export CSV) ;
+ * - PROPOSITIONS COMMERCIALES / DEVIS / FACTURES : chaque
+ * rubrique liste TOUS ses documents dans l'ordre de création (comme
+ * la rubrique Demandes), avec un bouton « Créer… » en haut à
+ * droite qui ouvre l'espace de création. Chaque document porte ses
+ * icônes d'action : modifier, générer la facture (devis),
+ * supprimer, plus aperçu et téléchargement. « Créer une nouvelle
+ * facture » ouvre d'abord la SÉLECTION DU DEVIS à facturer, puis
+ * l'espace de génération de facture pour le devis choisi ;
+ * - l'ancienne rubrique « Factures & documents » disparaît (plus
+ * d'utilité : chaque type vit dans sa rubrique).
  *
- * CONNEXION (volet 14) : icône ŒIL noire sur pastille claire pour
- * révéler le mot de passe (volet 15 : l'icône est NOIRE et reste
+ * CONNEXION : icône ŒIL noire sur pastille claire pour
+ * révéler le mot de passe (l'icône est NOIRE et reste
  * visible au survol) ; bouton « Ouvrir L'Espace ».
  */
 
@@ -109,7 +108,7 @@ const STATUS_LABELS: Record<string, string> = {
   new: "Nouvelle",
   contacted: "Contacté",
   qualified: "Qualifiée",
-  /* VOLET 16 : « Gagnée / Perdue » laissaient croire à un jeu —
+  /* « Gagnée / Perdue » laissaient croire à un jeu —
      termes commerciaux appropriés (demande de l'éditeur). */
   won: "Signée",
   lost: "Non retenue",
@@ -132,8 +131,8 @@ function formatDateHeure(iso: string): string {
 
 /* ------------------------------------------------------------------
  * CONNEXION — message de bienvenue personnalisé (Stevens), icône
- * œil À L'INTÉRIEUR du champ (volet 14), bouton « Ouvrir L'Espace ».
- * VOLET 15 : l'icône œil est NOIRE sur une pastille claire — elle
+ * œil À L'INTÉRIEUR du champ, bouton « Ouvrir L'Espace ».
+ * l'icône œil est NOIRE sur une pastille claire — elle
  * reste parfaitement visible au survol (l'éditeur soulignait que la
  * couleur de survol gommait l'icône).
  * ------------------------------------------------------------------ */
@@ -157,7 +156,7 @@ function LoginPanel({ onSuccess }: { onSuccess: () => void }) {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) throw new Error(data?.error ?? "Mot de passe incorrect.");
-      /* VOLET 17 : icône verte sur le toast de connexion. */
+      /* icône verte sur le toast de connexion. */
       toast({
         title: "Espace ouvert",
         description: "Back-office accessible.",
@@ -171,7 +170,7 @@ function LoginPanel({ onSuccess }: { onSuccess: () => void }) {
     }
   }
 
-  /* VOLET 19 (26/11/2026) — BLOC DE CONNEXION ENTIÈREMENT VISIBLE
+  /* BLOC DE CONNEXION ENTIÈREMENT VISIBLE
    * SANS DÉFILEMENT, sur TOUTES les tailles d'écran (mobile,
    * tablette, bureau — demande de l'éditeur : « il faut que ce bloc
    * de connexion soit entièrement visible […] sans scroll au top »).
@@ -179,15 +178,14 @@ function LoginPanel({ onSuccess }: { onSuccess: () => void }) {
    * espacements → le bloc dépassait l'écran courant sur mobile.
    * Désormais : conteneur en unités svh (barre d'adresse mobile
    * comprise), marges et respiration REDUITES PROGRESSIVEMENT vers
-   * les petits écrans (clamp), carte plafonnée à la hauteur du
-   * viewport — au pire cas irréductible (téléphone en paysage), un
+   * les petits écrans (clamp), carte plafonnée à la hauteur * viewport — au pire cas irréductible (téléphone en paysage), un
    * défilement INTERNE à la carte prend le relais sans jamais
    * cacher le haut du bloc. */
   return (
     <div className="zone-admin container-site flex min-h-svh items-center justify-center p-4 sm:p-6">
       <div className="flex max-h-[calc(100svh-2rem)] w-full max-w-md flex-col overflow-y-auto rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] p-6 text-center sm:max-h-[calc(100svh-3rem)] sm:p-8 lg:p-10">
-        {/* VOLET 17 : logo DOUBLÉ en taille, espace logo→titre
-            réduit. VOLET 19 : hauteur fluide — grande sur bureau,
+        {/* logo DOUBLÉ en taille, espace logo→titre
+            réduit. hauteur fluide — grande sur bureau,
             réduite sur les écrans courts (le bloc doit tenir SANS
             défilement, voir ci-dessus). */}
         <span className="flex shrink-0 justify-center">
@@ -214,8 +212,7 @@ function LoginPanel({ onSuccess }: { onSuccess: () => void }) {
             <label htmlFor="admin-password" className="mb-1.5 block text-sm font-medium text-white">
               Mot de passe
             </label>
-          {/* Icône œil à l'intérieur du champ (volet 14). VOLET 15 :
-              pastille CLAIRE + icône NOIRE — le contraste reste
+          {/* Icône œil à l'intérieur du champ. pastille CLAIRE + icône NOIRE — le contraste reste
               entier au repos comme au survol (hover : la pastille
               s'éclaircit, l'icône demeure noire). */}
             <div className="relative">
@@ -266,8 +263,8 @@ function LoginPanel({ onSuccess }: { onSuccess: () => void }) {
 }
 
 /* ------------------------------------------------------------------
- * PANNEAU DEMANDES — l'existant (volets précédents), intégré au
- * back-office sans changement fonctionnel.
+ * PANNEAU DEMANDES — intégré au back-office sans changement
+ * fonctionnel.
  * ------------------------------------------------------------------ */
 function PanneauDemandes({
   leads,
@@ -280,13 +277,13 @@ function PanneauDemandes({
   loading: boolean;
   onActualiser: () => void;
   onMajStatut: (id: string, status: string) => void;
-  /** VOLET 16 : création d'un devis directement depuis une demande. */
+  /** création d'un devis directement depuis une demande. */
   onCreerDevis: (lead: Lead, messageTraduit?: string) => void;
 }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [typeFilter, setTypeFilter] = useState<string>("all");
 
-  /* VOLET 18 — TRADUCTION DES DEMANDES (back-office) : les demandes
+  /* TRADUCTION DES DEMANDES (back-office) : les demandes
      sont affichées TELLES QUELLES (langue d'origine) ; quand un
      message semble ANGLAIS, un bouton « Traduire en français »
      apparaît dans le détail — la traduction s'affiche SOUS
@@ -298,10 +295,10 @@ function PanneauDemandes({
   const [erreurTraduction, setErreurTraduction] = useState<string | null>(null);
 
   /** Heuristique de langue : mots-outils discriminants FR vs EN
-   *  (le message est comparé en minuscules, mots entiers). Suffisant
-   *  pour proposer le bouton — la traduction reste toujours
-   *  accessible manuellement si l'heuristique se trompe (bouton
-   *  affiché aussi en français, cible alors l'anglais). */
+   * (le message est comparé en minuscules, mots entiers). Suffisant
+   * pour proposer le bouton — la traduction reste toujours
+   * accessible manuellement si l'heuristique se trompe (bouton
+   * affiché aussi en français, cible alors l'anglais). */
   function messageSembleAnglais(message: string): boolean {
     const m = " " + message.toLowerCase().replace(/[\n\r]+/g, " ") + " ";
     const motsEn = [" the ", " and ", " i ", " my ", " me ", " you ", " your ", " is ", " are ", " for ", " with ", " hello ", " hi ", " please ", " website ", " need ", " would ", " could ", " business "];
@@ -370,7 +367,7 @@ function PanneauDemandes({
     URL.revokeObjectURL(url);
   }
 
-  /* VOLET 31 — DÉTAILS D'UNE DEMANDE : bloc partagé entre la ligne
+  /* DÉTAILS D'UNE DEMANDE : bloc partagé entre la ligne
    * dépliée du tableau (≥ lg) et la carte mobile/tablette (< lg). */
   const detailsDemande = (lead: (typeof leads)[number]) => (
     <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
@@ -394,7 +391,7 @@ function PanneauDemandes({
       <div className="sm:col-span-2">
         <dt className="text-[11px] tracking-widest text-[#c8c8c8] uppercase">Message</dt>
         <dd className="mt-1 whitespace-pre-line leading-relaxed text-[#d9d9d9]">{lead.message}</dd>
-        {/* VOLET 18 — bloc de traduction : affiché SOUS l'original,
+        {/* bloc de traduction : affiché SOUS l'original,
             jamais à sa place ; le bouton apparaît quand le message
             semble anglais (mais reste accessible pour tout message). */}
         <div className="mt-3">
@@ -463,7 +460,7 @@ function PanneauDemandes({
         </div>
       </div>
 
-      {/* Filtres — VOLET 35 (30/11/2026) : les boutons de filtre
+      {/* Filtres — les boutons de filtre
           par STATUT (Toutes, Nouvelle, Contacté, Qualifiée, Signée,
           Non retenue) sont SUPPRIMÉS DÉFINITIVEMENT (demande de
           l'éditeur) ; restent les filtres par TYPE de demande. */}
@@ -496,7 +493,7 @@ function PanneauDemandes({
       ) : (
         <>
         <div className="scroll-slim mt-8 hidden overflow-x-auto rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] lg:block">
-          {/* VOLET 31 — le tableau des demandes ne vit que sur grand
+          {/* le tableau des demandes ne vit que sur grand
               écran (≥ lg) ; en dessous, chaque demande devient une
               carte complète (voir sous le tableau). */}
           <table className="w-full min-w-[900px] text-left text-sm">
@@ -551,7 +548,7 @@ function PanneauDemandes({
                     </td>
                     <td className="px-5 py-4">
                       <div className="flex items-center justify-end gap-2">
-                        {/* VOLET 16 : créer un devis directement depuis
+                        {/* créer un devis directement depuis
                             une demande de devis reçue (formulaire
                             pré-rempli avec les coordonnées du
                             demandeur). */}
@@ -593,7 +590,7 @@ function PanneauDemandes({
           </table>
         </div>
 
-        {/* ---------- CARTES MOBILE / TABLETTE (< lg) — VOLET 31 ----------
+        {/* ---------- CARTES MOBILE / TABLETTE (< lg) — ----------
             Chaque demande devient une carte : type, date, contact,
             statut, actions et détails dépliables — AUCUN défilement
             horizontal, mêmes fonctionnalités que la table. */}
@@ -665,7 +662,7 @@ function PanneauDemandes({
 }
 
 /* ------------------------------------------------------------------
- * SÉLECTION DU DEVIS À FACTURER (VOLET 15) — « Créer une nouvelle
+ * SÉLECTION DU DEVIS À FACTURER — « Créer une nouvelle
  * facture » présente TOUS les devis existants (ordre de création) ;
  * l'éditeur en sélectionne un, soumet, et l'espace de génération de
  * facture s'ouvre pour ce devis.
@@ -674,7 +671,7 @@ function SelectionDevis({
   documents,
   onChoisir,
   onCreerDevis,
-  /* VOLET 24 — clic sur le statut « Facturée (n°) » d'un devis déjà
+  /* clic sur le statut « Facturée (n°) » d'un devis déjà
      facturé : la facture s'ouvre en APERÇU PLEIN ÉCRAN SUR PLACE —
      fermé, on RETROUVE la page de sélection des devis (plus de
      bascule vers la liste des factures — demande de l'éditeur : «
@@ -684,7 +681,7 @@ function SelectionDevis({
 }: {
   documents: ToutDocument[];
   onChoisir: (devis: DocumentRecord) => void;
-  /** VOLET 16 : depuis l'état « aucun devis », un bouton « Créer un
+  /** depuis l'état « aucun devis », un bouton « Créer un
       devis » ouvre directement l'espace de création de devis. */
   onCreerDevis: () => void;
   onVoirFacture: (facture: DocumentRecord) => void;
@@ -717,7 +714,7 @@ function SelectionDevis({
 
   return (
     <Carte>
-      {/* VOLET 23 — PLUS DE DÉFILEMENT HORIZONTAL ni de largeur
+      {/* PLUS DE DÉFILEMENT HORIZONTAL ni de largeur
           minimale : le tableau s'arrête sur sa dernière colonne,
           comme les listes de documents. */}
       <div>
@@ -736,21 +733,16 @@ function SelectionDevis({
             {devis.map((d) => {
               const facture = documents.find((f) => f.docType === "facture" && f.devisSource === d.numero);
               const selectionne = choisi === d.id;
-              /* VOLET 22 — un devis DÉJÀ FACTURÉ ne peut pas être
+              /* un devis DÉJÀ FACTURÉ ne peut pas être
                  sélectionné (grisé) : sa facture existe déjà
                  (demande de l'éditeur) — mais son statut « Facturée
                  (n°) » reste CLIQUABLE et amène à la facture.
-                 VOLET 23 — SEUL le statut reste AU CLAIR : la rangée
+                 SEUL le statut reste AU CLAIR : la rangée
                  grise chaque cellule SAUF le statut (demande de
                  l'éditeur : « le statut ne doit pas être grisé — le
                  statut seul doit être dégrisé pour faire savoir que
                  c'est cliquable »).
-                 CORRECTIF 28/11/2026 (M22) — retour de l'éditeur : «
-                 lorsqu'on sélectionne un devis, il devait être
-                 possible de le DÉSÉLECTIONNER dans le cas où on a
-                 fait l'erreur de sélectionner le devis. On devra
-                 pouvoir le sélectionner comme le désélectionner » :
-                 cliquer un devis DÉJÀ SÉLECTIONNÉ le désélectionne
+                 Cliquer un devis DÉJÀ SÉLECTIONNÉ le désélectionne
                  (rangée comme radio) — le bouton « Continuer » se
                  regrise en conséquence. */
               const dejaFacture = Boolean(facture);
@@ -800,8 +792,8 @@ function SelectionDevis({
                   </td>
                   <td className="px-5 py-4">
                     {facture ? (
-                      /* VOLET 22 — statut CLIQUABLE : la facture
-                         s'ouvre en APERÇU plein écran (VOLET 24 : sur
+                      /* statut CLIQUABLE : la facture
+                         s'ouvre en APERÇU plein écran (sur
                          place, sans quitter la sélection). */
                       <button
                         type="button"
@@ -858,49 +850,47 @@ export function AdminPage() {
   const [docsChargement, setDocsChargement] = useState(false);
   const [stockageConfigure, setStockageConfigure] = useState(false);
   const [emailConfigure, setEmailConfigure] = useState(false);
-  /* VOLET 24 — PROJETS DU PORTFOLIO (pour le COMPTEUR de l'option
-   *  « Portfolio du site » du tableau de bord — demande de
-   *  l'éditeur : « à droite du nom de l'option, le nombre total de
-   *  projets réalisés présentés sur le site, comme les rubriques
-   *  de documents affichent leur nombre »). */
+  /* PROJETS DU PORTFOLIO (pour le COMPTEUR de l'option
+   * « Portfolio du site » du tableau de bord — demande de
+   * l'éditeur : « à droite du nom de l'option, le nombre total de
+   * projets réalisés présentés sur le site, comme les rubriques
+   * de documents affichent leur nombre »). */
   const [projetsPortfolio, setProjetsPortfolio] = useState<{ id: string; statut: string }[]>([]);
   const [portfolioSiteSupprimes, setPortfolioSiteSupprimes] = useState<string[]>([]);
   const { toast } = useToast();
 
-  /* VOLET 15 — vues des rubriques documents. */
+  /* vues des rubriques documents. */
   const [vueDocs, setVueDocs] = useState<VueDocs>("liste");
   const [docEnEdition, setDocEnEdition] = useState<ToutDocument | null>(null);
   const [vueFactures, setVueFactures] = useState<VueFactures>("liste");
   const [factureCible, setFactureCible] = useState<DocumentRecord | null>(null);
-  /* VOLET 24 — facture ouverte en APERÇU PLEIN ÉCRAN depuis le statut
-   *  « Facturée (n°) » de la SÉLECTION de devis : l'aperçu vit SUR
-   *  PLACE dans la vue de sélection — fermé (croix ou Échap), on
-   *  RETROUVE la sélection des devis (plus de bascule vers la liste
-   *  des factures — demande de l'éditeur). */
+  /* facture ouverte en APERÇU PLEIN ÉCRAN depuis le statut
+   * « Facturée (n°) » de la SÉLECTION de devis : l'aperçu vit SUR
+   * PLACE dans la vue de sélection — fermé (croix ou Échap), on
+   * RETROUVE la sélection des devis (plus de bascule vers la liste
+   * des factures — demande de l'éditeur). */
   const [apercuFacture, setApercuFacture] = useState<DocumentRecord | null>(null);
-  /* VOLET 16 — pré-remplissage d'un nouveau devis depuis une demande. */
+  /* pré-remplissage d'un nouveau devis depuis une demande. */
   const [preRemplissage, setPreRemplissage] = useState<PreRemplissage | null>(null);
-  /* VOLET 29 — AMORCE DE L'AUDIT depuis l'espace Prospects (bouton
-   *  « Analyser » d'un prospect) : l'URL est PRÉREMPLIE dans
-   *  l'outil d'audit complet, l'analyse démarre directement, et le
-   *  PROSPECT est retenu pour personnaliser l'email proposé à
-   *  partir du rapport. */
+  /* AMORCE DE L'AUDIT depuis l'espace Prospects (bouton
+   * « Analyser » d'un prospect) : l'URL est PRÉREMPLIE dans
+   * l'outil d'audit complet, l'analyse démarre directement, et le
+   * PROSPECT est retenu pour personnaliser l'email proposé à
+   * partir du rapport. */
   const [auditAmorce, setAuditAmorce] = useState<{
     url: string;
     cle: number;
     prospect?: ProspectAudit;
   } | null>(null);
-  /* VOLET 29 — chaque arrivée dans l'espace Prospects recharge le
-   *  tableau (notamment après un import depuis le scraping). */
+  /* chaque arrivée dans l'espace Prospects recharge le
+   * tableau (notamment après un import depuis le scraping). */
   const [prospectsRafraichir, setProspectsRafraichir] = useState(0);
-  /* VOLET 34 (29/11/2026) — panneau vertical gauche : sur mobile et
-   *  tablette il devient un TIROIR superposé (bouton menu dans la
-   *  barre du haut) ; ouvert / fermé par cet état. */
+  /* panneau vertical gauche : sur mobile et
+   * tablette il devient un TIROIR superposé (bouton menu dans la
+   * barre du haut) ; ouvert / fermé par cet état. */
   const [menuOuvert, setMenuOuvert] = useState(false);
 
-  /* CORRECTIF 28/11/2026 — SESSION EXPIRÉE (retour de l'éditeur : « une
-   *  toast me dit portfolio non autorisé en rouge… corrige-moi ça une
-   *  fois pour toutes et plus jamais ce genre d'erreur ne passe »).
+  /* SESSION EXPIRÉE.
    *
    * Quand un appel API de l'espace admin répond 401 (session fermée
    * depuis trop longtemps — l'onglet est resté ouvert), l'espace ne
@@ -926,9 +916,9 @@ export function AdminPage() {
     try {
       const res = await fetch("/api/documents", { cache: "no-store" });
       /* 401 = session expirée : retour PROPRE à l'écran de connexion
-       * (plus jamais de données silencieusement figées — correctif du
-       * 28/11 : le compteur portfolio restait à son ancienne valeur
-       * sans qu'on comprenne pourquoi). */
+       * (jamais de données silencieusement figées : sans cela, le
+       * compteur portfolio gardait son ancienne valeur sans
+       * explication). */
       if (res.status === 401) {
         sessionExpiree();
         return;
@@ -946,9 +936,9 @@ export function AdminPage() {
     }
   }, [sessionExpiree]);
 
-  /* VOLET 24 — PROJETS DU PORTFOLIO : projets administrés (avec leur
-   *  statut) + identifiants des réalisations du site supprimées —
-   *  sert au COMPTEUR de l'option « Portfolio du site ». */
+  /* PROJETS DU PORTFOLIO : projets administrés (avec leur
+   * statut) + identifiants des réalisations du site supprimées —
+   * sert au COMPTEUR de l'option « Portfolio du site ». */
   const chargerProjets = useCallback(async () => {
     try {
       const res = await fetch("/api/admin/projects", { cache: "no-store" });
@@ -971,13 +961,13 @@ export function AdminPage() {
     }
   }, [sessionExpiree]);
 
-  /* CORRECTIF M26 (28/11/2026) — COMPTEUR TOUJOURS JUSTE, À L'INSTANT :
-   *  la relecture du stockage GitHub juste après une écriture peut
-   *  être PÉRIMÉE (lecture-après-écriture non garantie — mesuré :
-   *  jusqu'à ~4 s) : le compteur restait figé après une publication
-   *  puis sautait tard. Chaque action du portfolio met donc à jour
-   *  l'état D'APRÈS LA RÉPONSE du serveur (le projet complet
-   *  enregistré) — le compteur bouge AU MÊME INSTANT que l'action. */
+  /* COMPTEUR TOUJOURS JUSTE, À L'INSTANT :
+   * la relecture du stockage GitHub juste après une écriture peut
+   * être PÉRIMÉE (lecture-après-écriture non garantie — mesuré :
+   * jusqu'à ~4 s) : le compteur restait figé après une publication
+   * puis sautait tard. Chaque action du portfolio met donc à jour
+   * l'état D'APRÈS LA RÉPONSE du serveur (le projet complet
+   * enregistré) — le compteur bouge AU MÊME INSTANT que l'action. */
   const majProjetPortfolio = useCallback((projet: { id: string; statut: string }) => {
     setProjetsPortfolio((anciens) => [
       ...anciens.filter((p) => p.id !== projet.id),
@@ -1059,7 +1049,7 @@ export function AdminPage() {
     setFactureCible(null);
     setApercuFacture(null);
     setPreRemplissage(null);
-    /* VOLET 17 : icône verte sur le toast de déconnexion. */
+    /* icône verte sur le toast de déconnexion. */
     toast({
       title: "Espace fermé",
       description: "À bientôt dans votre back-office.",
@@ -1073,22 +1063,21 @@ export function AdminPage() {
     setVueDocs("liste");
     setDocEnEdition(null);
     setVueFactures("liste");
-    /* VOLET 29 — arrivée dans Prospects : le tableau se RECHARGE
-     *  (il reflète immédiatement le dernier import du scraping) ;
-     *  VOLET 39 : ce rechargement est devenu SILENCIEUX — le tableau
-     *  s'affiche instantanément depuis la mémoire et les données
-     *  fraîches arrivent en arrière-plan sans le faire disparaître ;
-     *  arrivée dans Audit par la NAVIGATION (pas par le bouton
-     *  « Analyser », qui passe par amenerVersAudit) : l'amorce est
-     *  oubliée — le champ URL repart vide. */
+    /* arrivée dans Prospects : le tableau se RECHARGE
+     * (il reflète immédiatement le dernier import du scraping) ;
+     * ce rechargement est devenu SILENCIEUX — le tableau
+     * s'affiche instantanément depuis la mémoire et les données
+     * fraîches arrivent en arrière-plan sans le faire disparaître ;
+     * arrivée dans Audit par la NAVIGATION (pas par le bouton
+     * « Analyser », qui passe par amenerVersAudit) : l'amorce est
+     * oubliée — le champ URL repart vide. */
     if (s === "prospects") setProspectsRafraichir((n) => n + 1);
     if (s === "audit") setAuditAmorce(null);
   }
 
-  /** VOLET 29 — depuis le bouton « Analyser » d'un prospect de
-   *  l'espace Prospects : ouvre l'outil d'AUDIT COMPLET avec l'URL du
-   *  site du prospect PRÉREMPLIE — l'analyse démarre directement, et
-   *  le prospect est retenu pour personnaliser l'email proposé. */
+  /** depuis le bouton « Analyser » d'un prospect de
+   * l'espace Prospects : ouvre l'outil d'AUDIT COMPLET avec l'URL * site du prospect PRÉREMPLIE — l'analyse démarre directement, et
+   * le prospect est retenu pour personnaliser l'email proposé. */
   function amenerVersAudit(prospect: ProspectAmorce) {
     setAuditAmorce({
       url: prospect.url,
@@ -1115,9 +1104,9 @@ export function AdminPage() {
     if (s === "devis") setPreRemplissage(null);
   }
 
-  /** VOLET 16 — créer un devis DEPUIS UNE DEMANDE reçue : l'espace
+  /** créer un devis DEPUIS UNE DEMANDE reçue : l'espace
       de création s'ouvre avec les coordonnées du demandeur
-      pré-remplies et un récapitulatif de sa demande. VOLET 18 : si la
+      pré-remplies et un récapitulatif de sa demande. si la
       demande a été TRADUITE (client anglophone), le récapitulatif
       affiche le message TRADUIT en français — la version d'origine
       reste lisible dans le tableau des demandes. */
@@ -1152,12 +1141,12 @@ export function AdminPage() {
     setVueFactures("selection");
   }
 
-  /** VOLET 20 — générer un DEVIS depuis une proposition commerciale
-   *  (bouton « générer le devis » de la liste des propositions) :
-   *  l'espace de création s'ouvre PRÉ-REMPLI — nom du destinataire,
-   *  numéro client, montant, périmètre rédigé en texte riche mis en
-   *  forme, délai, calendrier, modalités en notes (rédaction experte
-   *  de devis). */
+  /** générer un DEVIS depuis une proposition commerciale
+   * (bouton « générer le devis » de la liste des propositions) :
+   * l'espace de création s'ouvre PRÉ-REMPLI — nom du destinataire,
+   * numéro client, montant, périmètre rédigé en texte riche mis en
+   * forme, délai, calendrier, modalités en notes (rédaction experte
+   * de devis). */
   function creerDevisDepuisProposition(prop: PropositionRecord) {
     setSection("devis");
     setVueDocs("creation");
@@ -1166,11 +1155,11 @@ export function AdminPage() {
     setPreRemplissage(preRemplissageDevisDepuisProposition(prop));
   }
 
-  /** VOLET 20 — devis MARQUÉ SIGNÉ (PDF téléversé) : redirection
-   *  automatique vers la GÉNÉRATION DE FACTURE de ce devis (demande
-   *  de l'éditeur : « lorsqu'on marque un devis signé,
-   *  automatiquement on est redirigé vers la génération de facture
-   *  de ce devis »). */
+  /** devis MARQUÉ SIGNÉ (PDF téléversé) : redirection
+   * automatique vers la GÉNÉRATION DE FACTURE de ce devis (demande
+   * de l'éditeur : « lorsqu'on marque un devis signé,
+   * automatiquement on est redirigé vers la génération de facture
+   * de ce devis »). */
   function devisSigne(devis: DocumentRecord) {
     setFactureCible(devis);
   }
@@ -1187,10 +1176,10 @@ export function AdminPage() {
     devis: documents.filter((d) => d.docType === "devis").length,
     factures: documents.filter((d) => d.docType === "facture").length,
     propositions: documents.filter((d) => d.docType === "proposition").length,
-    /* CORRECTIF 28/11 — le compteur de l'option « Portfolio » est le
-     *  TOTAL des projets CONTENUS DANS L'ESPACE (publiés ET
-     *  brouillons — demande de l'éditeur) : projets administrés
-     *  (tous statuts) + réalisations du site encore en place. */
+    /* le compteur de l'option « Portfolio » est le
+     * TOTAL des projets CONTENUS DANS L'ESPACE (publiés ET
+     * brouillons — demande de l'éditeur) : projets administrés
+     * (tous statuts) + réalisations du site encore en place. */
     portfolio:
       projetsPortfolio.length +
       (PROJETS_SITE as readonly { id: string }[]).filter(
@@ -1205,11 +1194,11 @@ export function AdminPage() {
     [documents],
   );
 
-  /* VOLET 23 — ANTI-DOUBLON (demande de l'éditeur : « une fois que
-   *  c'est enregistré, si on clique encore sur générer, ça doit
-   *  REFUSER par un toast et dire que le document existe déjà —
-   *  pareil pour la génération de devis, etc. ») : numéros déjà
-   *  générés par type, transmis aux générateurs. */
+  /* ANTI-DOUBLON (demande de l'éditeur : « une fois que
+   * c'est enregistré, si on clique encore sur générer, ça doit
+   * REFUSER par un toast et dire que le document existe déjà —
+   * pareil pour la génération de devis, etc. ») : numéros déjà
+   * générés par type, transmis aux générateurs. */
   const numerosPropositions = useMemo(
     () => documents.filter((d) => d.docType === "proposition").map((d) => d.numero),
     [documents],
@@ -1242,16 +1231,16 @@ export function AdminPage() {
           setAuthed(true);
           chargerDemandes();
           chargerDocuments();
-          /* VOLET 24 — le compteur de l'option « Portfolio du site » se
-           *  remplit dès la connexion (comme les documents). */
+          /* le compteur de l'option « Portfolio du site » se
+           * remplit dès la connexion (comme les documents). */
           chargerProjets();
         }}
       />
     );
   }
 
-  /* VOLET 34 (29/11/2026) — RÉORGANISATION COMPLÈTE DU BACK-OFFICE
-   * (demande de l'éditeur) : navigation verticale dans un PANEL
+  /* RÉORGANISATION COMPLÈTE DU BACK-OFFICE
+   * : navigation verticale dans un PANEL
    * GAUCHE persistant — MENUS GROUPÉS (Pilotage / Documents
    * commerciaux / Prospection / Site) et SOUS-MENUS contextuels
    * (les vues de création et de facturation s'ouvrent directement
@@ -1347,13 +1336,13 @@ export function AdminPage() {
 
   return (
     <div className="section-deep min-h-screen lg:flex">
-      {/* ---------- PANEL VERTICAL GAUCHE (VOLET 34, 29/11/2026) ----------
+      {/* ---------- PANEL VERTICAL GAUCHE ----------
           Réorganisation complète du back-office (demande de
           l'éditeur) : navigation verticale dans un panneau gauche
           persistant — logo + « BACK-OFFICE » en tête, menus groupés
           (Pilotage / Documents commerciaux / Prospection / Site)
           avec SOUS-MENUS contextuels ; en pied de panneau ne reste
-          QUE la fermeture de l'espace (volet 35 : plus de footer ni
+          QUE la fermeture de l'espace (plus de footer ni
           de bouton Actualiser). Le contenu gagne toute la largeur
           restante. Mobile / tablette : le panneau devient un TIROIR
           superposé (bouton menu dans la barre). AUCUN footer public
@@ -1364,17 +1353,16 @@ export function AdminPage() {
           menuOuvert ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        {/* Tête du panneau : logo + BACK-OFFICE — VOLET 35
-            (30/11/2026) : le logo du panneau REDIRIGE VERS LE SITE
+        {/* Tête du panneau : logo + BACK-OFFICE — le logo du panneau REDIRIGE VERS LE SITE
             WEB PUBLIC (le « Tableau de bord » reste dans le menu) ;
             la mention « Espace privé — Stevens Akpovi » est
             supprimée, « BACK-OFFICE » est centré verticalement.
-            VOLET 37 (30/11/2026) : le bouton « Fermer l'espace »
+            le bouton « Fermer l'espace »
             monte dans l'entête, TOTALEMENT à droite du texte
             « BACK-OFFICE », en bouton ICÔNE SEULE (demande de
             l'éditeur) — le pied de panneau disparaît donc
             entièrement : plus rien sous la navigation.
-            VOLET 39 (30/11/2026) : l'espace interne HAUT et BAS de
+            l'espace interne HAUT et BAS de
             cette entête est RÉDUIT DE MOITIÉ (py-4 → py-2, demande
             de l'éditeur) — l'entête passe de 76 à 60 px de haut. */}
         <div className="flex items-center gap-3 border-b border-[#e4e4e4]/10 px-5 py-2">
@@ -1395,8 +1383,7 @@ export function AdminPage() {
           <p className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-[0.22em] text-white uppercase">
             Back-office
           </p>
-          {/* Fermeture de l'espace (déconnexion) — VOLET 37 :
-              icône seule, même traitement visuel que le bouton de
+          {/* Fermeture de l'espace (déconnexion) — icône seule, même traitement visuel que le bouton de
               fermeture du tiroir ; le libellé complet reste
               accessible (aria-label + info-bulle au survol). */}
           <button
@@ -1420,7 +1407,7 @@ export function AdminPage() {
         </div>
 
         {/* MENUS GROUPÉS + SOUS-MENUS contextuels
-            VOLET 41 (30/11/2026) — PLUS AUCUNE BARRE DE DÉFILEMENT
+            PLUS AUCUNE BARRE DE DÉFILEMENT
             HORIZONTALE : le débordement horizontal est ROGNÉ (les
             libellés trop longs sont élégamment tronqués en points de
             suspension) — le panneau reste NET, quelle que soit la
@@ -1587,7 +1574,7 @@ export function AdminPage() {
                 <Receipt className="h-4 w-4" aria-hidden="true" />
                 Nouvelle facture
               </BoutonAction>
-              {/* VOLET 19 — raccourci vers la gestion du portfolio. */}
+              {/* raccourci vers la gestion du portfolio. */}
               <BoutonAction onClick={() => allerA("portfolio")}>
                 <Briefcase className="h-4 w-4" aria-hidden="true" />
                 Ajouter un projet au portfolio
@@ -1608,7 +1595,7 @@ export function AdminPage() {
         )}
 
         {/* ---------------- PROPOSITIONS COMMERCIALES ----------------
-            VOLET 16 : gabarit personnel de l'éditeur (PDF fourni en
+            gabarit personnel de l'éditeur (PDF fourni en
             exemple) — formulaire structuré par sections. */}
         {section === "propositions" && vueDocs === "creation" && (
           <>
@@ -1625,7 +1612,7 @@ export function AdminPage() {
               onEnregistre={chargerDocuments}
               toast={toast}
               sessionExpiree={sessionExpiree}
-              /* VOLET 23 — anti-doublon : numéros de propositions déjà
+              /* anti-doublon : numéros de propositions déjà
                   générées. */
               numerosExistants={numerosPropositions}
             />
@@ -1671,7 +1658,7 @@ export function AdminPage() {
             />
           </>
         )}
-        {/* VOLET 17 : la vue liste n'apparaît PLUS sous la page de
+        {/* la vue liste n'apparaît PLUS sous la page de
             création — uniquement sur la page de présentation. */}
         {section === "propositions" && (vueDocs === "liste" || (vueDocs === "edition" && !docEnEdition)) && (
           <>
@@ -1690,7 +1677,7 @@ export function AdminPage() {
               toast={toast}
               sessionExpiree={sessionExpiree}
               onModifier={modifierDocument}
-              /* VOLET 20 — générer un devis pré-rempli depuis la
+              /* générer un devis pré-rempli depuis la
                   proposition (rédaction experte). */
               onGenererDevis={creerDevisDepuisProposition}
             />
@@ -1715,7 +1702,7 @@ export function AdminPage() {
               toast={toast}
               sessionExpiree={sessionExpiree}
               preRemplissage={preRemplissage}
-              /* VOLET 23 — anti-doublon : numéros de devis déjà
+              /* anti-doublon : numéros de devis déjà
                   générés. */
               numerosExistants={numerosDevis}
             />
@@ -1759,7 +1746,7 @@ export function AdminPage() {
               sessionExpiree={sessionExpiree}
               onModifier={modifierDocument}
               onFacturer={(d) => setFactureCible(d as DocumentRecord)}
-              /* VOLET 20 — devis marqué signé : redirection automatique
+              /* devis marqué signé : redirection automatique
                    vers la génération de facture. */
               onSigne={devisSigne}
             />
@@ -1779,12 +1766,12 @@ export function AdminPage() {
               documents={documents}
               onChoisir={(d) => setFactureCible(d)}
               onCreerDevis={() => ouvrirCreation("devis")}
-              /* VOLET 24 — clic sur le statut « Facturée (n°) » : la
+              /* clic sur le statut « Facturée (n°) » : la
                   facture s'ouvre en APERÇU SUR PLACE — la vue de
                   sélection ne bouge PAS ; fermé, on la retrouve. */
               onVoirFacture={(f) => setApercuFacture(f)}
             />
-            {/* VOLET 24 — APERÇU PLEIN ÉCRAN de la facture, OUVERT SUR
+            {/* APERÇU PLEIN ÉCRAN de la facture, OUVERT SUR
                 PLACE dans la vue de sélection des devis : fermé (croix
                 ou Échap), on RETROUVE la sélection des devis. */}
             {apercuFacture ? (
@@ -1817,7 +1804,7 @@ export function AdminPage() {
           </>
         )}
 
-        {/* ---------------- PORTFOLIO DU SITE (VOLET 19) ----------------
+        {/* ---------------- PORTFOLIO DU SITE ----------------
             Projets ajoutés au site public depuis l'espace admin :
             brouillon ou publication directe, images compressées,
             traduction anglaise optionnelle. */}
@@ -1826,21 +1813,18 @@ export function AdminPage() {
             stockageConfigure={stockageConfigure}
             toast={toast}
             sessionExpiree={sessionExpiree}
-            /* CORRECTIF M26 (28/11/2026) — le COMPTEUR de l'option
+            /* le COMPTEUR de l'option
                « Portfolio du site » se met à jour IMMÉDIATEMENT après
                chaque action de l'espace (publication, dépublication,
                suppression, enregistrement), d'après la RÉPONSE du
-               serveur — et à chaque chargement de la liste (retour de
-               l'éditeur : « quand on publie ou qu'on supprime, le
-               chiffre doit se mettre à jour — il doit correspondre au
-               nombre réel de projets »). */
+               serveur — et à chaque chargement de la liste. */
             onProjetsChangent={chargerProjets}
             onMajProjet={majProjetPortfolio}
             onSupprimeProjet={supprimerProjetPortfolio}
           />
         )}
 
-        {/* ---------------- SCRAPING (VOLET 27) ----------------
+        {/* ---------------- SCRAPING ----------------
             Prospection d'entreprises pour le service de web design :
             trois outils de scraping (fiches d'entreprises par lieu et
             niche « Google Maps », pages d'entreprises Instagram,
@@ -1856,7 +1840,7 @@ export function AdminPage() {
           />
         )}
 
-        {/* ---------------- PROSPECTS (VOLET 29) ----------------
+        {/* ---------------- PROSPECTS ----------------
             Le tableau de tous les prospects importés du scraping,
             par lots d'import (séparés par une ligne en gras plus
             claire, date et heure d'importation en vertical) :
@@ -1874,9 +1858,9 @@ export function AdminPage() {
           />
         )}
 
-        {/* ---------------- AUDIT (VOLET 28) ----------------
+        {/* ---------------- AUDIT ----------------
             Analyse de sites web pour qualifier les prospects et les
-            chantiers : VOLET 29 — UN SEUL OUTIL d'audit complet
+            chantiers : UN SEUL OUTIL d'audit complet
             (performance, SEO on-page, structure / design /
             copywriting / conversion), rapport par blocs, PDF « audit
             complet », axes d'amélioration en modale et historique
@@ -1894,7 +1878,7 @@ export function AdminPage() {
           />
         )}
 
-        {/* VOLET 35 (30/11/2026) — la bande « Espace privé de
+        {/* la bande « Espace privé de
             pilotage… » est SUPPRIMÉE DÉFINITIVEMENT (demande de
             l'éditeur : « supprime la bande […] définitivement du
             back-office »). La rubrique se termine sur son contenu. */}

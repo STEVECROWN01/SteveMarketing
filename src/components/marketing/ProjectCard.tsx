@@ -5,15 +5,14 @@ import { ArrowRight } from "lucide-react";
 import { useRouter } from "@/components/router-context";
 import { Reveal } from "@/components/motion/Reveal";
 import { MonoImage, DirectionalIcon } from "@/components/media/Media";
-/* VOLET 18 — i18n : libellés du bouton et attributs alt/aria-label
+/* i18n : libellés du bouton et attributs alt/aria-label
    interpolés via t()/tf() — les données du projet viennent du parent
    (déjà traduites quand il utilise useSite()). */
 import { useT } from "@/i18n";
 
 /**
  * Carte de réalisation — présentation calquée sur la section
- * « Websites We Created » de sheragency.com : grande capture du
- * site, nom du projet, bouton « Voir Le Projet ». La carte entière
+ * « Websites We Created » de sheragency.com : grande capture * site, nom du projet, bouton « Voir Le Projet ». La carte entière
  * et le bouton mènent à la page de présentation du projet
  * (route #/projet/<id>), comme les fiches de la référence.
  */
@@ -26,7 +25,7 @@ export interface Project {
   cta: string;
   url: string;
   desktop: string;
-  /* VOLET 19 : les projets créés depuis l'espace admin n'ont pas
+  /* les projets créés depuis l'espace admin n'ont pas
      de variante @2x — les champs deviennent OPTIONNELS, la capture
      simple est servie (et porte ses propres dimensions). */
   desktop2x?: string;
@@ -51,7 +50,7 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
         href={`/projet/${project.id}`}
         onClick={goProject}
         aria-label={tf("Voir Le Projet — {name}", { name: project.name })}
-        /* VOLET 42 (30/11/2026) — LE VERRE TRANSPARENT QUITTE LE
+        /* LE VERRE TRANSPARENT QUITTE LE
            MOCKUP (demande de l'éditeur : « le mockup des projets
            est un peu flou (…) genre avec une vignette blanche qui
            rend ça flou. Ce n'est pas bien (…) on va juste mettre la
@@ -65,7 +64,7 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
         className="group media-group carte-nette flex h-full flex-col overflow-hidden rounded-2xl bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_30px_60px_-35px_rgba(28,28,28,0.4)]"
       >
         {/* Capture du site — COUVRE LA CARTE de gauche à droite et
-            au top (demande de l'éditeur, 16/11/2026) : plein cadre,
+            au top : plein cadre,
             sans marge ni arrondi propre (la carte rogne les coins
             hauts). Sur bureau : noir et blanc au repos, la couleur
             se révèle + zoom léger au survol de la carte ; sur
@@ -82,7 +81,7 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
         />
 
         {/* Nom du projet + bouton — seuls ces contenus gardent les
-            marges intérieures de la carte. VOLET 42 : c'est ici,
+            marges intérieures de la carte. c'est ici,
             SEULEMENT ici, que vit le verre dépoli (le mockup
             au-dessus reste net). */}
         <div className="carte-ice-bas flex flex-1 flex-col p-4 sm:p-5">

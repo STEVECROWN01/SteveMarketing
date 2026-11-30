@@ -3,7 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { SITE } from "@/lib/site";
-/* VOLET 18 — i18n : textes de la popup via t()/tf() ; la mention
+/* i18n : textes de la popup via t/tf ; la mention
    Calendly (traduite) est passée au gabarit tf(). */
 import { useSite, useT } from "@/i18n";
 

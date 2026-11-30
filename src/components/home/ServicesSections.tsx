@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
 import { SectionHeading, CTAButton, CTAIcons, RichText } from "@/components/marketing/Marketing";
-/* VOLET 18 — i18n : SERVICES_SUMMARY / INCLUDED traduits via useContenu. */
+/* i18n : SERVICES_SUMMARY / INCLUDED traduits via useContenu. */
 import { useContenu, useT } from "@/i18n";
 import { useRouter } from "@/components/router-context";
 
@@ -23,15 +23,15 @@ const INCLUDED_ICONS = [PenTool, Search];
 
 /**
  * SECTION 06 — DES SOLUTIONS ADAPTÉES À VOS OBJECTIFS (fond clair)
- *  Résumé à TROIS cartes (Site Web Professionnel, Page de vente,
- *  Refonte de Site Web) alignées sur une seule rangée — demande de
- *  l'éditeur (13/11/2026) ; la page Services conserve le détail
- *  complet des six offres.
+ * Résumé à TROIS cartes (Site Web Professionnel, Page de vente,
+ * Refonte de Site Web) alignées sur une seule rangée — demande de
+ * l'éditeur ; la page Services conserve le détail
+ * complet des six offres.
  * SECTION 07 — AVANTAGES INCLUS (fond sombre)
- *  NB : la section « DÉVELOPPER VOTRE VISIBILITÉ » (services
- *  complémentaires) a été supprimée de l'accueil à la demande de
- *  l'éditeur (13/11/2026) — elle reste détaillée sur la page
- *  Services.
+ * NB : la section « DÉVELOPPER VOTRE VISIBILITÉ » (services
+ * complémentaires) a été supprimée de l'accueil à la demande de
+ * l'éditeur — elle reste détaillée sur la page
+ * Services.
  */
 export function ServicesSection() {
   const router = useRouter();
@@ -47,8 +47,7 @@ export function ServicesSection() {
         <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
           <SectionHeading eyebrow={SERVICES_SUMMARY.eyebrow} title={SERVICES_SUMMARY.title} tone="light" className="max-w-2xl" />
           <Reveal direction="up" delay={0.15}>
-            {/* La page Services a été supprimée (demande de l'éditeur,
-                15/11/2026) — le détail de l'offre et le processus vivent
+            {/* La page Services a été supprimée — le détail de l'offre et le processus vivent
                 désormais sur la page Méthode. */}
             <a
               href="/methode"

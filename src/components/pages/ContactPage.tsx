@@ -12,7 +12,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { useRouter } from "@/components/router-context";
-/* VOLET 18 — i18n : CTA_LABELS via useContenu, SITE via useSite ; textes
+/* i18n : CTA_LABELS via useContenu, SITE via useSite ; textes
    inline via t()/tf(). Les phrases RECONSTITUÉES coupées autour des
    LIENS et BOUTONS fonctionnels (email, LinkedIn, WhatsApp, devis,
    appel) sont traduites ENTIÈRES (clé complète), puis DÉCOUPÉES sur le
@@ -22,12 +22,12 @@ import { useContenu, useSite, useT } from "@/i18n";
 
 /**
  * PAGE CONTACT — présentation calquée sur « /contact-us » de
- * sheragency.com (demande de l'éditeur, 13/11/2026) :
+ * sheragency.com :
  * fond sombre + deux orbes lumineux ; à gauche le grand titre
  * « Contact » et le bouton blanc « Demander Un Devis » (vers la page
  * dédiée) ; à droite trois accordéons puis « Laissez-moi un
  * message » et le formulaire — refait EXACTEMENT comme le widget
- * « Website Contact Form » de la référence (15/11/2026) : libellés
+ * « Website Contact Form » de la référence : libellés
  * blancs, rangées deux colonnes, entrées blanches, bouton pilule
  * blanche demi-largeur « Entrer En Contact ». Le formulaire
  * transmet automatiquement les informations à
@@ -86,7 +86,7 @@ export function ContactPage() {
   return (
     <section
       aria-label={t("Page contact")}
-      /* VOLET 18 — PLUS DE overflow-hidden DIRECTEMENT sur la section :
+      /* PLUS DE overflow-hidden DIRECTEMENT sur la section :
          un ancêtre avec overflow ≠ visible NEUTRALISE le
          position: sticky de la colonne gauche (le collage à l’écran
          demandé par l’éditeur ne jouait pas — mesuré top=-542 px au
@@ -113,7 +113,7 @@ export function ContactPage() {
       <div className="container-site relative">
         <div className="grid gap-14 lg:grid-cols-[0.42fr_0.58fr] lg:gap-16 xl:gap-24">
           {/* ---------- Colonne gauche : titre + bouton devis ---------- */}
-          {/* VOLET 18 (25/11/2026) — COLONNE GAUCHE COLLÉE À L'ÉCRAN
+          {/* COLONNE GAUCHE COLLÉE À L'ÉCRAN
               (demande de l'éditeur) : au défilement sur bureau, le
               bloc texte (description, bouton, cinq étoiles) se CALA
               à l'écran (position sticky, self-start) — c'est la

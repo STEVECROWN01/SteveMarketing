@@ -5,7 +5,7 @@ import { XCircle, HelpCircle } from "lucide-react";
 import { Reveal, RevealText } from "@/components/motion/Reveal";
 import { SectionHeading, CTAButton, CTAIcons, RichText } from "@/components/marketing/Marketing";
 import { MonoImage } from "@/components/media/Media";
-/* VOLET 18 — i18n : PROBLEM / QUESTIONING traduits via useContenu. */
+/* i18n : PROBLEM / QUESTIONING traduits via useContenu. */
 import { useContenu, useT } from "@/i18n";
 import { ASSETS } from "@/lib/site";
 
@@ -48,14 +48,12 @@ export function ProblemSection() {
 
             {/* Visuel : image principale « problème » + seconde
                 illustration épinglée PAR-DESSUS, en bas, de façon
-                oblique — agrandie encore davantage (74 % de la largeur,
-                demande de l'éditeur, 13/11/2026).
-                Image PRINCIPALE : comportement standard du site
-                (16/11/2026) — noir et blanc au repos sur bureau,
+                oblique — agrandie encore davantage (74 % de la largeur).
+                Image PRINCIPALE : comportement standard du site — noir et blanc au repos sur bureau,
                 couleur au survol, couleur d'origine sur tablette et
                 mobile.
                 Image ÉPINGLÉE : EXCLUSIVEMENT en noir et blanc
-                (demande de l'éditeur, 18/11/2026 : « Je veux que
+                (demande de l'éditeur, : « Je veux que
                 l'image épinglée […] soit exclusivement en
                 blanc-noir ») — forceMono verrouille le filtre sur
                 TOUS les écrans, mobile et tablette compris, et
@@ -105,14 +103,14 @@ export function ProblemSection() {
 }
 
 /** SECTION 03 — REMISE EN QUESTION (fond clair)
- *  Contenus de gauche RESTAURÉS à leur place (demande de l'éditeur,
- *  14/11/2026 : la réorganisation des six bandes en deux colonnes ×
- *  trois rangées avait été faite, mais le bloc-titre « VOUS AVEZ
- *  DÉJÀ UN SITE ? » + le texte descriptif — qui se trouvaient à
- *  GAUCHE, les bandes de questions à DROITE — avaient été supprimés
- *  par erreur). Désormais : titre + texte à gauche, six bandes en
- *  deux colonnes × trois rangées à droite, puis le bloc conclusion
- *  + CTA. */
+ * Contenus de gauche RESTAURÉS à leur place (demande de l'éditeur,
+ * : la réorganisation des six bandes en deux colonnes ×
+ * trois rangées avait été faite, mais le bloc-titre « VOUS AVEZ
+ * DÉJÀ UN SITE ? » + le texte descriptif — qui se trouvaient à
+ * GAUCHE, les bandes de questions à DROITE — avaient été supprimés
+ * par erreur). Désormais : titre + texte à gauche, six bandes en
+ * deux colonnes × trois rangées à droite, puis le bloc conclusion
+ * + CTA. */
 export function QuestioningSection() {
   const { QUESTIONING } = useContenu();
   const { t } = useT();
@@ -158,7 +156,7 @@ export function QuestioningSection() {
               {QUESTIONING.conclusion}
             </p>
             {/* CTA « Demander Mon Audit Gratuit » → page dédiée
-                #/audit-gratuit (18/11/2026) : le bouton promettait un
+                #/audit-gratuit : le bouton promettait un
                 audit mais menait au formulaire de contact — il ouvre
                 désormais le VRAI formulaire d'audit, avec l'URL du
                 site actuel en champ obligatoire. */}

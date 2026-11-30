@@ -5,35 +5,27 @@ import { ASSETS, PROJECTS, SITE } from "@/lib/site";
 import { resoudreSegments, metaDeChemin, CHEMINS_PUBLICS } from "@/lib/routes";
 
 /**
- * ROUTE ATTRAPE-TOUT — VOLET 40 (30/11/2026) : URLs RÉELLES.
+ * ROUTE ATTRAPE-TOUT : chaque chemin public (/methode,
+ * /referencement-seo, /contact, /demander-un-devis, /projet/<id>…)
+ * est servi ICI avec :
+ * - l'HTML de la BONNE page, rendu côté serveur (pageInitial) ;
+ * - ses MÉTADONNÉES dédiées (title, description, Open Graph,
+ * Twitter, canonical) issues de PAGES (source unique) ;
+ * - les anciens alias en 301 (/processus, /services → /methode ;
+ * /accueil et les anciennes pages piliers → /) ;
+ * - 404 pour tout chemin inconnu (page not-found.tsx).
  *
- * AVANT : tout le site vivait derrière des fragments (#/methode…) —
- * le serveur ne voyait QU'UNE page (l'accueil) : Google n'indexait
- * que la racine et les métadonnées étaient posées côté client.
- *
- * MAINTENANT : chaque chemin public (/methode, /referencement-seo,
- * /contact, /demander-un-devis, /projet/<id>…) est servi ICI avec :
- *  - l'HTML de la BONNE page, rendu côté serveur (pageInitial) ;
- *  - ses MÉTADONNÉES dédiées (title, description, Open Graph,
- *    Twitter, canonical) issues de PAGES (source unique) ;
- *  - les anciens alias en 301 (/processus, /services → /methode ;
- *    /accueil → /) ;
- *  - 404 pour tout chemin inconnu (page not-found.tsx, comportement
- *    du 19/11 préservé).
- *
- * Les pages piliers SEO statiques (/conception-site-web,
- * /refonte-site-web, volet 38) et les routes /api/* restent des
- * routes propres : les segments statiques priment sur l'attrape-tout.
+ * Les routes /api/* restent des routes propres : les segments
+ * statiques priment sur l'attrape-tout.
  */
 
 type Props = { params: Promise<{ slug: string[] }> };
 
-/** Prérendu STATIQUE de toutes les pages connues (volet 40) : chaque
- *  URL publique — pages principales, pages projet, et l'écran de
- *  connexion admin — est générée au build avec son HTML complet et
- *  ses métadonnées, comme les pages piliers du volet 38. Les chemins
- *  inconnus restent dynamiques → 404 ; les alias sont résolus en
- *  redirection AVANT tout prérendu. */
+/** Prérendu STATIQUE de toutes les pages connues : chaque URL
+ * publique — pages principales, pages projet et l'écran de
+ * connexion admin — est générée au build avec son HTML complet et
+ * ses métadonnées. Les chemins inconnus restent dynamiques → 404 ;
+ * les alias sont résolus en redirection AVANT tout prérendu. */
 export function generateStaticParams(): { slug: string[] }[] {
   return [
     ...CHEMINS_PUBLICS.map((chemin) => ({ slug: chemin.replace(/^\//, "").split("/") })),
@@ -43,7 +35,7 @@ export function generateStaticParams(): { slug: string[] }[] {
 }
 
 /** Segments d'URL décodés (les identifiants de projet peuvent porter
- *  des caractères encodés). */
+ * des caractères encodés). */
 function segmentsPropres(slug: string[] | undefined): string[] {
   return (slug ?? []).map((s) => decodeURIComponent(s)).filter((s) => s.length > 0);
 }

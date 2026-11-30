@@ -1,5 +1,5 @@
 /**
- * VOLET 41 (30/11/2026) — FILTRE DE CIBLAGE STRICT du scraping.
+ * FILTRE DE CIBLAGE STRICT du scraping.
  *
  * Demande de l'éditeur : « Lorsqu'on cible un pays, c'est
  * uniquement les entreprises de ce pays que ça doit cibler (…) Ça
@@ -18,16 +18,16 @@
  * entier remontaient dès que la niche était mentionnée.
  *
  * CORRECTIF — deux niveaux :
- *  - STRICT (Google Maps, qui connaît le pays de CHAQUE fiche par
- *    son adresse) : une entreprise est gardée SEULEMENT si son pays
- *    correspond au pays ciblé, si sa ville correspond à la ville
- *    ciblée (quand une ville est choisie) et si sa catégorie
- *    correspond à la niche demandée (racines de mots) ;
- *  - PAR PREUVE (Instagram / LinkedIn, où le pays n'est pas toujours
- *    publié) : le pays (et la ville) entrent dans la RECHERCHE, et
- *    toute entreprise qui montre la preuve d'un AUTRE pays est
- *    ÉCARTÉE ; sans preuve de pays, l'entreprise reste (la
- *    recherche était déjà ciblée sur le pays).
+ * - STRICT (Google Maps, qui connaît le pays de CHAQUE fiche par
+ * son adresse) : une entreprise est gardée SEULEMENT si son pays
+ * correspond au pays ciblé, si sa ville correspond à la ville
+ * ciblée (quand une ville est choisie) et si sa catégorie
+ * correspond à la niche demandée (racines de mots) ;
+ * - PAR PREUVE (Instagram / LinkedIn, où le pays n'est pas toujours
+ * publié) : le pays (et la ville) entrent dans la RECHERCHE, et
+ * toute entreprise qui montre la preuve d'un AUTRE pays est
+ * ÉCARTÉE ; sans preuve de pays, l'entreprise reste (la
+ * recherche était déjà ciblée sur le pays).
  */
 import type { EntrepriseScraped } from "./types";
 import { PAYS_MONDE } from "./pays";
@@ -47,14 +47,14 @@ export function sansAccents(s: string): string {
 }
 
 /** Nom usuel d'un pays du drop-down : la partie AVANT la virgule
- *  (« Bolivie, état plurinational de » → « bolivie ») — c'est le nom
- *  qu'on trouve dans les adresses et les bios. */
+ * (« Bolivie, état plurinational de » → « bolivie ») — c'est le nom
+ * qu'on trouve dans les adresses et les bios. */
 function nomUsuel(paysNom: string): string {
   return sansAccents(paysNom.split(",")[0]);
 }
 
 /** Le nom du pays ciblé, tel qu'il apparaît dans les textes
- *  (minuscule normalisé). */
+ * (minuscule normalisé). */
 function cibleNormalisee(paysNom: string): string {
   const usuelle = nomUsuel(paysNom);
   if (usuelle) return usuelle;
@@ -62,7 +62,7 @@ function cibleNormalisee(paysNom: string): string {
 }
 
 /** Pays explicite d'une entreprise (champ pays ou fin d'adresse —
- *  les adresses se terminent par le pays). */
+ * les adresses se terminent par le pays). */
 export function paysEntreprise(e: EntrepriseScraped): string {
   if (e.pays && e.pays.trim()) return sansAccents(e.pays);
   if (e.adresse) {
@@ -82,8 +82,8 @@ function texteLocalisation(e: EntrepriseScraped): string {
 /* ---------------- Correspondance PAYS ---------------- */
 
 /** Racines des mots d'un nom de pays (« république française » →
- *  « republ », « franc ») — comparaison tolérante aux formes
- *  longues des noms de pays. */
+ * « republ », « franc ») — comparaison tolérante aux formes
+ * longues des noms de pays. */
 function racinesPays(nom: string): string[] {
   return sansAccents(nom)
     .split(" ")
@@ -107,9 +107,9 @@ export function paysCorrespond(e: EntrepriseScraped, paysCible: string): boolean
 }
 
 /** PREUVE D'AUTRE PAYS : l'entreprise montre-t-elle explicitement
- *  un pays DIFFÉRENT de la cible ? (utilisé par Instagram/LinkedIn
- *  où l'absence de pays ne doit pas écarter une entreprise sinon
- *  légitime — la recherche était déjà ciblée). */
+ * un pays DIFFÉRENT de la cible ? (utilisé par Instagram/LinkedIn
+ * où l'absence de pays ne doit pas écarter une entreprise sinon
+ * légitime — la recherche était déjà ciblée). */
 export function paysDifferent(e: EntrepriseScraped, paysCible: string): boolean {
   if (!paysCible) return false;
   const cible = cibleNormalisee(paysCible);
@@ -143,10 +143,10 @@ export function villeCorrespond(e: EntrepriseScraped, villeCible: string): boole
 /* ---------------- Correspondance NICHE (catégorie) ---------------- */
 
 /** Racines des mots significatifs d'une requête de niche
- *  (« clinique dentaire » → clin, dent ; « restaurant » → rest) —
- *  QUATRE premiers caractères : « dentaire » et « dentiste »
- *  partagent « dent », « coiffure » et « coiffeur » partagent
- *  « coif », « restaurant » et « restauration » partagent « rest ». */
+ * (« clinique dentaire » → clin, dent ; « restaurant » → rest) —
+ * QUATRE premiers caractères : « dentaire » et « dentiste »
+ * partagent « dent », « coiffure » et « coiffeur » partagent
+ * « coif », « restaurant » et « restauration » partagent « rest ». */
 export function racinesNiche(motsCles: string): string[] {
   return sansAccents(motsCles)
     .split(" ")
@@ -155,9 +155,9 @@ export function racinesNiche(motsCles: string): string[] {
 }
 
 /** La catégorie de l'entreprise correspond-elle à la niche
- *  demandée ? (au moins UNE racine retrouvée dans la niche, le nom
- *  ou la bio — l'orthographe anglaise des catégories OSM passe par
- *  les racines communes : « dentist » ↔ « dentiste » ↔ « dentai… »). */
+ * demandée ? (au moins UNE racine retrouvée dans la niche, le nom
+ * ou la bio — l'orthographe anglaise des catégories OSM passe par
+ * les racines communes : « dentist » ↔ « dentiste » ↔ « dentai… »). */
 export function nicheCorrespond(e: EntrepriseScraped, motsCles: string): boolean {
   const racines = racinesNiche(motsCles);
   if (racines.length === 0) return true;
@@ -198,7 +198,7 @@ export function filtrerCiblageStrict(
 }
 
 /** PAR PREUVE — Instagram / LinkedIn : la recherche porte le pays
- *  (et la ville) ; on écarte ceux qui prouvent un AUTRE pays. */
+ * (et la ville) ; on écarte ceux qui prouvent un AUTRE pays. */
 export function filtrerCiblagePreuve(
   entreprises: EntrepriseScraped[],
   cible: { pays?: string; ville?: string },

@@ -1,9 +1,8 @@
 /**
- * VOLET 29 (28/11/2026) — PAYS DU MONDE pour le ciblage du scraping :
+ * PAYS DU MONDE pour le ciblage du scraping :
  * liste des pays (noms français), triée alphabétiquement — le
  * drop-down de PAYS du formulaire de scraping. Les VILLES de chaque
- * pays sont servies à la demande par /villes-monde.json (générées du
- * jeu de données publiques GeoNames cities15000 — villes de plus de
+ * pays sont servies à la demande par /villes-monde.json (générées * jeu de données publiques GeoNames cities15000 — villes de plus de
  * 25 000 habitants, minimum 8 par pays).
  *
  * Fichier généré par scripts/preparer-pays-villes.py — ne pas éditer à

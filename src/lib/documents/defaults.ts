@@ -13,11 +13,11 @@
 import type { CoordonneesBancaires, DemandeDocument, LigneDocument } from "./types";
 
 /** Émetteur — identité affichée en haut de chaque document.
- *  VOLET 17 : « Professionnel : Stevens AKPOVI » (majuscules,
- *    demande de l'éditeur).
- *  VOLET 18 — sous-texte et pays possèdent leur équivalent ANGLAIS
- *    (subTextEn / paysEn) : le gabarit les choisit selon la langue
- *    du document ; les valeurs françaises restent la référence. */
+ * « Professionnel : Stevens AKPOVI » (majuscules,
+ * demande de l'éditeur).
+ * sous-texte et pays possèdent leur équivalent ANGLAIS
+ * (subTextEn / paysEn) : le gabarit les choisit selon la langue
+ * du document ; les valeurs françaises restent la référence. */
 export const EMETTEUR = {
   societe: "Stevens AKPOVI",
   subText: "Concepteur de sites web professionnels",
@@ -33,7 +33,7 @@ export const EMETTEUR = {
 } as const;
 
 /** Coordonnées bancaires par défaut (celles du projet K.Quotes) —
- *  VOLET 17 : plus de champ « Banque » (ligne supprimée). */
+ * plus de champ « Banque » (ligne supprimée). */
 export const BANQUE_DEFAUT: CoordonneesBancaires = {
   titulaire: "TCHOGNON STEVENS AKPOVI",
   iban: "MT33CFTE28904000000000006119777",
@@ -41,7 +41,7 @@ export const BANQUE_DEFAUT: CoordonneesBancaires = {
 };
 
 /** Conditions générales de vente — celles de K.Quotes, adaptées aux
- *  prestations de création de sites web. */
+ * prestations de création de sites web. */
 export const CONDITIONS_GENERALES: string[] = [
   "Mission réalisée à distance.",
   "Livraison des livrables au format numérique.",
@@ -50,9 +50,9 @@ export const CONDITIONS_GENERALES: string[] = [
   "Les informations transmises par le client restent strictement confidentielles.",
 ];
 
-/** VOLET 18 — CGV ANGLAISES : traduction fidèle ligne à ligne de
- *  CONDITIONS_GENERALES, imprimées par le gabarit des documents en
- *  langue "en" (devis/factures). */
+/** CGV ANGLAISES : traduction fidèle ligne à ligne de
+ * CONDITIONS_GENERALES, imprimées par le gabarit des documents en
+ * langue "en" (devis/factures). */
 export const CONDITIONS_GENERALES_EN: string[] = [
   "The assignment is carried out remotely.",
   "Deliverables are provided in digital format.",
@@ -61,19 +61,18 @@ export const CONDITIONS_GENERALES_EN: string[] = [
   "Any information provided by the client remains strictly confidential.",
 ];
 
-/** Validité par défaut des devis (jours) — 15 jours (volet 15). */
+/** Validité par défaut des devis (jours) — 15 jours. */
 export const VALIDITE_JOURS = 15;
 
 export const NOTE_DEFAUT =
   "Je reste à votre disposition pour toute question complémentaire et vous remercie pour votre confiance.";
 
 /* ------------------------------------------------------------------
- * VOLET 18 — TEXTES PAR DÉFAUT PAR LANGUE
+ * TEXTES PAR DÉFAUT PAR LANGUE
  *
  * Référence unique des textes pré-remplis d'un NOUVEAU devis : le
  * formulaire s'en sert (1) pour pré-remplir selon la langue choisie,
- * (2) pour DÉTECTER les champs encore « par défaut » au moment du
- * switch FR/EN — seul un texte NON personnalisé est traduit, jamais
+ * (2) pour DÉTECTER les champs encore « par défaut » au moment * switch FR/EN — seul un texte NON personnalisé est traduit, jamais
  * un texte rédigé. Les valeurs FR sont les textes historiques,
  * MOT POUR MOT (le comportement français reste identique).
  * ------------------------------------------------------------------ */
@@ -138,12 +137,12 @@ function nouvelleLigne(partial: Partial<LigneDocument> & { designation: string; 
 }
 
 /** Pré-remplissage par défaut d'un NOUVEAU DEVIS : prestation type
- *  de l'offre de Stevens (site web professionnel), client à
- *  compléter. VOLET 17 : description RÉDIGÉE (texte riche) au lieu
- *  des puces, délai estimé porté par le document.
- *  VOLET 18 — paramètre `langue` ("fr" par défaut) : les textes par
- *  défaut et la langue du document suivent la langue choisie ; les
- *  valeurs FR restent identiques mot pour mot. */
+ * de l'offre de Stevens (site web professionnel), client à
+ * compléter. description RÉDIGÉE (texte riche) au lieu
+ * des puces, délai estimé porté par le document.
+ * paramètre `langue` ("fr" par défaut) : les textes par
+ * défaut et la langue du document suivent la langue choisie ; les
+ * valeurs FR restent identiques mot pour mot. */
 export function devisParDefaut(
   langue: "fr" | "en" = "fr",
 ): Omit<DemandeDocument, "docType" | "numeroClient" | "date"> {
@@ -171,7 +170,7 @@ export function devisParDefaut(
 }
 
 /** Pré-remplissage par défaut d'une NOUVELLE PROPOSITION
- *  COMMERCIALE. */
+ * COMMERCIALE. */
 export function propositionParDefaut(): Omit<DemandeDocument, "docType" | "numeroClient" | "date"> & {
   phases: { titre: string; delai: string }[];
 } {
@@ -190,10 +189,10 @@ export function propositionParDefaut(): Omit<DemandeDocument, "docType" | "numer
 }
 
 /** EXEMPLE-MODÈLE (demande de l'éditeur : « il y aura un exemplaire
- *  comme modèle pour faire savoir ce que serait le document quand on
- *  va le générer ») : client de démonstration fictif, complet et
- *  réaliste — chargeable en un clic dans le formulaire pour voir le
- *  rendu final avant le premier vrai document. */
+ * comme modèle pour faire savoir ce que serait le document quand on
+ * va le générer ») : client de démonstration fictif, complet et
+ * réaliste — chargeable en un clic dans le formulaire pour voir le
+ * rendu final avant le premier vrai document. */
 export function exempleModele(): Partial<DemandeDocument> & { phases: { titre: string; delai: string }[] } {
   return {
     client: {

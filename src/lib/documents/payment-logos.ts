@@ -1,10 +1,10 @@
 /**
  * Badges des modes de paiement — copie de K.Quotes (src/lib/payment-logos.ts)
- * adaptée VOLET 24 (27/11/2026) : SVG embarqués en data URI, aucune
+ * adaptée SVG embarqués en data URI, aucune
  * dépendance fichier, fonctionnels dans l'aperçu iframe comme dans le
  * PDF Puppeteer.
  *
- * VOLET 24 — LISIBILITÉ (demande de l'éditeur : « le badge gris
+ * LISIBILITÉ (demande de l'éditeur : « le badge gris
  * “Bank transfer” du mode de paiement n'est pas lisible — même en
  * zoomant. Ça doit être lisible, sur les devis comme sur les
  * factures ») : les badges passent d'un canvas de 18 px de haut
@@ -23,7 +23,7 @@ function svgToDataUri(svg: string): string {
 }
 
 /** Canvas commun : 24 px de haut, texte Arial gras 13,5 px centré
- *  (baseline 16,5), coin arrondi 3,5 px. */
+ * (baseline 16,5), coin arrondi 3,5 px. */
 const H = 24;
 const Y = 16.5;
 const FS = 13.5;
@@ -48,8 +48,7 @@ const SVG_LOGOS: Record<string, string> = {
   "Virement bancaire": badge(124, "#374151", "Bank Transfer", "#fff"),
 };
 
-/** Hauteur d'affichage du badge dans le document (px CSS) — VOLET 24 :
- *  22 px (16 px avant), pour une écriture enfin lisible. */
+/** Hauteur d'affichage du badge dans le document (px CSS) — * 22 px (16 px avant), pour une écriture enfin lisible. */
 export const HAUTEUR_BADGE_PAIEMENT = 22;
 
 export function getPaymentMethodLogo(methodName: string): string | null {

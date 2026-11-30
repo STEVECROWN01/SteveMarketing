@@ -1,15 +1,15 @@
 /**
- * VOLET 29 (28/11/2026) — RAPPORTS PDF DE L'AUDIT COMPLET.
+ * RAPPORTS PDF DE L'AUDIT COMPLET.
  *
  * Deux documents professionnels, générés en HTML puis rendus en PDF
  * par le navigateur du back-office (même moteur que les documents
  * commerciaux) :
- * VOLET 35 (30/11/2026) — l'analyse « structure / design /
- *    copywriting / conversion » est SUPPRIMÉE : le document porte
- *    la synthèse, les blocs PERFORMANCE et SEO, puis les CAPTURES
- *    DE LA PAGE (vue bureau et vue mobile, mockups côte à côte) ;
- *  - les AXES D'AMÉLIORATION : tout ce qu'il faut corriger, par
- *    bloc et par priorité, pour amener le site à 100 %.
+ * l'analyse « structure / design /
+ * copywriting / conversion » est SUPPRIMÉE : le document porte
+ * la synthèse, les blocs PERFORMANCE et SEO, puis les CAPTURES
+ * DE LA PAGE (vue bureau et vue mobile, mockups côte à côte) ;
+ * - les AXES D'AMÉLIORATION : tout ce qu'il faut corriger, par
+ * bloc et par priorité, pour amener le site à 100 %.
  *
  * Aucune requête externe : polices système, images en data URI.
  */
@@ -111,7 +111,7 @@ function htmlValeurSecurisee(s: string): string {
 }
 
 /** La synthèse notée (bandeau + note globale + les deux blocs —
- *  VOLET 35 : performance et SEO uniquement). */
+ * performance et SEO uniquement). */
 function htmlSynthese(a: AuditComplet): string {
   const perf = scorePerformanceComposite(a.performance);
   const lignes = [
@@ -225,10 +225,10 @@ function htmlSeo(a: AuditComplet): string {
   </div>`;
 }
 
-/** Le bloc CAPTURES DE LA PAGE — VOLET 35 : vue bureau et vue
- *  mobile en mockups CÔTE À CÔTE, même hauteur (remplace l'ancien
- *  bloc structure / design / copywriting / conversion). Les audits
- *  d'avant le volet 35 n'ont que la capture bureau (design.capture). */
+/** Le bloc CAPTURES DE LA PAGE — vue bureau et vue
+ * mobile en mockups CÔTE À CÔTE, même hauteur (remplace l'ancien
+ * bloc structure / design / copywriting / conversion). Les audits
+ * plus anciens n'ont que la capture bureau (design.capture). */
 function htmlCaptures(a: AuditComplet): string {
   const bureau = a.captures?.bureau ?? a.design?.capture ?? "";
   const mobile = a.captures?.mobile ?? "";

@@ -7,48 +7,48 @@ import type { LotProspects, ProspectEnregistre } from "@/lib/prospects/types";
 import { VERDICTS_LIBELLES } from "@/lib/scraping/qualite-site";
 
 /**
- * VOLET 29 (28/11/2026) — ESPACE « PROSPECTS » DU BACK-OFFICE.
+ * ESPACE « PROSPECTS » DU BACK-OFFICE.
  *
- * VOLET 35 (30/11/2026) — SIMPLIFICATION DEMANDÉE PAR L'ÉDITEUR :
- *  - les colonnes SUIVI et AUDIT disparaissent du tableau ;
- *  - le bouton ANALYSER apparaît AU SURVOL de la rangée du prospect :
- *    le contenu de la rangée se GRISSE légèrement et le bouton
- *    s'affiche par-dessus — uniquement pour les entreprises QUI ONT
- *    UN SITE WEB (c'est le site qu'on analyse) ;
- *  - on peut SÉLECTIONNER des prospects pour les supprimer, ou TOUT
- *    SUPPRIMER — chaque suppression demande une CONFIRMATION par
- *    modale d'avertissement.
+ * SIMPLIFICATION DEMANDÉE PAR L'ÉDITEUR :
+ * - les colonnes SUIVI et AUDIT disparaissent du tableau ;
+ * - le bouton ANALYSER apparaît AU SURVOL de la rangée du prospect :
+ * le contenu de la rangée se GRISSE légèrement et le bouton
+ * s'affiche par-dessus — uniquement pour les entreprises QUI ONT
+ * UN SITE WEB (c'est le site qu'on analyse) ;
+ * - on peut SÉLECTIONNER des prospects pour les supprimer, ou TOUT
+ * SUPPRIMER — chaque suppression demande une CONFIRMATION par
+ * modale d'avertissement.
  *
  * Les données restent enregistrées dans le dépôt GitHub privé de
  * stockage du back-office : prospects/prospects.json (source de
  * vérité) et prospects/prospects.xlsx, mis à jour à chaque
  * modification — on ne les perd jamais.
  *
- * VOLET 39 (30/11/2026) — AFFICHAGE INSTANTANÉ (demande de
+ * AFFICHAGE INSTANTANÉ (demande de
  * l'éditeur : « quand on ouvre l'espace des prospects, ça prend
  * trop de temps pour s'afficher »). Cause mesurée : chaque
  * ouverture attendait l'aller-retour complet serveur → API
  * GitHub (1 à 3 s de spinner), même quand les données venaient
- * d'être lues. Correctif « stale-while-revalidate » :
- *  - les derniers lots lus restent en MÉMOIRE (portée module :
- *  le panneau se rouvre instantanément tant que le site reste
- *  chargé) ;
- *  - à l'ouverture, le tableau s'affiche IMMÉDIATEMENT depuis
- *  cette mémoire, et un rafraîchissement SILENCIEUX vers GitHub
- *  part en arrière-plan — les données fraîches (dernier import
- *  du scraping compris) remplacent les anciennes dès qu'elles
- *  arrivent, sans jamais faire disparaître le tableau ;
- *  - le grand spinner ne s'affiche plus que au TOUT PREMIER
- *  chargement (aucune donnée connue) ;
- *  - la sélection est préservée sur les rafraîchissements (seuls
- *  les prospects disparus de la source en sortent) ;
- *  - si le rafraîchissement échoue alors que des données
- *  s'affichent, le tableau RESTE et un bandeau explique que les
- *  dernières données connues sont affichées.
+ * d'être lues. Pattern « stale-while-revalidate » :
+ * - les derniers lots lus restent en MÉMOIRE (portée module :
+ * le panneau se rouvre instantanément tant que le site reste
+ * chargé) ;
+ * - à l'ouverture, le tableau s'affiche IMMÉDIATEMENT depuis
+ * cette mémoire, et un rafraîchissement SILENCIEUX vers GitHub
+ * part en arrière-plan — les données fraîches (dernier import
+ * du scraping compris) remplacent les anciennes dès qu'elles
+ * arrivent, sans jamais faire disparaître le tableau ;
+ * - le grand spinner ne s'affiche plus que au TOUT PREMIER
+ * chargement (aucune donnée connue) ;
+ * - la sélection est préservée sur les rafraîchissements (seuls
+ * les prospects disparus de la source en sortent) ;
+ * - si le rafraîchissement échoue alors que des données
+ * s'affichent, le tableau RESTE et un bandeau explique que les
+ * dernières données connues sont affichées.
  */
 
-/** VOLET 39 — mémoire des derniers lots lus (partagée entre les
- *  montages du panneau tant que la page est chargée). */
+/** mémoire des derniers lots lus (partagée entre les
+ * montages du panneau tant que la page est chargée). */
 let cacheLots: LotProspects[] | null = null;
 
 type TypeToast = (t: { title: string; description?: string; variant?: "default" | "destructive" }) => void;
@@ -86,19 +86,19 @@ export function EspaceProspects({
   toast: TypeToast;
   sessionExpiree: () => void;
   /** Ouvre l'audit du site du prospect — l'URL est PRÉREMPLIE et
-   *  l'email personnalisé y sera proposé à partir du rapport. */
+   * l'email personnalisé y sera proposé à partir du rapport. */
   onAnalyser: (prospect: ProspectAmorce) => void;
   /** Clé changée par l'appelant pour forcer le rechargement. */
   rafraichir: number;
 }) {
-  /* VOLET 39 — amorcée depuis la mémoire au remontage : le tableau
-   *  est rendu DÈS LA PREMIÈRE IMAGE ; « chargement » ne vaut vrai
-   *  que si rien n'est encore connu (première ouverture). */
+  /* amorcée depuis la mémoire au remontage : le tableau
+   * est rendu DÈS LA PREMIÈRE IMAGE ; « chargement » ne vaut vrai
+   * que si rien n'est encore connu (première ouverture). */
   const [lots, setLots] = useState<LotProspects[]>(() => cacheLots ?? []);
   const [chargement, setChargement] = useState(() => cacheLots === null);
   const [erreur, setErreur] = useState<string | null>(null);
 
-  /* VOLET 35 — SÉLECTION pour la suppression + modales de
+  /* SÉLECTION pour la suppression + modales de
    * confirmation (« Supprimer la sélection » / « Tout supprimer »). */
   const [selection, setSelection] = useState<Set<string>>(new Set());
   const [suppressionEnCours, setSuppressionEnCours] = useState(false);
@@ -120,10 +120,10 @@ export function EspaceProspects({
         return;
       }
       setLots(data.lots ?? []);
-      cacheLots = data.lots ?? []; /* VOLET 39 : mémoire à jour */
-      /* VOLET 39 — la sélection est conservée : seuls les prospects
-       *  disparus de la source en sortent (suppression, autre
-       *  onglet) ; les toujours-présents restent cochés. */
+      cacheLots = data.lots ?? []; /* mémoire à jour */
+      /* la sélection est conservée : seuls les prospects
+       * disparus de la source en sortent (suppression, autre
+       * onglet) ; les toujours-présents restent cochés. */
       setSelection((precedente) => {
         if (precedente.size === 0) return precedente;
         const presents = new Set((data.lots ?? []).flatMap((l) => l.prospects.map((p) => p.id)));
@@ -142,9 +142,9 @@ export function EspaceProspects({
 
   const tous = useMemo(() => lots.flatMap((l) => l.prospects), [lots]);
 
-  /** VOLET 35 — SUPPRIME les prospects sélectionnés (après
-   *  confirmation) : la sélection disparaît des lots (les lots vidés
-   *  disparaissent), le classeur GitHub est mis à jour. */
+  /** SUPPRIME les prospects sélectionnés (après
+   * confirmation) : la sélection disparaît des lots (les lots vidés
+   * disparaissent), le classeur GitHub est mis à jour. */
   async function supprimerSelection() {
     if (suppressionEnCours || selection.size === 0) return;
     setSuppressionEnCours(true);
@@ -184,8 +184,8 @@ export function EspaceProspects({
     }
   }
 
-  /** VOLET 35 — TOUT SUPPRIMER (après confirmation) : l'espace est
-   *  vidé, le classeur GitHub est mis à jour. */
+  /** TOUT SUPPRIMER (après confirmation) : l'espace est
+   * vidé, le classeur GitHub est mis à jour. */
   async function toutSupprimer() {
     if (suppressionEnCours) return;
     setSuppressionEnCours(true);
@@ -272,7 +272,7 @@ export function EspaceProspects({
             <RefreshCw className={`h-4 w-4 ${chargement ? "animate-spin" : ""}`} aria-hidden="true" />
             Actualiser
           </BoutonAction>
-          {/* VOLET 35 — SUPPRESSION : sélection + tout supprimer,
+          {/* SUPPRESSION : sélection + tout supprimer,
               toujours avec confirmation. */}
           {selection.size > 0 ? (
             <BoutonAction onClick={() => setModaleSelection(true)}>
@@ -289,12 +289,12 @@ export function EspaceProspects({
         </div>
       </div>
 
-      {/* VOLET 39 — le grand spinner ne s'affiche plus qu'au TOUT
-       *  PREMIER chargement (aucune donnée en mémoire) ; ensuite,
-       *  le tableau reste TOUJOURS à l'écran : les rafraîchissements
-       *  se font en arrière-plan (seule l'icône du bouton Actualiser
-       *  tourne) et remplacent les données sans faire disparaître la
-       *  table. */}
+      {/* le grand spinner ne s'affiche plus qu'au TOUT
+       * PREMIER chargement (aucune donnée en mémoire) ; ensuite,
+       * le tableau reste TOUJOURS à l'écran : les rafraîchissements
+       * se font en arrière-plan (seule l'icône du bouton Actualiser
+       * tourne) et remplacent les données sans faire disparaître la
+       * table. */}
       {chargement && lots.length === 0 ? (
         <Carte className="flex items-center justify-center gap-3 px-6 py-16">
           <Loader2 className="h-5 w-5 animate-spin text-[#e4e4e4]" aria-hidden="true" />
@@ -320,9 +320,9 @@ export function EspaceProspects({
         </Carte>
       ) : (
         <>
-          {/* VOLET 39 — rafraîchissement arrière-plan échoué : le
-           *  tableau reste affiché, un bandeau non bloquant explique
-           *  que ce sont les dernières données connues. */}
+          {/* rafraîchissement arrière-plan échoué : le
+           * tableau reste affiché, un bandeau non bloquant explique
+           * que ce sont les dernières données connues. */}
           {erreur ? (
             <Carte className="mb-4 flex flex-wrap items-center justify-between gap-3 px-5 py-3">
               <p className="text-sm text-[#ffdede]">
@@ -348,7 +348,7 @@ export function EspaceProspects({
 
           {/* Le tableau des prospects — chaque lot d'import commence
               par sa ligne-séparatrice en gras plus claire, et sa
-              date/heure d'importation en VERTICAL. VOLET 35 : plus de
+              date/heure d'importation en VERTICAL. plus de
               colonnes Suivi ni Audit — le bouton Analyser apparaît AU
               SURVOL de la rangée (contenu légèrement grisé). */}
           <Carte className="overflow-hidden">
@@ -418,7 +418,7 @@ export function EspaceProspects({
                       const analyse = Boolean(p.siteWeb);
                       return (
                         <tr key={p.id} className="group border-b border-[#e4e4e4]/8 align-top hover:bg-[#e4e4e4]/4">
-                          {/* Sélection pour suppression (VOLET 35) */}
+                          {/* Sélection pour suppression */}
                           <td className="px-2 py-3 transition-opacity group-hover:opacity-60">
                             <input
                               type="checkbox"
@@ -471,8 +471,8 @@ export function EspaceProspects({
                           <td className="max-w-[200px] px-3 py-3 text-xs leading-snug text-[#c8c8c8] transition-opacity group-hover:opacity-60">
                             {texteOu(p.adresse, "—")}
                           </td>
-                          {/* Site web — VOLET 32 : le diagnostic suit le
-                              prospect. VOLET 35 : AU SURVOL de la rangée,
+                          {/* Site web — le diagnostic suit le
+                              prospect. AU SURVOL de la rangée,
                               le bouton ANALYSER apparaît par-dessus le
                               contenu grisé — uniquement si l'entreprise
                               a un site web. */}
@@ -548,7 +548,7 @@ export function EspaceProspects({
       )}
 
       {/* MODALE DE CONFIRMATION — SUPPRESSION DE LA SÉLECTION
-          (VOLET 35 : « le bouton de suppression doit être accompagné
+          (« le bouton de suppression doit être accompagné
           d'un modal d'avertissement, de confirmation du moins »). */}
       <ModaleContenu
         ouvert={modaleSelection}

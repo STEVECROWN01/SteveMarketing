@@ -2,7 +2,7 @@ import React from "react";
 
 /**
  * ICÔNES DE MARQUES RÉELLES — monochrome (« en blanc-noir », demande
- * de l'éditeur, 15/11/2026) : les vrais glyphes des réseaux, et non
+ * de l'éditeur) : les vrais glyphes des réseaux, et non
  * des icônes « fabriquées ».
  * - LinkedIn : tracé officiel du logo (simple-icons) ;
  * - WhatsApp : tracé officiel de la bulle + combiné (simple-icons) ;

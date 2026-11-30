@@ -5,13 +5,13 @@ import { useReducedMotion } from "framer-motion";
 
 /**
  * Animations au scroll — EXCLUSIVEMENT au défilement vers le bas
- * (demande de l'éditeur) :
+ * :
  * - en descendant, chaque élément s'anime (translation + fondu) à
- *   l'entrée dans le viewport ;
+ * l'entrée dans le viewport ;
  * - en remontant, le contenu apparaît immédiatement, sans rejouer
- *   l'animation — aucune animation ne se déclenche au scroll-up ;
+ * l'animation — aucune animation ne se déclenche au scroll-up ;
  * - un élément qui quitte le viewport est masqué instantanément et
- *   se réanimera à la prochaine descente.
+ * se réanimera à la prochaine descente.
  *
  * Implémentation IntersectionObserver + transitions CSS (remplace les
  * états whileInView de framer-motion) : l'opacité et la translation
@@ -19,15 +19,14 @@ import { useReducedMotion } from "framer-motion";
  * plus rester bloqué invisible après un défilement rapide. Respect de
  * prefers-reduced-motion (contenu statique).
  *
- * MODE « aboveFold » (volet 7 de l'audit, 19/11/2026 — LCP ≤ 1 s) :
+ * MODE « aboveFold » :
  * pour le contenu visible DÈS LE PREMIER RENDU (texte du hero de
  * l'accueil), l'animation d'entrée devient une ANIMATION CSS
  * (.reveal-fold--up / .reveal-fold-word dans globals.css) : elle
  * démarre au premier rendu, SANS attendre l'hydratation ni
  * l'IntersectionObserver. Raison : le mode scroll ci-dessus sert le
  * HTML avec opacity: 0 en état initial — l'élément LCP de l'accueil
- * (le paragraphe du hero) n'était donc peint qu'après chargement du
- * JS + hydratation + retour de l'observateur + délai, mesuré à
+ * (le paragraphe du hero) n'était donc peint qu'après chargement * JS + hydratation + retour de l'observateur + délai, mesuré à
  * ~950 ms en laboratoire (FCP 168 ms) : tout l'écart entre les deux
  * était du temps d'attente JavaScript. Mêmes courbes, durées et
  * décalages que les transitions JS — seul le déclencheur change.
@@ -90,7 +89,7 @@ function useInView<T extends HTMLElement>(threshold: number) {
   const ref = useRef<T | null>(null);
   const [inView, setInView] = useState(false);
   const [animated, setAnimated] = useState(true);
-  /* VOLET 7 (LCP ≤ 1 s) : « visible dès le montage » — vrai lorsque la
+  /* (LCP ≤ 1 s) : « visible dès le montage » — vrai lorsque la
    * PREMIÈRE intersection arrive sans aucun défilement, sur une page
    * ouverte par LIEN PROFOND (écran d'amorçage — window.__amorcageProfond
    * posé par le script boot-deep-route de layout.tsx). Le composant
@@ -102,7 +101,7 @@ function useInView<T extends HTMLElement>(threshold: number) {
    * premier écran qui tarde). Pour du contenu déjà dans le viewport à
    * son montage, il n'y a d'ailleurs rien à « révéler » : le fondu n'a
    * de sens que pour du contenu qui ENTRE dans l'écran au défilement
-   * — comportement inchangé dans tous les autres cas (navigation
+   * comportement inchangé dans tous les autres cas (navigation
    * interne, défilement, remontée). */
   const [visibleDesMontage, setVisibleDesMontage] = useState(false);
   const dejaVu = useRef(false);
@@ -151,13 +150,13 @@ interface RevealProps {
   as?: "div" | "section" | "article" | "li" | "span" | "figure" | "header" | "footer";
   amount?: number;
   /** Contenu visible dès le premier rendu (au-dessus du pli) :
-   *  animation CSS au lieu de l'attente hydratation + IO (volet 7).
-   *  Valeur spéciale "rise" : translation SEULE, sans fondu — pour
-   *  l'ÉLÉMENT LCP : les animations d'opacité ne reçoivent aucune
-   *  repaint du compositeur, l'API LCP n'enregistrerait l'élément
-   *  qu'à la prochaine paint forcée (mesuré 1584 ms pour un texte
-   *  visible dès 200 ms) ; en transform seul l'élément est peint
-   *  dès la première frame et devient candidate LCP immédiatement. */
+   * animation CSS au lieu de l'attente hydratation + IO.
+   * Valeur spéciale "rise" : translation SEULE, sans fondu — pour
+   * l'ÉLÉMENT LCP : les animations d'opacité ne reçoivent aucune
+   * repaint du compositeur, l'API LCP n'enregistrerait l'élément
+   * qu'à la prochaine paint forcée (mesuré 1584 ms pour un texte
+   * visible dès 200 ms) ; en transform seul l'élément est peint
+   * dès la première frame et devient candidate LCP immédiatement. */
   aboveFold?: boolean | "rise";
 }
 
@@ -182,10 +181,8 @@ export function Reveal({
   }
 
   if (aboveFold) {
-    // Volet 7 : animation CSS au premier rendu — voir l'en-tête du
-    // fichier. « both » : l'élément tient son état initial pendant
-    // son délai, comme le font les chorégraphies .hero-anim-* du
-    // bloc visuel (même mécanique, déjà utilisée depuis le 15/11).
+    // animation CSS au premier rendu — voir l'en-tête // fichier. « both » : l'élément tient son état initial pendant
+    // son délai, comme le font les chorégraphies .hero-anim-* // bloc visuel (même mécanique, déjà utilisée depuis le 15/11).
     // aboveFold="rise" : voir RevealProps — réservé à l'élément LCP.
     const foldClass =
       aboveFold === "rise" ? "reveal-fold-rise" : direction === "up" ? "reveal-fold--up" : null;
@@ -203,7 +200,7 @@ export function Reveal({
   const style: React.CSSProperties = inView
     ? visibleDesMontage
       ? {
-          /* Volet 7 : opacité INSTANTANÉE (la candidate LCP est
+          /* opacité INSTANTANÉE (la candidate LCP est
            * enregistrée dès la paint de bascule), translation
            * conservée — voir useInView. */
           opacity: 1,
@@ -221,17 +218,16 @@ export function Reveal({
 }
 
 /** Révélation mot à mot pour les titres (dévoilement progressif des textes).
- *  `boldText` : fragment final du texte à afficher en gras (700) — le reste
- *  du titre reste en graisse normale (400), quel que soit le poids porté
- *  par la classe du conteneur.
- *  `lines` (volet 14, 24/11/2026) : SAUTS DE LIGNE IMPOSÉS — chaque
- *  chaîne du tableau occupe sa PROPRE LIGNE (<span class="block">),
- *  quel que soit l'écran (demande de l'éditeur : le titre du hero
- *  reste TOUJOURS en trois lignes, mobile / tablette / bureau).
- *  `lines.join(" ")` doit reconstituer le texte complet ; le repérage
- *  du fragment en gras se fait sur ce texte reconstitué, il peut donc
- *  chevaucher deux lignes sans perdre un mot. Sans `lines`, le rendu
- *  des appelants existants est strictement inchangé. */
+ * `boldText` : fragment final du texte à afficher en gras (700) — le reste
+ * du titre reste en graisse normale (400), quel que soit le poids porté
+ * par la classe du conteneur.
+ * `lines` : SAUTS DE LIGNE IMPOSÉS — chaque
+ * chaîne du tableau occupe sa PROPRE LIGNE (<span class="block">),
+ * quel que soit l'écran (demande de l'éditeur : le titre du hero
+ * reste TOUJOURS en trois lignes, mobile / tablette / bureau).
+ * `lines.join(" ")` doit reconstituer le texte complet ; le repérage
+ * du fragment en gras se fait sur ce texte reconstitué, il peut donc
+ * chevaucher deux lignes sans perdre un mot. Sans `lines`, le ren * des appelants existants est strictement inchangé. */
 export function RevealText({
   text,
   lines,
@@ -243,18 +239,18 @@ export function RevealText({
   aboveFold = false,
 }: {
   text: string;
-  /** Découpage du texte en lignes imposées (optionnel — volet 14). */
+  /** Découpage du texte en lignes imposées (optionnel). */
   lines?: string[];
   boldText?: string;
   className?: string;
   as?: "span" | "h1" | "h2" | "h3" | "p";
   delay?: number;
   /** Identifiant DOM du titre — nécessaire quand une section le
-   *  désigne par aria-labelledby (ex. page Réservation d'appel,
-   *  audit intégral du 18/11/2026). */
+   * désigne par aria-labelledby (ex. page Réservation d'appel,
+   * audit intégral du ). */
   id?: string;
   /** Titre visible dès le premier rendu : cascade de mots en
-   *  animation CSS, sans attendre l'hydratation (volet 7). */
+   * animation CSS, sans attendre l'hydratation. */
   aboveFold?: boolean;
 }) {
   const reduce = useReducedMotion();
@@ -264,7 +260,7 @@ export function RevealText({
   const useLines = Boolean(lines && lines.length > 0);
 
   // Découpage pur : tête (graisse normale) + partie en gras, dans
-  // l'ordre du texte d'origine. VOLET 14 : la construction se fait
+  // l'ordre du texte d'origine. la construction se fait
   // LIGNE PAR LIGNE avec des décalages cumulés sur le texte
   // reconstitué — le fragment en gras reste gras exactement là où il
   // se trouve, même à cheval sur deux lignes.
@@ -324,11 +320,11 @@ export function RevealText({
   }
 
   if (aboveFold) {
-    // Volet 7 : cascade de mots en animations CSS (reveal-fold-word)
-    // — même cadence (35 ms/mot), même durée (550 ms), même courbe que
+    // cascade de mots en animations CSS (reveal-fold-word)
+    // même cadence (35 ms/mot), même durée (550 ms), même courbe que
     // la version scroll, mais déclenchée au premier rendu (rien sur le
     // chemin critique : ni hydratation, ni IntersectionObserver).
-    // Volet 14 : avec `lines`, chaque ligne imposée est un conteneur
+    // avec `lines`, chaque ligne imposée est un conteneur
     // de niveau BLOC — la cascade continue de mot à mot à travers les
     // lignes (index global).
     if (useLines) {

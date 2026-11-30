@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 
-/* PAGE 404 FRANÇAISE (audit serveur du 19/11 — cinquième volet de
-   l'audit intégral) : toute URL inconnue (/nimporte-quoi, faute de
-   frappe dans un lien partagé) recevait la page 404 PAR DÉFAUT de
-   Next.js, en ANGLAIS (« 404: This page could not be found. »), sans
-   style ni issue de sortie — sur un site 100 % français. Cette page
-   remplace ce message : même fond sombre, mêmes polices (Sora pour
+/* PAGE 404 FRANÇAISE : toute URL inconnue (/nimporte-quoi, faute de
+   frappe dans un lien partagé) reçoit une page dans la langue et le
+   style du site — et non la page 404 PAR DÉFAUT de Next.js, en
+   anglais (« 404: This page could not be found. »), sans style ni
+   issue de sortie. Même fond sombre, mêmes polices (Sora pour
    le titre, Inter pour le texte — les variables de RootLayout), même
    langage visuel que le reste du site (eyebrow, bouton plein).
    Composant serveur volontairement minimal : pas de routeur applicatif
-   (le contexte du routeur à fragments n'existe pas ici), un simple
+   (le contexte du routeur n'existe pas ici), un simple
    lien vers « / » — la racine affiche l'accueil, point d'entrée de
    toute la navigation. */
 

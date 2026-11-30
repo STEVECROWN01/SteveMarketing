@@ -11,26 +11,25 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /** POST /api/documents/pdf — génération du PDF d'un document
- *  commercial (proposition v2 / devis / facture) :
- *  - corps : { document, enregistrer?, langueSortie? } ;
- *  - renvoie TOUJOURS le PDF (téléchargement automatique côté
- *    back-office) ;
- *  - effet secondaire NON BLOQUANT :
- *    `enregistrer` → stockage GitHub du document (dépôt privé).
+ * commercial (proposition v2 / devis / facture) :
+ * - corps : { document, enregistrer?, langueSortie? } ;
+ * - renvoie TOUJOURS le PDF (téléchargement automatique côté
+ * back-office) ;
+ * - effet secondaire NON BLOQUANT :
+ * `enregistrer` → stockage GitHub du document (dépôt privé).
  *
- *  VOLET 30 (29/11/2026) — PLUS AUCUN EMAIL : les documents du
- *  back-office ne sont plus envoyés par copie email (l'ancienne
- *  copie PDF à l'éditeur est SUPPRIMÉE — tout est déjà archivé
- *  dans le dépôt GitHub privé, la boîte mail ne se remplit plus).
- *  Seules les DEMANDES DES VISITEURS du site public partent par
- *  email (voir /api/leads).
+ * PLUS AUCUN EMAIL : les documents * back-office ne sont plus envoyés par copie email (l'ancienne
+ * copie PDF à l'éditeur est SUPPRIMÉE — tout est déjà archivé
+ * dans le dépôt GitHub privé, la boîte mail ne se remplit plus).
+ * Seules les DEMANDES DES VISITEURS du site public partent par
+ * email (voir /api/leads).
  *
- *  VOLET 18 — `langueSortie` ("fr" | "en", optionnel) : langue de la
- *  VERSION TÉLÉCHARGÉE choisie dans le back-office. Elle ne modifie
- *  que le PDF rendu — l'enregistrement conserve la langue DU
- *  document (document.langue) : une version de sortie n'écrase
- *  JAMAIS la langue enregistrée. Sans ce champ, le PDF suit la
- *  langue du document (comportement historique). */
+ * `langueSortie` ("fr" | "en", optionnel) : langue de la
+ * VERSION TÉLÉCHARGÉE choisie dans le back-office. Elle ne modifie
+ * que le PDF rendu — l'enregistrement conserve la langue DU
+ * document (document.langue) : une version de sortie n'écrase
+ * JAMAIS la langue enregistrée. Sans ce champ, le PDF suit la
+ * langue du document (comportement historique). */
 export async function POST(req: NextRequest) {
   if (!verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value)) {
     return NextResponse.json({ ok: false, error: "Non autorisé." }, { status: 401 });
@@ -43,22 +42,21 @@ export async function POST(req: NextRequest) {
   }
 
   const enregistrer = Boolean(body?.enregistrer ?? true);
-  /* VOLET 18 — langue de la VERSION DE SORTIE (uniquement "fr" ou
+  /* langue de la VERSION DE SORTIE (uniquement "fr" ou
    * "en" ; absent → la langue du document elle-même). */
   const langueSortie: "fr" | "en" | null =
     body?.langueSortie === "fr" || body?.langueSortie === "en" ? body.langueSortie : null;
 
   try {
     const document = completerDocument(brut) as ToutDocument;
-    /* VOLET 23 — ANTI-DOUBLON (garde serveur, demande de l'éditeur :
+    /* ANTI-DOUBLON (garde serveur, demande de l'éditeur :
      * « quand on clique encore sur générer une seconde fois, ça doit
      * refuser par un toast et dire que le document existe déjà ») :
      * une CRÉATION (aucun identifiant fourni) d'un numéro déjà
      * enregistré est REFUSÉE ; la mise à jour d'un document existant
      * (identifiant fourni — c'est le cas des factures régénérées)
      * reste libre.
-     * CORRECTIF 28/11 — VITESSE (retour de l'éditeur : « la génération
-     * prend trop de temps ») : la vérification anti-doublon (lecture
+     * VITESSE : la vérification anti-doublon (lecture
      * GitHub) et la GÉNÉRATION DU PDF partent EN PARALLÈLE — le PDF
      * ne dépend pas de la vérification ; en cas de doublon le PDF
      * simplement n'est pas utilisé. */
@@ -66,7 +64,7 @@ export async function POST(req: NextRequest) {
       enregistrer && !brut?.id && isStorageConfigured()
         ? getDocument(buildIdDocument(document.docType, document.numero)).catch(() => null)
         : Promise.resolve(null);
-    /* VOLET 18 — le PDF est rendu dans la langue CHOISIE ; le
+    /* le PDF est rendu dans la langue CHOISIE ; le
      * document ENREGISTRÉ garde sa propre langue.
      * Les propositions commerciales ignorent la langue (template
      * français uniquement — langueSortie jamais envoyée pour elles). */
@@ -96,7 +94,7 @@ export async function POST(req: NextRequest) {
       : document.client.nom;
     const nomFichier = buildNomFichier(document.docType, document.numero, nomPourFichier);
 
-    /* VOLET 30 — PLUS DE COPIE EMAIL : seul le stockage GitHub reste
+    /* PLUS DE COPIE EMAIL : seul le stockage GitHub reste
        (effet secondaire non bloquant, le PDF est renvoyé même s'il
        échoue). */
     let stockageErreur: string | null = null;

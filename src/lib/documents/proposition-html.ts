@@ -1,35 +1,35 @@
 /**
- * RENDU HTML DE LA PROPOSITION COMMERCIALE — VOLET 17 (25/11/2026).
+ * RENDU HTML DE LA PROPOSITION COMMERCIALE — .
  *
  * Reproduction STRICTE du template personnel de l'éditeur (PDF fourni
- * en exemple le 25/11/2026). Toutes les valeurs du gabarit sont
+ * en exemple le ). Toutes les valeurs du gabarit sont
  * MESURÉES SUR LE PDF (extraction PyMuPDF — scripts/extract-layout-*
  * du 25/11) et reportées ici en points typographiques :
  *
- *  - page A4, marges latérales 62,4 pt, fond blanc ;
- *  - page 1 : « PROPOSITION COMMERCIALE » Poppins Medium 8 pt #6b6b6b
- *    (haut à 56,3 pt), titre Poppins Bold 22 pt/27 pt #111111, logo
- *    à droite (hauteur 78,8 pt, haut à 83,1 pt) ;
- *  - bloc VOTRE PROJET / PRESTATAIRE / MONTANT TOTAL / DÉLAI ESTIMÉ :
- *    étiquettes 6,8 pt #6b6b6b, valeurs 11 pt Medium (montant 15 pt
- *    Bold), pas de 32,5 pt, filet clair #e6e6e6 ;
- *  - sections numérotées : numéro 34 pt Bold #e6e6e6 (colonne 62,3 pt),
- *    titre 15 pt Bold #111111, filet #111111 1,2 pt ;
- *  - corps 9,4 pt/15,2 pt, chapeaux 10,4 pt/17 pt Light, interligne
- *    de paragraphe +6,5 pt ;
- *  - périmètre : pastilles noires 21,2 pt (lettre blanche 10 pt Bold),
- *    sous-titres 11,2 pt Bold, tirets « – » 9,2 pt/14,4 pt ;
- *  - investissement : bandeau noir (montant 30 pt Bold blanc) ;
- *  - calendrier : étapes 28,3 pt à pastille noire 22,6 pt ;
- *  - modalités : blocs #f4f4f2 à filet supérieur noir 2 pt (50 % en
- *    26 pt Bold), 2 par rangée (3 par rangée s'il y a trois échéances) ;
- *  - signature : nom 11 pt Bold, titration et site 8,2 pt, filet ;
- *  - pied : « prestataire · Proposition commerciale · site » + « NN /
- *    NN », 7 pt, filet #e6e6e6 à 795,1 pt ;
- *  - filigrane logo (hauteur 353,4 pt, centré, haut à 258,4 pt,
- *    opacité 6 %) sur toutes les pages ;
- *  - en-tête compact pages suivantes : « Proposition commerciale » +
- *    projet 7 pt, logo 32,6 pt, filet clair.
+ * - page A4, marges latérales 62,4 pt, fond blanc ;
+ * - page 1 : « PROPOSITION COMMERCIALE » Poppins Medium 8 pt #6b6b6b
+ * (haut à 56,3 pt), titre Poppins Bold 22 pt/27 pt #111111, logo
+ * à droite (hauteur 78,8 pt, haut à 83,1 pt) ;
+ * - bloc VOTRE PROJET / PRESTATAIRE / MONTANT TOTAL / DÉLAI ESTIMÉ :
+ * étiquettes 6,8 pt #6b6b6b, valeurs 11 pt Medium (montant 15 pt
+ * Bold), pas de 32,5 pt, filet clair #e6e6e6 ;
+ * - sections numérotées : numéro 34 pt Bold #e6e6e6 (colonne 62,3 pt),
+ * titre 15 pt Bold #111111, filet #111111 1,2 pt ;
+ * - corps 9,4 pt/15,2 pt, chapeaux 10,4 pt/17 pt Light, interligne
+ * de paragraphe +6,5 pt ;
+ * - périmètre : pastilles noires 21,2 pt (lettre blanche 10 pt Bold),
+ * sous-titres 11,2 pt Bold, tirets « – » 9,2 pt/14,4 pt ;
+ * - investissement : bandeau noir (montant 30 pt Bold blanc) ;
+ * - calendrier : étapes 28,3 pt à pastille noire 22,6 pt ;
+ * - modalités : blocs #f4f4f2 à filet supérieur noir 2 pt (50 % en
+ * 26 pt Bold), 2 par rangée (3 par rangée s'il y a trois échéances) ;
+ * - signature : nom 11 pt Bold, titration et site 8,2 pt, filet ;
+ * - pied : « prestataire · Proposition commerciale · site » + « NN /
+ * NN », 7 pt, filet #e6e6e6 à 795,1 pt ;
+ * - filigrane logo (hauteur 353,4 pt, centré, haut à 258,4 pt,
+ * opacité 6 %) sur toutes les pages ;
+ * - en-tête compact pages suivantes : « Proposition commerciale » +
+ * projet 7 pt, logo 32,6 pt, filet clair.
  *
  * PAGINATION : moteur commun (pagination-flux.ts) — contenu en flux
  * de blocs, répartis en pages A4 explicites ; la capacité (contenu
@@ -66,8 +66,8 @@ function fmtMontant(n: number, devise: string): string {
   return /[$£]/.test(s) ? `${s}${nb}` : `${nb} ${s}`;
 }
 
-/** VOLET 20 — date longue française (« 26 novembre 2026 ») pour la
- *  ligne « DATE D'ÉMISSION » de la première page. */
+/** date longue française (« 26 novembre 2026 ») pour la
+ * ligne « DATE D'ÉMISSION » de la première page. */
 const MOIS_FR = [
   "janvier", "février", "mars", "avril", "mai", "juin",
   "juillet", "août", "septembre", "octobre", "novembre", "décembre",
@@ -87,7 +87,7 @@ const DEBUT_N_PX = Math.round(88 * 4 / 3);
 /** Rendu complet (HTML autonome) de la proposition commerciale. */
 export function renderPropositionHtml(
   p: PropositionRecord,
-  /* VOLET 19 — logo recadré SERRÉ sur le glyphe (celui du PDF
+  /* logo recadré SERRÉ sur le glyphe (celui du PDF
    * d'exemple) : l'ancien logo-noir.png portait ~25 % de marges
    * transparentes et la marque apparaissait trop petite à hauteur
    * fixe. Le PDF (serverless) passe un data URI ; l'aperçu
@@ -102,8 +102,8 @@ export function renderPropositionHtml(
     : "";
   const montantF = fmtMontant(p.montant, p.devise);
 
-  /* VOLET 23 (27/11/2026) — DESTINATAIRE SOUS LE PRESTATAIRE : la
-   *  rangée DESTINATAIRE s'ajoute SOUS « Votre projet », pleine
+  /* DESTINATAIRE SOUS LE PRESTATAIRE : la
+   * rangée DESTINATAIRE s'ajoute SOUS « Votre projet », pleine
    * largeur, exactement comme les autres rangées du bloc (plus de
    * duo à deux colonnes qui plaçait le prestataire À DROITE du nom
    * du destinataire — demande de l'éditeur : « ça devait être l'un
@@ -194,7 +194,7 @@ ${b.post ? `<p class="para pt-post" data-bloc>${esc(b.post)}</p>` : ""}`;
       (r) => `<div class="paiements-rangee${r.length === 3 ? " trois" : ""}" data-bloc>
 ${r
   .map(
-    (e) => `  <div class="paie-bloc">
+    (e) => ` <div class="paie-bloc">
     <p class="paie-pct">${esc(String(e.pourcentage))}&nbsp;%</p>
     <p class="paie-montant">${esc(e.montantF)}</p>
     <div class="paie-filet"></div>
@@ -271,7 +271,7 @@ ${suite}`;
   .wm img { height: 353.4pt; width: auto; display: block; }
 
   /* ---- En-tête page 1 ---- */
-  /* VOLET 19 (26/11/2026) — LOGO À DROITE : sa HAUTEUR s'aligne sur
+  /* LOGO À DROITE : sa HAUTEUR s'aligne sur
    * la hauteur qu'occupe le TITRE à gauche (demande de l'éditeur :
    * « sa taille est augmentée afin que sa hauteur s'aligne avec la
    * hauteur qu'occupe le titre du document qui est sur la même
@@ -309,14 +309,14 @@ ${suite}`;
   }
   .paire .val { margin: 0; font-size: 11pt; font-weight: 500; line-height: 1.2; color: #111111; }
   .paire .val.montant { font-size: 15pt; font-weight: 700; }
-  /* VOLET 23 — rangée DESTINATAIRE ajoutée (sous « Votre projet ») :
+  /* rangée DESTINATAIRE ajoutée (sous « Votre projet ») :
      marge haute du bloc réduite de 19 pt (47 → 28) — la moitié de la
      compensation ; l'autre moitié vit sur la première section
      (.s-head.t01-dest). Le bloc garde ainsi SA hauteur totale et
      tout ce qui suit démarre AU MÊME ENDROIT qu'avant la rangée. */
   .infos--dest { margin-top: 28pt; }
   .filet-clair { margin: 16.5pt 0 0 0; border-top: 0.6pt solid #e6e6e6; }
-  /* VOLET 20 (26/11/2026) — DATE D'ÉMISSION sous le trait de
+  /* DATE D'ÉMISSION sous le trait de
      séparation : l'espace qui sépare le trait et la date (ci-dessous)
      ÉGALE l'espace qui sépare le trait et le délai estimé ci-dessus
      (16,5 pt — demande de l'éditeur). */
@@ -349,7 +349,7 @@ ${suite}`;
   /* ---- Titres de section ---- */
   .s-head { margin-top: 29.6pt; }
   .s-head.t01 { margin-top: 69.75pt; }
-  /* VOLET 23 — compensation de la rangée DESTINATAIRE : l'espace
+  /* compensation de la rangée DESTINATAIRE : l'espace
      avant la section 01 est réduit de 13 pt (69,75 → 56,75) quand le
      destinataire est renseigné — avec les 19 pt de la marge du bloc
      d'informations, la rangée ajoutée est entièrement absorbée. */
@@ -491,7 +491,7 @@ ${suite}`;
       <p class="lbl">VOTRE PROJET</p>
       <p class="val">${esc(p.projet)}</p>
     </div>
-    <!-- VOLET 23 — DESTINATAIRE SOUS LE PRESTATAIRE, l'un sous
+    <!-- DESTINATAIRE SOUS LE PRESTATAIRE, l'un sous
          l'autre, pleines largeurs, mêmes rangées que le reste du
          bloc (plus de duo à deux colonnes). La rangée est compensée
          par les espaces du bloc et de la section 01 : le contenu au
@@ -518,7 +518,7 @@ ${suite}`;
     </div>
   </div>
   <div class="filet-clair" data-bloc></div>
-  <!-- VOLET 20 — DATE D'ÉMISSION sous le trait de séparation :
+  <!-- DATE D'ÉMISSION sous le trait de séparation :
        l'espace trait → date égale l'espace délai estimé → trait
        (16,5 pt de part et d'autre — demande de l'éditeur). -->
   <div class="paire paire-date" data-bloc>
@@ -545,7 +545,7 @@ ${blocsObjectifs}`,
   <p class="invest-d">${esc(s.investissementTexte)}</p>
 </div>
 ${(s.investissementNotes ?? []).length ? `<div class="fines" data-bloc>
-${(s.investissementNotes ?? []).map((n) => `  <p class="fine">${esc(n)}</p>`).join("\n")}
+${(s.investissementNotes ?? []).map((n) => ` <p class="fine">${esc(n)}</p>`).join("\n")}
 </div>` : ""}`)}
 
   ${section("05", "Calendrier de réalisation", `<div class="delai-ligne" data-bloc>
@@ -585,7 +585,7 @@ ${blocsPaiements}`, " t06")}
   <div class="pied">
     <div class="pied-filet"></div>
     <div class="pied-ligne">
-      <!-- VOLET 22 — la mention « Proposition commerciale » est
+      <!-- la mention « Proposition commerciale » est
            SUPPRIMÉE du pied (demande de l'éditeur) : il ne reste que
            le nom et le site. -->
       <p class="p-gauche">${esc(p.signature.nom)}&nbsp;&nbsp;·&nbsp;&nbsp;<a href="${esc(siteUrl)}">${esc(p.signature.site)}</a></p>
@@ -602,7 +602,7 @@ ${blocsPaiements}`, " t06")}
     enteteCompacte: true,
   })}</script>
 <script>
-/* VOLET 19 — ALIGNEMENT LOGO ↔ TITRE (page 1) : la hauteur du logo
+/* ALIGNEMENT LOGO ↔ TITRE (page 1) : la hauteur du logo
    suit la hauteur du TITRE (min. 78,8 pt = valeur de l'exemple).
    Rejoué quand les polices web arrivent (le titre peut se
    re-calculer) ; l'élément étant positionné en absolu, ce

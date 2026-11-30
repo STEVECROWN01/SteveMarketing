@@ -47,7 +47,7 @@ export async function GET(
 /**
  * Suppression d'un document enregistré.
  *
- * VOLET 20 (26/11/2026) — SUPPRESSION EN CASCADE (demande de
+ * SUPPRESSION EN CASCADE (demande de
  * l'éditeur) : « un devis supprimé doit entraîner automatiquement
  * la suppression de la facture correspondante. Donc lors de la
  * suppression d'un devis, le modal de confirmation doit avertir et
@@ -71,7 +71,7 @@ export async function DELETE(
   }
   const { id } = await params;
   try {
-    /* VOLET 20 — avant la suppression : si le document est un DEVIS,
+    /* avant la suppression : si le document est un DEVIS,
      * retrouver SA FACTURE liée (devisSource) pour l'entraîner. */
     let factureLiee: { id: string; numero: string } | null = null;
     const cible = await getDocument(id);
@@ -87,7 +87,7 @@ export async function DELETE(
       }
     }
 
-    /* VOLET 20 — le PDF SIGNÉ du devis part avec lui. */
+    /* le PDF SIGNÉ du devis part avec lui. */
     if (cible && cible.docType === "devis" && cible.devisSigne) {
       await supprimerFichier(
         `devis-signes/${id}.pdf`,
@@ -97,7 +97,7 @@ export async function DELETE(
 
     await deleteDocument(id);
 
-    /* VOLET 20 — cascade : la facture correspondante disparaît avec
+    /* cascade : la facture correspondante disparaît avec
      * son devis. */
     if (factureLiee) {
       await deleteDocument(factureLiee.id).catch(() => undefined);

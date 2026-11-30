@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/accordion";
 import { Reveal } from "@/components/motion/Reveal";
 import { SectionHeading, CTAButton, CTAIcons, ReassuranceBar, RichText } from "@/components/marketing/Marketing";
-/* VOLET 18 — i18n : CTA_LABELS / FAQ / FINAL_CTA traduits via useContenu ;
+/* i18n : CTA_LABELS / FAQ / FINAL_CTA traduits via useContenu ;
    textes en dur (note de la carte, mention, aria-label) via t(). */
 import { useContenu, useT } from "@/i18n";
 
@@ -18,7 +18,7 @@ import { useContenu, useT } from "@/i18n";
  * SECTION 13 — CONVERSION FINALE (fond profond, halo beige)
  * Sur la limite avec le pied de page : un fondu statique (voile blanc
  * dégradé, comme le fondu bas du hero) remplace l'ancienne lueur
- * circulante — suppression à la demande de l'éditeur, 15/11/2026
+ * circulante — suppression à la demande de l'éditeur,
  * (le voile lui-même vit dans le composant Footer).
  */
 export function FaqSection() {
@@ -112,7 +112,7 @@ export function FinalCtaSection() {
         </Reveal>
 
         <Reveal direction="up" delay={0.2}>
-          {/* Deux CTA seulement (18/11/2026) : le troisième bouton
+          {/* Deux CTA seulement : le troisième bouton
               « Demander Un Audit Gratuit » a été retiré — trois
               choix simultanés freinent la décision (paradoxe du
               choix), et l'audit possède déjà son bouton dédié dans

@@ -14,7 +14,7 @@ import {
   WhatsAppBrandIcon,
 } from "@/components/media/BrandIcons";
 
-/* VOLET 40 — chemins RÉELS : l'accueil vit à la racine. */
+/* chemins RÉELS : l'accueil vit à la racine. */
 const NAV_PAGES: Record<string, string> = {
   accueil: "",
   processus: "methode",
@@ -26,11 +26,10 @@ const NAV_PAGES: Record<string, string> = {
   legal: "mentions-legales",
 };
 
-/** Navigation du header (bureau) — à la demande de l'éditeur
- *  (15/11/2026) : « Accueil » retiré (le logo ramène déjà à
- *  l'accueil), « Contact » retiré, puis « À propos » retiré
- *  (16/11/2026). Ordre éditorial restant :
- *  Méthode, Référencement, Publicité, Portfolio. */
+/** Navigation du header (bureau) : « Accueil » n'y figure pas (le
+ * logo ramène déjà à l'accueil), de même que « Contact » et « À
+ * propos ». Ordre éditorial : Méthode, Référencement, Publicité,
+ * Portfolio. */
 const HEADER_NAV_ITEMS = NAV_ITEMS.filter(
   (item) =>
     item.key !== "accueil" &&
@@ -39,12 +38,11 @@ const HEADER_NAV_ITEMS = NAV_ITEMS.filter(
 );
 
 /** PREMIÈRE colonne du menu plein écran (demande de l'éditeur,
- *  15/11/2026) : les pages majeures — Méthode, Référencement SEO,
- *  Publicité Meta Ads, puis Mes Réalisations. L'entrée
- *  « Référencement International SEO » (ancre de section sur la page
- *  Référencement) a été retirée à la demande de l'éditeur
- *  (16/11/2026). VOLET 18 : libellés traduits via t() — le site
- *  devient bilingue. */
+* : les pages majeures — Méthode, Référencement SEO,
+ * Publicité Meta Ads, puis Mes Réalisations. L'entrée
+ * « Référencement International SEO » (ancre de section sur la page
+ * Référencement) n'y figure pas. Libellés traduits via t — le site
+ * devient bilingue. */
 const MENU_MAIN_ITEMS: { key: string; label: string; section?: string }[] = [
   { key: "processus", label: "Méthode" },
   { key: "referencement", label: "Référencement SEO" },
@@ -53,13 +51,13 @@ const MENU_MAIN_ITEMS: { key: string; label: string; section?: string }[] = [
 ];
 
 /** DEUXIÈME colonne du menu plein écran, nommée « Autre Liens »
- *  (demande de l'éditeur, 15/11/2026, renommée de « Autre » le
- *  16/11/2026) : À propos, Contact et Mentions légales. VOLET 18
- *  (25/11/2026) : les trois icônes réseaux sociaux s'y ajoutent À
- *  LA SUITE des liens — sans décalage au-dessus et SANS trait de
- *  séparation (demande de l'éditeur : le séparateur du panneau
- *  disparaît, les pastilles sociales suivent les éléments
- *  « autres liens »). */
+ * (demande de l'éditeur, , renommée de « Autre » le
+* : À propos, Contact et Mentions légales.
+ * : les trois icônes réseaux sociaux s'y ajoutent À
+ * LA SUITE des liens — sans décalage au-dessus et SANS trait de
+ * séparation (demande de l'éditeur : le séparateur du panneau
+ * disparaît, les pastilles sociales suivent les éléments
+ * « autres liens »). */
 const MENU_OTHER_ITEMS: { key: string; label: string }[] = [
   { key: "aPropos", label: "À propos" },
   { key: "contact", label: "Contact" },
@@ -70,18 +68,18 @@ const MENU_OTHER_ITEMS: { key: string; label: string }[] = [
  * EN-TÊTE — présentation calquée sur le header de sheragency.com :
  * trois blocs sombres #1c1c1c posés sur un bandeau transparent :
  * 1. pastille logo à gauche, collée au bord haut, coins arrondis
- *    en bas uniquement (tab 94×98 sur bureau) ;
+ * en bas uniquement (tab 94×98 sur bureau) ;
  * 2. pilule de navigation centrale (85px, arrondie 9px) : liens
- *    blancs 16px + soulignement qui s'étend depuis le centre au
- *    survol, bouton blanc « Démarrer un projet » à droite (pastille
- *    flèche ↗) — mène à la page de demande de devis ;
+ * blancs 16px + soulignement qui s'étend depuis le centre au
+ * survol, bouton blanc « Démarrer un projet » à droite (pastille
+ * flèche ↗) — mène à la page de demande de devis ;
  * 3. pastille hamburger à droite, collée au bord haut — ouvre le
- *    menu plein écran, comme la référence.
+ * menu plein écran, comme la référence.
  * Le bandeau reste fixe : les pastilles étant opaques, la présentation
  * est identique sur tous les fonds.
  *
  * MENU PLEIN ÉCRAN — deux colonnes (demande de l'éditeur,
- * 15/11/2026) : pages majeures à gauche, colonne « Autre » à droite,
+* : pages majeures à gauche, colonne « Autre » à droite,
  * puis barre de séparation à extrémités fondues et les trois VRAIES
  * icônes de réseaux (email, LinkedIn, WhatsApp) en monochrome.
  */
@@ -94,10 +92,10 @@ export function Header() {
   // fermeture du menu (audit clavier du 19/11 : après Échap, le focus
   // tombait sur un lien du pied de page sous l'overlay).
   const burgerRef = useRef<HTMLButtonElement>(null);
-  /* VOLET 20 — ALIGNEMENT « AUTRES LIENS » ↔ BOUTON SWITCH : le bord
+  /* ALIGNEMENT « AUTRES LIENS » ↔ BOUTON SWITCH : le bord
    * DROIT de la colonne « Autres liens » doit s'aligner sur le bord
-   * GAUCHE du bouton de switch bilingue du coin supérieur droit
-   * (demande de l'éditeur). La largeur du bouton switch dépend de
+   * GAUCHE du bouton de switch bilingue du coin supérieur droit.
+   * La largeur du bouton switch dépend de
    * son contenu (drapeau + code) : le retrait droit de la zone des
    * colonnes est MESURÉ au pixel près sur le groupe d'angle réel,
    * puis suivi au redimensionnement. */
@@ -106,12 +104,12 @@ export function Header() {
   const [retraitColonnes, setRetraitColonnes] = useState<number | null>(null);
 
   /** Ferme le menu et rend le focus au bouton qui l'a ouvert — le
-   *  pattern dialog du WAI-ARIA : à la fermeture d'un dialogue modal,
-   *  le focus retourne sur son déclencheur (sinon l'utilisateur
-   *  clavier repart du début du document). La restauration ne joue
-   *  QUE si le menu était ouvert : le logo et le bouton « Démarrer
-   *  un projet » appellent cette fonction même menu fermé, et un
-   *  clic ordinaire ne doit jamais déplacer le focus. */
+   * pattern dialog du WAI-ARIA : à la fermeture d'un dialogue modal,
+   * le focus retourne sur son déclencheur (sinon l'utilisateur
+   * clavier repart du début du document). La restauration ne joue
+   * QUE si le menu était ouvert : le logo et le bouton « Démarrer
+   * un projet » appellent cette fonction même menu fermé, et un
+   * clic ordinaire ne doit jamais déplacer le focus. */
   const closeMenu = () => {
     if (menuOpen) burgerRef.current?.focus();
     setMenuOpen(false);
@@ -130,20 +128,19 @@ export function Header() {
     };
   }, [menuOpen]);
 
-  // Clavier quand le menu est ouvert (audit du 19/11 — sixième volet) :
-  //  - Échap ferme le menu ;
-  //  - Tab/Shift+Tab restent PIÉGÉS dans l'en-tête : le menu plein
-  //    écran est un overlay modal opaque — sans piège, 14 des 25 Tab
-  //    mesurés sortaient vers des éléments de la page INVISIBLES sous
-  //    l'overlay (liens du main, CTA du pied de page…) : l'utilisateur
-  //    clavier tabulait dans le vide (WCAG 2.1.2 pas de piège inattendu
-  //    — ici le piège est ATTENDU, le menu étant modal ; 2.4.3 ordre de
-  //    focus). Le piège couvre tout l'en-tête (le menu y est imbriqué
-  //    dans le DOM) : le hamburger-croix, la croix dédiée, les liens
-  //    des deux colonnes et les trois pastilles sociales restent
-  //    atteignables, le reste du site ne l'est plus tant que le menu
-  //    est ouvert — exactement ce que voit un utilisateur voyant.
-  //  La navigation par fragment ferme aussi le menu.
+  // Clavier quand le menu est ouvert :
+  // - Échap ferme le menu ;
+  // - Tab/Shift+Tab restent PIÉGÉS dans l'en-tête : le menu plein
+  // écran est un overlay modal opaque — sans piège, 14 des 25 Tab
+  // mesurés sortaient vers des éléments de la page INVISIBLES sous
+  // l'overlay (liens du main, CTA du pied de page…) : l'utilisateur
+  // clavier tabulait dans le vide (WCAG 2.1.2 pas de piège inatten // ici le piège est ATTENDU, le menu étant modal ; 2.4.3 ordre de
+  // focus). Le piège couvre tout l'en-tête (le menu y est imbriqué
+  // dans le DOM) : le hamburger-croix, la croix dédiée, les liens
+  // des deux colonnes et les trois pastilles sociales restent
+  // atteignables, le reste du site ne l'est plus tant que le menu
+  // est ouvert — exactement ce que voit un utilisateur voyant.
+  // La navigation par fragment ferme aussi le menu.
   useEffect(() => {
     if (!menuOpen) return;
     const header = document.querySelector("header");
@@ -156,8 +153,7 @@ export function Header() {
           ).filter(
             // tabIndex -1 = inerte par choix (lien d'évitement quand le
             // menu est ouvert) ; aria-hidden = retiré des lecteurs
-            // d'écran — aucun des deux ne doit entrer dans le cycle du
-            // piège, sinon le wrap y POSE le focus (flash du lien
+            // d'écran — aucun des deux ne doit entrer dans le cycle // piège, sinon le wrap y POSE le focus (flash du lien
             // d'évitement + Enter mène sous l'overlay).
             (el) =>
               el.tabIndex !== -1 &&
@@ -188,7 +184,7 @@ export function Header() {
         }
       }
     };
-    /* VOLET 40 : routage par chemin réel — le menu se ferme au
+    /* routage par chemin réel — le menu se ferme au
        changement d'URL (navigation) et au fragment (ancre). */
     const onNav = () => setMenuOpen(false);
     window.addEventListener("keydown", onKey);
@@ -199,22 +195,23 @@ export function Header() {
       window.removeEventListener("hashchange", onNav);
       window.removeEventListener("popstate", onNav);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [menuOpen]);
 
   const isActive = (key: string) => router.page === key;
 
-  /* VOLET 20 — MESURE de l'alignement « Autres liens » ↔ switch : le
-   * bord droit de la zone des colonnes est ramené au bord GAUCHE du
-   * groupe d'angle (switch bilingue + croix). Mesuré après montage
-   * (l'animation d'entrée scale(0.995) est négligeable), revérifié
+  /* MESURE de l'alignement « Autres liens » ↔ switch : le bord droit
+   * de la zone des colonnes est ramené au bord GAUCHE du groupe
+   * d'angle (switch bilingue + croix). Mesuré après montage (l'
+   * animation d'entrée scale(0.995) est négligeable), revérifié
    * après 400 ms puis au redimensionnement — UNIQUEMENT quand les
-   * deux colonnes sont côte à côte (≥ 560 px). */
+   * deux colonnes sont côte à côte (≥ 560 px). Menu fermé : la
+   * mesure est oubliée PENDANT le rendu (motif officiel React,
+   * sans effet). */
+  if (!menuOpen && retraitColonnes !== null) {
+    setRetraitColonnes(null);
+  }
   useEffect(() => {
-    if (!menuOpen) {
-      setRetraitColonnes(null);
-      return;
-    }
+    if (!menuOpen) return;
     const calc = () => {
       const colonnes = colonnesRef.current;
       const groupe = groupeAngleRef.current;
@@ -237,7 +234,7 @@ export function Header() {
   }, [menuOpen]);
 
   /** « Démarrer un projet » → page dédiée de demande de devis
-   *  (#/demander-un-devis) — demande de l'éditeur, 13/11/2026. */
+   * (#/demander-un-devis) — demande de l'éditeur, . */
   const startProject = (e?: React.MouseEvent) => {
     e?.preventDefault();
     closeMenu();
@@ -278,8 +275,7 @@ export function Header() {
 
       <div className="mx-auto flex w-full max-w-[1400px] items-start justify-between px-5 sm:px-8 lg:px-10">
         {/* ---------- 1. Pastille logo — collée en haut, coins bas arrondis ---------- */}
-        {/* Pastille légèrement AGRANDIE sur tablette et mobile (64 px,
-            demande de l'éditeur, 16/11/2026) pour loger un logo plus
+        {/* Pastille légèrement AGRANDIE sur tablette et mobile (64 px) pour loger un logo plus
             grand — la pastille hamburger suit, par symétrie. */}
         <a
           href="/"
@@ -289,7 +285,7 @@ export function Header() {
         >
           {/* Logo officiel (version blanche, pour fond sombre) —
               légèrement AGRANDI sur tablette et mobile à la demande
-              de l'éditeur (16/11/2026). */}
+              de l'éditeur. */}
           <img
             src={ASSETS.logoLight}
             alt="Stevens Akpovi"
@@ -301,11 +297,11 @@ export function Header() {
         </a>
 
         {/* ---------- 2. Pilule de navigation (bureau) ---------- */}
-        {/* Espaces à la demande de l'éditeur (15/11/2026) : air à
+        {/* Espaces à la demande de l'éditeur : air à
             gauche du premier lien ; l'espace à droite du bouton
             « Démarrer un projet », élargi puis jugé trop grand, est
             légèrement réduit (40 → 30px).
-            VOLET 19 (26/11/2026) — ESPACE CTA ↔ MENU ALIGNÉ sur
+            ESPACE CTA ↔ MENU ALIGNÉ sur
             l'espace ENTRE LES MENUS : les liens portent mx-[10px]
             chacun (20 px entre deux liens) ; le gap-[10px] du nav,
             ajouté aux 10 px de marge droite du dernier lien, porte
@@ -341,8 +337,7 @@ export function Header() {
           </ul>
           <div className="flex items-center gap-3">
             <StartProjectButton onClick={startProject} />
-            {/* VOLET 18 — bouton de switch bilingue : À DROITE du
-                bouton « Démarrer un projet », dans la bande de menus
+            {/* bouton de switch bilingue : À DROITE bouton « Démarrer un projet », dans la bande de menus
                 (demande de l'éditeur). */}
             <BoutonLangue taille="header" />
           </div>
@@ -350,7 +345,7 @@ export function Header() {
 
         {/* ---------- 3. Pastille hamburger — collée en haut ---------- */}
         {/* Même hauteur que la pastille logo (64 px sur tablette et
-            mobile, 16/11/2026) — les deux pastilles restent
+            mobile, ) — les deux pastilles restent
             symétriques. */}
         <button
           ref={burgerRef}
@@ -383,15 +378,14 @@ export function Header() {
             className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-[#1c1c1c]"
           >
             <div className="container-site relative flex min-h-0 flex-1 flex-col pb-[28px] pt-[68px] sm:pb-[32px] sm:pt-[80px] lg:pb-[44px] lg:pt-[120px]">
-              {/* VOLET 18 — bouton de switch bilingue À GAUCHE du
-                  bouton de fermeture (demande de l'éditeur), dans le
+              {/* bouton de switch bilingue À GAUCHE bouton de fermeture (demande de l'éditeur), dans le
                   même groupe d'angle supérieur droit. Croix dédiée
                   sous la pastille hamburger : au survol, TOUT le
                   bouton prend la couleur de survol du bouton du
                   header (remplissage #e4e4e4, croix sombre). */}
-              {/* Groupe d'angle supérieur droit — VOLET 18 : bouton de
+              {/* Groupe d'angle supérieur droit — bouton de
                   switch bilingue À GAUCHE du bouton de fermeture ;
-                  VOLET 20 : réference de l'alignement de la colonne
+                  réference de l'alignement de la colonne
                   « Autres liens » (son bord GAUCHE). */}
               <div ref={groupeAngleRef} className="absolute right-4 top-4 flex items-center gap-2.5 sm:right-6 sm:top-6 sm:gap-3">
                 <BoutonLangue taille="panneau" />
@@ -405,10 +399,9 @@ export function Header() {
                 </button>
               </div>
 
-              {/* Menus — deux colonnes (demande de l'éditeur,
-                  15/11/2026) : pages majeures à gauche, « Autres
+              {/* Menus — deux colonnes pages majeures à gauche, « Autres
                   liens » à droite ; empilées sur très petits écrans.
-                  VOLET 20 (26/11/2026) — ALIGNEMENT « AUTRES LIENS »
+                  ALIGNEMENT « AUTRES LIENS »
                   (demande de l'éditeur : « la colonne Autres liens
                   est trop allée vers la droite… il faut pousser ça
                   vers la gauche un peu afin que sa fin verticale
@@ -456,9 +449,8 @@ export function Header() {
                 {/* Colonne « Autres Liens » — à propos, contact,
                     mentions légales (nom demandé par l'éditeur).
                     Taille de police des liens : 16 px, EXACTEMENT
-                    comme les liens des menus du header (demande de
-                    l'éditeur, 15/11/2026).
-                    VOLET 18 (25/11/2026) : les trois pastilles
+                    comme les liens des menus du header .
+                    les trois pastilles
                     réseaux sociaux suivent À LA SUITE des liens, à
                     la suite sans décalage marqué et SANS trait de
                     séparation (demande de l'éditeur — l'ancien bloc
@@ -495,8 +487,7 @@ export function Header() {
                       blanches que le pied de page, À LA SUITE des
                       liens ci-dessus. Au survol, chaque pastille
                       prend la couleur officielle de son réseau et le
-                      glyphe passe en blanc (demande de l'éditeur,
-                      16/11/2026) : LinkedIn #0A66C2, WhatsApp
+                      glyphe passe en blanc LinkedIn #0A66C2, WhatsApp
                       #25D366 ; l'email n'ayant pas de couleur
                       officielle, il prend le noir #1c1c1c du site. */}
                   <motion.div

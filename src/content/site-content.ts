@@ -6,19 +6,18 @@
 
 /* ============================ LIBELLÉS CTA CANONIQUES ============================ */
 
-/** Les 4 libellés d'action canoniques du site (unifiés le 18/11/2026
- *  lors de la résolution des freins CTA — « même libellé = même
- *  comportement partout »). Source UNIQUE de vérité : les composants
- *  qui affichent l'un de ces libellés référencent CTA_LABELS, ou une
- *  constante de section qui y renvoie (HERO.ctaPrimary, FINAL_CTA.cta1,
- *  QUESTIONING.cta, SOLUTION.cta2) — plus AUCUN libellé canonique en
- *  dur dans les composants (recommandation de l'audit intégral du
- *  18/11/2026 : WorksSection et FaqFinal duraient leurs libellés au
- *  lieu des variables ; généralisé aux 9 fichiers concernés). Un
- *  changement ici se propage partout, sans risque de divergence.
- *  Les libellés CONTEXTUELS de section (PROBLEM.cta, INCLUDED.cta,
- *  SERVICES_SUMMARY.cta, ABOUT.cta…) restent définis dans leur
- *  section : ils sont volontairement spécifiques à son message. */
+/** Les 4 libellés d'action canoniques du site (unifiés le
+ * lors de la résolution des freins CTA — « même libellé = même
+ * comportement partout »). Source UNIQUE de vérité : les composants
+ * qui affichent l'un de ces libellés référencent CTA_LABELS, ou une
+ * constante de section qui y renvoie (HERO.ctaPrimary, FINAL_CTA.cta1,
+ * QUESTIONING.cta, SOLUTION.cta2) — plus AUCUN libellé canonique en
+ * dur dans les composants (recommandation de l'audit intégral * : WorksSection et FaqFinal duraient leurs libellés au
+ * lieu des variables ; généralisé aux 9 fichiers concernés). Un
+ * changement ici se propage partout, sans risque de divergence.
+ * Les libellés CONTEXTUELS de section (PROBLEM.cta, INCLUDED.cta,
+ * SERVICES_SUMMARY.cta, ABOUT.cta…) restent définis dans leur
+ * section : ils sont volontairement spécifiques à son message. */
 export const CTA_LABELS = {
   appel: "Réserver Un Appel",
   devis: "Demander Un Devis Personnalisé",
@@ -31,59 +30,59 @@ export const CTA_LABELS = {
 export const HERO = {
   eyebrow: "CONCEPTION DE SITES WEB PROFESSIONNELS",
   h1: "Je crée des Sites Web Professionnels qui Génèrent des Ventes.",
-  /** VOLET 14 (24/11/2026) — titre TOUJOURS en TROIS LIGNES, sur
-   *  TOUTES les tailles d'écran (demande de l'éditeur : « peu
-   *  importe la taille d'écran mobile, tablette ou desktop, je veux
-   *  que le titre du hero soit toujours en trois lignes. La première
-   *  ligne ce sera la portion du titre “Je crée des sites web”. Et
-   *  la deuxième ligne sera la portion du titre “professionnels
-   *  qui” et la troisième ligne portera la portion du titre
-   *  “génèrent des ventes” »). La casse d'origine du titre (celle
-   *  que les moteurs indexent depuis le premier jour) est
-   *  conservée — seuls les SAUTS DE LIGNE sont imposés, par des
-   *  <span class="block"> (RevealText prop `lines`). h1 (ci-dessus)
-   *  reste la source du texte complet ; h1Lines doit vérifier
-   *  h1 === h1Lines.join(" ") (contrôle de cohérence en sonde). */
+  /** titre TOUJOURS en TROIS LIGNES, sur
+   * TOUTES les tailles d'écran (demande de l'éditeur : « peu
+   * importe la taille d'écran mobile, tablette ou desktop, je veux
+   * que le titre du hero soit toujours en trois lignes. La première
+   * ligne ce sera la portion du titre “Je crée des sites web”. Et
+   * la deuxième ligne sera la portion du titre “professionnels
+   * qui” et la troisième ligne portera la portion du titre
+   * “génèrent des ventes” »). La casse d'origine du titre (celle
+   * que les moteurs indexent depuis le premier jour) est
+   * conservée — seuls les SAUTS DE LIGNE sont imposés, par des
+   * <span class="block"> (RevealText prop `lines`). h1 (ci-dessus)
+   * reste la source du texte complet ; h1Lines doit vérifier
+   * h1 === h1Lines.join(" ") (contrôle de cohérence en sonde). */
   h1Lines: ["Je crée des Sites Web", "Professionnels qui", "Génèrent des Ventes."],
   /** Partie du titre en gras (700) — le reste reste en graisse normale. */
   h1Bold: "qui Génèrent des Ventes.",
   text:
     "Votre activité mérite un site web qui travaille pour vous. Attirez les bons clients, valorisez bien vos services et transformez vos visiteurs en clients grâce à un site web professionnel conçu avec du code pur dans un délai très court.",
   /** Première phrase de la description — affichée en gras (demande de
-   *  l'éditeur, 15/11/2026). */
+   * l'éditeur). */
   textBold: "Votre activité mérite un site web qui travaille pour vous.",
   /** Segments supplémentaires en gras DANS la suite de la description
-   *  (demande de l'éditeur, 20/11/2026) : « code pur » (la méthode de
-   *  fabrication) et « délai très court » (la rapidité de livraison) —
-   *  les deux spécificités de service deviennent visibles dès le
-   *  premier écran. Orthographe corrigée par rapport à la formulation
-   *  demandée : « code pur » (et non « code pure ») et « délai » au
-   *  singulier (et non « délais ») — une faute dans le hero coûterait
-   *  cher à un site qui vend une rédaction professionnelle incluse. */
+   * : « code pur » (la méthode de
+   * fabrication) et « délai très court » (la rapidité de livraison) —
+   * les deux spécificités de service deviennent visibles dès le
+   * premier écran. Orthographe corrigée par rapport à la formulation
+   * demandée : « code pur » (et non « code pure ») et « délai » au
+   * singulier (et non « délais ») — une faute dans le hero coûterait
+   * cher à un site qui vend une rédaction professionnelle incluse. */
   textBoldSpans: ["code pur", "délai très court"],
   /** Mention « à qui je vends » en ITALIQUE, DANS le fil de la
-   *  description — à la suite de « …délai très court. », sans saut
-   *  de ligne (demande de l'éditeur, 22/11/2026 — volets 11 puis
-   *  12 : propre ligne, puis inline à la demande de l'éditeur) :
-   *  la description complète se lit « … conçu avec du code pur
-   *  dans un délai très court. — PMEs / PROFESSIONNELS ». Elle
-   *  remplace les deux badges épinglés sur l'image du hero (volet
-   *  10, supprimés) : la cible commerciale se lit dans le texte et
-   *  l'image reste entièrement dégagée. Casse exacte de l'éditeur
-   *  respectée (« PMEs » garde son s bas-de-casse). */
+   * description — à la suite de « …délai très court. », sans saut
+   * de ligne (demande de l'éditeur, — volets 11 puis
+   * 12 : propre ligne, puis inline à la demande de l'éditeur) :
+   * la description complète se lit « … conçu avec du code pur
+   * dans un délai très court. — PMEs / PROFESSIONNELS ». Elle
+   * remplace les deux badges épinglés sur l'image du hero (volet
+   * 10, supprimés) : la cible commerciale se lit dans le texte et
+   * l'image reste entièrement dégagée. Casse exacte de l'éditeur
+   * respectée (« PMEs » garde son s bas-de-casse). */
   targetItalic: "— PMEs / Professionnels",
   ctaPrimary: CTA_LABELS.appel,
-  /** « Voir Mes Réalisations » — libellé unifié (18/11/2026) :
-   *  « Voir Mes Travaux » désignait la même page sous un autre
-   *  nom ; le libellé s'aligne sur le menu (« Mes Réalisations »)
-   *  et sur le bouton de la section Projets Réalisés. */
+  /** « Voir Mes Réalisations » — libellé unifié :
+   * « Voir Mes Travaux » désignait la même page sous un autre
+   * nom ; le libellé s'aligne sur le menu (« Mes Réalisations »)
+   * et sur le bouton de la section Projets Réalisés. */
   ctaTertiary: CTA_LABELS.realisations,
   reassurance: "30 minutes · Gratuit · Sans engagement",
   portraitAlt:
     "Portrait professionnel de Stevens Akpovi, concepteur de sites web orientés conversion",
   /** Photo paysage (espace de travail) — image du hero sur mobile et
-   *  tablette (demande de l'éditeur, 15/11/2026) ; le bureau affiche
-   *  exclusivement le portrait vertical (apropos-portrait.webp). */
+   * tablette ; le bureau affiche
+   * exclusivement le portrait vertical (apropos-portrait.webp). */
   portraitLongAlt:
     "Stevens Akpovi, concepteur de sites web professionnels, dans son espace de travail",
 } as const;
@@ -160,10 +159,10 @@ export const TRANSFORMATION = {
 /* ============================ 05 — COMMENT JE TRAVAILLE ============================ */
 
 /** Section processus (ex-« UNE APPROCHE QUI VA AU-DELÀ DU DESIGN »,
- *  puis « COMMENT ÇA FONCTIONNE ? ») — grand titre « Comment Je
- *  Travaille », trait vertical à hauteur de la liste des étapes et
- *  espaces symétriques de part et d'autre du trait (demande de
- *  l'éditeur, 16/11/2026). La page Méthode réutilise `steps`. */
+ * puis « COMMENT ÇA FONCTIONNE ? ») — grand titre « Comment Je
+ * Travaille », trait vertical à hauteur de la liste des étapes et
+ * espaces symétriques de part et d'autre du trait (demande de
+ * l'éditeur). La page Méthode réutilise `steps`. */
 export const SOLUTION = {
   title: "Comment Je Travaille",
   text: "Je ne crée pas simplement des sites web. Je conçois des sites pensés pour convaincre et transformer vos visiteurs en clients.",
@@ -342,21 +341,21 @@ export const METHOD = {
 export const ABOUT = {
   eyebrow: "QUI SUIS-JE ?",
   title: "Je suis Stevens Akpovi. Et je crois qu'un bon site web doit servir le business qu'il représente.",
-  /* VOLET 19 — précision (26/11/2026) : la biographie passe de CINQ
-   *  paragraphes à TROIS (regroupement demandé par l'éditeur). Les
-   *  phrases regroupées restent séparées par un RETOUR À LA LIGNE
-   *  simple « \n » — RichText le rend en <br> depuis le même jour —
-   *  tandis que « \n\n » sépare toujours les paragraphes : P1 seul,
-   *  P2 = « Mon travail… » + « Je m'intéresse… », P3 = « Parce qu'un
-   *  site… » + « Il doit donner… ». */
+  /* précision : la biographie passe de CINQ
+   * paragraphes à TROIS (regroupement demandé par l'éditeur). Les
+   * phrases regroupées restent séparées par un RETOUR À LA LIGNE
+   * simple « \n » — RichText le rend en <br> depuis le même jour —
+   * tandis que « \n\n » sépare toujours les paragraphes : P1 seul,
+   * P2 = « Mon travail… » + « Je m'intéresse… », P3 = « Parce qu'un
+   * site… » + « Il doit donner… ». */
   text: "Je suis concepteur de sites web professionnels et passionné par la manière dont le numérique peut accompagner le développement des entreprises.\n\nMon travail consiste à transformer les besoins d'un professionnel en une expérience digitale claire, élégante et orientée vers ses objectifs.\nJe m'intéresse autant à la présentation visuelle qu'au message transmis et au chemin que suit un visiteur avant de prendre une décision.\n\nParce qu'un site réussi ne se résume pas à son apparence.\nIl doit donner une bonne première impression, présenter la valeur de votre activité et faciliter la relation avec vos futurs clients.",
   cta: "Faisons Connaissance",
   /** Dernière phrase (« Je travaille à distance et accompagne des
-   *  professionnels et des entreprises au-delà des frontières. »)
-   *  et les trois petites cartes (« facts ») SUPPRIMÉES
-   *  définitivement à la demande de l'éditeur (16/11/2026) — la
-   *  biographie de la page « À propos » et celle de l'accueil
-   *  (textHome) sont désormais identiques. */
+   * professionnels et des entreprises au-delà des frontières. »)
+   * et les trois petites cartes (« facts ») SUPPRIMÉES
+   * définitivement à la demande de l'éditeur — la
+   * biographie de la page « À propos » et celle de l'accueil
+   * (textHome) sont désormais identiques. */
   textHome:
     "Je suis concepteur de sites web professionnels et passionné par la manière dont le numérique peut accompagner le développement des entreprises.\n\nMon travail consiste à transformer les besoins d'un professionnel en une expérience digitale claire, élégante et orientée vers ses objectifs.\nJe m'intéresse autant à la présentation visuelle qu'au message transmis et au chemin que suit un visiteur avant de prendre une décision.\n\nParce qu'un site réussi ne se résume pas à son apparence.\nIl doit donner une bonne première impression, présenter la valeur de votre activité et faciliter la relation avec vos futurs clients.",
 } as const;
@@ -411,10 +410,10 @@ export const FINAL_CTA = {
   cta1: CTA_LABELS.appel,
   cta2: CTA_LABELS.devis,
   /** cta3 « Demander Un Audit Gratuit » : PLUS RENDU depuis le
-   *  18/11/2026 (bande finale à deux CTA) — l'audit vit désormais
-   *  via son bouton dédié dans « Vous avez déjà un site ? »,
-   *  qui mène à la page #/audit-gratuit. Conservé ici pour
-   *  référence. */
+   * (bande finale à deux CTA) — l'audit vit désormais
+   * via son bouton dédié dans « Vous avez déjà un site ? »,
+   * qui mène à la page #/audit-gratuit. Conservé ici pour
+   * référence. */
   cta3: CTA_LABELS.audit,
   mention: "30 minutes · Gratuit · Sans engagement",
 } as const;

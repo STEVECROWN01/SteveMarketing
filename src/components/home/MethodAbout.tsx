@@ -4,24 +4,23 @@ import React from "react";
 import { Reveal } from "@/components/motion/Reveal";
 import { SectionHeading, CTAButton, CTAIcons, RichText } from "@/components/marketing/Marketing";
 import { MonoImage } from "@/components/media/Media";
-/* VOLET 18 — i18n : ABOUT traduit via useContenu. */
+/* i18n : ABOUT traduit via useContenu. */
 import { useContenu, useT } from "@/i18n";
 import { ASSETS } from "@/lib/site";
 
 /**
  * SECTION 10 — QUI SUIS-JE ? (fond clair)
- *  NB : la section « COMMENT NOUS ALLONS TRAVAILLER ENSEMBLE » a été
- *  supprimée de l'accueil à la demande de l'éditeur (13/11/2026) —
- *  le processus est désormais présenté par « COMMENT ÇA FONCTIONNE ? »
- *  (voir TransformationSolution.tsx).
+ * NB : la section « COMMENT NOUS ALLONS TRAVAILLER ENSEMBLE » a été
+ * supprimée de l'accueil à la demande de l'éditeur —
+ * le processus est désormais présenté par « COMMENT ÇA FONCTIONNE ? »
+ * (voir TransformationSolution.tsx).
  */
 export function AboutSection() {
   const { ABOUT } = useContenu();
   const { t } = useT();
 
   return (
-    /* Padding supérieur réduit d'un cran (demande de l'éditeur,
-       16/11/2026) : l'espace clair entre la bande noire défilante
+    /* Padding supérieur réduit d'un cran l'espace clair entre la bande noire défilante
        qui précède et le titre « QUI SUIS-JE » était trop généreux —
        80/96/128 px → 64/80/96 px. Le padding inférieur (vers la
        section suivante) est inchangé. */
@@ -35,8 +34,8 @@ export function AboutSection() {
           {/* Portrait (image principale) + image épinglée par-dessus,
               en bas, de façon oblique — demande de l'éditeur : espace
               entre les deux images quasi supprimé, seconde image
-              ENCORE plus grande (72 % de la largeur, 13/11/2026) ;
-              14/11/2026 : l'image épinglée est désormais
+              ENCORE plus grande (72 % de la largeur, ) ;
+               : l'image épinglée est désormais
               stevens-akpovi-workspace.webp (fournie par l'éditeur). */}
           <div className="relative mx-auto w-full max-w-md lg:max-w-none lg:self-start">
             <div
@@ -69,13 +68,13 @@ export function AboutSection() {
             <Reveal direction="up" delay={0.15}>
               {/* Biographie de la section « QUI SUIS-JE ? » de l'accueil —
                   sans le dernier paragraphe (« Je travaille à distance… »),
-                  retiré à la demande de l'éditeur (15/11/2026). */}
+                  retiré à la demande de l'éditeur. */}
               <RichText text={ABOUT.textHome} className="text-body mt-6 max-w-xl on-paper-muted" />
             </Reveal>
 
             {/* Les trois blocs « Approche », « Inclus dans chaque projet » et
                 « Mode de collaboration » ont été retirés à la demande de
-                l'éditeur (13/11/2026) — les faits qu'ils résumaient restent
+                l'éditeur — les faits qu'ils résumaient restent
                 présentés dans les sections dédiées de l'offre. */}
 
             <Reveal direction="up" delay={0.2}>

@@ -5,7 +5,7 @@ import { Phone } from "lucide-react";
 import { SectionHeading } from "@/components/marketing/Marketing";
 import { Reveal } from "@/components/motion/Reveal";
 import { CalendlyEmbed } from "@/components/calendly/CalendlyContext";
-/* VOLET 18 — i18n : textes inline via t()/tf() ; la mention Calendly
+/* i18n : textes inline via t/tf ; la mention Calendly
    (via useSite, traduite) est passée au gabarit tf() puis extraite du
    résultat pour conserver son <strong> d'origine. */
 import { useSite, useT } from "@/i18n";
@@ -13,13 +13,13 @@ import { useSite, useT } from "@/i18n";
 /**
  * PAGE RÉSERVATION D'APPEL (#/reserver-un-appel) — la section
  * « APPEL STRATÉGIQUE · 30 MINUTES » qui vivait sur la page contact y
- * est présentée TELLE QUELLE (demande de l'éditeur, 13/11/2026) :
+ * est présentée TELLE QUELLE :
  * à gauche l'en-tête, la description, l'encart téléphonie et les trois
  * points de l'échange ; à droite l'embed Calendly avec les VRAIES
  * disponibilités du calendrier. On y arrive notamment après l'envoi
  * du formulaire de contact.
  *
- * AUDIT INTÉGRAL (18/11/2026) : cette page était la SEULE du site
+ * AUDIT INTÉGRAL : cette page était la SEULE du site
  * sans H1 (SectionHeading rend h2 par défaut) et son
  * aria-labelledby="calendly-titre" désignait un identifiant qui
  * n'existait nulle part. Le titre passe en H1 (as="h1") et porte

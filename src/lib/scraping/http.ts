@@ -1,5 +1,5 @@
 /**
- * VOLET 27 — téléchargement HTTP partagé des outils de scraping :
+ * téléchargement HTTP partagé des outils de scraping :
  * décodage d'entités et timeout — aucune dépendance externe (fetch
  * global).
  *

@@ -1,10 +1,10 @@
 import React from "react";
-/* VOLET 18 — i18n : mots-clés et aria-label traduits via t() — la
+/* i18n : mots-clés et aria-label traduits via t — la
    piste défilante devient bilingue (valeurs de key non visibles). */
 import { useT } from "@/i18n";
 
 /**
- * BANDE DÉFILANTE NOIRE (demande de l'éditeur, 16/11/2026) — placée
+ * BANDE DÉFILANTE NOIRE — placée
  * sur l'accueil entre la section « Projets Réalisés » (NOS
  * RÉALISATIONS) et la section qui suit (QUI SUIS-JE).
  * Bande noire #070707 pleine largeur, défilement CONTINU de la
@@ -20,15 +20,15 @@ import { useT } from "@/i18n";
  */
 
 /** Mots-clés du site (optimisés SEO) — reprennent exactement
- *  le vocabulaire de l'offre : le titre du hero (« sites
- *  web qui génèrent des ventes »), les avantages inclus
- *  (« rédaction professionnelle incluse », « SEO »), les services
- *  (site vitrine, page de vente, refonte) et les pages Méthode /
- *  Référencement / Publicité. Vocabulaire volontairement SANS jargon
- *  marketing (17/11/2026) : « Copywriting Inclus » → « Rédaction
- *  Professionnelle Incluse », « Trafic Qualifié » → « Attirer Les
- *  Bons Visiteurs », « Optimisation De Conversion » → « Transformer
- *  Les Visiteurs En Clients ». */
+ * le vocabulaire de l'offre : le titre du hero (« sites
+ * web qui génèrent des ventes »), les avantages inclus
+ * (« rédaction professionnelle incluse », « SEO »), les services
+ * (site vitrine, page de vente, refonte) et les pages Méthode /
+ * Référencement / Publicité. Vocabulaire volontairement SANS jargon
+ * marketing : « Copywriting Inclus » → « Rédaction
+ * Professionnelle Incluse », « Trafic Qualifié » → « Attirer Les
+ * Bons Visiteurs », « Optimisation De Conversion » → « Transformer
+ * Les Visiteurs En Clients ». */
 const KEYWORDS: readonly string[] = [
   "Création De Sites Web",
   "Sites Web Qui Génèrent Des Ventes",
@@ -37,7 +37,7 @@ const KEYWORDS: readonly string[] = [
   "Attirer Les Bons Visiteurs",
   "Publicité Meta Ads",
   "Design Premium",
-  /* VOLET 42 (30/11/2026) — mot-clé demandé par l'éditeur :
+  /* mot-clé demandé par l'éditeur :
      « Web Design » rejoint la bande (identique en anglais et en
      français — aucune traduction nécessaire). */
   "Web Design",

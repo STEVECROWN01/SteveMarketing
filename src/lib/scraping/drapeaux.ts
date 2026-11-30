@@ -1,5 +1,5 @@
 /**
- * VOLET 41 (30/11/2026) — DRAPEAUX ET INDICATIFS TÉLÉPHONIQUES des
+ * DRAPEAUX ET INDICATIFS TÉLÉPHONIQUES des
  * pays du drop-down de ciblage du scraping.
  *
  * Demande de l'éditeur : « au niveau des dropdowns des pays à
@@ -8,12 +8,12 @@
  * code du pays, c'est-à-dire +229, +33, etc. entre parenthèses. »
  *
  * - drapeau(code) : emoji drapeau dérivé du code ISO 3166-1 alpha-2
- *   (symboles d'indicateurs régionaux Unicode — affichage natif,
- *   aucune image à télécharger) ;
+ * (symboles d'indicateurs régionaux Unicode — affichage natif,
+ * aucune image à télécharger) ;
  * - INDICATIFS : indicatifs téléphoniques internationaux (ITU-T
- *   E.164) indexés par code ISO — les pays du plan NANP partagent
- *   le +1 (États-Unis, Canada, Caraïbes…) : c'est le code réel à
- *   composer pour chacun.
+ * E.164) indexés par code ISO — les pays du plan NANP partagent
+ * le +1 (États-Unis, Canada, Caraïbes…) : c'est le code réel à
+ * composer pour chacun.
  */
 
 /** Drapeau emoji du pays à partir de son code ISO alpha-2. */

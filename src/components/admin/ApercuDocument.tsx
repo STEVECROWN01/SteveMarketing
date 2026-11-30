@@ -9,42 +9,41 @@ import { estPropositionV2, type PropositionRecord } from "@/lib/documents/propos
 import { renderPropositionHtml } from "@/lib/documents/proposition-html";
 
 /**
- * APERÇU EN DIRECT DES DOCUMENTS (VOLET 14 → 20) — le VRAI HTML du
- * PDF, une page A4 à la fois :
+ * APERÇU EN DIRECT DES DOCUMENTS — le VRAI HTML * PDF, une page A4 à la fois :
  *
- *  - PLEINE HAUTEUR : l'aperçu est calé (sticky) pendant le
- *    défilement du formulaire et remplit TOUT la hauteur de l'espace
- *    dédié (échelle mesurée en continu, ResizeObserver) ; l'espace
- *    sous l'aperçu égale celui au-dessus.
- *  - PAGINATION UNIFIÉE (VOLET 17) : propositions, devis et factures
- *    partagent le MÊME moteur — l'iframe pagine le document et
- *    annonce son nombre de pages (postMessage) ; le panneau pilote
- *    la page affichée (« aller-page »).
- *  - PAGE CONSERVÉE (VOLET 17) : la mise à jour EN TEMPS RÉEL ne
- *    ramène PLUS à la première page.
- *  - PLEIN ÉCRAN (VOLET 19) : bouton « deux flèches obliques opposées »
- *    (Maximize2) — l'aperçu occupe tout l'écran, EN TEMPS RÉEL, sur
- *    ordinateur, tablette et mobile ; Échap ou Minimize2 referme.
- *  - VOLET 20 (26/11/2026) — ZOOM DU DOCUMENT (demande de l'éditeur) :
- *    SUR TOUS LES APERÇUS PLEIN ÉCRAN, à GAUCHE du bouton plein écran,
- *    un groupe LOUPE « − / % / + » ajuste l'échelle du document par
- *    PALIERS DE POURCENTAGE : 50 %, 75 %, 100 % (taille normale),
- *    125 %, 150 %. À 100 % l'aperçu s'ajuste pour tenir dans l'écran ;
- *    au-delà, la zone défile ; en dessous, le document se réduit,
- *    toujours centré.
- *  - VOLET 20 — OUVERTURE DEPUIS LES LISTES : prop `initialPleinEcran`
- *    + `onFermer` — le bouton « œil » d'une liste affiche DIRECTEMENT
- *    le PANNEAU d'aperçu en plein écran (plus de modale intermédiaire
- *    avec le nom du client) ; la croix ou Échap referment l'aperçu.
+ * - PLEINE HAUTEUR : l'aperçu est calé (sticky) pendant le
+ * défilement du formulaire et remplit TOUT la hauteur de l'espace
+ * dédié (échelle mesurée en continu, ResizeObserver) ; l'espace
+ * sous l'aperçu égale celui au-dessus.
+ * - PAGINATION UNIFIÉE : propositions, devis et factures
+ * partagent le MÊME moteur — l'iframe pagine le document et
+ * annonce son nombre de pages (postMessage) ; le panneau pilote
+ * la page affichée (« aller-page »).
+ * - PAGE CONSERVÉE : la mise à jour EN TEMPS RÉEL ne
+ * ramène PLUS à la première page.
+ * - PLEIN ÉCRAN : bouton « deux flèches obliques opposées »
+ * (Maximize2) — l'aperçu occupe tout l'écran, EN TEMPS RÉEL, sur
+ * ordinateur, tablette et mobile ; Échap ou Minimize2 referme.
+ * - ZOOM DU DOCUMENT :
+ * SUR TOUS LES APERÇUS PLEIN ÉCRAN, à GAUCHE du bouton plein écran,
+ * un groupe LOUPE « − / % / + » ajuste l'échelle du document par
+ * PALIERS DE POURCENTAGE : 50 %, 75 %, 100 % (taille normale),
+ * 125 %, 150 %. À 100 % l'aperçu s'ajuste pour tenir dans l'écran ;
+ * au-delà, la zone défile ; en dessous, le document se réduit,
+ * toujours centré.
+ * - OUVERTURE DEPUIS LES LISTES : prop `initialPleinEcran`
+ * + `onFermer` — le bouton « œil » d'une liste affiche DIRECTEMENT
+ * le PANNEAU d'aperçu en plein écran (plus de modale intermédiaire
+ * avec le nom du client) ; la croix ou Échap referment l'aperçu.
  */
 
 /** Dimensions d'une page A4 à 96 dpi. */
 const A4_L = 794;
 const A4_H = 1123;
 
-/** VOLET 20 — paliers de zoom (pourcentages), 100 % = taille normale.
- *  VOLET 21 (27/11/2026) — paliers ÉTENDUS au-delà de 200 %
- *  (demande de l'éditeur) : jusqu'à 300 %. */
+/** paliers de zoom (pourcentages), 100 % = taille normale.
+ * paliers ÉTENDUS au-delà de 200 %
+ * : jusqu'à 300 %. */
 const PALIERS_ZOOM = [50, 75, 100, 125, 150, 175, 200, 250, 300];
 
 export function ApercuDocument({
@@ -56,7 +55,7 @@ export function ApercuDocument({
   /** Ouvrir DIRECTEMENT en plein écran (bouton « œil » des listes). */
   initialPleinEcran?: boolean;
   /** Présent = aperçu plein écran AUTONOME (croix + Échap referment
-   *  TOUT l'aperçu) — utilisé par les listes de documents. */
+   * TOUT l'aperçu) — utilisé par les listes de documents. */
   onFermer?: () => void;
 }) {
   const conteneurRef = useRef<HTMLDivElement>(null);
@@ -67,12 +66,12 @@ export function ApercuDocument({
   const [echelle, setEchelle] = useState(0.5);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  /* VOLET 19 — plein écran : l'aperçu occupe tout le viewport.
-   * VOLET 20 — `initialPleinEcran` : ouvert d'emblée en plein écran
+  /* plein écran : l'aperçu occupe tout le viewport.
+   * `initialPleinEcran` : ouvert d'emblée en plein écran
    * (bouton « œIL » des listes : le panneau s'affiche directement,
    * sans modale). */
   const [pleinEcran, setPleinEcran] = useState(initialPleinEcran);
-  /* VOLET 20 — zoom du document (plein écran) : indice dans PALIERS_ZOOM. */
+  /* zoom du document (plein écran) : indice dans PALIERS_ZOOM. */
   const [zoomIndex, setZoomIndex] = useState(() => PALIERS_ZOOM.indexOf(100));
   const zoom = PALIERS_ZOOM[zoomIndex] ?? 100;
 
@@ -90,29 +89,35 @@ export function ApercuDocument({
 
   const [contenu, setContenu] = useState(brut);
   useEffect(() => {
-    const t = setTimeout(() => setContenu(brut), 350);
+    const t = setTimeout(() => {
+      setContenu(brut);
+      /* Nouveau contenu : l'iframe recharger va re-annoncer sa
+       * pagination — le paginateur repart d'une seule page en
+       * attendant le message. */
+      setTotalPages(1);
+    }, 350);
     return () => clearTimeout(t);
   }, [brut]);
 
-  /* ---------- Changement de DOCUMENT → retour page 1 et zoom 100 % ---------- */
+  /* ---------- Changement de DOCUMENT → retour page 1 et zoom 100 % ----------
+     Ajustement PENDANT le rendu (motif officiel React, sans effet) :
+     quand l'identité du document change, la page et le zoom sont
+     réinitialisés immédiatement — pageRef est resynchronisé par
+     l'effet « Page demandée » ci-dessous. */
   const identite = `${libelle}-${numero}`;
-  const identiteRef = useRef(identite);
-  useEffect(() => {
-    if (identiteRef.current !== identite) {
-      identiteRef.current = identite;
-      pageRef.current = 1;
-      setPage(1);
-      /* VOLET 20 — le zoom revient à 100 % quand on change de document. */
-      setZoomIndex(PALIERS_ZOOM.indexOf(100));
-    }
-  }, [identite]);
+  const [identitePrecedente, setIdentitePrecedente] = useState(identite);
+  if (identitePrecedente !== identite) {
+    setIdentitePrecedente(identite);
+    setPage(1);
+    /* Le zoom revient à 100 % quand on change de document. */
+    setZoomIndex(PALIERS_ZOOM.indexOf(100));
+  }
 
   /* ---------- Protocole postMessage : pages annoncées ----------
      Toute re-pagination (mise à jour temps réel, polices arrivées)
      ré-annonce « pages » : on CONSERVE la page courante (bornée au
      total) au lieu de revenir à la première. */
   useEffect(() => {
-    setTotalPages(1);
     const recevoir = (ev: MessageEvent) => {
       const m = ev.data;
       if (m && m.source === "apercu-document" && m.type === "pages") {
@@ -156,7 +161,7 @@ export function ApercuDocument({
   }, [pleinEcran]);
 
   /* ---------- Plein écran : Échap + défilement verrouillé ----------
-     VOLET 20 — en mode AUTONOME (onFermer fourni, ouvert par le
+     en mode AUTONOME (onFermer fourni, ouvert par le
      bouton « œIL » d'une liste), Échap referme TOUT l'aperçu ;
      sinon Échap quitte simplement le plein écran (retour au panneau).
      (NB : `window.document` — la PROP `document` du composant
@@ -181,7 +186,7 @@ export function ApercuDocument({
     };
   }, [pleinEcran, onFermer]);
 
-  /* ---------- VOLET 20 — échelle effective : ajustée × zoom ---------- */
+  /* ---------- échelle effective : ajustée × zoom ---------- */
   const echelleEffective = echelle * (zoom / 100);
   /* Au-delà de 100 %, le document dépasse la zone : la zone DÉFILE
    * (plus de centrage absolu) ; à 100 % ou moins, il reste centré. */
@@ -270,9 +275,9 @@ export function ApercuDocument({
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {/* VOLET 20 — ZOOM DU DOCUMENT (plein écran uniquement, à
+          {/* ZOOM DU DOCUMENT (plein écran uniquement, à
               GAUCHE du bouton plein écran — demande de l'éditeur) :
-              groupe « − / % / + ». VOLET 21 : l'icône LOUPE (non
+              groupe « − / % / + ». l'icône LOUPE (non
               cliquable, purement décorative) est SUPPRIMÉE ; paliers
               étendus 50 → 300 %. 100 % = taille d'aperçu normale
               (ajustée à l'écran) ; en dessous le document se réduit ;
@@ -359,8 +364,8 @@ export function ApercuDocument({
 
       {/* Zone d'aperçu : la page remplit la hauteur disponible
           (plein écran : tout l'écran, même iframe, temps réel).
-          VOLET 20 — au-delà de 100 % de zoom, la zone DÉFILE
-          (document agrandi). VOLET 21 : le document agrandi qui
+          au-delà de 100 % de zoom, la zone DÉFILE
+          (document agrandi). le document agrandi qui
           TIENT ENCORE en largeur reste CENTRÉ horizontalement (marge
           auto) — il ne se colle plus à gauche ; trop grand, il
           s'ancre à gauche et la zone défile (comportement inchangé). */}

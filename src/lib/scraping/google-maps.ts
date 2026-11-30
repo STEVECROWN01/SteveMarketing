@@ -1,5 +1,5 @@
 /**
- * VOLET 27 — OUTIL « GOOGLE MAPS » : fiches d'entreprises PAR LIEU ET
+ * OUTIL « GOOGLE MAPS » : fiches d'entreprises PAR LIEU ET
  * PAR NICHE : données publiques OpenStreetMap (Nominatim).
  *
  * Champs renvoyés : nom, catégorie (niche), adresse complète, ville,
@@ -99,9 +99,9 @@ function nicheFrancaise(type?: string, categorie?: string): string {
 }
 
 /** Traduit les horaires d'ouverture OpenStreetMap (« Mo-Su, PH
- *  06:00-22:00 ») en français lisible (« lun–dim et jours fériés
- *  06:00-22:00 ») — VOLET 29 : les horaires s'affichent dans le bloc
- *  de détails du prospect. */
+ * 06:00-22:00 ») en français lisible (« lun–dim et jours fériés
+ * 06:00-22:00 ») — les horaires s'affichent dans le bloc
+ * de détails du prospect. */
 function horairesFrancais(horaires: string): string {
   return horaires
     .replace(/\bMo\b/g, "lun")
@@ -167,7 +167,7 @@ async function chercherEntreprises(
 }
 
 /** Pause de courtoisie pour respecter la politique d'usage de
- *  Nominatim (AU MAXIMUM une requête par seconde). */
+ * Nominatim (AU MAXIMUM une requête par seconde). */
 function attendre(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
@@ -193,7 +193,7 @@ function versEntreprise(fiche: ReponseNominatim, paysGeocode: string): Entrepris
     bio: nettoyerTexte(extras.description || extras.cuisine || extras.operator, 200) || undefined,
     localisation: localisation || nettoyerTexte(fiche.display_name, 120) || undefined,
     pays: nettoyerTexte(adresse.country, 60) || paysGeocode || undefined,
-    /* VOLET 29 — adresse complète, horaires d'ouverture et ancienneté
+    /* adresse complète, horaires d'ouverture et ancienneté
      * (depuis quand l'entreprise existe) quand la fiche les publie. */
     adresse: nettoyerTexte(fiche.display_name, 180) || undefined,
     horaires: horairesFrancais(nettoyerTexte(extras.opening_hours, 300)) || undefined,

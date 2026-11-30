@@ -4,16 +4,16 @@ import React from "react";
 import { ArrowRight, Star } from "lucide-react";
 import { PageHero, CTAButton, CTAIcons, ReassuranceBar } from "@/components/marketing/Marketing";
 import { Reveal, RevealText } from "@/components/motion/Reveal";
-/* VOLET 33 (29/11/2026) — MOCKUP 3D RÉEL : la grande capture de
+/* MOCKUP 3D RÉEL : la grande capture de
    chaque projet devient un VRAI ORDINATEUR POSÉ — moniteur en
    perspective (coque avec épaisseur, écran allumé montrant le
    site, pied et base elliptiques, ombre au sol) qui se redresse
    face au visiteur au survol. Voir Media/Mockups3D.tsx. */
 import { ComputerMockup3D } from "@/components/media/Mockups3D";
 import { useRouter } from "@/components/router-context";
-/* VOLET 18 — i18n : CTA_LABELS / WORKS via useContenu, textes
+/* i18n : CTA_LABELS / WORKS via useContenu, textes
    inline et attributs interpolés via t()/tf().
-   VOLET 19 (26/11/2026) — PORTFOLIO ÉVOLUTIF : les projets PUBLIÉS
+   PORTFOLIO ÉVOLUTIF : les projets PUBLIÉS
    depuis l'espace admin s'ajoutent aux projets statiques et sont
    présentés de la MÊME façon, une ligne pleine largeur par projet. */
 import { useContenu, useT } from "@/i18n";
@@ -26,11 +26,10 @@ import { useTousLesProjets } from "@/hooks/use-projets-admin";
  * sombre, chaque projet occupe une ligne pleine largeur — à gauche
  * la mention de catégorie (simple texte avec ÉTOILE au début, posée
  * AU-DESSUS du titre — plus AUCUNE pastille : demandes de l'éditeur
- * 17/11/2026 : « on va croire que c'est un bouton. Or, ce n'est pas
+ * : « on va croire que c'est un bouton. Or, ce n'est pas
  * un bouton », puis « ça devrait être au-dessus du titre… pas une
  * épingle mais une étoile au début de la mention »), le grand nom
- * du projet (blanc, graisse normale), la phrase descriptive du
- * projet, puis le bouton blanc « Voir Le Projet » ; à droite la
+ * du projet (blanc, graisse normale), la phrase descriptive * projet, puis le bouton blanc « Voir Le Projet » ; à droite la
  * grande capture du site. Le clic (bouton ou
  * capture) mène à la page de présentation du projet (#/projet/<id>),
  * comme les case studies de la référence.
@@ -59,7 +58,7 @@ export function PortfolioPage() {
       </PageHero>
 
       {/* ---------- Réalisations — présentation façon « Our Work » ----------
-          Fond SANS grille (demande de l'éditeur, 15/11/2026) : seule
+          Fond SANS grille : seule
           la première section « PROJETS RÉALISÉS · EXPÉRIENCES
           DIGITALES » garde le fond quadrillé ; les projets sont
           séparés par des traits de séparation horizontaux à
@@ -81,7 +80,7 @@ export function PortfolioPage() {
                 <div className={i % 2 === 1 ? "lg:order-2" : ""}>
                   {/* Mention de catégorie — SIMPLE TEXTE posé
                       AU-DESSUS du titre (correction de l'éditeur,
-                      17/11/2026 : « ça devrait pas être à droite du
+                       : « ça devrait pas être à droite du
                       titre.. ça devrait être au-dessus du titre »),
                       avec une ÉTOILE AU DÉBUT de la mention (« pas une
                       épingle mais plutôt une étoile au début de la
@@ -105,8 +104,7 @@ export function PortfolioPage() {
                     className="font-display mt-6 text-[clamp(2rem,5vw,3.75rem)] font-normal leading-[1.05] tracking-[-0.02em] text-white"
                   />
 
-                  {/* Phrase descriptive du projet, sous le titre
-                      (demande de l'éditeur, 17/11/2026). */}
+                  {/* Phrase descriptive du projet, sous le titre. */}
                   <Reveal direction="up" delay={0.16}>
                     <p className="text-body on-dark-muted mt-5 max-w-md">
                       {project.description}
@@ -134,7 +132,7 @@ export function PortfolioPage() {
                   </Reveal>
                 </div>
 
-                {/* VOLET 33 (29/11/2026) — VRAI MOCKUP 3D RÉALISTE :
+                {/* VRAI MOCKUP 3D RÉALISTE :
                     chaque projet est présenté comme un ORDINATEUR
                     POSÉ — « comme si c'était un ordinateur qui est
                     déposé et le site est affiché à l'écran de
@@ -143,7 +141,7 @@ export function PortfolioPage() {
                     vraie perspective CSS, légèrement tourné vers
                     le texte qui l'accompagne (face gauche / droite
                     alternée), écran allumé en COULEUR PERMANENTE
-                    (demande du 16/11/2026 : les mockups projets
+                    (demande du : les mockups projets
                     sont en couleur), redressement au survol sur
                     bureau. Le clic (appareil ou bouton) mène à la
                     page de présentation du projet. */}

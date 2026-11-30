@@ -57,16 +57,15 @@ export const SITE = {
 } as const;
 
 /** Pages virtuelles du site (métadonnées SEO par page).
- *  CONTRAT DE LONGUEUR (recommandation de l'audit intégral du
- *  18/11/2026, appliquée le même jour) : title ≤ 60 caractères et
- *  description ≤ 155 caractères — seuils de troncature de Google,
- *  qui coupe vers 60 pour le titre d'onglet et 155-160 pour l'extrait.
- *  Vérification : python3 scripts/mesurer-metas-2026-11-18.py. */
+ * CONTRAT DE LONGUEUR (recommandation de l'audit intégral * , appliquée le même jour) : title ≤ 60 caractères et
+ * description ≤ 155 caractères — seuils de troncature de Google,
+ * qui coupe vers 60 pour le titre d'onglet et 155-160 pour l'extrait.
+ * Vérification : python3 scripts/mesurer-metas-2026-11-18.py. */
 export const PAGES = {
   accueil: {
     hash: "#/accueil",
     label: "Accueil",
-    /* VOLET 38 (30/11/2026) — TITLE OPTIMISÉ POUR LES REQUÊTES CIBLES
+    /* TITLE OPTIMISÉ POUR LES REQUÊTES CIBLES
      * (« conception de site web » / « refonte de site web ») : le
      * mot-clé principal en tête, la marque en fin, ≤ 60 caractères
      * (contrat de longueur du 18/11 vérifié par
@@ -127,8 +126,8 @@ export const PAGES = {
     description:
       "Décrivez votre activité et votre projet : Stevens Akpovi vous répond avec un devis personnalisé, établi à partir de votre besoin.",
   },
-  /* VOLET 20 (26/11/2026) — PAGES DE DEVIS DÉDIÉES PAR SERVICE
-   * (demande de l'éditeur) : les boutons « Demander un devis » des
+  /* PAGES DE DEVIS DÉDIÉES PAR SERVICE
+   * : les boutons « Demander un devis » des
    * pages Référencement SEO et Publicité Meta Ads mènent à des
    * pages de demande dédiées à CHAQUE service (plus la page générique
    * de conception de site web). Contrats de longueur respectés
@@ -172,10 +171,10 @@ export const PAGES = {
 export type PageKey = keyof typeof PAGES | "admin";
 
 /** Navigation publique (ordre éditorial) — pages « Services » supprimée
- *  (demande de l'éditeur, 15/11/2026) : le header présente Méthode,
- *  Référencement, Publicité, Portfolio et À propos (le menu Contact
- *  a été retiré du header à la demande de l'éditeur ; il reste dans
- *  le menu plein écran, colonne « Autre », et dans le pied de page). */
+ * : le header présente Méthode,
+ * Référencement, Publicité, Portfolio et À propos (le menu Contact
+ * a été retiré du header à la demande de l'éditeur ; il reste dans
+ * le menu plein écran, colonne « Autre », et dans le pied de page). */
 export const NAV_ITEMS: { key: PageKey; label: string }[] = [
   { key: "accueil", label: "Accueil" },
   { key: "processus", label: "Méthode" },
@@ -187,14 +186,14 @@ export const NAV_ITEMS: { key: PageKey; label: string }[] = [
 ];
 
 /** Les quatre réalisations réelles — données factuelles uniquement.
- *  Ajout du 24/11/2026 (volet 13) : ALEXANDRE MOREL
- *  (journalistefr.vercel.app) AJOUTÉ EN FIN de tableau.
- *  VOLET 14 (24/11/2026) : les DEUX mockups épinglés du hero
- *  référencent désormais le MÊME projet — AFRIBAYIT (demande de
- *  l'éditeur : « le même site, le même mockup que le mockup
- *  téléphone […] la version desktop du mockup téléphone ») — le
- *  navigateur et le smartphone référencent PROJECTS[2] par index.
- *  Tout ajout EN TÊTE changerait donc les images du hero. */
+ * Ajout du : ALEXANDRE MOREL
+ * (journalistefr.vercel.app) AJOUTÉ EN FIN de tableau.
+ * les DEUX mockups épinglés du hero
+ * référencent désormais le MÊME projet — AFRIBAYIT (demande de
+ * l'éditeur : « le même site, le même mockup que le mockup
+ * téléphone […] la version desktop du mockup téléphone ») — le
+ * navigateur et le smartphone référencent PROJECTS[2] par index.
+ * Tout ajout EN TÊTE changerait donc les images du hero. */
 export const PROJECTS = [
   {
     id: "mrsteveenglish",
@@ -206,9 +205,7 @@ export const PROJECTS = [
     url: "https://mrsteveenglish.vercel.app",
     desktop: "/assets/projects/mrsteveenglish-desktop.webp",
     desktop2x: "/assets/projects/mrsteveenglish-desktop@2x.webp",
-    /* Variante légère 640 px (volet 8 de l'audit, 19/11/2026 —
-       Lighthouse image-delivery) : candidat d'entrée du srcset du
-       mockup navigateur du hero, affiché à 130-290 px CSS. */
+    /* Variante légère 640 px : candidat d'entrée du srcset mockup navigateur du hero, affiché à 130-290 px CSS. */
     desktopSmall: "/assets/projects/mrsteveenglish-desktop-640.webp",
     mobile: "/assets/projects/mrsteveenglish-mobile.webp",
     mobile2x: "/assets/projects/mrsteveenglish-mobile@2x.webp",
@@ -236,15 +233,14 @@ export const PROJECTS = [
     url: "https://afribayit.vercel.app",
     desktop: "/assets/projects/afribayit-desktop.webp",
     desktop2x: "/assets/projects/afribayit-desktop@2x.webp",
-    /* Variante légère 640 px (volet 14, 24/11/2026) : le mockup
-       NAVIGATEUR du hero affiche désormais ce projet (même projet
-       que le mockup téléphone, demande de l'éditeur) — candidat
-       d'entrée du srcset, affiché à 130-290 px CSS. Générée par
-       scripts/prepare-afribayit-640-volet14.mjs (WebP q82, 35 Ko). */
+    /* Variante légère 640 px : le mockup
+       NAVIGATEUR du hero affiche ce projet (même projet que le
+       mockup téléphone) — candidat d'entrée du srcset, affiché à
+       130-290 px CSS. Variante WebP légère (qualité 82, 35 Ko). */
     desktopSmall: "/assets/projects/afribayit-desktop-640.webp",
     mobile: "/assets/projects/afribayit-mobile.webp",
     mobile2x: "/assets/projects/afribayit-mobile@2x.webp",
-    /* Variante légère 290 px (volet 8 de l'audit, 19/11/2026) :
+    /* Variante légère 290 px :
        candidat d'entrée du srcset du mockup téléphone du hero,
        affiché à 68-145 px CSS (68 px × DPR 3 = 204 px ≤ 290 px). */
     mobileSmall: "/assets/projects/afribayit-mobile-290.webp",
@@ -257,7 +253,7 @@ export const PROJECTS = [
       "Un espace professionnel consacré à un journaliste international : la présentation de son parcours, de ses reportages et documentaires, et de ses services en communication.",
     cta: "Voir Le Site",
     url: "https://journalistefr.vercel.app",
-    /* Captures du site live (24/11/2026, volet 13) — pipeline
+    /* Captures du site live — pipeline
        identique aux autres projets :
        scripts/capture-journalistefr-2026-11-24.js (Playwright, /fr,
        attente polices+animations) + scripts/prepare-journalistefr-
@@ -273,14 +269,13 @@ export const PROJECTS = [
 /** Assets fournis dans le dépôt officiel du projet. */
 export const ASSETS = {
   portrait: "/assets/stevens-akpovi-portrait.webp",
-  /** Portrait paysage (espace de travail, 1672×941) — grand visuel du
-   *  hero horizontal bureau (demande de l'éditeur, 16/11/2026) ;
-   *  dérivé WebP q90 du PNG source conservé dans le dépôt. */
+  /** Portrait paysage (espace de travail, 1672×941) — grand visuel * hero horizontal bureau ;
+   * dérivé WebP q90 du PNG source conservé dans le dépôt. */
   portraitLong: "/assets/stevens-akpovi-portrait-long.webp",
   workspaceDesktop: "/assets/stevens-akpovi-workspace-desktop.webp",
   workspaceMobile: "/assets/stevens-akpovi-workspace-mobile.webp",
   /** Espace de travail (version webp optimisée du PNG fourni par
-   *  l'éditeur) — image épinglée de la page « À propos ». */
+   * l'éditeur) — image épinglée de la page « À propos ». */
   workspace: "/assets/stevens-akpovi-workspace.webp",
   strategyWork: "/assets/stevens-strategy-work.webp",
   benefitGrowth: "/assets/benefit-business-growth.webp",
@@ -289,33 +284,31 @@ export const ASSETS = {
   /** Portrait dédié de la page « À propos » (fourni par l'éditeur). */
   aboutPortrait: "/assets/apropos-portrait.webp",
   /** Logo officiel — version blanche sur fond TRANSPARENT (RGBA,
-   *  fond noir supprimé du fichier, 15/11/2026) pour en-tête, pied de
-   *  page et emails sur fonds sombres. Paramètre de version : force le
-   *  rechargement par les navigateurs qui ont mis l'ancien PNG (avec
-   *  fond) en cache. */
+   * fond noir supprimé du fichier) pour en-tête, pied de
+   * page et emails sur fonds sombres. Paramètre de version : force le
+   * rechargement par les navigateurs qui ont mis l'ancien PNG (avec
+   * fond) en cache. */
   logoLight: "/assets/logo-blanc.png?v=2026-11-15",
   /** Logo officiel — version noire sur fond TRANSPARENT (RGBA, fond
-   *  blanc supprimé du fichier, 15/11/2026) pour fonds clairs. */
+   * blanc supprimé du fichier) pour fonds clairs. */
   logoDark: "/assets/logo-noir.png?v=2026-11-15",
   /** Vignette de partage de lien (Open Graph) — 1200×630, 102 Ko.
-   *  COMPOSITION DE L'ÉDITEUR (deuxième itération du correctif du
-   *  20/11/2026) : l'éditeur a fourni sa propre vignette au bon ratio
-   *  paysage (public/assets/OG-image.png, 1733×908 — portrait à
-   *  gauche, logo et nom en haut à droite, accroche « Des Sites Web
-   *  Professionnels qui vendent », trois icônes de services en bas à
-   *  droite ; commits 919d8f4 + 1f463a8). Le PNG (1 823 Ko) ne peut
-   *  pas être servi tel quel : WhatsApp n'affiche pas les aperçus
-   *  au-delà d'environ 600 Ko (l'image échoue silencieusement —
-   *  incident du 16/11 avec le OG.png de 1,9 Mo, cause première des
-   *  aperçus manquants). Dérivé JPEG optimisé par
-   *  scripts/og-editeur-2026-11-20.py : redimensionnement homothétique
-   *  1733×908 → 1200×630 (écart de ratio 0,2 %, AUCUN recadrage),
-   *  qualité 85, fidélité 1,39/255, validé visuellement (textes nets,
-   *  aucun artefact). NOUVEAU NOM DATÉ -v2 : la première correction du
-   *  jour (OG-2026-11-20.jpg, carré centré) vient d'être scrapée par
-   *  les plateformes — un nom nouveau force chaque edge à
-   *  re-télécharger la version de l'éditeur. Sources conservées dans
-   *  le dépôt : OG-image.png (éditeur), OG.png + OG.jpg (historique,
-   *  d'anciens caches de plateformes pointent encore vers eux). */
+   * Composition fournie par l'éditeur, au bon ratio paysage
+   * (public/assets/OG-image.png, 1733×908 — portrait à
+   * gauche, logo et nom en haut à droite, accroche « Des Sites Web
+   * Professionnels qui vendent », trois icônes de services en bas à
+   * droite). Le PNG (1 823 Ko) ne peut
+   * pas être servi tel quel : WhatsApp n'affiche pas les aperçus
+   * au-delà d'environ 600 Ko (l'image échoue silencieusement —
+   * incident du 16/11 avec le OG.png de 1,9 Mo, cause première des
+   * aperçus manquants). Dérivé JPEG optimisé par
+   * scripts/og-editeur-2026-11-20.py : redimensionnement homothétique
+   * 1733×908 → 1200×630 (écart de ratio 0,2 %, AUCUN recadrage),
+   * qualité 85, fidélité 1,39/255, validé visuellement (textes nets,
+   * aucun artefact). NOUVEAU NOM DATÉ -v2 : la première correction * jour (OG-2026-11-20.jpg, carré centré) vient d'être scrapée par
+   * les plateformes — un nom nouveau force chaque edge à
+   * re-télécharger la version de l'éditeur. Sources conservées dans
+   * le dépôt : OG-image.png (éditeur), OG.png + OG.jpg (historique,
+   * d'anciens caches de plateformes pointent encore vers eux). */
   ogImage: "/assets/OG-2026-11-20-v2.jpg",
 } as const;

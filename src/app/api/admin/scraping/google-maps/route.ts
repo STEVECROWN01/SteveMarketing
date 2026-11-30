@@ -10,23 +10,23 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /**
- * VOLET 27 (28/11/2026) — OUTIL DE SCRAPING « GOOGLE MAPS » :
+ * OUTIL DE SCRAPING « GOOGLE MAPS » :
  * fiches d'entreprises PAR LIEU ET PAR NICHE, avec les coordonnées
  * (nom, catégorie/niche, adresse, ville, pays, téléphone, email,
  * site web) et le FILTRE « avec site web / sans site web ».
  *
- * VOLET 29 (28/11/2026 soir) :
- *  - `nicheProspection` : la clé de la niche du fichier de
- *    prospection d'origine de la recherche (ex. « #11 ») suit chaque
- *    entreprise scrapée — elle sert à adapter le message personnalisé
- *    de l'espace Prospects ;
- *  - le NOM DU DIRIGEANT est recherché sur le site web des
- *    entreprises qui en ont un (« s'il le trouve » — sinon la fiche
- *    affiche « Non trouvé ») ;
- *  - les horaires d'ouverture, l'adresse complète et l'ancienneté
- *    (depuis quand l'entreprise existe) sont récupérés des fiches.
+ * :
+ * - `nicheProspection` : la clé de la niche du fichier de
+ * prospection d'origine de la recherche (ex. « #11 ») suit chaque
+ * entreprise scrapée — elle sert à adapter le message personnalisé
+ * de l'espace Prospects ;
+ * - le NOM DU DIRIGEANT est recherché sur le site web des
+ * entreprises qui en ont un (« s'il le trouve » — sinon la fiche
+ * affiche « Non trouvé ») ;
+ * - les horaires d'ouverture, l'adresse complète et l'ancienneté
+ * (depuis quand l'entreprise existe) sont récupérés des fiches.
  *
- * VOLET 32 (29/11/2026) — DIAGNOSTIC DE QUALITÉ DU SITE WEB : chaque
+ * DIAGNOSTIC DE QUALITÉ DU SITE WEB : chaque
  * entreprise qui a un site reçoit, sur UNE SEULE lecture de sa page
  * d'accueil, sa PLATEFORME (WordPress, Wix…), son ANNÉE de mise à
  * jour, ce qui lui MANQUE (HTTPS, version mobile, titre, description
@@ -47,11 +47,11 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const niche = typeof body?.niche === "string" ? body.niche.trim() : "";
   const lieu = typeof body?.lieu === "string" ? body.lieu.trim() : "";
-  /* VOLET 41 — PAYS et VILLE séparés pour le CIBLAGE STRICT : le
+  /* PAYS et VILLE séparés pour le CIBLAGE STRICT : le
    * lieu seul borne la recherche géographique ; le pays et la
    * ville sont désormais VÉRIFIÉS sur chaque fiche (voir
    * filtrerCiblageStrict) — plus aucune entreprise hors du pays
-   * ciblé ne passe (demande de l'éditeur). */
+   * ciblé ne passe. */
   const paysCible = typeof body?.pays === "string" ? body.pays.trim() : "";
   const villeCible = typeof body?.ville === "string" ? body.ville.trim() : "";
   const filtre = body?.filtreSite === "avec" || body?.filtreSite === "sans" ? body.filtreSite : "tous";
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const { entreprises, avertissement } = await scraperGoogleMaps({ niche, lieu, limite });
-    /* VOLET 41 — CIBLAGE STRICT : seules les entreprises du PAYS
+    /* CIBLAGE STRICT : seules les entreprises du PAYS
      * ciblé (et de la VILLE, quand une ville est choisie, et de la
      * NICHE demandée) sont conservées — les autres sont écartées
      * et comptées dans un avertissement honnête. */
@@ -81,15 +81,15 @@ export async function POST(req: NextRequest) {
     const gardees = ciblage.gardees;
     const noteStrict = noteCiblage(ciblage, paysCible, villeCible);
     for (const e of gardees) e.nicheProspection = nicheProspection;
-    /* VOLET 32 — UNE SEULE lecture de la page d'accueil de chaque
+    /* UNE SEULE lecture de la page d'accueil de chaque
      * entreprise avec un site : diagnostic complet (plateforme, année,
      * HTTPS, mobile, score, verdict, problèmes) + email de la page
      * + nom du dirigeant — au plus 12 sites, par vagues discrètes,
      * dans un budget de temps ; les autres restent sans diagnostic
      * (ce n'est pas grave).
      *
-     * VOLET 35 (30/11/2026) — le filtre « avec site web » ne retient
-     * plus que les sites CASSÉS ou DÉSUETS (demande de l'éditeur) :
+     * le filtre « avec site web » ne retient
+     * plus que les sites CASSÉS ou DÉSUETS :
      * il faut donc diagnostiquer TOUS les sites — le budget
      * d'enrichissement passe à l'ensemble des entreprises porteuses
      * d'un site, avec un budget de temps élargi. */

@@ -26,45 +26,44 @@ import type { ToutDocument } from "@/lib/documents/github";
 import { formatDate, formatCurrency, totalDocument, fmtMontantSimple } from "@/lib/documents/format";
 
 /**
- * LISTE DES DOCUMENTS D'UN TYPE (VOLET 15 → 20) — chaque rubrique du
- * back-office (Propositions commerciales, Devis, Factures) présente
+ * LISTE DES DOCUMENTS D'UN TYPE — chaque rubrique * back-office (Propositions commerciales, Devis, Factures) présente
  * SES documents, TOUS visibles d'un coup comme la rubrique Demandes,
  * dans l'ORDRE DE CRÉATION. Le bouton « Créer… » de la rubrique vit
  * dans AdminPage ; chaque ligne porte ses icônes d'action :
  *
- *  - œil : aperçu plein écran — VOLET 20 : le PANNEAU d'aperçu
- *    s'ouvre DIRECTEMENT en plein écran (plus de modale
- *    intermédiaire affichant le nom du client), avec zoom (loupe
- *    − / % / +) à gauche du bouton plein écran ;
- *  - téléchargement : PDF à la demande — VOLET 20 : une facture EN
- *    ATTENTE ne peut PAS être téléchargée (bouton indisponible,
- *    demande de l'éditeur : « je pourrai télécharger la facture
- *    payée. Donc une facture en attente ne peut pas être
- *    téléchargée ») ;
- *  - crayon : modification (générateur pour devis/proposition,
- *    espace de facturation pour facture) ;
- *  - reçue (devis) : génération de la facture correspondante ;
- *  - stylo (devis) : MARQUER SIGNÉ — téléversement du devis signé
- *    (PDF) qui range le devis dans la partie des devis SIGNÉS ;
- *  - corbeille : suppression du stockage — VOLET 20 : modale de
- *    confirmation PERSONNALISÉE (plus de window.confirm), avec
- *    AVERTISSEMENT : supprimer un devis supprime automatiquement
- *    sa facture correspondante.
+ * - œil : aperçu plein écran — le PANNEAU d'aperçu
+ * s'ouvre DIRECTEMENT en plein écran (plus de modale
+ * intermédiaire affichant le nom du client), avec zoom (loupe
+ * − / % / +) à gauche du bouton plein écran ;
+ * - téléchargement : PDF à la demande — une facture EN
+ * ATTENTE ne peut PAS être téléchargée (bouton indisponible,
+ * demande de l'éditeur : « je pourrai télécharger la facture
+ * payée. Donc une facture en attente ne peut pas être
+ * téléchargée ») ;
+ * - crayon : modification (générateur pour devis/proposition,
+ * espace de facturation pour facture) ;
+ * - reçue (devis) : génération de la facture correspondante ;
+ * - stylo (devis) : MARQUER SIGNÉ — téléversement du devis signé
+ * (PDF) qui range le devis dans la partie des devis SIGNÉS ;
+ * - corbeille : suppression du stockage — modale de
+ * confirmation PERSONNALISÉE (plus de window.confirm), avec
+ * AVERTISSEMENT : supprimer un devis supprime automatiquement
+ * sa facture correspondante.
  *
- * VOLET 20 — FILTRES (demande de l'éditeur) : la rubrique Devis
+ * FILTRES : la rubrique Devis
  * filtre par devis SIGNÉS / NON SIGNÉS (un devis non signé dont la
  * date de validité est dépassée est automatiquement classé parmi
  * les non signés) ; la rubrique Factures filtre par statut PAYÉE /
  * EN ATTENTE.
  *
- * VOLET 20 — PROPOSITIONS : bouton « générer le devis » (icône
+ * PROPOSITIONS : bouton « générer le devis » (icône
  * document +) sur chaque proposition — le formulaire de création
  * de devis s'ouvre pré-rempli depuis la proposition.
  */
 
 /** Statut de signature d'un devis : signé (PDF téléversé) ou non —
- *  un devis non signé dont la validité est dépassée est EXPIRÉ
- *  (automatiquement classé parmi les non signés). */
+ * un devis non signé dont la validité est dépassée est EXPIRÉ
+ * (automatiquement classé parmi les non signés). */
 function statutSignature(d: DocumentRecord): { signe: boolean; expire: boolean } {
   if (d.devisSigne) return { signe: true, expire: false };
   const validite = Number(d.validiteJours) || 15;
@@ -83,19 +82,19 @@ export function ListeDocuments({
   toast,
   onModifier,
   onFacturer,
-  /** VOLET 20 — devis marqué signé : redirection automatique vers la
-   *  génération de facture de ce devis. */
+  /** devis marqué signé : redirection automatique vers la
+   * génération de facture de ce devis. */
   onSigne,
-  /** VOLET 20 — générer un devis depuis cette proposition. */
+  /** générer un devis depuis cette proposition. */
   onGenererDevis,
-  /** VOLET 23 — document (facture) à OUVRIR EN APERÇU dès l'arrivée
-   *  dans la rubrique (clic sur le statut « Facturée (n°) » d'un
-   *  devis déjà facturé — la facture s'ouvre dans SON espace, en
-   *  plein écran, sans modale de modification). */
+  /** document (facture) à OUVRIR EN APERÇU dès l'arrivée
+   * dans la rubrique (clic sur le statut « Facturée (n°) » d'un
+   * devis déjà facturé — la facture s'ouvre dans SON espace, en
+   * plein écran, sans modale de modification). */
   apercuAutomatique,
   onApercuOuvert,
-  /* CORRECTIF 28/11 — session expirée : retour propre à l'écran de
-   *  connexion (plus jamais un toast rouge « Non autorisé »). */
+  /* session expirée : retour propre à l'écran de
+   * connexion (plus jamais un toast rouge « Non autorisé »). */
   sessionExpiree,
 }: {
   docType: DocType;
@@ -113,22 +112,22 @@ export function ListeDocuments({
   sessionExpiree?: () => void;
 }) {
   const [apercu, setApercu] = useState<ToutDocument | null>(null);
-  /* VOLET 21 — visionneuse du PDF SIGNÉ d'un devis (téléversé). */
+  /* visionneuse du PDF SIGNÉ d'un devis (téléversé). */
   const [apercuSigne, setApercuSigne] = useState<DocumentRecord | null>(null);
   const [enCours, setEnCours] = useState<string | null>(null);
-  /* VOLET 18 — document (devis/facture) dont l'utilisateur choisit
+  /* document (devis/facture) dont l'utilisateur choisit
    * la version du PDF à télécharger. */
   const [choixLangue, setChoixLangue] = useState<DocumentRecord | null>(null);
-  /* VOLET 20 — filtres : devis signés/non signés, factures payées/en
-   * attente (demande de l'éditeur). */
+  /* filtres : devis signés/non signés, factures payées/en
+   * attente. */
   const [filtre, setFiltre] = useState<"tous" | "signes" | "non-signes" | "payees" | "attente">("tous");
-  /* VOLET 20 — modales personnalisées : suppression (avec
+  /* modales personnalisées : suppression (avec
    * avertissement de cascade devis → facture) et signature. */
   const [suppression, setSuppression] = useState<ToutDocument | null>(null);
   const [signature, setSignature] = useState<DocumentRecord | null>(null);
   const [fichierSignature, setFichierSignature] = useState<File | null>(null);
   const signatureInputRef = useRef<HTMLInputElement>(null);
-  /* VOLET 22 — ANALYSE DU PDF SIGNÉ À L'UPLOAD : « attente » (aucun
+  /* ANALYSE DU PDF SIGNÉ À L'UPLOAD : « attente » (aucun
    * fichier) → « encours » (anneau circulaire vert 0 → 100 %) →
    * « valide » (coche verte) | « invalide » (croix rouge + raisons).
    * Le bouton d'enregistrement reste GRISÉ tant que l'analyse n'a
@@ -139,9 +138,9 @@ export function ListeDocuments({
   }>({ phase: "attente", manques: [] });
   const [progressionAnalyse, setProgressionAnalyse] = useState(0);
 
-  /* VOLET 23 — APERÇU AUTOMATIQUE : le document reçu (une facture
-   *  depuis le statut « Facturée (n°) » de la sélection de devis)
-   *  s'ouvre EN PLEIN ÉCRAN dès son arrivée dans la rubrique. */
+  /* APERÇU AUTOMATIQUE : le document reçu (une facture
+   * depuis le statut « Facturée (n°) » de la sélection de devis)
+   * s'ouvre EN PLEIN ÉCRAN dès son arrivée dans la rubrique. */
   useEffect(() => {
     if (apercuAutomatique) {
       setApercu(apercuAutomatique);
@@ -158,7 +157,7 @@ export function ListeDocuments({
     [documents, docType],
   );
 
-  /* VOLET 20 — application du FILTRE de la rubrique. */
+  /* application du FILTRE de la rubrique. */
   const filtres = useMemo(() => {
     if (docType === "devis") {
       return visibles.filter((d) => {
@@ -233,7 +232,7 @@ export function ListeDocuments({
     }
   }
 
-  /* VOLET 18 — choix du menu → téléchargement dans la version
+  /* choix du menu → téléchargement dans la version
    * choisie (le menu se ferme immédiatement). */
   function lancerTelechargement(langue: "fr" | "en") {
     const record = choixLangue;
@@ -241,7 +240,7 @@ export function ListeDocuments({
     if (record) void telechargerExistant(record, langue);
   }
 
-  /* VOLET 20 — SUPPRESSION : modale de confirmation PERSONNALISÉE
+  /* SUPPRESSION : modale de confirmation PERSONNALISÉE
    * (plus de window.confirm). Pour un devis : la modale AVERTIT que
    * sa facture correspondante sera supprimée automatiquement. */
   async function confirmerSuppression() {
@@ -267,7 +266,7 @@ export function ListeDocuments({
     }
   }
 
-  /* VOLET 20 — SIGNATURE : téléversement du devis signé (PDF) → le
+  /* SIGNATURE : téléversement du devis signé (PDF) → le
    * devis est marqué signé, rangé dans la partie des devis signés,
    * et l'éditeur est redirigé vers la GÉNÉRATION DE FACTURE. */
   async function confirmerSignature() {
@@ -333,7 +332,7 @@ export function ListeDocuments({
     }
   }
 
-  /* VOLET 22 (27/11/2026) — ANALYSE STRICTE DU PDF SIGNÉ À L'UPLOAD
+  /* ANALYSE STRICTE DU PDF SIGNÉ À L'UPLOAD
    * (demande de l'éditeur : « c'est lors de l'upload que le système
    * doit vérifier strictement le document — numéro du devis, nom,
    * signatures, date d'émission, tableau de détails. Pendant
@@ -408,7 +407,7 @@ export function ListeDocuments({
   const nbSignes = visibles.filter((d) => statutSignature(d as DocumentRecord).signe).length;
   const nbPayees = visibles.filter((d) => (d as DocumentRecord).statutPaiement === "Payé").length;
 
-  /* ---------- VOLET 31 — RENDU PARTAGÉ TABLEAU (≥ lg) / CARTES (< lg) ----------
+  /* ---------- RENDU PARTAGÉ TABLEAU (≥ lg) / CARTES (< lg) ----------
      Statut et Actions sont factorisés : la table desktop et les
      cartes mobiles/tablettes portent EXACTEMENT les mêmes contrôles
      (aucune fonctionnalité retirée sur petit écran). */
@@ -439,7 +438,7 @@ export function ListeDocuments({
       return <Pastille ton={payee ? "valide" : "neutre"}>{doc.statutPaiement ?? "En attente"}</Pastille>;
     }
     if (d.docType === "devis") {
-      /* VOLET 21 — les DEUX statuts du devis, empilés (demande de
+      /* les DEUX statuts du devis, empilés (demande de
          l'éditeur) : signature en haut, facturation en bas ;
          « Facturé » s'affiche SEUL et « Non facturé » revient dès
          que la facture est supprimée. */
@@ -466,18 +465,18 @@ export function ListeDocuments({
     const stSignature = d.docType === "devis" ? statutSignature(doc) : null;
     const payee = d.docType === "facture" && doc.statutPaiement === "Payé";
     return (
-      /* VOLET 23 — les boutons d'action passent à la ligne si
+      /* les boutons d'action passent à la ligne si
          nécessaire : aucune colonne ne force le tableau au-delà de
          sa carte. */
       <div className={`flex flex-wrap items-center gap-2 ${alignement}`}>
-        {/* VOLET 21 — TOUS les boutons d'action portent une
+        {/* TOUS les boutons d'action portent une
             INFO-BULLE au survol (demande de l'éditeur). */}
-        {/* VOLET 20 — aperçu : le PANNEAU s'ouvre directement en
+        {/* aperçu : le PANNEAU s'ouvre directement en
             PLEIN ÉCRAN (plus de modale au nom du client). */}
         <BoutonIcone titre="Aperçu plein écran" onClick={() => setApercu(d)}>
           <Eye className="h-4 w-4" />
         </BoutonIcone>
-        {/* VOLET 20 — une facture EN ATTENTE ne peut PAS être
+        {/* une facture EN ATTENTE ne peut PAS être
             téléchargée : bouton INDISPONIBLE jusqu'au statut
             « Payé ». */}
         {d.docType === "facture" && !payee ? (
@@ -497,7 +496,7 @@ export function ListeDocuments({
             )}
           </BoutonIcone>
         )}
-        {/* VOLET 21 — devis SIGNÉ : le bouton ne TÉLÉCHARGE plus,
+        {/* devis SIGNÉ : le bouton ne TÉLÉCHARGE plus,
             il OUVRE la VISIONNEUSE plein écran du PDF signé (le
             téléchargement vit DANS l'aperçu). */}
         {d.docType === "devis" && stSignature?.signe ? (
@@ -508,7 +507,7 @@ export function ListeDocuments({
         <BoutonIcone titre="Modifier" onClick={() => onModifier(d)}>
           <Pencil className="h-4 w-4" />
         </BoutonIcone>
-        {/* VOLET 20 — MARQUER SIGNÉ (devis non signés seulement) :
+        {/* MARQUER SIGNÉ (devis non signés seulement) :
             téléverse le devis signé, le range dans les devis signés
             puis ouvre la génération de facture. */}
         {d.docType === "devis" && !stSignature?.signe && onSigne ? (
@@ -524,14 +523,14 @@ export function ListeDocuments({
             <FileSignature className="h-4 w-4" />
           </BoutonIcone>
         ) : null}
-        {/* VOLET 20 — proposition : GÉNÉRER LE DEVIS pré-rempli
+        {/* proposition : GÉNÉRER LE DEVIS pré-rempli
             depuis cette proposition. */}
         {d.docType === "proposition" && onGenererDevis && prop ? (
           <BoutonIcone titre="Générer le devis (pré-rempli)" onClick={() => onGenererDevis(prop)}>
             <FilePlus2 className="h-4 w-4" />
           </BoutonIcone>
         ) : null}
-        {/* VOLET 21 — le bouton « générer la facture » n'apparaît
+        {/* le bouton « générer la facture » n'apparaît
             que si le devis N'EST PAS déjà facturé (demande de
             l'éditeur) ; il REVIENT dès que la facture est
             supprimée. */}
@@ -565,7 +564,7 @@ export function ListeDocuments({
         </div>
       ) : null}
 
-      {/* VOLET 20 — FILTRES de la rubrique (devis : signés / non
+      {/* FILTRES de la rubrique (devis : signés / non
           signés ; factures : payées / en attente), même présentation
           que les filtres de la rubrique Demandes. */}
       {docType === "devis" || docType === "facture" ? (
@@ -612,9 +611,9 @@ export function ListeDocuments({
       ) : (
         <>
           {/* ---------- TABLEAU DESKTOP (≥ lg) ----------
-              VOLET 23 — PLUS DE DÉFILEMENT HORIZONTAL : le tableau
+              PLUS DE DÉFILEMENT HORIZONTAL : le tableau
               s'arrête sur la colonne Action (demande de l'éditeur).
-              VOLET 31 — le tableau ne vit plus QUE sur grand écran :
+              le tableau ne vit plus QUE sur grand écran :
               en dessous, chaque document devient une CARTE complète
               (mêmes statuts, mêmes actions). */}
           <Carte className="hidden overflow-x-clip lg:block">
@@ -652,7 +651,7 @@ export function ListeDocuments({
             </table>
           </Carte>
 
-          {/* ---------- CARTES MOBILE / TABLETTE (< lg) — VOLET 31 ----------
+          {/* ---------- CARTES MOBILE / TABLETTE (< lg) — ----------
               Mêmes informations, mêmes statuts, mêmes actions que la
               table : chaque document tient sur une carte empilée,
               AUCUN défilement horizontal, boutons à hauteur de
@@ -686,7 +685,7 @@ export function ListeDocuments({
         </>
       )}
 
-      {/* ---------- VOLET 18 : version du PDF (devis/factures) ---------- */}
+      {/* ---------- version du PDF (devis/factures) ---------- */}
       {choixLangue ? (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
@@ -725,7 +724,7 @@ export function ListeDocuments({
         </div>
       ) : null}
 
-      {/* ---------- VOLET 20 : modale de suppression personnalisée ----------
+      {/* ---------- modale de suppression personnalisée ----------
           Un devis avertit que sa FACTURE LIÉE sera supprimée
           automatiquement avec lui (demande de l'éditeur). */}
       <ModaleConfirmation
@@ -769,7 +768,7 @@ export function ListeDocuments({
         onConfirmer={() => void confirmerSuppression()}
       />
 
-      {/* ---------- VOLET 20 : modale de signature (devis signé) ---------- */}
+      {/* ---------- modale de signature (devis signé) ---------- */}
       {signature ? (
         <div
           className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
@@ -798,7 +797,7 @@ export function ListeDocuments({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            {/* VOLET 23 — le texte explicatif demandé SUPPRIMÉ (demande
+            {/* le texte explicatif demandé SUPPRIMÉ (demande
                 de l'éditeur : « supprime le texte "Téléversez le PDF…" »)
                 — la zone d'upload et l'analyse parlent d'elles-mêmes. */}
             <input
@@ -813,7 +812,7 @@ export function ListeDocuments({
               }}
               aria-label="Choisir le PDF du devis signé"
             />
-            {/* ---------- Zone d'upload + ANALYSE (VOLET 22) ---------- */}
+            {/* ---------- Zone d'upload + ANALYSE ---------- */}
             {!fichierSignature ? (
               <button
                 type="button"
@@ -891,7 +890,7 @@ export function ListeDocuments({
               <BoutonAction onClick={() => setSignature(null)} disabled={enCours === `${signature.numero}-signature`}>
                 Annuler
               </BoutonAction>
-              {/* VOLET 22 — bouton GRISÉ tant que l'analyse n'a pas validé
+              {/* bouton GRISÉ tant que l'analyse n'a pas validé
                   le document ; dégrisé dès la coche verte. */}
               <BoutonAction
                 variant="principal"
@@ -915,7 +914,7 @@ export function ListeDocuments({
         </div>
       ) : null}
 
-      {/* ---------- VOLET 20 : aperçu — le PANNEAU en PLEIN ÉCRAN,
+      {/* ---------- aperçu — le PANNEAU en PLEIN ÉCRAN,
           directement (plus de modale au nom du client). Fermeture :
           croix ou Échap. ---------- */}
       {apercu ? (
@@ -926,7 +925,7 @@ export function ListeDocuments({
         />
       ) : null}
 
-      {/* ---------- VOLET 21 : VISIONNEUSE du devis SIGNÉ (PDF
+      {/* ---------- VISIONNEUSE du devis SIGNÉ (PDF
           téléversé) — plein écran, téléchargement DANS l'aperçu. ---------- */}
       {apercuSigne ? (
         <ApercuDevisSigne document={apercuSigne} onFermer={() => setApercuSigne(null)} />
@@ -936,11 +935,11 @@ export function ListeDocuments({
 }
 
 /* ------------------------------------------------------------------
- * VOLET 22 (27/11/2026) — STATUT D'ENVOI D'UNE PROPOSITION
+ * STATUT D'ENVOI D'UNE PROPOSITION
  * COMMERCIALE, CLIQUABLE : MODAL PERSONNALISÉE.
  *
- * Demande de l'éditeur (volet 21) : « le statut est cliquable : non
- * envoyée par défaut, on peut la marquer envoyée » ; puis (volet 22)
+ * Demande de l'éditeur : « le statut est cliquable : non
+ * envoyée par défaut, on peut la marquer envoyée » ; puis
  * : « le dropdown et l'option à choisir se cachent à l'intérieur de
  * la bande, on ne voit même pas l'option — corrige, OU carrément
  * affiche un MODAL personnalisé à l'écran pour choisir ». Le petit
@@ -1021,7 +1020,7 @@ function MenuStatutProposition({
           <Pastille>Non envoyée</Pastille>
         )}
       </button>
-      {/* VOLET 22 — MODAL PERSONNALISÉE centrée à l'écran (le dropdown
+      {/* MODAL PERSONNALISÉE centrée à l'écran (le dropdown
           se cachait dans la bande de la liste). */}
       {ouvert ? (
         <div

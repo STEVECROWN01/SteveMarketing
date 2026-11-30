@@ -4,16 +4,14 @@ import React from "react";
 import { Loader2 } from "lucide-react";
 import { PageHero, SectionHeading, CTAButton, CTAIcons, ReassuranceBar } from "@/components/marketing/Marketing";
 import { Reveal } from "@/components/motion/Reveal";
-/* VOLET 34 (29/11/2026) — L'APERÇU BUREAU DEVIENT UN VRAI
-   ORDINATEUR 3D (retour de l'éditeur : « la version téléphone
-   aussi sur la page dédiée » était faite, il manquait le
-   desktop 3D réaliste) : ComputerMockup3D — écran posé sur sa
+/* L'APERÇU BUREAU DEVIENT UN VRAI
+   ORDINATEUR 3D : ComputerMockup3D — écran posé sur sa
    plaque horizontale, même famille que la page Réalisations. */
 import { ComputerMockup3D, PhoneMockup3D } from "@/components/media/Mockups3D";
 import { ProjectCard } from "@/components/marketing/ProjectCard";
-/* VOLET 18 — i18n : CTA_LABELS via useContenu, textes inline et
+/* i18n : CTA_LABELS via useContenu, textes inline et
    attributs interpolés via t()/tf().
-   VOLET 19 (26/11/2026) — PORTFOLIO ÉVOLUTIF : les pages projet
+   PORTFOLIO ÉVOLUTIF : les pages projet
    couvrent AUSSI les projets publiés depuis l'espace admin ; la
    capture mobile est OPTIONNELLE (le bureau occupe alors toute la
    largeur) ; la grille « autres projets » suit la même règle que
@@ -36,7 +34,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
   const { CTA_LABELS } = useContenu();
   const { projets: PROJECTS, chargement } = useTousLesProjets();
   const index = PROJECTS.findIndex((p) => p.id === projectId);
-  /* VOLET 19 — identifiant ADMIN en cours de chargement : écran
+  /* identifiant ADMIN en cours de chargement : écran
      d'attente discret ; identifiant définitivement inconnu : repli
      sur la liste des réalisations (comportement historique). */
   if (index === -1) {
@@ -101,9 +99,9 @@ export function ProjectPage({ projectId }: { projectId: string }) {
           </Reveal>
 
           {/* Bureau et smartphone CÔTE À CÔTE, À LA MÊME HAUTEUR
-              (demande de l'éditeur, 17/11/2026 : « la hauteur du
+              (demande de l'éditeur, : « la hauteur du
               mockup téléphone doit être à la même hauteur que le
-              mockup desktop »). VOLET 33 (29/11/2026) : le mockup
+              mockup desktop »). le mockup
               téléphone devient un VRAI SMARTPHONE 3D (« la version
               téléphone aussi sur la page dédiée à la présentation
               de chaque projet », demande de l'éditeur) — cadre métal
@@ -125,14 +123,14 @@ export function ProjectPage({ projectId }: { projectId: string }) {
                 (X − 30)·2,1641 + 14 = 23 + 0,625·(C − g − X − 2)
               avec C = largeur de la rangée et g = gouttière
               (48 px, lg:gap-12) — d'où, calibré par mesure
-              headless (scripts/calibrage-tel-volet33.js) :
+              navigateur headless :
                 X = (62,5 % + 43 px) / 2,789
-              MESURE FINALE (29/11/2026) : écart résiduel 0 px sur
+              MESURE FINALE : écart résiduel 0 px sur
               1024, 1180, 1280, 1440, 1600 et 1920 — les DEUX
               appareils ont exactement la même hauteur et le même
               sommet (top 395 px / h 549 px à 1440).
               constante calibrée au pixel par mesure navigateur
-              headless (voir scripts/calibrage-tel-volet33.js).
+              headless.
               En dessous de lg, la colonne empilée d'origine est
               conservée (téléphone sous le bureau, pleine largeur
               puis 1/3). */}
@@ -142,12 +140,11 @@ export function ProjectPage({ projectId }: { projectId: string }) {
             }`}
           >
             <Reveal direction="up" delay={0.1} className="min-w-0 flex-1">
-              {/* Aperçu bureau — VRAI ORDINATEUR 3D (VOLET 34,
-                  29/11/2026) : écran en relief sur sa plaque
+              {/* Aperçu bureau — VRAI ORDINATEUR 3D : écran en relief sur sa plaque
                   horizontale, tourné vers le smartphone qui
                   l'accompagne, redressement face au visiteur au
-                  survol. Capture en COULEUR permanente (16/11/2026).
-                  VOLET 19 : dimensions réelles du projet (admin)
+                  survol. Capture en COULEUR permanente.
+                  dimensions réelles du projet (admin)
                   pour la réserve de place. */}
               <ComputerMockup3D
                 src={project.desktop}
@@ -164,10 +161,10 @@ export function ProjectPage({ projectId }: { projectId: string }) {
               <Reveal
                 direction="left"
                 delay={0.2}
-                /* VOLET 34 — PLAFONNÉ sur mobile : le téléphone
+                /* PLAFONNÉ sur mobile : le téléphone
                    pleine largeur atteignait 706 px de haut en 390 px
                    (débordement vertical ressenti) — max 300 px,
-                   centré. VOLET 33 : largeur calibrée pour que la
+                   centré. largeur calibrée pour que la
                    hauteur du téléphone égale celle de l'ORDINATEUR
                    3D (éq. recalibrée pour ComputerMockup3D par mesure
                    menton 15 + paddings 20 + pied 22 + chant 8 vs
@@ -177,9 +174,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
                    mesure headless). */
                 className="mx-auto w-full max-w-[300px] sm:mx-0 sm:w-1/3 sm:max-w-none lg:w-[calc((62.5%_+_40px)/2.789)]"
               >
-                {/* Aperçu mobile — VRAI SMARTPHONE 3D (VOLET 33,
-                    29/11/2026 : « la version téléphone aussi sur la
-                    page dédiée à la présentation de chaque projet »).
+                {/* Aperçu mobile — VRAI SMARTPHONE 3D.
                     Il fait face au mockup bureau qui l'accompagne et
                     se redresse au survol. OPTIONNEL (projet admin
                     sans capture mobile → seul l'aperçu bureau est
@@ -218,7 +213,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
         aria-labelledby="autres-projets-titre"
         className="section-bright relative py-16 sm:py-20 lg:py-24"
       >
-        {/* VOLET 34 — ambiance derrière la grille (verre « ice »). */}
+        {/* ambiance derrière la grille (verre « ice »). */}
         <div className="glace-halo" aria-hidden="true" />
         <div className="container-site">
           <SectionHeading
@@ -226,14 +221,14 @@ export function ProjectPage({ projectId }: { projectId: string }) {
             title={t("Découvrez les autres réalisations.")}
             tone="light"
           />
-          {/* VOLET 19 — même règle que l'accueil : TROIS cartes →
+          {/* même règle que l'accueil : TROIS cartes →
               trois colonnes ; QUATRE ou plus → deux par ligne.
-              VOLET 19 — précision (26/11/2026) : mêmes PLAFONDS DE
+              précision : mêmes PLAFONDS DE
               LARGEUR que la section « PROJETS RÉALISÉS » de l'accueil
               (mockups plus petits sur tablette et bureau, demande de
               l'éditeur) — la grille était ici pleine largeur du
               conteneur (cartes jusqu'à ~600 px).
-              VOLET 34 (29/11/2026) — même remontée « légère » que
+              même remontée « légère » que
               l'accueil (+8 % : 760/950 et 640/860). */}
           <div
             className={`mx-auto mt-12 grid w-full gap-6 ${

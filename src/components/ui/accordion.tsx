@@ -32,12 +32,11 @@ function AccordionTrigger({
   ...props
 }: React.ComponentProps<typeof AccordionPrimitive.Trigger> & {
   /** Niveau sémantique du titre d'item. Radix rend un h3 par
-   *  défaut — correct quand l'accordéon suit un titre de section
-   *  (FAQ, étapes de la méthode). Passez "h2" quand l'accordéon
-   *  est posé DIRECTEMENT sous le H1 de la page (page Contact :
-   *  saut de hiérarchie h1→h3 relevé par l'audit intégral du
-   *  18/11/2026). Aucun impact visuel — seul le niveau du titre
-   *  change. */
+   * défaut — correct quand l'accordéon suit un titre de section
+   * (FAQ, étapes de la méthode). Passez "h2" quand l'accordéon
+   * est posé DIRECTEMENT sous le H1 de la page (page Contact :
+   * saut de hiérarchie h1→h3 relevé par l'audit). Aucun impact
+   * visuel — seul le niveau du titre change. */
   headingLevel?: "h2" | "h3" | "h4";
 }) {
   const Titre = headingLevel;

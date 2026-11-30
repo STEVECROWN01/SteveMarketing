@@ -19,7 +19,7 @@ import {
 } from "@/lib/routes";
 
 /**
- * Routeur applicatif du site — VOLET 40 (30/11/2026) : URLs RÉELLES.
+ * Routeur applicatif du site — URLs RÉELLES.
  *
  * AVANT : pages virtuelles derrière un fragment (#/methode…) — le
  * serveur ne voyait JAMAIS la page demandée (un seul HTML pour tout
@@ -52,8 +52,7 @@ interface RouterContextValue extends RouterState {
 
 const RouterContext = createContext<RouterContextValue | null>(null);
 
-/* ---------- Garde-fou anti-écrasement des métadonnées ----------
-   (volet 18/11) : avec les URLs réelles du volet 40, le SERVEUR pose
+/* ---------- Garde-fou anti-écrasement des métadonnées ---------- : avec les URLs réelles du, le SERVEUR pose
    déjà les bonnes métadonnées pour chaque URL — la garde ne sert plus
    qu'aux changements de LANGUE (PAGES est traduit côté client) et
    reste un filet si une écriture externe survenait. Boucle
@@ -98,7 +97,7 @@ export function RouterProvider({
   pageInitial,
 }: {
   children: React.ReactNode;
-  /* État de route rendu par le SERVEUR pour CETTE URL (volet 40) :
+  /* État de route rendu par le SERVEUR pour CETTE URL :
    * l'HTML envoyé au visiteur et aux crawlers est celui de la BONNE
    * page — plus d'écran d'amorçage, plus de remplacement après
    * hydratation. */
@@ -116,7 +115,7 @@ export function RouterProvider({
   }, []);
 
   /* Métadonnées au changement de langue : PAGES est traduit via
-   * traduit() — la langue courante ré-écrit les méta de la page
+   * traduit — la langue courante ré-écrit les méta de la page
    * affichée (le serveur, lui, sert toujours le français). */
   useEffect(() => {
     const applyMeta = (title: string, description: string) => {

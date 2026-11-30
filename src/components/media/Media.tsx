@@ -4,19 +4,19 @@ import { ArrowUpRight } from "lucide-react";
 /**
  * Composants média :
  * - MonoImage : image avec comportement monochrome → couleur au
- *   survol (desktop), couleur directe sur mobile, zoom léger,
- *   aucune déformation (object-fit + ratio fixe), lazy loading,
- *   texte alternatif descriptif obligatoire.
+ * survol (desktop), couleur directe sur mobile, zoom léger,
+ * aucune déformation (object-fit + ratio fixe), lazy loading,
+ * texte alternatif descriptif obligatoire.
  * - BrowserMockup / PhoneMockup : présentation des aperçus réels
- *   des sites sous forme de mockups professionnels.
+ * des sites sous forme de mockups professionnels.
  */
 
 interface MonoImageProps {
   src: string;
   /** Variante haute densité (dérivé @2x régénéré en vrais pixels
-   *  Retina) — le navigateur la choisit sur écrans 2x/3x, où une
-   *  source 1x serait agrandie et donc floue (netteté des mockups
-   *  et captures, demande de l'éditeur, 14/11/2026). */
+   * Retina) — le navigateur la choisit sur écrans 2x/3x, où une
+   * source 1x serait agrandie et donc floue (netteté des mockups
+   * et captures, demande de l'éditeur). */
   src2x?: string;
   alt: string;
   width: number;
@@ -25,27 +25,27 @@ interface MonoImageProps {
   imgClassName?: string;
   eager?: boolean;
   decorative?: boolean;
-  /** COULEUR PERMANENTE (demande de l'éditeur, 16/11/2026 :
-   *  « mockups projets en couleur ») — aucun noir et blanc, ni au
-   *  repos ni de transition au survol : l'image s'affiche dans ses
-   *  couleurs d'origine sur tous les écrans. */
+  /** COULEUR PERMANENTE (demande de l'éditeur, :
+   * « mockups projets en couleur ») — aucun noir et blanc, ni au
+   * repos ni de transition au survol : l'image s'affiche dans ses
+   * couleurs d'origine sur tous les écrans. */
   color?: boolean;
   /** NOIR ET BLANC PERMANENT sur tous les écrans (mobile et
-   *  tablette comprises) — aucune couleur au survol : l'image
-   *  reste exclusivement en noir et blanc. Classe .mono-locked
-   *  (demande de l'éditeur, 18/11/2026 : image épinglée de la
-   *  section « VOTRE ACTIVITÉ MÉRITE D'ÊTRE DAVANTAGE VISIBLE »
-   *  « exclusivement en blanc-noir »). Le zoom léger au survol
-   *  (bureau) est conservé — seul le filtre couleur est verrouillé. */
+   * tablette comprises) — aucune couleur au survol : l'image
+   * reste exclusivement en noir et blanc. Classe .mono-locked
+   * (demande de l'éditeur, : image épinglée de la
+   * section « VOTRE ACTIVITÉ MÉRITE D'ÊTRE DAVANTAGE VISIBLE »
+   * « exclusivement en blanc-noir »). Le zoom léger au survol
+   * (bureau) est conservé — seul le filtre couleur est verrouillé. */
   forceMono?: boolean;
   /** Tailles d'affichage CSS (attribut sizes) — combinée au srcset
-   *  en descripteurs de largeur, elle évite aux mobiles de
-   *  télécharger la variante @2x surdimensionnée (performance,
-   *  15/11/2026). Ex. « (max-width: 640px) 92vw, 760px ». */
+   * en descripteurs de largeur, elle évite aux mobiles de
+   * télécharger la variante @2x surdimensionnée (performance).
+   * Ex. « (max-width: 640px) 92vw, 760px ». */
   sizes?: string;
   /** Largeur réelle en pixels du fichier @2x — nécessaire au srcset
-   *  en descripteurs de largeur (ex. 1920 pour les captures desktop
-   *  @2x réelles). Sans lui, repli DPR 1x/2x. */
+   * en descripteurs de largeur (ex. 1920 pour les captures desktop
+   * @2x réelles). Sans lui, repli DPR 1x/2x. */
   src2xWidth?: number;
 }
 
@@ -68,7 +68,7 @@ export function MonoImage({
   // d'affichage est connue : le navigateur choisit le plus petit
   // fichier suffisant pour la densité réelle de l'écran — les
   // mobiles n'emmènent plus les variantes @2x de 340 Ko (demande
-  // « site trop lent, images lentes », 15/11/2026).
+  // « site trop lent, images lentes »).
   const srcSet =
     src2x && sizes && src2xWidth
       ? `${src} ${width}w, ${src2x} ${src2xWidth}w`
@@ -77,10 +77,10 @@ export function MonoImage({
         : undefined;
   // `color` : pas de classe mono-media — donc ni filtre noir et
   // blanc ni zoom au survol, la couleur d'origine s'affiche
-  // directement (mockups projets en couleur, 16/11/2026).
+  // directement (mockups projets en couleur).
   // `forceMono` : mono-media + mono-locked — noir et blanc
   // verrouillé sur TOUS les écrans, aucune couleur au survol
-  // (image épinglée de la section problème, 18/11/2026) ; le
+  // (image épinglée de la section problème) ; le
   // zoom léger au survol de .mono-media reste actif.
   return (
     <span
@@ -107,18 +107,17 @@ export function MonoImage({
 }
 
 /** Mockup navigateur (aperçu desktop des réalisations).
- *  Arrondi volontairement discret (rounded-md) et barre chrome
- *  fine — ENCORE amincie à la demande de l'éditeur (15/11/2026 :
- *  « réduis l'épaisseur de l'entête appareil du mockup desktop ») :
- *  pastilles et retraits réduits, le contenu capturé occupe
- *  davantage du mockup.
- *  VOLET 14 (24/11/2026) — PLUS D'URL DANS L'ENTÊTE : demande de
- *  l'éditeur — « tous les mockups de projets affichés sur le site,
- *  dans l'entête designée par défaut du mockup, l'URL est affichée.
- *  Je ne veux pas que l'URL soit affichée. Comme pour les mockups
- *  mobiles, les URL ne sont pas affichées. » La pastille de barre
- *  d'adresse reste — MUETTE : un point, aucun texte. La prop `url`
- *  est conservée (compatibilité des appelants) mais plus rendue. */
+ * Arrondi volontairement discret (rounded-md) et barre chrome
+ * fine — ENCORE amincie à la demande de l'éditeur :
+ * pastilles et retraits réduits, le contenu capturé occupe
+ * davantage du mockup.
+ * PLUS D'URL DANS L'ENTÊTE : demande de
+ * l'éditeur — « tous les mockups de projets affichés sur le site,
+ * dans l'entête designée par défaut du mockup, l'URL est affichée.
+ * Je ne veux pas que l'URL soit affichée. Comme pour les mockups
+ * mobiles, les URL ne sont pas affichées. » La pastille de barre
+ * d'adresse reste — MUETTE : un point, aucun texte. La prop `url`
+ * est conservée (compatibilité des appelants) mais plus rendue. */
 export function BrowserMockup({
   src,
   src2x,
@@ -140,13 +139,12 @@ export function BrowserMockup({
   src: string;
   /** Variante haute densité @2x (voir MonoImage). */
   src2x?: string;
-  /** Variante LÉGÈRE (volet 8 de l'audit, 19/11/2026 — Lighthouse
-   *  image-delivery) : candidat de plus petite largeur inséré EN
-   *  TÊTE du srcset. Le mockup navigateur du hero s'affiche à
-   *  130-290 px CSS ; sans candidat petit, la plus petite source
-   *  disponible restait 1440 px — le mobile téléchargeait 80 Ko
-   *  pour 130 px affichés. Largeur réelle du fichier requise
-   *  (srcSmallWidth) pour le descripteur en pixels. */
+  /** Variante LÉGÈRE : candidat de plus petite largeur inséré EN
+   * TÊTE du srcset. Le mockup navigateur du hero s'affiche à
+   * 130-290 px CSS ; sans candidat petit, la plus petite source
+   * disponible restait 1440 px — le mobile téléchargeait 80 Ko
+   * pour 130 px affichés. Largeur réelle du fichier requise
+   * (srcSmallWidth) pour le descripteur en pixels. */
   srcSmall?: string;
   srcSmallWidth?: number;
   alt: string;
@@ -158,28 +156,27 @@ export function BrowserMockup({
   /** Tailles d'affichage CSS — sans elle, repli DPR 1x/2x. */
   sizes?: string;
   /** Noir et blanc PERMANENT sur tous les écrans (mobile comprise),
-   *  mais la couleur originale se révèle au survol (demande de
-   *  l'éditeur, 16/11/2026) : mockups épinglés du hero. */
+   * mais la couleur originale se révèle au survol (demande de
+   * l'éditeur) : mockups épinglés du hero. */
   pinMono?: boolean;
   /** Noir et blanc PERMANENT sur tous les écrans (mobile comprise) —
-   *  aucune couleur au survol : mockups du hero (demande de
-   *  l'éditeur, 13/11/2026). */
+   * aucune couleur au survol : mockups du hero (demande de
+   * l'éditeur). */
   forceMono?: boolean;
   /** COULEUR PERMANENTE (mockups projets en couleur, demande de
-   *  l'éditeur, 16/11/2026) — aucun noir et blanc : l'aperçu du
-   *  site s'affiche dans ses couleurs réelles. */
+   * l'éditeur) — aucun noir et blanc : l'aperçu * site s'affiche dans ses couleurs réelles. */
   color?: boolean;
   /** Coins PLUS ARRONDIS (arrondi accentué, demande de l'éditeur,
-   *  17/11/2026 : pages projets — légèrement plus doux que le
-   *  rounded-md historique, pour accompagner le smartphone). */
+   * : pages projets — légèrement plus doux que le
+   * rounded-md historique, pour accompagner le smartphone). */
   softRadius?: boolean;
   /** ZOOM LÉGER AU SURVOL (scale 1.035, comme .mono-media) SANS
-   *  noir et blanc — pages projets (demande de l'éditeur,
-   *  17/11/2026 : « lorsqu'on survole ce mockup, il doit y avoir
-   *  toujours l'effet de zoom qu'on a sur les mockups du site »). */
+   * noir et blanc — pages projets (demande de l'éditeur,
+   * : « lorsqu'on survole ce mockup, il doit y avoir
+   * toujours l'effet de zoom qu'on a sur les mockups du site »). */
   zoom?: boolean;
 }) {
-  // VOLET 14 : plus aucun rendu d'URL dans l'entête (voir la note
+  // plus aucun rendu d'URL dans l'entête (voir la note
   // de documentation ci-dessus) — la prop `url` reste acceptée
   // (compatibilité des appelants) mais n'est plus affichée.
   // Fichiers réels : desktop 1440 px (1x) et 1920 px (@2x vraie densité)
@@ -233,14 +230,14 @@ export function BrowserMockup({
 }
 
 /** Mockup smartphone (aperçu mobile des réalisations).
- *  Cadre très fin (2,5 px) et coins arrondis — 14 px par défaut
- *  (remontés depuis les 10 px trop cassés, demande de l'éditeur,
- *  14/11/2026), 20 px avec `softRadius` (pages projets,
- *  17/11/2026 : « l'angle est trop pointu ») : l'écran du site
- *  occupe quasiment tout le mockup et son contenu reste visible
- *  en entier, même à petite largeur dans le hero. La fente
- *  « encoche » se réduit à un fin haut-parleur qui ne masque plus
- *  l'en-tête du site capturé. */
+ * Cadre très fin (2,5 px) et coins arrondis — 14 px par défaut
+ * (remontés depuis les 10 px trop cassés, demande de l'éditeur,
+* , 20 px avec `softRadius` (pages projets,
+ * : « l'angle est trop pointu ») : l'écran du site
+ * occupe quasiment tout le mockup et son contenu reste visible
+ * en entier, même à petite largeur dans le hero. La fente
+ * « encoche » se réduit à un fin haut-parleur qui ne masque plus
+ * l'en-tête du site capturé. */
 export function PhoneMockup({
   src,
   src2x,
@@ -261,13 +258,12 @@ export function PhoneMockup({
   src: string;
   /** Variante haute densité @2x (voir MonoImage). */
   src2x?: string;
-  /** Variante LÉGÈRE (volet 8 de l'audit, 19/11/2026 — Lighthouse
-   *  image-delivery) : candidat de plus petite largeur inséré EN
-   *  TÊTE du srcset. Le mockup navigateur du hero s'affiche à
-   *  130-290 px CSS ; sans candidat petit, la plus petite source
-   *  disponible restait 1440 px — le mobile téléchargeait 80 Ko
-   *  pour 130 px affichés. Largeur réelle du fichier requise
-   *  (srcSmallWidth) pour le descripteur en pixels. */
+  /** Variante LÉGÈRE : candidat de plus petite largeur inséré EN
+   * TÊTE du srcset. Le mockup navigateur du hero s'affiche à
+   * 130-290 px CSS ; sans candidat petit, la plus petite source
+   * disponible restait 1440 px — le mobile téléchargeait 80 Ko
+   * pour 130 px affichés. Largeur réelle du fichier requise
+   * (srcSmallWidth) pour le descripteur en pixels. */
   srcSmall?: string;
   srcSmallWidth?: number;
   alt: string;
@@ -275,25 +271,23 @@ export function PhoneMockup({
   width?: number;
   height?: number;
   /** Chargement immédiat (mockups du hero, visibles à l'écran au
-   *  chargement — demande « images trop lentes », 15/11/2026). */
+   * chargement — demande « images trop lentes »). */
   priority?: boolean;
   /** Tailles d'affichage CSS — sans elle, repli DPR 1x/2x. */
   sizes?: string;
   /** Noir et blanc PERMANENT, couleur révélée au survol — mockups
-   *  épinglés du hero (demande de l'éditeur, 16/11/2026). */
+   * épinglés du hero. */
   pinMono?: boolean;
   /** Noir et blanc PERMANENT sur tous les écrans — aucune couleur
-   *  au survol (mockups du hero). */
+   * au survol (mockups du hero). */
   forceMono?: boolean;
-  /** COULEUR PERMANENTE (mockups projets en couleur, 16/11/2026). */
+  /** COULEUR PERMANENTE (mockups projets en couleur). */
   color?: boolean;
-  /** Coins PLUS ARRONDIS (20 px) — pages projets (demande de
-   *  l'éditeur, 17/11/2026 : « augmente un peu le border-radius du
-   *  mockup téléphone, l'angle est trop pointu »). */
+  /** Coins PLUS ARRONDIS (20 px) — pages projets : l'angle du
+   * mockup téléphone, trop pointu, est adouci. */
   softRadius?: boolean;
   /** ZOOM LÉGER AU SURVOL (scale 1.035, comme .mono-media) SANS
-   *  noir et blanc — pages projets (demande de l'éditeur,
-   *  17/11/2026). */
+   * noir et blanc — pages projets. */
   zoom?: boolean;
 }) {
   // Fichiers réels : mobile 390 px (1x) et 780 px (@2x vraie densité)

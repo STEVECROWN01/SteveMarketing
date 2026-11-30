@@ -1,14 +1,13 @@
 /**
- * VOLET 40 (30/11/2026) — TABLES DE ROUTAGE PARTAGÉES SERVEUR/CLIENT.
+ * TABLES DE ROUTAGE PARTAGÉES SERVEUR/CLIENT.
  *
- * Les URLs sont RÉELLES : chaque page vit sous son propre chemin
- * (/methode, /contact, /projet/<id>…). Ce module SANS directive
- * client est importé à la fois par la route attrape-tout serveur
+ * Chaque page vit sous son propre chemin réel (/methode, /contact,
+ * /projet/<id>…). Ce module SANS directive « use client » est
+ * importé à la fois par la route attrape-tout serveur
  * (src/app/[...slug]/page.tsx — métadonnées + redirections + 404)
- * et par le routeur applicatif (src/components/router-context.tsx).
- * Les tables ne peuvent PAS vivre dans router-context : un module
- * « use client » importé par un composant serveur n'expose que des
- * références clientes, pas les valeurs.
+ * et par le routeur applicatif (src/components/router-context.tsx) :
+ * un module client importé par un composant serveur n'expose que
+ * des références clientes, pas les valeurs.
  */
 
 import { PAGES } from "@/lib/site";
@@ -51,8 +50,8 @@ export const PAGE_KEYS: Record<AppPage, keyof typeof PAGES | "admin"> = {
 };
 
 /** Clé de page applicative → segment de chemin (SANS barre
- *  initiale). « accueil » vit à la RACINE : URL canonique la plus
- *  courte. */
+ * initiale). « accueil » vit à la RACINE : URL canonique la plus
+ * courte. */
 export const PAGE_TO_PATH: Record<AppPage, string> = {
   accueil: "",
   processus: "methode",
@@ -71,9 +70,8 @@ export const PAGE_TO_PATH: Record<AppPage, string> = {
   admin: "admin",
 };
 
-/** Chemin → clé de page. Anciens fragments conservés en alias
- * (« processus », « services » — page renommée/supprimée, 15/11) :
- * le serveur les REDIRIGE en 301, le client les tolère au parse. */
+/** Chemin → clé de page. Les anciens noms (« processus »,
+ * « services », « accueil ») restent tolérés au parse côté client. */
 export const PATH_TO_PAGE: Record<string, AppPage> = {
   "": "accueil",
   accueil: "accueil",
@@ -96,7 +94,7 @@ export const PATH_TO_PAGE: Record<string, AppPage> = {
 };
 
 /** Chemins canoniques publics (sitemap, liens internes). L'admin est
- *  un espace privé : HORS sitemap, noindex. */
+ * un espace privé : HORS sitemap, noindex. */
 export const CHEMINS_PUBLICS: string[] = [
   "/methode",
   "/referencement-seo",
@@ -113,9 +111,9 @@ export const CHEMINS_PUBLICS: string[] = [
 ];
 
 /** Parse un chemin (+ fragment d'ancre) en état de routeur.
- *  - /projet/<id> : l'identifiant vit dans le CHEMIN (URL
- *    partageable, métadonnées dédiées côté serveur) ;
- *  - les autres pages : la SECTION est le fragment naturel (#ancre). */
+ * - /projet/<id> : l'identifiant vit dans le CHEMIN (URL
+ * partageable, métadonnées dédiées côté serveur) ;
+ * - les autres pages : la SECTION est le fragment naturel (#ancre). */
 export function parseChemin(pathname: string, hash: string): EtatRoute {
   const segments = pathname.replace(/^\/+|\/+$/g, "").split("/");
   const premier = segments[0] ?? "";
@@ -147,11 +145,11 @@ export type ResolutionServeur =
   | { kind: "page"; etat: EtatRoute };
 
 /** Résout les segments d'une URL attrapée par [...slug].
- *  - alias historiques (/processus, /services, /accueil) → 301 ;
- *  - segment inconnu ou projet sans identifiant → 404 ;
- *  - sinon l'état de route initial à rendre côté serveur.
- *  Les segments AU-DELÀ du premier (sauf /projet/<id>) sont ignorés :
- *  ils ne peuvent exister que par ancre (fragment), jamais en chemin. */
+ * - alias historiques (/processus, /services, /accueil) → 301 ;
+ * - segment inconnu ou projet sans identifiant → 404 ;
+ * - sinon l'état de route initial à rendre côté serveur.
+ * Les segments AU-DELÀ du premier (sauf /projet/<id>) sont ignorés :
+ * ils ne peuvent exister que par ancre (fragment), jamais en chemin. */
 export function resoudreSegments(segments: string[]): ResolutionServeur {
   const premier = segments[0] ?? "";
 
@@ -162,9 +160,15 @@ export function resoudreSegments(segments: string[]): ResolutionServeur {
       cible: segments[1] ? `/#${encodeURIComponent(segments[1])}` : "/",
     };
   }
-  /* Anciens noms de la page Méthode (15/11/2026). */
+  /* Anciens noms de la page Méthode. */
   if (premier === "processus" || premier === "services") {
     return { kind: "redirection", cible: "/methode" };
+  }
+  /* Anciennes pages piliers SEO supprimées : leur contenu vit sur
+   * l'accueil (section « services ») — les adresses restent
+   * redirigées pour honorer les liens déjà partagés ou indexés. */
+  if (premier === "conception-site-web" || premier === "refonte-site-web") {
+    return { kind: "redirection", cible: "/" };
   }
 
   const page = PATH_TO_PAGE[premier];

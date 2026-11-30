@@ -48,7 +48,7 @@ const Toast = React.forwardRef<
   return (
     <ToastPrimitives.Root
       ref={ref}
-      /* Accessibilité 4.1.3 « Messages d'état » (audit du 19/11/2026) :
+      /* Accessibilité 4.1.3 « Messages d'état » (audit) :
          cette version de Radix ne rend AUCUNE zone aria-live dans le DOM
          (mesuré : li sans role, aucune région [aria-live] pendant l'affichage
          d'un toast) — les messages de succès (« Message envoyé » du formulaire

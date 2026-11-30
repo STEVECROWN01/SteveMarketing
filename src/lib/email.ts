@@ -10,7 +10,7 @@ import { ASSETS, SITE } from "@/lib/site";
  * enregistrées de manière fiable en base de données et le
  * module journalise l'email non envoyé (emailSent = false).
  *
- * POLITIQUE EMAIL (VOLET 30, 29/11/2026) : seules les DEMANDES
+ * POLITIQUE EMAIL : seules les DEMANDES
  * des VISITEURS du site public (devis, audit, contact) partent
  * par email (notification à l'éditeur + accusé de réception au
  * visiteur). AUCUN document du back-office (proposition, devis,

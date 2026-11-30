@@ -1,5 +1,5 @@
 /**
- * VOLET 35 (30/11/2026) — CAPTURES DE LA PAGE AUDITÉE.
+ * CAPTURES DE LA PAGE AUDITÉE.
  *
  * Demande de l'éditeur : l'analyse « structure / design / copywriting
  * / conversion » est SUPPRIMÉE du système d'audit — on ne garde que

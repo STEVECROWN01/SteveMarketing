@@ -1,5 +1,5 @@
 /**
- * VOLET 27 — extraction de coordonnées depuis un texte libre (bio
+ * extraction de coordonnées depuis un texte libre (bio
  * Instagram, description LinkedIn, fiche d'entreprise) : email,
  * téléphone et site web — « si possible », comme demandé par
  * l'éditeur : la bio d'une entreprise contient très souvent les
@@ -77,24 +77,24 @@ export function normaliserSiteWeb(lien: string | undefined | null): string | und
 }
 
 /** Applique le FILTRE « site web » : c'est en fonction de ce filtre
- *  que l'outil renvoie les entreprises (demande de l'éditeur) :
- *  « sans » = uniquement les entreprises SANS site web (prospection
- *  pour un service de création de sites), « tous » = tout.
+ * que l'outil renvoie les entreprises :
+ * « sans » = uniquement les entreprises SANS site web (prospection
+ * pour un service de création de sites), « tous » = tout.
  *
- *  VOLET 35 (30/11/2026) — « avec » = uniquement les entreprises
- *  dont le site a DE VRAIS PROBLÈMES (demande de l'éditeur : «
- *  concernant les entreprises qui ont des sites web, ça doit être
- *  des sites web qui sont broken ou bien outdated […] des sites qui
- *  ne sont pas référencés, pas optimisés, pas performants, pas
- *  optimisés SEO, qui ne répondent pas ») :
- *  - site MUET (il ne répond pas) : CASSÉ → retenu ;
- *  - verdict « à refaire » ou « moyen » (score < 75, problèmes
- *    détectés : pas de HTTPS, pas de mobile, SEO absent, site
- *    daté…) → retenu ;
- *  - verdict « correct » (site sain, moderne, optimisé) → ÉCARTÉ :
- *    ce n'est pas un prospect.
- *  Nécessite que le diagnostic de qualité ait été fait (le filtre
- *  « avec » passe par enrichirSites complet — voir les routes). */
+ * « avec » = uniquement les entreprises
+ * dont le site a DE VRAIS PROBLÈMES (demande de l'éditeur : «
+ * concernant les entreprises qui ont des sites web, ça doit être
+ * des sites web qui sont broken ou bien outdated […] des sites qui
+ * ne sont pas référencés, pas optimisés, pas performants, pas
+ * optimisés SEO, qui ne répondent pas ») :
+ * - site MUET (il ne répond pas) : CASSÉ → retenu ;
+ * - verdict « à refaire » ou « moyen » (score < 75, problèmes
+ * détectés : pas de HTTPS, pas de mobile, SEO absent, site
+ * daté…) → retenu ;
+ * - verdict « correct » (site sain, moderne, optimisé) → ÉCARTÉ :
+ * ce n'est pas un prospect.
+ * Nécessite que le diagnostic de qualité ait été fait (le filtre
+ * « avec » passe par enrichirSites complet — voir les routes). */
 export function appliquerFiltreSite<
   T extends {
     siteWebPresent: boolean;

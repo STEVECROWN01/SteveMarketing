@@ -7,9 +7,9 @@
 
 import type { DocType } from "./types";
 
-/** « 04 mai 2026 » — comme K.Quotes. VOLET 18 — la version ANGLAISE
- *  abrège le mois (« 04 Nov 2026 ») ; le comportement FR (défaut,
- *  tous les appels existants sans 2e argument) est inchangé. */
+/** « 04 mai 2026 » — comme K.Quotes. la version ANGLAISE
+ * abrège le mois (« 04 Nov 2026 ») ; le comportement FR (défaut,
+ * tous les appels existants sans 2e argument) est inchangé. */
 export function formatDate(iso: string, langue: "fr" | "en" = "fr"): string {
   if (!iso) return "";
   const d = new Date(iso + "T00:00:00");
@@ -24,7 +24,7 @@ export function formatDate(iso: string, langue: "fr" | "en" = "fr"): string {
   return `${String(d.getDate()).padStart(2, "0")} ${mois[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-/** « 04/05/2026 » — pour la date du cachet payé (MrSteveEnglish :
+/** « » — pour la date du cachet payé (MrSteveEnglish :
  * « le JJ/MM/AAAA » sous PAYÉ). */
 export function formatDateCourte(iso: string): string {
   if (!iso) return "";
@@ -34,7 +34,7 @@ export function formatDateCourte(iso: string): string {
 }
 
 /** Monnaies — mêmes règles que K.Quotes (symbole APRÈS le montant
- *  pour FCFA/EUR-fr, AVANT pour $/£/CHF ; 2 décimales). */
+ * pour FCFA/EUR-fr, AVANT pour $/£/CHF ; 2 décimales). */
 const MONNAIES: Record<string, { symbole: string; locale: string; avant: boolean }> = {
   EUR: { symbole: "€", locale: "fr-FR", avant: false },
   USD: { symbole: "$", locale: "en-US", avant: true },
@@ -55,8 +55,8 @@ export function formatCurrency(montant: number, devise: string = "XOF"): string 
 }
 
 /** Numéro de document — règle K.Quotes : préfixe + année (2) +
- *  numéro client sur 5 chiffres. client 1 en 2026 → D2600001.
- *  Proposition : PC2600001. */
+ * numéro client sur 5 chiffres. client 1 en 2026 → D2600001.
+ * Proposition : PC2600001. */
 export function buildNumero(numeroClient: number, docType: DocType): string {
   const annee = new Date().getFullYear().toString().slice(-2);
   return `${docType === "devis" ? "D" : docType === "facture" ? "F" : "PC"}${annee}${String(numeroClient).padStart(5, "0")}`;
@@ -73,7 +73,7 @@ export function buildIdDocument(docType: DocType, numero: string): string {
 }
 
 /** Nom de fichier PDF — convention K.Quotes :
- *  Devis_D2600004_Eric_De_Lavarene.pdf. */
+ * Devis_D2600004_Eric_De_Lavarene.pdf. */
 export function buildNomFichier(
   docType: DocType,
   numero: string,
@@ -92,8 +92,8 @@ export function totalDocument(items: { quantite: number; prixUnitaire: number }[
   return items.reduce((somme, it) => somme + (Number(it.quantite) || 0) * (Number(it.prixUnitaire) || 0), 0);
 }
 
-/** Montant façon « proposition commerciale » (VOLET 16) : « 2 000 € »
- *  sans décimales quand le montant est entier (template de l'éditeur). */
+/** Montant façon « proposition commerciale » : « 2 000 € »
+ * sans décimales quand le montant est entier (template de l'éditeur). */
 export function fmtMontantSimple(montant: number, devise: string = "EUR"): string {
   const n = Number.isFinite(montant) ? montant : 0;
   const nb = n.toLocaleString("fr-FR", {
@@ -105,7 +105,7 @@ export function fmtMontantSimple(montant: number, devise: string = "EUR"): strin
 }
 
 /* ------------------------------------------------------------------
- * MONTANT EN LETTRES (VOLET 17) — « Total : 2 000,00 € (deux mille
+ * MONTANT EN LETTRES — « Total : 2 000,00 € (deux mille
  * euros) — TVA non applicable » sous le tableau des devis : le
  * total s'écrit aussi en toutes lettres, comme demandé par
  * l'éditeur. Règles françaises : vingt/cent accordés au pluriel
@@ -178,7 +178,7 @@ const UNITES_MONNAIE: Record<string, [string, string, string | null, string | nu
 };
 
 /* ------------------------------------------------------------------
- * MONTANT EN LETTRES — ANGLAIS (VOLET 18)
+ * MONTANT EN LETTRES — ANGLAIS
  *
  * Mêmes règles d'arrondi que le français ; conventions britanniques
  * pour la construction du nombre (« and » avant les dizaines/unités
@@ -202,7 +202,7 @@ function deuxChiffresEn(n: number): string {
 }
 
 /** 0-999 — « one hundred and five » : « and » entre les centaines
- *  et le reste DU groupe. */
+ * et le reste DU groupe. */
 function troisChiffresEn(n: number): string {
   const c = Math.floor(n / 100);
   const r = n % 100;
@@ -213,8 +213,8 @@ function troisChiffresEn(n: number): string {
 }
 
 /** Entier en toutes lettres (anglais) — « three hundred and fifty
- *  thousand », « two thousand and twenty-six » (le « and » final
- *  n'apparaît que si le dernier groupe est inférieur à cent). */
+ * thousand », « two thousand and twenty-six » (le « and » final
+ * n'apparaît que si le dernier groupe est inférieur à cent). */
 function entierEnLettresEn(n: number): string {
   if (n <= 0) return "zero";
   const echelles: [number, string][] = [
@@ -240,8 +240,8 @@ function entierEnLettresEn(n: number): string {
 }
 
 /** Unités monétaires ANGLAISES — [singulier, pluriel, subdivision
- *  sing., subdivision pl.]. Le franc CFA garde sa subdivision nulle
- *  (les montants XOF/XAF sont toujours entiers). */
+ * sing., subdivision pl.]. Le franc CFA garde sa subdivision nulle
+ * (les montants XOF/XAF sont toujours entiers). */
 const UNITES_MONNAIE_EN: Record<string, [string, string, string | null, string | null]> = {
   EUR: ["euro", "euros", "cent", "cents"],
   XOF: ["CFA franc", "CFA francs", null, null],
@@ -253,10 +253,10 @@ const UNITES_MONNAIE_EN: Record<string, [string, string, string | null, string |
 };
 
 /** « 2 000 » → « deux mille euros » (devise accordée, centimes
- *  éventuels ; le franc CFA n'a pas de subdivision).
- *  VOLET 18 — 3e argument `langue` : "fr" (défaut, comportement
- *  historique à l'identique pour tous les appels existants) ou
- *  "en" — « three hundred and fifty thousand euros ». */
+ * éventuels ; le franc CFA n'a pas de subdivision).
+ * 3e argument `langue` : "fr" (défaut, comportement
+ * historique à l'identique pour tous les appels existants) ou
+ * "en" — « three hundred and fifty thousand euros ». */
 export function montantEnLettres(
   montant: number,
   devise: string = "EUR",
@@ -266,9 +266,8 @@ export function montantEnLettres(
   const entier = Math.floor(arrondi);
   const centimes = Math.round((arrondi - entier) * 100);
 
-  /* -------------------- ANGLAIS (VOLET 18) --------------------
-   * Règles britanniques : « and » avant les dizaines/unités du
-   * dernier groupe (« one hundred and five », « two thousand and
+  /* -------------------- ANGLAIS --------------------
+   * Règles britanniques : « and » avant les dizaines/unités * dernier groupe (« one hundred and five », « two thousand and
    * twenty-six »), tirets entre dizaines et unités (« twenty-one ») ;
    * « euros » et « CFA francs » comme unités monétaires. */
   if (langue === "en") {

@@ -1,5 +1,5 @@
 /**
- * PORTFOLIO ÉVOLUTIF — TYPES (VOLET 19, 26/11/2026).
+ * PORTFOLIO ÉVOLUTIF — TYPES.
  *
  * Demande de l'éditeur : « au fur et à mesure que j'aurai des
  * clients, je vais réaliser des projets et j'aurai besoin de mettre
@@ -20,14 +20,14 @@
  */
 
 /** Une capture du projet, comprimée dans le navigateur puis
- *  enregistrée en base64 dans le JSON du projet. */
+ * enregistrée en base64 dans le JSON du projet. */
 export type ImageProjet = {
   /** Octets de l'image en base64 (sans préfixe data:). */
   data: string;
   /** Type MIME (« image/webp », « image/jpeg », « image/png »). */
   mime: string;
   /** Dimensions enregistrées (px) — servent aux attributs
-   *  width/height de l'img côté site (réserve de place, zéro CLS). */
+   * width/height de l'img côté site (réserve de place, zéro CLS). */
   largeur: number;
   hauteur: number;
 };
@@ -56,19 +56,19 @@ export type ProjetAdmin = {
   desktop: ImageProjet | null;
   mobile: ImageProjet | null;
   traductions?: TraductionProjet | null;
-  /** VOLET 22 (27/11/2026) — « site » : projet ORIGINELMENT STATIQUE
-   *  (les réalisations du code du site) converti en projet ADMIN :
-   *  il REMPLACE le projet statique de même identifiant sur le
-   *  site (même position, hero préservé) et sa suppression est
-   *  DÉFINITIVE (l'original statique ne réapparaît pas). */
+  /** « site » : projet ORIGINELMENT STATIQUE
+   * (les réalisations du code du site) converti en projet ADMIN :
+   * il REMPLACE le projet statique de même identifiant sur le
+   * site (même position, hero préservé) et sa suppression est
+   * DÉFINITIVE (l'original statique ne réapparaît pas). */
   origine?: "site" | null;
   createdAt: string;
   updatedAt: string;
 };
 
 /** Projet tel que servi au SITE PUBLIC (GET /api/projects) : les
- *  images deviennent des URLs servies par l'API, les brouillons
- *  sont exclus. */
+ * images deviennent des URLs servies par l'API, les brouillons
+ * sont exclus. */
 export type ProjetPublic = {
   id: string;
   nom: string;
@@ -87,7 +87,7 @@ export type ProjetPublic = {
 };
 
 /* ------------------------------------------------------------------ */
-/* Validation                                                          */
+/* Validation */
 /* ------------------------------------------------------------------ */
 
 export const TAILLE_IMAGE_MAX = 1_400_000; // ~1,4 Mo de base64 par image
@@ -105,7 +105,7 @@ export function slugifier(nom: string): string {
 }
 
 /** Champs textuels obligatoires pour PUBLIER (le brouillon peut
- *  être partiel). Retourne la liste des manques (vide = complet). */
+ * être partiel). Retourne la liste des manques (vide = complet). */
 export function manquesPublication(p: {
   nom: string;
   categorie: string;
@@ -116,7 +116,7 @@ export function manquesPublication(p: {
 }): string[] {
   const manques: string[] = [];
   if (!p.nom.trim()) manques.push("le nom du projet");
-  /* VOLET 20 — l'ancien champ « catégorie » s'appelle désormais
+  /* l'ancien champ « catégorie » s'appelle désormais
    * « TITRE » (ce n'est pas une catégorie, c'est un titre) ; le
    * libellé du bouton est posé automatiquement par le site (« Voir
    * Le Site ») : plus de contrôle à son sujet. */

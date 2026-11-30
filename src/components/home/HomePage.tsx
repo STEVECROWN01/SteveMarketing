@@ -11,12 +11,12 @@ import { MarqueeBand } from "@/components/home/MarqueeBand";
 import { FaqSection, FinalCtaSection } from "@/components/home/FaqFinal";
 import { FadeSeparator } from "@/components/marketing/Marketing";
 import { Reveal } from "@/components/motion/Reveal";
-/* VOLET 18 — i18n : TARGETS traduit via useContenu, aria-label via t(). */
+/* i18n : TARGETS traduit via useContenu, aria-label via t. */
 import { useContenu, useT } from "@/i18n";
 
 /** Bandeau « à qui s'adressent les services » — sous le Hero.
- *  Plus de trait supérieur : le hero se fond dans cette section par un
- *  dégradé (demande de l'éditeur, 13/11/2026). */
+ * Plus de trait supérieur : le hero se fond dans cette section par un
+ * dégradé. */
 function AudienceStrip() {
   const { t } = useT();
   const { TARGETS } = useContenu();
@@ -49,38 +49,32 @@ function AudienceStrip() {
   );
 }
 
-/** Page d'accueil — composition des sections (13/11/2026 :
- *  « DES SOLUTIONS ADAPTÉES » entre « ET SI VOTRE SITE DEVENAIT… » et
- *  « COMMENT ÇA FONCTIONNE ? » ; sections « DÉVELOPPER VOTRE
- *  VISIBILITÉ » et « COMMENT NOUS ALLONS TRAVAILLER ENSEMBLE »
- *  supprimées à la demande de l'éditeur).
- *  14/11/2026 : traits de séparation à extrémités fondues entre
- *  « POUR QUI JE CONÇOIS CES SITES » ↔ « VOTRE ACTIVITÉ MÉRITE… »
- *  et « COMMENT JE TRAVAILLE » ↔ « DAVANTAGE DE VALEUR… ». */
+/** Page d'accueil — composition des sections.
+ * : traits de séparation à extrémités fondues entre
+ * « POUR QUI JE CONÇOIS CES SITES » ↔ « VOTRE ACTIVITÉ MÉRITE… »
+ * et « COMMENT JE TRAVAILLE » ↔ « DAVANTAGE DE VALEUR… ». */
 export function HomePage() {
   return (
     <>
       <Hero />
       <AudienceStrip />
-      {/* Demi-largeur à la demande de l'éditeur (15/11/2026) : ce
+      {/* Demi-largeur à la demande de l'éditeur : ce
           trait-là était trop long — réduit de moitié, centré. */}
       <FadeSeparator className="separator-fade-half" />
       <ProblemSection />
       <QuestioningSection />
       <TransformationSection />
       <ServicesSection />
-      {/* « COMMENT JE TRAVAILLE » (16/11/2026) : grand titre, trait
+      {/* « COMMENT JE TRAVAILLE » : grand titre, trait
           vertical à hauteur de la liste, espaces symétriques. */}
       <SolutionSection />
-      {/* Demi-largeur à la demande de l'éditeur (15/11/2026) : ce
+      {/* Demi-largeur à la demande de l'éditeur : ce
           trait-là aussi était trop long — réduit de moitié, centré. */}
       <FadeSeparator className="separator-fade-half" />
       <IncludedSection />
       <WorksSection />
-      {/* Bande noire défilante (droite → gauche) : mots-clés SEO du
-          copywriting en blanc, séparés par de gros points — entre
-          « Projets Réalisés » et la section qui suit (demande de
-          l'éditeur, 16/11/2026). */}
+      {/* Bande noire défilante (droite → gauche) : mots-clés SEO copywriting en blanc, séparés par de gros points — entre
+          « Projets Réalisés » et la section qui suit . */}
       <MarqueeBand />
       <AboutSection />
       <FaqSection />

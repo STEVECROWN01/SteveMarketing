@@ -4,15 +4,15 @@ import React from "react";
 import { Star } from "lucide-react";
 import { Reveal, RevealText } from "@/components/motion/Reveal";
 import { LeadForm } from "@/components/forms/LeadForm";
-/* VOLET 18 — i18n : textes inline via t() ; la phrase croisée
+/* i18n : textes inline via t ; la phrase croisée
    « Vous préférez en parler de vive voix ?… » est traduite ENTIÈRE
    (clé complète) puis découpée sur le libellé du lien pour
    reconstruire le JSX (convention RECONSTITUTION de trad-ui-en.ts). */
 import { useT } from "@/i18n";
 
 /** Icône « coche pleine » — la même que la liste de bénéfices de la
- *  page Devis (cercle #e4e4e4, coche sombre) : les deux pages de
- *  conversion partagent ainsi leur langage visuel. */
+ * page Devis (cercle #e4e4e4, coche sombre) : les deux pages de
+ * conversion partagent ainsi leur langage visuel. */
 function CheckOne({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 31 30" fill="none" className={className} aria-hidden="true">
@@ -32,7 +32,7 @@ function CheckOne({ className = "" }: { className?: string }) {
  * PAGE AUDIT GRATUIT (#/audit-gratuit) — monte ENFIN la variante
  * « audit » du formulaire, présente dans le code depuis l'origine
  * mais jusqu'ici rendue nulle part (découverte de l'audit des CTA,
- * 18/11/2026) : le bouton « Demander Mon Audit Gratuit » de la
+* : le bouton « Demander Mon Audit Gratuit » de la
  * section « Vous avez déjà un site ? » promettait un audit mais
  * menait au formulaire de CONTACT — message ne correspondant pas.
  *

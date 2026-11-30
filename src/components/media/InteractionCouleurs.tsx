@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 /**
- * VOLET 14 (24/11/2026) — RÉVÉLATION DE COULEUR À L'APPUI (tactile).
+ * RÉVÉLATION DE COULEUR À L'APPUI (tactile).
  *
  * Demande de l'éditeur : « sur mobile et tablette, c'est un appui
  * sur l'image qui va faire révéler la vraie couleur de l'image. Et
@@ -12,19 +12,19 @@ import { useEffect } from "react";
  * mockups épinglés du hero exclusivement en couleur originale. »
  *
  * Toutes les images du site enveloppées dans .mono-media sont en
- * NOIR ET BLANC PAR DÉFAUT sur tous les écrans (règle volet 14 de
+ * NOIR ET BLANC PAR DÉFAUT sur tous les écrans (règle de
  * globals.css). Ce composant ajoute, sur les écrans TACTILES
  * uniquement :
- *  - UN APPUI SIMPLE sur une image → sa couleur originale (classe
- *    .couleur-active sur l'enveloppe .mono-media) ;
- *  - UN APPUI À L'EXTÉRIEUR de toute image → retour au noir et
- *    blanc (une seule image colorée à la fois) ;
- *  - si l'image est CLIQUABLE (carte de réalisation, mockup d'une
- *    page projet), le PREMIER appui ne fait QUE révéler la couleur
- *    (la navigation est suspendue une fois) ; l'appui SUIVANT,
- *    l'image étant déjà en couleur, suit son cours normal — le
- *    visiteur ne découvre jamais la couleur et quitte la page dans
- *    le même geste.
+ * - UN APPUI SIMPLE sur une image → sa couleur originale (classe
+ * .couleur-active sur l'enveloppe .mono-media) ;
+ * - UN APPUI À L'EXTÉRIEUR de toute image → retour au noir et
+ * blanc (une seule image colorée à la fois) ;
+ * - si l'image est CLIQUABLE (carte de réalisation, mockup d'une
+ * page projet), le PREMIER appui ne fait QUE révéler la couleur
+ * (la navigation est suspendue une fois) ; l'appui SUIVANT,
+ * l'image étant déjà en couleur, suit son cours normal — le
+ * visiteur ne découvre jamais la couleur et quitte la page dans
+ * le même geste.
  *
  * Sur les écrans capables de survol (bureau), le composant ne fait
  * STRICTEMENT RIEN : la couleur se révèle au survol (CSS

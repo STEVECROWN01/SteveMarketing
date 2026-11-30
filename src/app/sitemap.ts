@@ -1,22 +1,14 @@
 import type { MetadataRoute } from "next";
 import { SITE, PROJECTS } from "@/lib/site";
-import { PILLIERS } from "@/lib/seo";
 import { CHEMINS_PUBLICS } from "@/lib/routes";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  /* VOLET 40 (30/11/2026) — URLs RÉELLES : LE SITEMAP COMPLET.
+  /* Sitemap complet : chaque page du site vit sous sa propre URL
+   * réelle servie côté serveur.
    *
-   * Historique : le site vivait en routage par fragment (#/methode,
-   * #/contact…) — les crawleurs ignorent les fragments, le sitemap
-   * honnête ne comptait que la racine (puis les deux pages piliers
-   * du volet 38, seules vraies routes). La migration du volet 40
-   * donne à CHAQUE page sa propre URL servie côté serveur : elles
-   * entrent TOUTES au sitemap.
-   *
-   * Priorités éditoriales : racine (1) > piliers SEO ciblés (0.9) >
-   * pages de service (0.8) > pages de conversion (0.7) > pages
-   * annexes (0.5). /admin est un espace privé : HORS sitemap et
-   * noindex (voir la route attrape-tout). Les pages projet suivent
+   * Priorités : racine (1) > pages de service (0.8) > pages de
+   * conversion (0.7) > pages annexes (0.5). /admin est un espace
+   * privé : HORS sitemap et noindex. Les pages projet suivent
    * (une URL chacune, métadonnées dédiées).
    *
    * lastModified : date du build. */
@@ -31,10 +23,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     entree("/", 1),
-    /* Pages piliers SEO (volet 38) — ciblent les requêtes
-     * « conception de site web » et « refonte de site web ». */
-    entree(PILLIERS.conception, 0.9),
-    entree(PILLIERS.refonte, 0.9),
     /* Pages de service. */
     entree("/methode", 0.8),
     entree("/referencement-seo", 0.8),

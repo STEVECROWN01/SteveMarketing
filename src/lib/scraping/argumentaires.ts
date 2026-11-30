@@ -1,5 +1,5 @@
 /**
- * VOLET 29 (28/11/2026) — ARGUMENTAIRES PAR NICHE (fichier de
+ * ARGUMENTAIRES PAR NICHE (fichier de
  * prospection de l'éditeur « Pack_Prospection_2026.xlsx », feuille
  * « FICHES COMPLÈTES ») : pour chaque niche, le SERVICE recommandé
  * (ce que le site doit faire), le « POURQUOI ÇA MARCHE » (arguments

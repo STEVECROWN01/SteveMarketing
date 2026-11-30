@@ -9,34 +9,29 @@ import {
   LinkedInBrandIcon,
   WhatsAppBrandIcon,
 } from "@/components/media/BrandIcons";
-/* VOLET 18 — i18n : textes en dur via t()/tf() ; les libellés des
+/* i18n : textes en dur via t/tf ; les libellés des
    colonnes de liens (constantes module-level) sont enveloppés AU
    RENDU pour rester réactifs à la langue. */
 import { useT } from "@/i18n";
 
-/** Liens de la colonne « Services » — VOLET 38 (30/11/2026) :
- *  MAILLAGE INTERNE SEO. « Conception de site web » et « Refonte de
- *  site web » pointent désormais vers les PAGES PILIERS RÉELLES
- *  (/conception-site-web, /refonte-site-web — routes statiques
- *  indexables créées le même jour) : l’ancre exacte du mot-clé cible
- *  enlace la page qui le cible, depuis TOUTES les pages de
- *  l’application. « Référencement SEO » et « Publicité Meta Ads »
- *  restent des fragments applicatifs (leur URL indexable viendra si
- *  l’éditeur le demande). Historique (15/11/2026) : trois services,
- *  chacun vers sa page dédiée. */
-type LienService = { label: string; page: string } | { label: string; href: string };
+/** Liens de la colonne « Services ». « Conception de site web » et
+ * « Refonte de site web » sont présentées par la section « services »
+ * de l'ACCUEIL (ancrage /#services) ; « Référencement SEO » et
+ * « Publicité Meta Ads » ont leur page dédiée. L'ancre exacte * mot-clé enlace la section qui le présente, depuis toutes les
+ * pages du site. */
+type LienService = { label: string; page: string; section?: string } | { label: string; href: string };
 const FOOTER_SERVICES: LienService[] = [
-  { label: "Conception de site web", href: "/conception-site-web" },
-  { label: "Refonte de site web", href: "/refonte-site-web" },
+  { label: "Conception de site web", page: "accueil", section: "services" },
+  { label: "Refonte de site web", page: "accueil", section: "services" },
   { label: "Référencement SEO", page: "referencement" },
   { label: "Publicité Meta Ads", page: "publicite" },
 ];
 
 /** Liens de la colonne « Professionnel » (demande de l'éditeur,
- *  15/11/2026) : le nom de colonne ne doit plus évoquer une
- *  entreprise — Stevens Akpovi est un professionnel indépendant
- *  freelance, concepteur et vendeur de sites web. « Portfolio »
- *  (conservé, comme la référence), « Contact » et « À propos ». */
+* : le nom de colonne ne doit plus évoquer une
+ * entreprise — Stevens Akpovi est un professionnel indépendant
+ * freelance, concepteur et vendeur de sites web. « Portfolio »
+ * (conservé, comme la référence), « Contact » et « À propos ». */
 const FOOTER_PROFESSIONAL = [
   { label: "Portfolio", page: "realisations" },
   { label: "Contact", page: "contact" },
@@ -44,7 +39,7 @@ const FOOTER_PROFESSIONAL = [
 ] as const;
 
 /** Liens internes du pied de page — clés du routeur applicatif.
- *  VOLET 40 : chemins RÉELS (l'accueil vit à la racine). */
+ * chemins RÉELS (l'accueil vit à la racine). */
 const FOOTER_LINK_PAGES: Record<string, string> = {
   accueil: "/",
   processus: "/methode",
@@ -57,49 +52,46 @@ const FOOTER_LINK_PAGES: Record<string, string> = {
 };
 
 /** Classe commune des liens des colonnes : AUCUN changement de
- *  couleur au survol — un soulignement qui s'étend depuis le centre,
- *  exactement comme les menus du header (demande de l'éditeur,
- *  15/11/2026). Taille responsive (16/11/2026) : les deux colonnes
- *  étant désormais côte à côte sur TOUTES les tailles d'écran, les
- *  liens sont légèrement plus compacts sur téléphone. */
+ * couleur au survol — un soulignement qui s'étend depuis le centre,
+ * exactement comme les menus du header. Taille responsive : les deux
+ * colonnes étant côte à côte sur TOUTES les tailles d'écran, les
+ * liens sont légèrement plus compacts sur téléphone. */
 const FOOTER_LINK_CLASS =
   "relative inline-block text-[15px] leading-[24px] text-white after:absolute after:bottom-0 after:left-1/2 after:h-px after:w-0 after:bg-white after:transition-all after:duration-300 hover:after:left-0 hover:after:w-full focus-visible:outline-2 focus-visible:outline-offset-4 sm:text-[18px] sm:leading-[26px]";
 
 /**
  * PIED DE PAGE — présentation calquée sur le footer de
- * sheragency.com (demande de l'éditeur, 15/11/2026) :
+ * sheragency.com :
  * 1. logo (même taille que celui du header) avec, à sa droite,
- *    trois pastilles blanches circulaires — VRAIES icônes des
- *    réseaux (glyphes officiels monochromes « en blanc-noir ») :
- *    email, LinkedIn et WhatsApp, réduites à la demande de
- *    l'éditeur (15/11/2026) ;
+ * trois pastilles blanches circulaires — VRAIES icônes des
+ * réseaux (glyphes officiels monochromes « en blanc-noir ») :
+ * email, LinkedIn et WhatsApp, réduites à la demande de
+ * l'éditeur ;
  * 2. à la place de leurs deux logos de reconnaissance sous le
- *    logo, notre mention : « Conception de Sites Web
- *    Professionnel qui Vendent. » ;
+ * logo, notre mention : « Conception de Sites Web
+ * Professionnel qui Vendent. » ;
  * 3. colonne « Services » : Conception de Sites Web,
- *    Référencement SEO, Publicité Meta Ads — chacun vers sa page ;
+ * Référencement SEO, Publicité Meta Ads — chacun vers sa page ;
  * 4. colonne « Professionnel » : « Portfolio », « Contact » et
- *    « À propos » ;
+ * « À propos » ;
  * 5. barre de séparation à extrémités fondues (la même que celle
- *    des sections du site) avant la barre de copyright ;
+ * des sections du site) avant la barre de copyright ;
  * 6. copyright : « © Stevens Akpovi - {année} » à gauche et
- *    « Mentions légales » à droite.
- * Le fondu statique au sommet du pied de page (comme le bas du
- * hero) est conservé.
+ * « Mentions légales » à droite.
+ * Le fondu statique au sommet du pied de page (comme le bas * hero) est conservé.
  */
 export function Footer() {
   const router = useRouter();
   const { t, tf } = useT();
 
-  const go = (e: React.MouseEvent, key: string) => {
+  const go = (e: React.MouseEvent, key: string, section?: string) => {
     e.preventDefault();
-    router.navigate(key as never);
+    router.navigate(key as never, section ?? null);
   };
 
   return (
     <footer className="section-deep relative mt-auto overflow-hidden">
-      {/* Fondu au sommet du pied de page (comme le fondu bas du hero,
-          demande de l'éditeur, 15/11/2026) : un voile blanc doux né sur
+      {/* Fondu au sommet du pied de page (comme le fondu bas du hero) : un voile blanc doux né sur
           la limite avec la section précédente, qui s'estompe vers le
           bas — aucune ligne dure ni animation. Pur décor, rogné par
           overflow-hidden. */}
@@ -118,7 +110,7 @@ export function Footer() {
               <div className="flex items-center gap-4">
                 {/* Logo officiel (version blanche, fond sombre) —
                     légèrement AGRANDI sur tablette et mobile à la
-                    demande de l'éditeur (16/11/2026) : il reste
+                    demande de l'éditeur : il reste
                     nettement plus grand que les pastilles réseaux à
                     sa droite. */}
                 <a
@@ -139,12 +131,12 @@ export function Footer() {
 
                 {/* Trois pastilles de contact — VRAIES icônes des
                     réseaux (glyphes officiels en monochrome), à la
-                    taille RESPONSIVE (demande de l'éditeur, 16/11/2026) :
+                    taille RESPONSIVE :
                     32 px sur téléphone, 36 px à partir de sm — toujours
                     plus PETITES que le logo à leur gauche (c'est
                     l'inverse qui était reproché). Au survol, la pastille
                     prend la couleur OFFICIELLE du réseau et le glyphe
-                    passe en blanc (16/11/2026) : LinkedIn #0A66C2,
+                    passe en blanc : LinkedIn #0A66C2,
                     WhatsApp #25D366 ; l'email n'ayant pas de couleur
                     officielle, il prend le noir #1c1c1c du site. */}
                 <div className="flex items-center gap-2.5 pb-2.5">
@@ -177,7 +169,7 @@ export function Footer() {
               </div>
 
               {/* Mention sous le logo — graisse NORMALE (l'éditeur
-                  l'avait demandée en gras le 16/11/2026 puis s'est
+                  l'avait demandée en gras le puis s'est
                   ravisé dans la foulée : gras retiré), à la place des
                   deux logos de reconnaissance de la référence. */}
               <p className="mt-5 max-w-[294px] text-sm leading-relaxed text-[#c8c8c8]">
@@ -188,8 +180,7 @@ export function Footer() {
             {/* ---------- Colonnes de menus ---------- */}
             {/* Les deux colonnes « Services » et « Professionnel » sont
                 alignées horizontalement — côte à côte, titres sur la
-                même ligne — sur TOUTES les tailles d'écran (demande de
-                l'éditeur, 16/11/2026) ; sur téléphone, titres et liens
+                même ligne — sur TOUTES les tailles d'écran ; sur téléphone, titres et liens
                 sont légèrement plus compacts pour tenir. */}
             <div className="grid grid-cols-2 gap-6 sm:gap-10 lg:gap-20">
               <nav aria-label={t("Services — pied de page")}>
@@ -199,19 +190,14 @@ export function Footer() {
                 <ul className="mt-[25px]">
                   {FOOTER_SERVICES.map((item) => (
                     <li key={item.label} className="mb-[5px]">
-                      {/* VOLET 38 — deux types de liens : les pages
-                          piliers sont de VRAIES routes (navigation
-                          complète, pas d’interception du routeur par
-                          fragment) ; les autres restent des fragments
-                          applicatifs. */}
                       {"href" in item ? (
                         <a href={item.href} className={FOOTER_LINK_CLASS}>
                           {t(item.label)}
                         </a>
                       ) : (
                         <a
-                          href={FOOTER_LINK_PAGES[item.page]}
-                          onClick={(e) => go(e, item.page)}
+                          href={item.section ? `/#${item.section}` : FOOTER_LINK_PAGES[item.page]}
+                          onClick={(e) => go(e, item.page, item.section)}
                           className={FOOTER_LINK_CLASS}
                         >
                           {t(item.label)}
@@ -252,8 +238,7 @@ export function Footer() {
         {/* ---------- Barre copyright (comme la référence) ----------
             « © Stevens Akpovi - {année} » à gauche, « Mentions
             légales » à droite — TOUJOURS sur la même ligne
-            horizontale, quelle que soit la taille d'écran (demande
-            de l'éditeur, 15/11/2026) : le premier totalement à
+            horizontale, quelle que soit la taille d'écran : le premier totalement à
             gauche, le second totalement à droite ; sur mobile, la
             taille de police est réduite (13 px) pour que les deux
             restent alignés sans retour à la ligne. */}

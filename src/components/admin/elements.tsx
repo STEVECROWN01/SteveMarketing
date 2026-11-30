@@ -4,16 +4,16 @@ import React from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
 
 /**
- * Éléments d'interface partagés du back-office (VOLET 14) —
+ * Éléments d'interface partagés du back-office —
  * habillage du site (cartes #232323, bordures #e4e4e4/12, textes
  * blanc/#c8c8c8) : le back-office garde le DESIGN DU SITE avec un
- * rendu plus professionnel et élégant (demande de l'éditeur).
+ * rendu plus professionnel et élégant.
  */
 
 export const styleInput =
   "min-h-[46px] w-full rounded-lg border border-[#e4e4e4]/18 bg-[#1c1c1c] px-3.5 py-2.5 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:border-[#e4e4e4] focus:outline-none";
 
-/* VOLET 20 (26/11/2026) — ICÔNE CALENDRIER BLANCHE : les champs
+/* ICÔNE CALENDRIER BLANCHE : les champs
  * type="date" rendent leur pictogramme natif selon le « color
  * scheme » du navigateur ; sur fond sombre #1c1c1c il ressortait
  * noir, invisible. [color-scheme:dark] demande au navigateur un
@@ -25,7 +25,7 @@ export function Champ({
   children,
   className = "",
   indicatif,
-  /* VOLET 21 (27/11/2026) — `blocLibre` : le champ contient des
+  /* `blocLibre` : le champ contient des
    * CONTRÔLES INTERACTIFS (éditeur riche, boutons…) : le conteneur
    * est un <div> et non un <label>. Un <label> transmet le clic à
    * son premier contrôle labellisable — pour l'éditeur de texte
@@ -107,7 +107,7 @@ export function BoutonAction({
       "border-[#e4e4e4]/25 text-white hover:border-[#e4e4e4] font-normal",
     danger:
       "border-[#ea384c]/40 text-[#ffdede] hover:border-[#ea384c] font-normal",
-    /* CORRECTIF 28/11 — variante JAUNE pour les confirmations de
+    /* variante JAUNE pour les confirmations de
      * DÉPUBLICATION (alerte sans gravité — rien n'est supprimé) : la
      * couleur rouge reste réservée aux suppressions. */
     attention:
@@ -141,7 +141,7 @@ export function Pastille({ children, ton = "neutre" }: { children: React.ReactNo
 }
 
 /* ------------------------------------------------------------------
- * VOLET 21 (27/11/2026) — BOUTON D'ICÔNE AVEC INFO-BULLE.
+ * BOUTON D'ICÔNE AVEC INFO-BULLE.
  *
  * Demande de l'éditeur : « au survol de chaque icône d'action des
  * listes (propositions, devis, factures), une INFO-BULLE explique
@@ -186,7 +186,7 @@ export function BoutonIcone({
       {/* Info-bulle : au-dessus de l'icône, flèche discrète vers le
           bas ; survol de la zone (bouton OU info-bulle) — marche
           aussi sur un bouton désactivé (pointer-events sur le span).
-          VOLET 23 — ANCRE À DROITE : l'info-bulle s'étend vers la
+          ANCRE À DROITE : l'info-bulle s'étend vers la
           GAUCHE du bouton. Les boutons d'action des listes vivent
           ALIGNÉS À DROITE de leur carte : l'ancrage centré faisait
           déborder la dernière info-bulle HORS de la carte — c'est
@@ -207,14 +207,14 @@ export function BoutonIcone({
 }
 
 /* ------------------------------------------------------------------
- * VOLET 22 (27/11/2026) — ICÔNE DE LA MODALE DE CONFIRMATION : ROUGE
+ * ICÔNE DE LA MODALE DE CONFIRMATION : ROUGE
  * et CENTRÉE horizontalement (demande de l'éditeur : « l'icône
  * d'alerte devrait être en rouge et centrée horizontalement, et non
  * à gauche du contenu du modal »). L'icône d'alerte (rouge pleine)
  * occupe sa propre ligne AU-DESSUS du titre, centrée ; le titre est
  * centré lui aussi, le message reste aligné à gauche (lisibilité des
  * avertissements en cascade).
- * CORRECTIF 28/11 — `ton="jaune"` : la modale de DÉPUBLICATION
+ * `ton="jaune"` : la modale de DÉPUBLICATION
  * devient une alerte JAUNE (demande de l'éditeur : « lorsqu'on
  * clique sur le bouton Dépublier, le modal qui s'ouvre a une couleur
  * d'alerte rouge. Non, je veux que ça soit une couleur d'alerte
@@ -235,13 +235,13 @@ export function ModaleConfirmation({
   ouvert: boolean;
   titre: string;
   /** Message d'avertissement — ReactNode (peut inclure un bloc
-   *  d'avertissement en cascade). */
+   * d'avertissement en cascade). */
   message: React.ReactNode;
   libelleAnnuler?: string;
   libelleConfirmer?: string;
   enCours?: boolean;
   /** Couleur d'alerte : "rouge" (suppression — défaut) ou "jaune"
-   *  (dépublication : rien n'est effacé). */
+   * (dépublication : rien n'est effacé). */
   ton?: "rouge" | "jaune";
   onAnnuler: () => void;
   onConfirmer: () => void;
@@ -257,9 +257,9 @@ export function ModaleConfirmation({
       onClick={(e) => e.target === e.currentTarget && !enCours && onAnnuler()}
     >
       <div className="w-full max-w-md rounded-2xl border border-[#e4e4e4]/15 bg-[#232323] p-6 sm:p-7">
-        {/* Icône d'alerte — CENTRÉE horizontalement (VOLET 22) ;
-            ROUGE (suppression) ou JAUNE (dépublication — correctif
-            28/11 : le retrait du site n'efface rien). */}
+        {/* Icône d'alerte — CENTRÉE horizontalement ; ROUGE
+            (suppression) ou JAUNE (dépublication : le retrait du
+            site n'efface rien). */}
         <div className="flex justify-center">
           <span
             className={`flex h-14 w-14 items-center justify-center rounded-full ${
@@ -289,7 +289,7 @@ export function ModaleConfirmation({
 }
 
 /* ------------------------------------------------------------------
- * VOLET 29 (28/11/2026) — MODALE DE CONTENU (centrée, large).
+ * MODALE DE CONTENU (centrée, large).
  *
  * Modale générique du back-office : le contenu est libre (champ de
  * formulaire, message email d'un prospect, axes d'amélioration
@@ -348,7 +348,7 @@ export function ModaleContenu({
 }
 
 /* ------------------------------------------------------------------
- * VOLET 22 (27/11/2026) — ANNEAU DE CHARGEMENT CIRCULAIRE 0 → 100 %.
+ * ANNEAU DE CHARGEMENT CIRCULAIRE 0 → 100 %.
  *
  * Demandé pour l'analyse du devis signé téléversé (« lors de
  * l'upload il doit y avoir un chargement de 0 à 100, un symbole

@@ -22,7 +22,7 @@ import {
 } from "@/lib/documents/defaults";
 
 /**
- * GÉNÉRATEUR DE DOCUMENTS COMMERCIAUX — DEVIS (VOLET 17).
+ * GÉNÉRATEUR DE DOCUMENTS COMMERCIAUX — DEVIS.
  *
  * Le formulaire suit EXACTEMENT la structure du document imprimé,
  * dans l'ordre : entête (client, date, introduction, délai estimé),
@@ -33,11 +33,11 @@ import {
  * (EspaceFacture) ; les PROPOSITIONS de l'ancien gabarit passent
  * toujours ici en édition.
  *
- * VOLET 17 : plus de champ « Type » (toujours « Service », posé
+ * plus de champ « Type » (toujours « Service », posé
  * automatiquement dans le tableau) ; la condition de règlement
  * reste « À réception » automatiquement.
  *
- * VOLET 18 — BILINGUE FR/EN (DEVIS uniquement) : un petit bouton
+ * BILINGUE FR/EN (DEVIS uniquement) : un petit bouton
  * FR/EN en tête du formulaire bascule la langue du document
  * (donnée persistée avec l'enregistrement) ET traduit les champs
  * qui contiennent encore le texte PAR DÉFAUT ; « Générer le PDF »
@@ -48,7 +48,7 @@ import {
 
 type Formulaire = Omit<DocumentRecord, "id" | "numero" | "createdAt" | "updatedAt" | "docType">;
 
-/** Toast avec icône (VOLET 17). */
+/** Toast avec icône. */
 export type FonctionToast = (t: {
   title: string;
   description?: string;
@@ -56,12 +56,12 @@ export type FonctionToast = (t: {
   icon?: React.ReactNode;
 }) => void;
 
-/** Pré-remplissage depuis une DEMANDE reçue (VOLET 16) ou depuis
- *  une PROPOSITION COMMERCIALE (VOLET 20).
+/** Pré-remplissage depuis une DEMANDE reçue ou depuis
+ * une PROPOSITION COMMERCIALE.
  *
- *  VOLET 20 — `champs` : valeurs COMPLÈTES du formulaire pré-remplies
- *  depuis une proposition commerciale (items rédigés par l'expert,
- *  délai, montant, devise…) — voir AdminPage.creerDevisDepuisProposition. */
+ * `champs` : valeurs COMPLÈTES du formulaire pré-remplies
+ * depuis une proposition commerciale (items rédigés par l'expert,
+ * délai, montant, devise…) — voir AdminPage.creerDevisDepuisProposition. */
 export type PreRemplissage = {
   client?: Partial<{
     nom: string;
@@ -80,10 +80,10 @@ export type PreRemplissage = {
     date: string;
     message: string;
   };
-  /** VOLET 20 — champs du document pré-remplis (proposition). */
+  /** champs du document pré-remplis (proposition). */
   champs?: Partial<Omit<Formulaire, "client" | "numeroClient" | "date">>;
-  /** VOLET 20 — numéro CLIENT imposé (depuis une proposition : les
-   *  documents d'un même client restent reliés). */
+  /** numéro CLIENT imposé (depuis une proposition : les
+   * documents d'un même client restent reliés). */
   numeroClient?: number;
 };
 
@@ -113,7 +113,7 @@ function etatInitial(
   const avecClient = preRemplissage?.client
     ? { client: { ...(base as unknown as Formulaire).client, ...preRemplissage.client } }
     : {};
-  /* VOLET 20 — champs COMPLETS pré-remplis (génération d'un devis
+  /* champs COMPLETS pré-remplis (génération d'un devis
    * depuis une proposition commerciale) : items, délai, montant…
    * Le numéro CLIENT d'une proposition est réutilisé quand fourni. */
   return {
@@ -133,12 +133,12 @@ export function GenerateurDocument({
   toast,
   initial = null,
   preRemplissage = null,
-  /* VOLET 23 — ANTI-DOUBLON : numéros des devis déjà générés —
-   *  générer une seconde fois le même numéro est REFUSÉ par un
-   *  toast (l'édition d'un devis existant reste libre). */
+  /* ANTI-DOUBLON : numéros des devis déjà générés —
+   * générer une seconde fois le même numéro est REFUSÉ par un
+   * toast (l'édition d'un devis existant reste libre). */
   numerosExistants = [],
-  /* CORRECTIF 28/11 — session expirée : retour propre à l'écran de
-   *  connexion (plus jamais un toast rouge « Non autorisé »). */
+  /* session expirée : retour propre à l'écran de
+   * connexion (plus jamais un toast rouge « Non autorisé »). */
   sessionExpiree,
 }: {
   docType: "devis" | "proposition";
@@ -146,9 +146,9 @@ export function GenerateurDocument({
   stockageConfigure: boolean;
   onEnregistre: () => void;
   toast: FonctionToast;
-  /** VOLET 15 : document existant à MODIFIER (null = création). */
+  /** document existant à MODIFIER (null = création). */
   initial?: DocumentRecord | null;
-  /** VOLET 16 : pré-remplissage depuis une demande reçue. */
+  /** pré-remplissage depuis une demande reçue. */
   preRemplissage?: PreRemplissage | null;
   numerosExistants?: string[];
   sessionExpiree?: () => void;
@@ -184,7 +184,7 @@ export function GenerateurDocument({
   const majItem = (id: string, patch: Partial<LigneDocument>) =>
     setForm((f) => ({ ...f, items: f.items.map((it) => (it.id === id ? { ...it, ...patch } : it)) }));
 
-  /* VOLET 18 — BASCULE FR/EN DU DEVIS : la langue change ET chaque
+  /* BASCULE FR/EN DU DEVIS : la langue change ET chaque
    * champ texte qui contient EXACTEMENT le texte PAR DÉFAUT de
    * l'ancienne langue est remplacé par celui de la nouvelle — un
    * texte PERSONNALISÉ n'est jamais écrasé. Le mode de paiement ne
@@ -216,8 +216,7 @@ export function GenerateurDocument({
     });
   };
 
-  /* La condition de règlement est TOUJOURS automatique — VOLET 18 :
-   * « À réception » en français, « Upon receipt » en anglais. */
+  /* La condition de règlement est TOUJOURS automatique — * « À réception » en français, « Upon receipt » en anglais. */
   const corpsDocument = () => ({
     ...form,
     conditionsReglement: TEXTES_DEFAUT[form.langue ?? "fr"].conditionsReglement,
@@ -226,9 +225,9 @@ export function GenerateurDocument({
     ...(initial ? { id: initial.id, createdAt: initial.createdAt } : {}),
   });
 
-  /* VOLET 20 — GÉNÉRATION SANS TÉLÉCHARGEMENT AUTOMATIQUE (demande
+  /* GÉNÉRATION SANS TÉLÉCHARGEMENT AUTOMATIQUE (demande
    * de l'éditeur : le document généré est ENREGISTRÉ dans le
-   * stockage privé ; VOLET 30 — plus de copie email : tout est
+   * stockage privé ; plus de copie email : tout est
    * archivé dans GitHub, la boîte mail reste libre) ; le
    * téléchargement sur l'appareil passe UNIQUEMENT par le bouton
    * dédié de la liste — avec choix FR/EN pour les devis. La langue
@@ -240,7 +239,7 @@ export function GenerateurDocument({
       toast({ title: "Nom du client requis", description: "Renseignez au moins le nom du client.", variant: "destructive" });
       return;
     }
-    /* VOLET 23 — ANTI-DOUBLON (demande de l'éditeur : « pareil pour
+    /* ANTI-DOUBLON (demande de l'éditeur : « pareil pour
      * la génération de devis — générer deux fois le même document
      * doit être refusé par un toast : le document existe déjà »). */
     if (!enEdition && numerosExistants.includes(numero)) {
@@ -313,8 +312,8 @@ export function GenerateurDocument({
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_470px]">
       {/* ---------------- Formulaire (ordre du document) ---------------- */}
       <div className="space-y-6">
-        {/* Demande / proposition à l'origine (VOLET 16 — jamais imprimée).
-            VOLET 20 : titre paramétrable (proposition commerciale à
+        {/* Demande / proposition à l'origine (jamais imprimée).
+            titre paramétrable (proposition commerciale à
             l'origine du devis). */}
         {preRemplissage?.origine ? (
           <Carte className="border-[#e4e4e4]/25 bg-[#1c1c1c] p-5">
@@ -343,7 +342,7 @@ export function GenerateurDocument({
 
         {/* 1 — Entête du document : client, date, introduction, délai */}
         <Carte className="p-5 sm:p-6">
-          {/* VOLET 18 — en-tête du formulaire : numéro + bouton de
+          {/* en-tête du formulaire : numéro + bouton de
               bascule de langue du document (FR/EN, DEVIS uniquement —
               les propositions commerciales restent en français). */}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -405,7 +404,7 @@ export function GenerateurDocument({
               />
             </Champ>
             <Champ label="Date d'émission">
-              {/* VOLET 20 — [color-scheme:dark] : pictogramme calendrier
+              {/* [color-scheme:dark] : pictogramme calendrier
                   natif BLANC sur fond sombre. */}
               <input className={styleInputDate} type="date" value={form.date} onChange={(e) => maj("date", e.target.value)} />
             </Champ>
@@ -454,7 +453,7 @@ export function GenerateurDocument({
                 </Champ>
                 {/* Description rédigée — ÉDITEUR RICHE, seule sur sa
                     ligne pour rédiger à l'aise (gras, italique, taille
-                    supérieure, listes). VOLET 21 — `blocLibre` : le
+                    supérieure, listes). `blocLibre` : le
                     conteneur n'est PAS un <label> : un label
                     transmet le clic au premier bouton de la barre
                     d'outils et volait le curseur de la zone de
@@ -492,10 +491,10 @@ export function GenerateurDocument({
         </Carte>
 
         {/* 3 — Paiement (IBAN, BIC, titulaire) —
-            VOLET 21 : la carte passe AVANT « Validité & notes » (le
+            la carte passe AVANT « Validité & notes » (le
             formulaire suit l'ordre du document imprimé : validité et
             notes suivent désormais les coordonnées bancaires).
-            VOLET 24 : le bloc s'appelle désormais « PAIEMENT » sur le
+            le bloc s'appelle désormais « PAIEMENT » sur le
             document imprimé — la carte du formulaire suit le même nom
             (demande de l'éditeur). */}
         <Carte className="p-5 sm:p-6">
@@ -533,7 +532,7 @@ export function GenerateurDocument({
         </Carte>
 
         {/* 4 — Validité & notes (APRÈS les coordonnées bancaires,
-            comme sur le document imprimé — VOLET 21) */}
+            comme sur le document imprimé —) */}
         <Carte className="p-5 sm:p-6">
           <TitreSection note="conditions générales imprimées automatiquement">Validité & notes</TitreSection>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -546,7 +545,7 @@ export function GenerateurDocument({
           </div>
         </Carte>
 
-        {/* Actions — CORRECTIF 28/11 (retour de l'éditeur) : UN SEUL
+        {/* Actions — UN SEUL
             bouton d'action. « Générer le devis » fait TOUT le travail :
             il génère le document, l'enregistre dans le dossier du
             stockage (GitHub), envoie une copie par email et l'ajoute à

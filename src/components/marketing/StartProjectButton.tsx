@@ -2,7 +2,7 @@
 
 import React from "react";
 import { ArrowUpRight } from "lucide-react";
-/* VOLET 18 — i18n : libellé par défaut et aria-label via t()/tf(). */
+/* i18n : libellé par défaut et aria-label via t/tf. */
 import { useT } from "@/i18n";
 
 /**

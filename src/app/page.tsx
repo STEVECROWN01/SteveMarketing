@@ -3,7 +3,7 @@ import AppShell from "@/components/AppShell";
 import { ASSETS, PAGES, SITE } from "@/lib/site";
 
 /**
- * ACCUEIL — VOLET 40 (30/11/2026) : URLs RÉELLES.
+ * ACCUEIL — URLs RÉELLES.
  *
  * La coquille applicative (anciennement ici, entière) vit dans
  * src/components/AppShell.tsx ; chaque URL publique est rendue par

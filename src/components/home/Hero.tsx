@@ -5,7 +5,7 @@ import { Star } from "lucide-react";
 import { Reveal, RevealText } from "@/components/motion/Reveal";
 import { CTAButton, CTAIcons, ReassuranceBar } from "@/components/marketing/Marketing";
 import { BrowserMockup, PhoneMockup } from "@/components/media/Media";
-/* VOLET 18 — i18n : HERO traduit via useContenu, PROJECTS via useSite. */
+/* i18n : HERO traduit via useContenu, PROJECTS via useSite. */
 import { useContenu, useSite, useT } from "@/i18n";
 import { ASSETS } from "@/lib/site";
 
@@ -15,18 +15,18 @@ import { ASSETS } from "@/lib/site";
  * tailles (la section occupe exactement la hauteur du viewport).
  *
  * Deux mises en page selon l'écran (demande de l'éditeur,
- * 16/11/2026) :
+* :
  * - BUREAU (≥ 1024 px) : grille deux colonnes — texte à gauche
- *   (note, titre, description, CTA, réassurance), à droite SON
- *   PORTRAIT VERTICAL (stevens-akpovi-portrait.webp) sur sa plaque
- *   grise inclinée, épinglé des deux mockups.
+ * (note, titre, description, CTA, réassurance), à droite SON
+ * PORTRAIT VERTICAL (stevens-akpovi-portrait.webp) sur sa plaque
+ * grise inclinée, épinglé des deux mockups.
  * - MOBILE / TABLETTE : note, titre, puis la PHOTO HORIZONTALE
- *   (stevens-akpovi-portrait-long.webp) sur la même plaque grise
- *   (d'où la plaque rectangulaire horizontale sur ces écrans) avec
- *   les deux mockups épinglés, puis description, CTA et
- *   réassurance.
+ * (stevens-akpovi-portrait-long.webp) sur la même plaque grise
+ * (d'où la plaque rectangulaire horizontale sur ces écrans) avec
+ * les deux mockups épinglés, puis description, CTA et
+ * réassurance.
  *
- * PLAQUE GRISE (demande de l'éditeur, 16/11/2026, précisée le
+ * PLAQUE GRISE (demande de l'éditeur, , précisée le
  * même jour) : sur BUREAU elle est en FORMAT CARRÉ — le portrait
  * étant vertical, la plaque ne suit plus sa forme : son côté
  * mesure la HAUTEUR de l'image + 24 px et elle est centrée
@@ -35,54 +35,52 @@ import { ASSETS } from "@/lib/site";
  * Sur TABLETTE/MOBILE elle reste rectangulaire : photo
  * horizontale + débord uniforme de 12 px sur les quatre côtés.
  *
- * EFFET DE SURVOL DE L'IMAGE (modifié le 24/11/2026 — volet 13) :
- *   les deux variantes sont enveloppées dans .mono-media.mono-touch
- *   — noir et blanc par défaut PARTOUT : sur les périphériques
- *   capables de survoler, retour progressif à la couleur au
- *   survol. VOLET 14 (24/11/2026) : toutes
- *   les images du site, celle-ci comprise, sont désormais en NOIR
- *   ET BLANC PAR DÉFAUT SUR TOUS LES ÉCRANS (mobile et tablette
- *   compris) — au SURVOL (bureau) ou à L'APPUI SIMPLE (mobile /
- *   tablette : un appui révèle la couleur, un appui À L'EXTÉRIEUR
- *   de l'image la fait revenir au noir et blanc), via la classe
- *   .couleur-active et le composant InteractionCouleurs. L'ancien
- *   comportement « couleur seulement pendant l'appui » (.mono-touch,
- *   volet 13) est supprimé au profit de ce basculement durable.
+ * EFFET DE SURVOL DE L'IMAGE :
+ * les deux variantes sont enveloppées dans .mono-media.mono-touch
+ * noir et blanc par défaut PARTOUT : sur les périphériques
+ * capables de survoler, retour progressif à la couleur au
+ * survol. toutes
+ * les images du site, celle-ci comprise, sont désormais en NOIR
+ * ET BLANC PAR DÉFAUT SUR TOUS LES ÉCRANS (mobile et tablette
+ * compris) — au SURVOL (bureau) ou à L'APPUI SIMPLE (mobile /
+ * tablette : un appui révèle la couleur, un appui À L'EXTÉRIEUR
+ * de l'image la fait revenir au noir et blanc), via la classe
+ * .couleur-active et le composant InteractionCouleurs. L'ancien
+ * comportement « couleur seulement pendant l'appui » (.mono-touch,
+* est supprimé au profit de ce basculement durable.
  *
- * MOCKUPS ÉPINGLÉS (16/11/2026, volets 13 puis 14) : les deux
- *   mockups (navigateur et smartphone) sont TOUJOURS en COULEURS
- *   ORIGINALES sur tous les écrans (prop `color`). VOLET 14
- *   (24/11/2026) : ils présentent désormais le MÊME projet —
- *   AFRIBAYIT, la plateforme immobilière (demande de l'éditeur :
- *   « le mockup desktop sera le mockup du projet de la plateforme
- *   immobilière, c'est-à-dire le même site, le même mockup que le
- *   mockup téléphone qui est épinglé de l'autre côté. Donc ce sera
- *   la version desktop du mockup téléphone ») — jamais deux
- *   projets différents sur les deux appareils épinglés. Le mockup
- *   NAVIGATEUR reste réduit pour ne pas cacher l'image : 36 % de
- *   la largeur de l'image sur mobile, 40 % sur tablette, 52 % sur
- *   bureau (portrait vertical) ; le SMARTPHONE : 19 / 20 / 24 %.
+ * MOCKUPS ÉPINGLÉS : les deux
+ * mockups (navigateur et smartphone) sont TOUJOURS en COULEURS
+ * ORIGINALES sur tous les écrans (prop `color`).
+ * : ils présentent désormais le MÊME projet —
+ * AFRIBAYIT, la plateforme immobilière (demande de l'éditeur :
+ * « le mockup desktop sera le mockup du projet de la plateforme
+ * immobilière, c'est-à-dire le même site, le même mockup que le
+ * mockup téléphone qui est épinglé de l'autre côté. Donc ce sera
+ * la version desktop du mockup téléphone ») — jamais deux
+ * projets différents sur les deux appareils épinglés. Le mockup
+ * NAVIGATEUR reste réduit pour ne pas cacher l'image : 36 % de
+ * la largeur de l'image sur mobile, 40 % sur tablette, 52 % sur
+ * bureau (portrait vertical) ; le SMARTPHONE : 19 / 20 / 24 %.
  *
  * ANIMATION D'APPARITION (à chaque chargement, 4 s au total, chaque
- * élément en exactement 1 s — demande de l'éditeur, 15/11/2026) :
+ * élément en exactement 1 s — demande de l'éditeur) :
  * 0-1 s : la plaque grise surgit sur place depuis un point,
- *         en grossissant subitement (rebond) ;
+ * en grossissant subitement (rebond) ;
  * 1-2 s : l'image arrive depuis la droite et se pose dessus ;
  * 2-3 s : le nom « Stevens Akpovi » apparaît en fondu (pendant que
- *         le premier mockup arrive) et le mockup NAVIGATEUR est
- *         jeté sur l'image pour l'épingler (coin bas-gauche) ;
+ * le premier mockup arrive) et le mockup NAVIGATEUR est
+ * jeté sur l'image pour l'épingler (coin bas-gauche) ;
  * 3-4 s : le mockup SMARTPHONE est jeté à son tour (coin
- *         haut-droit).
+ * haut-droit).
  * Après leur apparition, les deux mockups gardent une animation
  * continue : un léger balancement gauche-droite, comme une image
  * épinglée au mur (rotation autour du point d'appui haut).
  *
- * MENTION « À QUI JE VENDS » (volets 11-12, demande de l'éditeur,
- * 22/11/2026) : « — PMEs / PROFESSIONNELS » en italique, DANS le
- * fil de la description — à la suite de « …délai très court. »,
- * sans saut de ligne (volet 11 : sur sa propre ligne ; volet 12 :
- * inline, à la demande de l'éditeur). Elle remplace les deux
- * badges épinglés du volet 10 (supprimés) : la cible commerciale
+ * MENTION « À QUI JE VENDS » : « — PMEs / PROFESSIONNELS » en
+ * italique, DANS le fil de la description — à la suite de « …délai
+ * très court. », sans saut de ligne (inline). Elle remplace les
+ * badges épinglés d'origine (supprimés) : la cible commerciale
  * reste lisible au premier écran, et l'image redevient entièrement
  * dégagée — seuls les deux mockups et la mention « Stevens Akpovi »
  * y restent épinglés.
@@ -91,7 +89,7 @@ import { ASSETS } from "@/lib/site";
  * rendu, sans attendre l'hydratation, et `prefers-reduced-motion`
  * fait tout apparaître immédiatement (règle globale du site).
  *
- * COLONNE TEXTE (volet 7 de l'audit, 19/11/2026 — LCP ≤ 1 s) : les
+ * COLONNE TEXTE : les
  * cinq révélations du bloc texte (note 4,9/5, titre, description,
  * CTA, réassurance) passent en mode « aboveFold » — animations CSS
  * .reveal-fold-* démarrées au premier rendu, au lieu d'attendre
@@ -105,7 +103,7 @@ import { ASSETS } from "@/lib/site";
  * que le premier écran reste en révélations au scroll (comportement
  * inchangé sur tout le reste du site).
  *
- * CENTRAGE VERTICAL (VOLET 19 — précision de l'éditeur, 26/11/2026) :
+ * CENTRAGE VERTICAL :
  * l'IMAGE du hero et le BLOC TEXTE (étoiles, titre, description,
  * CTA, réassurance) sont désormais CENTRÉS VERTICALEMENT dans
  * l'espace qui commence au BAS DU HEADER et finit à la FIN DU HERO,
@@ -115,31 +113,31 @@ import { ASSETS } from "@/lib/site";
  * Pareil pour le bloc de texte »).
  * Mécanique :
  * - BUREAU : le conteneur passe en justify-center (il était ancré
- *   en haut depuis le volet 13) ; la grille (lg:items-center) aligne
- *   image et bloc texte l'un sur l'autre — les deux rangées se
- *   répartissent symétriquement autour de l'image (row-span-2), les
- *   deux colonnes partagent le MÊME axe vertical central ;
+ * en haut depuis le) ; la grille (lg:items-center) aligne
+ * image et bloc texte l'un sur l'autre — les deux rangées se
+ * répartissent symétriquement autour de l'image (row-span-2), les
+ * deux colonnes partagent le MÊME axe vertical central ;
  * - MOBILE/TABLETTE : la mise en page interne devient une COLONNE
- *   FLEX (flex-1 : hauteur = l'espace exact sous le header, le
- *   plancher min-content restant la pile empilée) — les deux zones
- *   de texte portent « flex-1 basis-0 » : elles se répartissent
- *   l'espace restant À PARTS ÉGALES au-dessus et en-dessous de
- *   l'IMAGE, chacune centrant son contenu dans sa zone et étant
- *   plafonnée par la hauteur de ce contenu (min-height auto), un
- *   ajustement mesuré (voir visualRef ci-dessous) posant en plus le
- *   CENTRE DE L'IMAGE sur l'axe central dans la limite de l'air
- *   disponible. Sur les empilements, l'image et le bloc texte ne
- *   peuvent pas être centrés ISOLÉMENT l'un de l'autre (le bloc
- *   texte enjambe l'image : centrer l'un décale l'autre de la
- *   moitié de la différence de hauteur des deux zones) — l'image,
- *   objet de la demande explicite « toujours centrée », est servie
- *   en priorité ; le bloc texte reste réparti symétriquement autour
- *   d'elle (il s'étend des étoiles à la réassurance : centré dès
- *   que la pile remplit l'espace). Quand l'espace manque
- *   (téléphones courts), chaque zone retombe à la hauteur de son
- *   contenu et le hero GRANDIT exactement comme avant-volet — il
- *   reste entièrement visible grâce aux paliers de compacité
- *   (globals.css), sans jamais rogner ni chevaucher.
+ * FLEX (flex-1 : hauteur = l'espace exact sous le header, le
+ * plancher min-content restant la pile empilée) — les deux zones
+ * de texte portent « flex-1 basis-0 » : elles se répartissent
+ * l'espace restant À PARTS ÉGALES au-dessus et en-dessous de
+ * l'IMAGE, chacune centrant son contenu dans sa zone et étant
+ * plafonnée par la hauteur de ce contenu (min-height auto), un
+ * ajustement mesuré (voir visualRef ci-dessous) posant en plus le
+ * CENTRE DE L'IMAGE sur l'axe central dans la limite de l'air
+ * disponible. Sur les empilements, l'image et le bloc texte ne
+ * peuvent pas être centrés ISOLÉMENT l'un de l'autre (le bloc
+ * texte enjambe l'image : centrer l'un décale l'autre de la
+ * moitié de la différence de hauteur des deux zones) — l'image,
+ * objet de la demande explicite « toujours centrée », est servie
+ * en priorité ; le bloc texte reste réparti symétriquement autour
+ * d'elle (il s'étend des étoiles à la réassurance : centré dès
+ * que la pile remplit l'espace). Quand l'espace manque
+ * (téléphones courts), chaque zone retombe à la hauteur de son
+ * contenu et le hero GRANDIT exactement comme avant — il
+ * reste entièrement visible grâce aux paliers de compacité
+ * (globals.css), sans jamais rogner ni chevaucher.
  */
 export function Hero() {
   const { t, tf } = useT();
@@ -149,8 +147,7 @@ export function Hero() {
   /* Équilibrage vertical de la description (bureau uniquement) :
      même espace au-dessus et au-dessous de la description — la
      description seule est déplacée verticalement, le titre et les
-     boutons restent strictement immobiles (demande de l'éditeur,
-     13/11/2026). L'écart dépend de la hauteur du viewport (le
+     boutons restent strictement immobiles . L'écart dépend de la hauteur du viewport (le
      portrait dimensionne les rangées de la grille), d'où un ajustement
      mesuré plutôt qu'une marge fixe. Mesure après les animations de
      révélation (~1,05 s) puis à chaque redimensionnement. */
@@ -197,8 +194,8 @@ export function Hero() {
     };
   }, []);
 
-  /* VOLET 19 — précision (26/11/2026) — CENTRAGE VERTICAL DE
-     L'IMAGE SUR MOBILE / TABLETTE : CORRECTIF du 29/11/2026.
+  /* précision — CENTRAGE VERTICAL DE
+     L'IMAGE SUR MOBILE / TABLETTE : CORRECTIF du .
      L'ajustement MESURÉ historique (transform translateY qui posait
      le centre de l'image sur le centre de l'espace) est SUPPRIMÉ :
      sur les écrans où la pile remplit le viewport (la quasi-totalité
@@ -215,7 +212,7 @@ export function Hero() {
 
   /* Description : première phrase en gras, suite normale — plus des
      segments internes en gras (HERO.textBoldSpans, demande de
-     l'éditeur, 20/11/2026 : « code pur » et « délai très court »).
+     l'éditeur, : « code pur » et « délai très court »).
      Découpage par RegExp de capture : les segments correspondants
      ressortent du split et sont rendus en <strong> blanc, le reste
      en texte normal — l'ordre du DOM suit exactement la phrase. */
@@ -240,7 +237,7 @@ export function Hero() {
       {/* Préchargement des images du hero (performance) : chaque
           variante n'est préchargée que sur les écrans qui
           l'affichent (attribut media).
-          NOTE (correctif du 20/11/2026, volet 9) : le mockup
+          NOTE : le mockup
           navigateur n'a PLUS de preload manuel — l'ancien
           `<link rel="preload" href={PROJECTS[0].desktop}>` (vestige
           du travail LCP) téléchargeait le fichier 1440w (80 Ko) sur
@@ -269,7 +266,7 @@ export function Hero() {
         className="pointer-events-none absolute bottom-[-20%] left-[-12%] h-[420px] w-[420px] rounded-full bg-[#e4e4e4] opacity-[0.05] blur-[110px]"
       />
 
-      {/* VOLET 19 — précision (26/11/2026) : CENTRAGE VERTICAL DU
+      {/* précision : CENTRAGE VERTICAL DU
           CONTENU DU HERO — l'image ET le bloc texte (étoiles →
           réassurance) dans l'espace [bas du header → fin du hero],
           quelle que soit la taille d'écran. Deux mécanismes :
@@ -280,7 +277,7 @@ export function Hero() {
             chacune plafonnée par la hauteur de son contenu) ;
           - BUREAU : la grille redevient auto (lg:flex-none) et le
             conteneur (flex-1, justify-center — il était ancré en
-            haut depuis le volet 13) la centre : colonne image et
+            haut depuis le) la centre : colonne image et
             colonne texte partagent le même axe (lg:items-center).
           Sur les écrans où le contenu DÉPASSE (téléphones courts),
           les zones retombent à leur hauteur de contenu et le
@@ -288,7 +285,7 @@ export function Hero() {
           neutre, les paliers de compacité restent responsables de
           l'absence de défilement. */}
       <div className="container-site relative flex flex-1 flex-col justify-center pb-2 pt-[76px] sm:pb-8 lg:pb-8 lg:pt-[124px]">
-        {/* VOLET 19 — précision (26/11/2026) — COLONNE FLEXIBLE :
+        {/* précision — COLONNE FLEXIBLE :
             en dessous de 1024 px, la mise en page interne du hero
             devient une colonne FLEX (flex-1 : elle reçoit
             exactement la hauteur de l'espace sous le header,
@@ -312,9 +309,9 @@ export function Hero() {
           {/* lg:relative + lg:z-10 : sur les bureaux étroits (≈ 1024 px),
               la plaque carrée du portrait déborde jusqu'à la colonne de
               texte — le texte reste ainsi TOUJOURS au-dessus d'elle,
-              jamais sous son léger voile gris (16/11/2026). */}
+              jamais sous son léger voile gris. */}
           <div className="order-1 flex flex-1 flex-col justify-center lg:col-start-1 lg:row-start-1 lg:relative lg:z-10 lg:block">
-            {/* VOLET 14 (24/11/2026) — RYTHME VERTICAL RESPONSIVE : les
+            {/* RYTHME VERTICAL RESPONSIVE : les
                 espacements du bloc texte (étoiles→titre, titre→description,
                 description→CTA) sont des marges FLUIDES en clamp(), sans
                 aucun palier par breakpoint — demande de l'éditeur : « il ne
@@ -324,7 +321,7 @@ export function Hero() {
                 tablette ET bureau). */}
             {/* Cinq étoiles — la cinquième à moitié remplie horizontalement —
                 suivies de « 4,9/5 » (remplace l'ancien eyebrow). aboveFold :
-                voir le commentaire d'en-tête (volet 7 — LCP). */}
+                voir le commentaire d'en-tête (LCP). */}
             <Reveal direction="up" aboveFold>
               <p
                 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] font-medium leading-[1.5] tracking-[0.02em] text-[#c8c8c8] sm:text-sm"
@@ -346,7 +343,7 @@ export function Hero() {
               </p>
             </Reveal>
 
-            {/* VOLET 14 : titre TOUJOURS en TROIS LIGNES imposées
+            {/* titre TOUJOURS en TROIS LIGNES imposées
                 (HERO.h1Lines, prop `lines` de RevealText) — « Je crée
                 des Sites Web » / « Professionnels qui » / « Génèrent
                 des Ventes. » — quelle que soit la taille d'écran ;
@@ -366,8 +363,8 @@ export function Hero() {
           {/* Bureau : colonne droite sur les deux rangées de la grille,
               hauteur du portrait plafonnée en svh pour que le hero
               tienne dans l'écran.
-              VOLET 19 — précision (26/11/2026) — CENTRAGE VERTICAL :
-              la marge haute de bureau du volet 14 (clamp en svh,
+              précision — CENTRAGE VERTICAL :
+              la marge haute de bureau du (clamp en svh,
               « respiration au-dessus de l'image ») est SUPPRIMÉE au
               profit du centrage exact — lg:items-center sur la grille
               centre l'image dans SA colonne, justify-center sur le
@@ -389,7 +386,7 @@ export function Hero() {
               {/* PLAQUE GRISE derrière l'image — animation 0-1 s :
                   elle surgit sur place depuis un petit point, en
                   grossissant subitement (rebond croissant).
-                  BUREAU (16/11/2026) : FORMAT CARRÉ — l'enveloppe
+                  BUREAU : FORMAT CARRÉ — l'enveloppe
                   externe occupe exactement la surface de l'image et
                   centre son contenu (flex) ; la plaque animée a pour
                   côté la hauteur de l'image + 24 px (aspect-square),
@@ -414,13 +411,12 @@ export function Hero() {
                   seule visible : le PORTRAIT VERTICAL de l'éditeur
                   (stevens-akpovi-portrait.webp) sur bureau, la PHOTO
                   HORIZONTALE (stevens-akpovi-portrait-long.webp) sur
-                  mobile/tablette (demande de l'éditeur, 16/11/2026).
+                  mobile/tablette .
                   Les deux sont enveloppées dans .mono-media : noir
-                  et blanc par défaut sur TOUS les ÉCRANS (volet 14),
+                  et blanc par défaut sur TOUS les ÉCRANS,
                   couleur au survol (bureau) ou à
                   l'appui simple (mobile/tablette — .couleur-active,
-                  composant InteractionCouleurs). VOLET 19
-                  (26/11/2026) : l'effet ZOOM des deux mockups
+                  composant InteractionCouleurs). l'effet ZOOM des deux mockups
                   épinglés au survol est SUPPRIMÉ (demande de
                   l'éditeur — prop `zoom` retirée des deux mockups).
                   Celle qui est
@@ -458,8 +454,7 @@ export function Hero() {
                       width={1672}
                       height={941}
                       /* PAS DE SRCSET SUR CETTE IMAGE — décision mesurée
-                         du volet 8 (19/11/2026, A/B sous Lighthouse/PSI
-                         en Slow 4G) : ajouter des candidats responsives
+                         du : ajouter des candidats responsives
                          (836w/1170w/1672w + sizes) ici provoquait un
                          CLS 0,136 (seuil Google 0,1) dans 1 à 2 runs
                          Lighthouse sur 3 — Chrome ne réserve pas la
@@ -468,8 +463,7 @@ export function Hero() {
                          grille du hero (items-center) déplace alors
                          tout son contenu (~208 px, la hauteur de
                          l'image). Un style aspectRatio inline N'A PAS
-                         suffi à l'immuniser (1/3 runs encore en
-                         échec). Sans srcset : CLS 0 — 6/6 runs
+                         suffi à l'immuniser. Sans srcset : CLS 0 — 6/6 runs
                          Lighthouse + sonde dédiée 12/12 à 0,000.
                          L'économie de bande passante mobile est
                          captée sur les MOCKUPS du hero (candidats
@@ -494,7 +488,7 @@ export function Hero() {
               <span className="hero-anim-name absolute bottom-3 right-3 z-10">
                 <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#070707]/75 px-2.5 py-1 text-[10px] font-medium leading-none text-white backdrop-blur-sm">
                   {/* Point indicateur vert brillant (demande de l'éditeur,
-                      16/11/2026 : passer du gris neutre à un vert vif
+                       : passer du gris neutre à un vert vif
                       attirant l'œil) + léger halo lumineux. */}
                   <span
                     className="h-1 w-1 shrink-0 rounded-full bg-[#22c55e] shadow-[0_0_8px_rgba(34,197,94,0.95)]"
@@ -506,7 +500,7 @@ export function Hero() {
 
               {/* Mockup navigateur épinglé — AFRIBAYIT, VERSION
                   DESKTOP du même projet que le mockup téléphone
-                  (coin bas-gauche). VOLET 14 (24/11/2026) : demande
+                  (coin bas-gauche). demande
                   de l'éditeur — « on ne veut pas avoir des projets
                   différents sur différents mockups. On veut le même
                   projet affiché sur différents appareils ». Avant :
@@ -523,7 +517,7 @@ export function Hero() {
               <div className="hero-anim-browser absolute -bottom-2 -left-[4%] z-10 w-[36%] sm:-bottom-4 sm:-left-[10%] sm:w-[40%] lg:-bottom-5 lg:-left-[13%] lg:w-[52%]">
                 <div className="mockup-sway">
                   {/* ATTRIBUTS 640×400 (ratio 1.6 IDENTIQUE à 1440×900 —
-                      correctif du 20/11/2026, volet 9) : cet img est
+                      correctif du ) : cet img est
                       eager+sync+fetchPriority=high ; quand la sélection
                       du candidat srcset gagne la course contre la mise
                       en page (comportement non déterministe observé 6/6
@@ -554,22 +548,21 @@ export function Hero() {
               </div>
 
               {/* Mockup smartphone épinglé — AFRIBAYIT, VERSION
-                  MOBILE (coin haut-droit). VOLET 14 : le mockup
+                  MOBILE (coin haut-droit). le mockup
                   navigateur affiche désormais la version DESKTOP de
                   CE MÊME projet — les deux appareils épinglés
                   présentent la même plateforme immobilière sur deux
                   écrans différents. Animation 3-4 s : jeté sur
                   l'image à son tour, puis balancement continu
                   décalé. Couleurs originales PERMANENTES (prop
-                  `color`, volet 13).
+                  `color`).
                   Taille modeste pour ne pas recouvrir l'image : 19 %
                   sur mobile, 20 % sur tablette (l'image horizontale
                   étant courte), 24 % sur bureau (portrait
                   vertical). */}
               <div className="hero-anim-phone absolute -top-2 -right-[4%] z-10 w-[19%] sm:-top-4 sm:-right-[8%] sm:w-[20%] lg:-top-5 lg:-right-[10%] lg:w-[24%]">
                 <div className="mockup-sway mockup-sway--phone">
-                  {/* ATTRIBUTS 290×628 (correctif du 20/11/2026, volet 9 —
-                      même mécanisme que le mockup navigateur ci-dessus) :
+                  {/* ATTRIBUTS 290×628 (correctif du , même mécanisme que le mockup navigateur ci-dessus) :
                       290×628 conserve le ratio du cadre 390×844 à 0,07 %
                       près (imperceptible) et aligne la largeur
                       intrinsèque sur le candidat léger 290w : le pire
@@ -595,8 +588,7 @@ export function Hero() {
           {/* ---------- Bloc texte bas : description, CTA, réassurance ---------- */}
           {/* Mobile : succède à l'image avec la marge fluide du bloc
               visuel (clamp en svh : la même proportion d'espace sur
-              tous les écrans — demande de l'éditeur, 15/11/2026) ;
-              bureau : colonne gauche, rangée 2. Bureau : l'effet
+              tous les écrans) ; bureau : colonne gauche, rangée 2. Bureau : l'effet
               « descriptionEquilibree » place la description pour
               qu'il y ait autant d'espace au-dessus qu'au-dessous —
               sans bouger le titre ni les boutons. */}
@@ -604,7 +596,7 @@ export function Hero() {
             {/* aboveFold="rise" — translation sans fondu : ce
                 paragraphe est l'ÉLÉMENT LCP du site, il doit être
                 PEINT dès la première frame (voir Reveal.tsx et
-                globals.css, volet 7) ; les autres révélations du
+                globals.css) ; les autres révélations du
                 hero gardent le fondu. */}
             <Reveal direction="up" delay={0.18} aboveFold="rise">
               <p
@@ -623,16 +615,15 @@ export function Hero() {
                 )}
                 {/* Mention « à qui je vends » — italique, DANS le fil
                     de la description (demande de l'éditeur,
-                    22/11/2026 — volet 12) : à la suite de
+                     —) : à la suite de
                     « …délai très court. », sans saut de ligne — la
                     description se lit d'une traite : « … conçu avec du
                     code pur dans un délai très court. — PMEs /
-                    PROFESSIONNELS ». Elle remplace les badges du
-                    volet 10 ; elle reste DANS le même paragraphe
+                    PROFESSIONNELS ». Elle remplace les badges du ; elle reste DANS le même paragraphe
                     pour que l'équilibrage vertical bureau
                     (descriptionEquilibree, qui mesure ce paragraphe)
                     reste exact. Inline (et non bloc) : la hauteur
-                    du paragraphe ne peut qu’être ≤ celle du volet 11
+                    du paragraphe ne peut qu’être ≤ celle du
                     (mention sur sa propre ligne), déjà vérifiée
                     sans rognage sur les 6 viewports. */}
                 {" "}
@@ -642,7 +633,7 @@ export function Hero() {
 
             {/* CTA — les deux boutons partagent TOUJOURS la même
                 ligne, quelle que soit la taille de l'écran (demande
-                de l'éditeur, 18/11/2026 : « Je préfère que les deux
+                de l'éditeur, : « Je préfère que les deux
                 CTA du hero restent sur une seule ligne peu importe
                 la taille d'écran ») : rangée en flex-nowrap, classes
                 compactes propres au hero (padding 8 px, police fluide
@@ -674,8 +665,7 @@ export function Hero() {
                     /* Icône « œil » masquée sous 640 px : sous cette
                        largeur, les deux CTA du hero n'affichent que
                        leur libellé pour tenir sur UNE seule ligne à
-                       toutes les tailles (demande de l'éditeur,
-                       18/11/2026) ; icône + pleine taille dès 640 px. */
+                       toutes les tailles ; icône + pleine taille dès 640 px. */
                     <span className="hidden sm:inline-flex">{CTAIcons.works}</span>
                   }
                   hideArrow

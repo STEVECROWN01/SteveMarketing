@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { leadSchema } from "@/lib/validation";
 import { notifyOwner, sendReceipt, isEmailServiceConfigured } from "@/lib/email";
 import { SITE } from "@/lib/site";
-/* VOLET 20 (26/11/2026) — STOCKAGE GITHUB DES DEMANDES : chaque
+/* STOCKAGE GITHUB DES DEMANDES : chaque
    demande soumise par un visiteur est AUSSI enregistrée dans le
    dossier privé `demandes/` du dépôt GitHub (demande de l'éditeur
    : « bien vrai c'est envoyé par mail, mais il faut que ce soit
@@ -152,7 +152,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    /* VOLET 20 — COPIE GITHUB (après la notification : le marqueur
+    /* COPIE GITHUB (après la notification : le marqueur
      * emailSent est exact) : la demande est stockée dans le dossier
      * privé `demandes/` du dépôt (visible dans la rubrique Demandes
      * du back-office, fusionnée avec la base). En cas d'échec DB +
@@ -170,7 +170,7 @@ export async function POST(req: NextRequest) {
 
     // Sans base persistante ET sans notification email partie, la demande
     // ne serait fiablement conservée nulle part : refus honnête vers le visiteur.
-    // VOLET 20 — la copie GitHub compte désormais comme conservation fiable.
+    // la copie GitHub compte désormais comme conservation fiable.
     if (!dbPersisted && !notified && !githubPersisted) {
       console.error(
         "[leads] Rejet : ni base de données, ni stockage GitHub, ni service email disponibles pour conserver la demande."

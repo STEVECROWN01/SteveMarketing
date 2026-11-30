@@ -1,5 +1,5 @@
 /**
- * NICHE DE PROSPECTION (28/11/2026) — données extraites du fichier
+ * NICHE DE PROSPECTION — données extraites du fichier
  * Excel « Pack_Prospection_2026.xlsx » de l'éditeur : 6 catégories,
  * 25 niches à fort potentiel avec leur FOURCHETTE PANIER VITRINE (prix
  * facturable pour un site web de la niche), la cible idéale, le score et
@@ -20,9 +20,9 @@ export type CategorieProspection = {
   volume: string;
   /** Nombre de niches analysées dans la catégorie. */
   nbNiches: number;
-  /** VOLET 29 — mot-clé par défaut du scraping de la catégorie
-   *  quand AUCUNE niche n'est précisée (l'éditeur peut scraper sans
-   *  niche : le système utilise alors ce terme sur le lieu choisi). */
+  /** mot-clé par défaut du scraping de la catégorie
+   * quand AUCUNE niche n'est précisée (l'éditeur peut scraper sans
+   * niche : le système utilise alors ce terme sur le lieu choisi). */
   motCleDefaut: string;
 };
 
@@ -519,24 +519,24 @@ export function nichesDeCategorie(categorie: string): NicheProspection[] {
 }
 
 /* ------------------------------------------------------------------
- * VOLET 29 (28/11/2026 soir) — DEMANDES DE L'ÉDITEUR.
+ * DEMANDES DE L'ÉDITEUR.
  *
  * 1) ORDRE DES DROP-DOWNS : les CATÉGORIES sont ordonnées de la
- *    mieux notée à la moins bien notée (jamais 5 étoiles puis 2 puis
- *    4), et les NICHES pareil — à l'intérieur d'une catégorie comme
- *    dans la modale de lancement.
+ * mieux notée à la moins bien notée (jamais 5 étoiles puis 2 puis
+ * 4), et les NICHES pareil — à l'intérieur d'une catégorie comme
+ * dans la modale de lancement.
  * 2) RECOMMANDATIONS AJUSTÉES : la cible idéale de chiffre d'affaires
- *    et le PANIER VITRINE recommandés affichent la MOITIÉ ENVISAGÉE
- *    PAR L'ÉDITEUR des montants du fichier (demande : « il faut
- *    considérer la moitié » — pour un couvreur, le fichier dit
- *    « > 500k€ de CA » et « 2 500 € – 5 000 € », l'éditeur retient
- *    « > 300 000 € de CA » et « 2 000 € – 5 000 € »). Ce sont des
- *    RECOMMANDATIONS de travail, jamais des filtres : le scraping
- *    n'en tient PAS compte.
+ * et le PANIER VITRINE recommandés affichent la MOITIÉ ENVISAGÉE
+ * PAR L'ÉDITEUR des montants du fichier (demande : « il faut
+ * considérer la moitié » — pour un couvreur, le fichier dit
+ * « > 500k€ de CA » et « 2 500 € – 5 000 € », l'éditeur retient
+ * « > 300 000 € de CA » et « 2 000 € – 5 000 € »). Ce sont des
+ * RECOMMANDATIONS de travail, jamais des filtres : le scraping
+ * n'en tient PAS compte.
  * ------------------------------------------------------------------ */
 
 /** Catégories triées par étoiles décroissantes (puis score de
- *  fichier) — l'ordre du drop-down de catégorie. */
+ * fichier) — l'ordre du drop-down de catégorie. */
 export function categoriesTrieesParEtoiles(): CategorieProspection[] {
   const parScore = (nom: string) =>
     Math.max(
@@ -549,13 +549,13 @@ export function categoriesTrieesParEtoiles(): CategorieProspection[] {
 }
 
 /** Niches d'une catégorie triées par étoiles décroissantes (puis
- *  score de fichier) — l'ordre du drop-down de niche et de la modale. */
+ * score de fichier) — l'ordre du drop-down de niche et de la modale. */
 export function nichesTrieesParEtoiles(categorie: string): NicheProspection[] {
   return nichesDeCategorie(categorie).sort((a, b) => b.etoiles - a.etoiles || b.score - a.score);
 }
 
 /** Toutes les niches du fichier, triées par étoiles décroissantes
- *  (modale de lancement sans catégorie choisie). */
+ * (modale de lancement sans catégorie choisie). */
 export function toutesNichesTrieesParEtoiles(): NicheProspection[] {
   return [...NICHES_PROSPECTION].sort(
     (a, b) => b.etoiles - a.etoiles || b.score - a.score,
@@ -565,7 +565,7 @@ export function toutesNichesTrieesParEtoiles(): NicheProspection[] {
 /** Une recommandation ajustée (la moitié envisagée par l'éditeur). */
 export type RecoAjustee = {
   /** Cible idéale affichée (montants de CA du fichier × 0,6, arrondis
-   *  au-dessus — « > 500k€ » devient « > 300 000 € »). */
+   * au-dessus — « > 500k€ » devient « > 300 000 € »). */
   cible: string;
   /** Panier vitrine minimum ajusté (× 0,8, arrondi à 100 €). */
   panierMin: number;
@@ -574,8 +574,8 @@ export type RecoAjustee = {
 };
 
 /** Ajuste la cible idéale d'une niche : chaque montant « Nk€ de CA »
- *  du fichier devient N×0,6 en euros complets (500k€ → 300 000 €,
- *  300k€ → 180 000 €, 400k€ → 240 000 €). */
+ * du fichier devient N×0,6 en euros complets (500k€ → 300 000 €,
+ * 300k€ → 180 000 €, 400k€ → 240 000 €). */
 export function cibleAjustee(cible: string): string {
   return cible.replace(/(\d+)\s*k€/g, (_, n: string) => {
     const ajuste = Math.round(Number(n) * 0.6) * 1000;

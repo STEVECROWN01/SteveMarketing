@@ -1,5 +1,5 @@
 /**
- * VOLET 28 (28/11/2026) — OUTIL « SEO » DE L'AUDIT : audit on-page
+ * OUTIL « SEO » DE L'AUDIT : audit on-page
  * en un clic, score
  * sur 100, note de A à F et verdict (Excellent, Bon, Correct,
  * Médiocre, Mauvais), familles de critères et PLAN D'ACTION

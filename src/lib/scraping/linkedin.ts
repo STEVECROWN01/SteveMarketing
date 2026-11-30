@@ -1,5 +1,5 @@
 /**
- * VOLET 27 — OUTIL « LINKEDIN » : pages d'entreprises LinkedIn
+ * OUTIL « LINKEDIN » : pages d'entreprises LinkedIn
  * (nom, description, industrie/niche, siège/localisation, taille /
  * nombre d'employés, site web, type) des pages d'entreprises
  * LinkedIn.
@@ -114,8 +114,8 @@ function parserPageEntreprise(html: string): ChampPage | null {
 }
 
 /** Lit la page publique d'une entreprise LinkedIn.
- *  NB : l'entête Referer fait REFUSER la requête par LinkedIn
- *  (statut 999 mesuré) — l'identité d'application suffit. */
+ * NB : l'entête Referer fait REFUSER la requête par LinkedIn
+ * (statut 999 mesuré) — l'identité d'application suffit. */
 async function pageEntreprise(
   slug: string,
 ): Promise<{ slug: string; page: ChampPage | null }> {
@@ -127,9 +127,9 @@ async function pageEntreprise(
 }
 
 /** « 11-50 employés » / « 10 001+ employés » → maximum d'employés
- *  (les séparateurs — espaces, espaces fines, virgules — sont
- *  retirés avant la lecture des nombres, quelle que soit la langue
- *  de la page : « 10,001+ employees », « 10 001+ employés »). */
+ * (les séparateurs — espaces, espaces fines, virgules — sont
+ * retirés avant la lecture des nombres, quelle que soit la langue
+ * de la page : « 10,001+ employees », « 10 001+ employés »). */
 export function maximumEmployes(taille?: string): number {
   if (!taille) return 0;
   const nettoye = taille.replace(/[\s.,\u00a0\u202f\u2009']/g, "");

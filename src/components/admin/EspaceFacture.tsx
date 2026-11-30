@@ -7,46 +7,45 @@ import type { DocumentRecord } from "@/lib/documents/types";
 import { formatCurrency, totalDocument, numeroDevisVersFacture } from "@/lib/documents/format";
 
 /**
- * ESPACE DE GÉNÉRATION DE FACTURE (VOLET 14, restructuré VOLET 15) —
+ * ESPACE DE GÉNÉRATION DE FACTURE —
  * un seul composant sert TROIS portes d'entrée :
  *
- *  1. depuis la liste des DEVIS : l'icône « générer la facture » d'un
- *     devis ouvre cet espace pour ce devis ;
- *  2. depuis « Créer une nouvelle facture » (rubrique Factures) : la
- *     sélection d'un devis puis « Continuer » ouvre cet espace pour le
- *     devis choisi ;
- *  3. depuis la liste des FACTURES : l'icône « modifier » d'une
- *     facture rouvre cet espace pré-rempli (statut, date de
- *     règlement) pour la régénérer.
+ * 1. depuis la liste des DEVIS : l'icône « générer la facture » d'un
+ * devis ouvre cet espace pour ce devis ;
+ * 2. depuis « Créer une nouvelle facture » (rubrique Factures) : la
+ * sélection d'un devis puis « Continuer » ouvre cet espace pour le
+ * devis choisi ;
+ * 3. depuis la liste des FACTURES : l'icône « modifier » d'une
+ * facture rouvre cet espace pré-rempli (statut, date de
+ * règlement) pour la régénérer.
  *
  * La facture reprend exactement les prestations et le total du devis
  * (règle D→F : le préfixe D est remplacé par F, les chiffres restent)
  * et porte son cachet « PAYÉ » lorsque le statut est « Payé ».
  *
- * VOLET 18 — BILINGUE FR/EN : la facture ENREGISTRÉE hérite de la
+ * BILINGUE FR/EN : la facture ENREGISTRÉE hérite de la
  * langue du devis d’origine (base.langue).
- * VOLET 19 (26/11/2026, retour de l’éditeur) — PLUS AUCUN CHOIX DE
+ * PLUS AUCUN CHOIX DE
  * LANGUE à la génération : la facture suit la langue du devis.
- * VOLET 20 (26/11/2026, retour de l’éditeur) —
- *  - STATUT PAR DÉFAUT : une facture NOUVELLE est « En attente »
- *    (« c’est à moi de marquer le statut payé quand ce sera payé ») ;
- *    une facture EXISTANTE conserve son statut enregistré ;
- *  - PLUS AUCUN TÉLÉCHARGEMENT AUTOMATIQUE : la génération
- *    ENREGISTRE la facture dans le stockage privé (VOLET 30 —
- *    plus de copie email : tout est archivé dans GitHub, la
- *    boîte mail reste libre) et c’est TOUT — le téléchargement
- *    passe par le bouton dédié de la liste
- *    (uniquement pour les factures PAYÉES, demande de l’éditeur) ;
- *  - toast : « La facture est enregistrée et liée au devis D… »
- *    (sans mention de téléchargement).
+ *
+ * - STATUT PAR DÉFAUT : une facture NOUVELLE est « En attente »
+ * (« c’est à moi de marquer le statut payé quand ce sera payé ») ;
+ * une facture EXISTANTE conserve son statut enregistré ;
+ * - PLUS AUCUN TÉLÉCHARGEMENT AUTOMATIQUE : la génération
+ * ENREGISTRE la facture dans le stockage privé (* plus de copie email : tout est archivé dans GitHub, la
+ * boîte mail reste libre) et c’est TOUT — le téléchargement
+ * passe par le bouton dédié de la liste
+ * (uniquement pour les factures PAYÉES, demande de l’éditeur) ;
+ * - toast : « La facture est enregistrée et liée au devis D… »
+ * (sans mention de téléchargement).
  */
 export function EspaceFacture({
   document: base,
   onFerme,
   onRafraichir,
   toast,
-  /* CORRECTIF 28/11 — session expirée : retour propre à l'écran de
-   *  connexion (plus jamais un toast rouge « Non autorisé »). */
+  /* session expirée : retour propre à l'écran de
+   * connexion (plus jamais un toast rouge « Non autorisé »). */
   sessionExpiree,
 }: {
   /** Devis à facturer OU facture existante à modifier. */
@@ -59,7 +58,7 @@ export function EspaceFacture({
 }) {
   const estDevis = base.docType === "devis";
   const numeroFacture = estDevis ? numeroDevisVersFacture(base.numero) : base.numero;
-  /* VOLET 20 — une facture NOUVELLE naît « En attente » (demande de
+  /* une facture NOUVELLE naît « En attente » (demande de
    * l'éditeur) ; une facture EXISTANTE conserve son statut
    * enregistré (c'est ici qu'on la marque « Payé »). */
   const [statutPaiement, setStatutPaiement] = useState<"Payé" | "En attente">(
@@ -80,7 +79,7 @@ export function EspaceFacture({
             numero: numeroFacture,
             id: `facture-${numeroFacture}`.toLowerCase(),
             devisSource: base.numero,
-            /* VOLET 18 — la facture hérite de la langue du devis
+            /* la facture hérite de la langue du devis
              * (donnée persistée, défaut "fr"). */
             langue: base.langue ?? "fr",
             statutPaiement,
@@ -109,9 +108,8 @@ export function EspaceFacture({
         const data = await res.json().catch(() => null);
         throw new Error(data?.error ?? "Génération impossible.");
       }
-      /* VOLET 20 — PLUS DE TÉLÉCHARGEMENT AUTOMATIQUE : la génération
-       * enregistre la facture dans le stockage privé (VOLET 30 —
-       * plus de copie email) ; le téléchargement passe par le bouton
+      /* PLUS DE TÉLÉCHARGEMENT AUTOMATIQUE : la génération
+       * enregistre la facture dans le stockage privé (* plus de copie email) ; le téléchargement passe par le bouton
        * dédié de la liste (factures PAYÉES uniquement). Le PDF
        * renvoyé est simplement consommé (aucun fichier posé sur
        * l'appareil). */
@@ -178,7 +176,7 @@ export function EspaceFacture({
             </select>
           </Champ>
           <Champ label="Date de règlement">
-            {/* VOLET 20 — [color-scheme:dark] : le pictogramme
+            {/* [color-scheme:dark] : le pictogramme
                 calendrier NATIF du champ date est rendu BLANC sur le
                 fond sombre (il était noir, donc invisible — demande
                 de l'éditeur). */}
@@ -192,7 +190,7 @@ export function EspaceFacture({
         </p>
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <BoutonAction onClick={() => onFerme()}>Annuler</BoutonAction>
-          {/* VOLET 19 — génération DIRECTE dans la langue du devis
+          {/* génération DIRECTE dans la langue du devis
               d'origine (plus de menu de version). */}
           <BoutonAction variant="principal" onClick={() => void genererFacture()} disabled={enCours}>
             {enCours ? (

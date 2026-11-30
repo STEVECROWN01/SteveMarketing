@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /**
- * VOLET 20 (26/11/2026) — CAPTURE AUTOMATIQUE DES MOCKUPS D'UN
+ * CAPTURE AUTOMATIQUE DES MOCKUPS D'UN
  * PROJET DU PORTFOLIO (demande de l'éditeur : « je n'ai qu'à ajouter
  * l'URL du projet et le site extrait directement le mockup mobile et
  * desktop »).

@@ -3,7 +3,7 @@
 import React from "react";
 import { PageHero } from "@/components/marketing/Marketing";
 import { Reveal } from "@/components/motion/Reveal";
-/* VOLET 18 — i18n : textes inline via t()/tf(), SITE via useSite.
+/* i18n : textes inline via t/tf, SITE via useSite.
    Phrases RECONSTITUÉES : celles coupées autour d'un LIEN ou d'un
    <strong> DYNAMIQUE (nom, hébergeur) sont traduites ENTIÈRES puis
    découpées sur la valeur pour reconstruire le JSX ; les libellés en

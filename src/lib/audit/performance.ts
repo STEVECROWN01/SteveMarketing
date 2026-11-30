@@ -1,18 +1,18 @@
 /**
- * VOLET 28 (28/11/2026) — OUTIL « PERFORMANCE » DE L'AUDIT :
+ * OUTIL « PERFORMANCE » DE L'AUDIT :
  *
- *  - NOTE GLOBALE : moyenne pondérée 60 % Performance + 40 %
- *    Structure → A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, E ≥ 50, F ensuite ;
- *  - SCORE PERFORMANCE : les Web Vitals de Lighthouse avec leurs
- *    poids réels — LCP 25 %, TBT 30 %, CLS 25 %, FCP 10 %, SI 10 %
- *    (SI estimé à partir du FCP et du chargement complet) ;
- *  - SCORE STRUCTURE : audits de bonnes pratiques (images récentes,
- *    poids, compression, cache, temps de réponse, nombre de
- *    requêtes, polices, domaines) — chaque audit manqué retire des
- *    points, avec impact élevé / moyen / faible et conseil ;
- *  - DÉTAILS DE LA PAGE : poids total, requêtes et répartition par
- *    type (JS, CSS, images, polices…) ;
- *  - CASCADE : chaque requête avec son début, sa durée, son poids.
+ * - NOTE GLOBALE : moyenne pondérée 60 % Performance + 40 %
+ * Structure → A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, E ≥ 50, F ensuite ;
+ * - SCORE PERFORMANCE : les Web Vitals de Lighthouse avec leurs
+ * poids réels — LCP 25 %, TBT 30 %, CLS 25 %, FCP 10 %, SI 10 %
+ * (SI estimé à partir du FCP et du chargement complet) ;
+ * - SCORE STRUCTURE : audits de bonnes pratiques (images récentes,
+ * poids, compression, cache, temps de réponse, nombre de
+ * requêtes, polices, domaines) — chaque audit manqué retire des
+ * points, avec impact élevé / moyen / faible et conseil ;
+ * - DÉTAILS DE LA PAGE : poids total, requêtes et répartition par
+ * type (JS, CSS, images, polices…) ;
+ * - CASCADE : chaque requête avec son début, sa durée, son poids.
  *
  * Tout est mesuré dans un VRAI Chrome (Puppeteer) par le protocole
  * DevTools, directement.
@@ -22,7 +22,7 @@ import { ouvrirNavigateur } from "./navigateur";
 import { noteDepuisScore, type AuditPerf, type DetailType, type LigneCascade, type RelevePerformance, type Vital } from "./types";
 
 /** Courbe de score d'une métrique : 100 sous `bon`, 0 au-delà de
- *  `mauvais`, linéaire entre les deux (barème Lighthouse simplifié). */
+ * `mauvais`, linéaire entre les deux (barème Lighthouse simplifié). */
 function scoreLineaire(valeur: number, bon: number, mauvais: number): number {
   if (valeur <= bon) return 100;
   if (valeur >= mauvais) return 0;
@@ -54,7 +54,7 @@ export async function auditerPerformance(url: string): Promise<RelevePerformance
     await page.setViewport({ width: 1280, height: 800 });
 
     /* --- métriques observées AVANT la navigation (les observateurs
-     *      doivent être posés avant le premier rendu) --- */
+     * doivent être posés avant le premier rendu) --- */
     await page.evaluateOnNewDocument(() => {
       (window as unknown as Record<string, unknown>).__metriques = {
         fcp: 0,

@@ -8,7 +8,7 @@ import { Reveal, RevealText } from "@/components/motion/Reveal";
 import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import type { AppPage } from "@/components/router-context";
-/* VOLET 18 — i18n : réassurance par défaut (barre sans mention)
+/* i18n : réassurance par défaut (barre sans mention)
    traduite via t(). */
 import { useT } from "@/i18n";
 
@@ -18,7 +18,7 @@ import { useT } from "@/i18n";
  * Description multi-paragraphes — espacement inter-paragraphe resserré
  * (mt-3) au lieu du saut de ligne complet hérité de whitespace-pre-line.
  * Un seul paragraphe : rendu <p> simple ; plusieurs : <div> de <p>.
- * VOLET 19 — précision (26/11/2026) : à l'intérieur d'un paragraphe,
+ * précision : à l'intérieur d'un paragraphe,
  * un retour à la ligne simple « \n » devient un SAUT DE LIGNE <br>
  * (demande de l'éditeur : la biographie « Qui suis-je ? » regroupe ses
  * phrases en trois paragraphes avec des retours à la ligne simples
@@ -56,8 +56,8 @@ export function RichText({
 }
 
 /** Rendu des lignes d'UN paragraphe : chaque « \n » simple devient un
- *  <br> — la phrase suivante démarre dessous, sans créer de nouveau
- *  paragraphe (pas d'espacement mt-3, retour à la ligne nu). */
+ * <br> — la phrase suivante démarre dessous, sans créer de nouveau
+ * paragraphe (pas d'espacement mt-3, retour à la ligne nu). */
 function renderLignes(paragraphe: string) {
   return paragraphe.split("\n").map((ligne, j) => (
     <React.Fragment key={j}>
@@ -86,13 +86,13 @@ export function SectionHeading({
   tone?: "dark" | "light";
   className?: string;
   /** Niveau du titre : h2 par défaut (en-tête de SECTION) ; h1
-   *  lorsque la section porte le titre PRINCIPAL de la page —
-   *  ex. page Réservation d'appel, seule page sans PageHero
-   *  (audit intégral du 18/11/2026 : chaque page doit avoir
-   *  exactement un H1). */
+   * lorsque la section porte le titre PRINCIPAL de la page —
+   * ex. page Réservation d'appel, seule page sans PageHero
+   * (audit intégral du : chaque page doit avoir
+   * exactement un H1). */
   as?: "h1" | "h2" | "h3";
   /** Identifiant DOM du titre — quand une section le désigne par
-   *  aria-labelledby (aria brisée sinon). */
+   * aria-labelledby (aria brisée sinon). */
   titleId?: string;
 }) {
   const centered = align === "center";
@@ -123,16 +123,16 @@ export function SectionHeading({
 /*
  * Deux styles canoniques, conformes à la demande de l'éditeur :
  * - BLANC : fond #ffffff exact — même design que le bouton hero
- *   « Réserver Un Appel » : texte #1c1c1c, bordure #e4e4e4
- *   qui devient beige au survol, remplissage progressif #e4e4e4,
- *   légère élévation, flèche qui glisse. L'ancienne variante beige
- *   #c9baac a été convertie au blanc exact (demande du 13/11/2026).
+ * « Réserver Un Appel » : texte #1c1c1c, bordure #e4e4e4
+ * qui devient beige au survol, remplissage progressif #e4e4e4,
+ * légère élévation, flèche qui glisse. L'ancienne variante beige
+ * #c9baac a été convertie au blanc exact (demande du ).
  * - NOIR : fond #000000 exact — même design que le bouton hero
- *   « Audit gratuit de votre site actuel » : texte blanc, bordure
- *   claire discrète, remplissage progressif #3c3c3c au survol,
- *   légère élévation, flèche qui glisse. Les variantes « dark » et
- *   « ghostLight » (transparent sur fond sombre) portent désormais
- *   toutes deux ce style noir unifié.
+ * « Audit gratuit de votre site actuel » : texte blanc, bordure
+ * claire discrète, remplissage progressif #3c3c3c au survol,
+ * légère élévation, flèche qui glisse. Les variantes « dark » et
+ * « ghostLight » (transparent sur fond sombre) portent désormais
+ * toutes deux ce style noir unifié.
  */
 
 type CTAAction =
@@ -163,22 +163,20 @@ export function CTAButton({
   size?: "md" | "lg";
   ariaLabel?: string;
   /** Masque la flèche droite (demande de l'éditeur : « Voir Mes Réalisations »
-   *  du hero sans icône flèche à droite, 13/11/2026). */
+   * du hero sans icône flèche à droite). */
   hideArrow?: boolean;
-  /** Masque la flèche droite UNIQUEMENT sous 640 px (18/11/2026,
-   *  demande : « les deux CTA du hero restent sur une seule ligne
-   *  peu importe la taille d'écran ») — utilisé par le CTA principal
-   *  du hero : sur téléphone, les deux boutons n'affichent alors que
-   *  leur libellé (l'icône œil du second est déjà masquée sous sm),
-   *  ce qui garantit la rangée sur une seule ligne jusqu'à 280 px
-   *  de large. La flèche revient dès 640 px. */
+  /** Masque la flèche droite UNIQUEMENT sous 640 px — utilisé par le CTA principal
+   * du hero : sur téléphone, les deux boutons n'affichent alors que
+   * leur libellé (l'icône œil du second est déjà masquée sous sm),
+   * ce qui garantit la rangée sur une seule ligne jusqu'à 280 px
+   * de large. La flèche revient dès 640 px. */
   hideArrowBelowSm?: boolean;
-  /** Forme de la flèche de droite — VOLET 19, précision (26/11/2026) :
-   *  « right » (flèche horizontale →, défaut historique de tous les
-   *  CTA du site) ou « up-right » (flèche OBLIQUE ASCENDANTE ↗,
-   *  comme celle du CTA « Démarrer Un Projet » du header — demande
-   *  de l'éditeur pour le CTA « Réserver Un Appel » du hero ; au
-   *  survol elle glisse en diagonale vers le haut à droite). */
+  /** Forme de la flèche de droite —, précision :
+   * « right » (flèche horizontale →, défaut historique de tous les
+   * CTA du site) ou « up-right » (flèche OBLIQUE ASCENDANTE ↗,
+   * comme celle du CTA « Démarrer Un Projet » du header — demande
+   * de l'éditeur pour le CTA « Réserver Un Appel » du hero ; au
+   * survol elle glisse en diagonale vers le haut à droite). */
   arrow?: "right" | "up-right";
 }) {
   const router = useRouter();
@@ -221,7 +219,7 @@ export function CTAButton({
   // Taille « lg » compacte sur téléphone (44 px, texte 12 px) ;
   // pleine taille dès 640 px. Le HERO du site ne s'en contente plus
   // depuis l'unification du libellé en « Voir Mes Réalisations »
-  // (18/11/2026, plus long que « Voir Mes Travaux ») : ses deux CTA
+  // : ses deux CTA
   // passent leurs propres classes compactes (padding 8 px, police
   // fluide clamp(10px, 3vw, 12px)) pour tenir sur UNE SEULE ligne à
   // toutes les largeurs — voir Hero.tsx.
@@ -261,8 +259,7 @@ export function CTAButton({
         {children}
         {!hideArrow &&
           (arrow === "up-right" ? (
-            /* Flèche oblique ascendante ↗ — même glyphe que la pastille du
-             * CTA « Démarrer Un Projet » du header (StartProjectButton) ;
+            /* Flèche oblique ascendante ↗ — même glyphe que la pastille * CTA « Démarrer Un Projet » du header (StartProjectButton) ;
              * au survol, le glissement se fait en DIAGONALE (droite + haut). */
             <ArrowUpRight
               className={cn(
@@ -378,11 +375,11 @@ export function PageHero({
 /* ============================ Séparation de sections ============================ */
 
 /** Trait de séparation horizontal — les deux extrémités se fondent
- *  (fade-in à gauche, fade-out à droite) entre deux sections de fond
- *  sombre consécutives (demande de l'éditeur, 14/11/2026 : entre
- *  « POUR QUI JE CONÇOIS CES SITES » / « VOTRE ACTIVITÉ MÉRITE… »
- *  et entre « COMMENT ÇA FONCTIONNE ? » / « DAVANTAGE DE VALEUR… »).
- *  Pur décor : aria-hidden, aucune interaction. */
+ * (fade-in à gauche, fade-out à droite) entre deux sections de fond
+ * sombre consécutives (demande de l'éditeur, : entre
+ * « POUR QUI JE CONÇOIS CES SITES » / « VOTRE ACTIVITÉ MÉRITE… »
+ * et entre « COMMENT ÇA FONCTIONNE ? » / « DAVANTAGE DE VALEUR… »).
+ * Pur décor : aria-hidden, aucune interaction. */
 export function FadeSeparator({ className = "" }: { className?: string }) {
   return <div aria-hidden="true" className={`separator-fade ${className}`} />;
 }

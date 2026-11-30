@@ -1,12 +1,10 @@
 /**
- * VOLET 14 (24/11/2026) — ESPACE ADMINISTRATEUR : GÉNÉRATEUR DE
+ * ESPACE ADMINISTRATEUR : GÉNÉRATEUR DE
  * DOCUMENTS COMMERCIAUX.
  *
  * Modèle de données unique pour les TROIS types de documents
- * (proposition commerciale, devis, facture) — système copié du
- * projet K.Quotes de l'éditeur (github.com/STEVECROWN01/K.Quotes),
- * adapté aux prestations de création de sites web : les lignes du
- * tableau « Détail » sont LIBRES (type + désignation + puces +
+ * (proposition commerciale, devis, facture) — système copié * projet K.Quotes de l'éditeur (github.com/STEVECROWN01/K.Quotes),
+ * adapté aux prestations de création de sites web : les lignes * tableau « Détail » sont LIBRES (type + désignation + puces +
  * délai) au lieu des deux prestations fixes CV/LinkedIn de K.Quotes.
  *
  * Une FACTURE est toujours générée POUR UN DEVIS EXISTANT (demande
@@ -18,10 +16,10 @@
 
 export type DocType = "proposition" | "devis" | "facture";
 
-/** Ligne du tableau « Détail ». VOLET 17 : la description est un
- *  texte RICHE rédigé dans le formulaire (gras, italique, taille
- *  supérieure, listes) — plus de liste de puces fixes ; le type est
- *  toujours « Service » (posé automatiquement, plus de champ). */
+/** Ligne du tableau « Détail ». la description est un
+ * texte RICHE rédigé dans le formulaire (gras, italique, taille
+ * supérieure, listes) — plus de liste de puces fixes ; le type est
+ * toujours « Service » (posé automatiquement, plus de champ). */
 export type LigneDocument = {
   id: string;
   /** Colonne TYPE — toujours « Service » (automatique). */
@@ -29,35 +27,35 @@ export type LigneDocument = {
   /** Nom de la prestation (gras, première ligne de la cellule). */
   designation: string;
   /** Description rédigée — HTML riche ASSAINI (b, i, taille
-   *  supérieure, listes numérotées / à puces). */
+   * supérieure, listes numérotées / à puces). */
   description?: string;
   /** ANCIEN format : puces carrées (documents déjà enregistrés). */
   points?: string[];
   /** ANCIEN format : mention italique de délai (remplacée par le
-   *  délai estimé du document, affiché après les CGV). */
+   * délai estimé du document, affiché après les CGV). */
   mentionLivraison?: string;
   quantite: number;
   prixUnitaire: number;
 };
 
-/** Coordonnées bancaires : VOLET 17 — l'ordre d'affichage est
- *  IBAN, BIC puis TITULAIRE DU COMPTE (demande de l'éditeur) ; la
- *  ligne « Banque » a été supprimée du document ET du formulaire. */
+/** Coordonnées bancaires : l'ordre d'affichage est
+ * IBAN, BIC puis TITULAIRE DU COMPTE ; la
+ * ligne « Banque » a été supprimée du document ET du formulaire. */
 export type CoordonneesBancaires = {
   titulaire: string;
   iban: string;
   bic: string;
   /** ANCIEN champ (conservé pour les documents déjà enregistrés,
- *   plus affiché). */
+ * plus affiché). */
   banque?: string;
 };
 
-/** VOLET 20 (26/11/2026) — DEVIS SIGNÉ : métadonnées du PDF signé
- *  téléversé par l'éditeur (« pour marquer un devis signé, il faut
- *  uploader le devis signé. Et c'est ce devis signé qui sera ajouté
- *  dans la partie des devis signés »). Le FICHIER vit dans le
- *  dépôt privé (dossier devis-signes/) ; seul ce résumé est
- *  enregistré dans le JSON du devis — les listes restent légères. */
+/** DEVIS SIGNÉ : métadonnées du PDF signé
+ * téléversé par l'éditeur (« pour marquer un devis signé, il faut
+ * uploader le devis signé. Et c'est ce devis signé qui sera ajouté
+ * dans la partie des devis signés »). Le FICHIER vit dans le
+ * dépôt privé (dossier devis-signes/) ; seul ce résumé est
+ * enregistré dans le JSON du devis — les listes restent légères. */
 export type FichierSigne = {
   /** Nom de fichier d'origine (affiché, téléchargement). */
   nomFichier: string;
@@ -104,9 +102,9 @@ export type DocumentRecord = {
   /** Code devise (XOF par défaut — FCFA). */
   devise: string;
 
-  /** VOLET 17 — délai estimé de la prestation : affiché À LA SUITE
-   *  des conditions générales de vente (« Délai estimé : … » en
-   *  gras), plus jamais dans le tableau. */
+  /** délai estimé de la prestation : affiché À LA SUITE
+   * des conditions générales de vente (« Délai estimé : … » en
+   * gras), plus jamais dans le tableau. */
   delaiEstime?: string;
 
   conditionsReglement: string;
@@ -115,11 +113,11 @@ export type DocumentRecord = {
   notes: string;
   lienPaiement?: string;
 
-  /** VOLET 18 (26/11/2026) — LANGUE DU DOCUMENT : "fr" (défaut) ou
-   *  "en". Donnée persistée avec le document ; le gabarit devis /
-   *  facture adapte ses LIBELLÉS, son montant en lettres et ses
-   *  textes par défaut. Les PROPOSITIONS commerciales restent
-   *  TOUJOURS en français ("fr", template calibré). */
+  /** LANGUE DU DOCUMENT : "fr" (défaut) ou
+   * "en". Donnée persistée avec le document ; le gabarit devis /
+   * facture adapte ses LIBELLÉS, son montant en lettres et ses
+   * textes par défaut. Les PROPOSITIONS commerciales restent
+   * TOUJOURS en français ("fr", template calibré). */
   langue?: "fr" | "en";
 
   banque: CoordonneesBancaires;
@@ -133,8 +131,8 @@ export type DocumentRecord = {
   /** Facture uniquement : numéro du devis à l'origine. */
   devisSource?: string;
 
-  /** VOLET 20 — Devis uniquement : PDF signé téléversé par
-   *  l'éditeur (le devis est « signé » quand ce champ existe). */
+  /** Devis uniquement : PDF signé téléversé par
+   * l'éditeur (le devis est « signé » quand ce champ existe). */
   devisSigne?: FichierSigne;
 
   createdAt: string;
@@ -142,7 +140,7 @@ export type DocumentRecord = {
 };
 
 /** Corps accepté par la route PDF (le client peut omettre id,
- *  numero et horodatages — le serveur les produit). */
+ * numero et horodatages — le serveur les produit). */
 export type DemandeDocument = Omit<
   DocumentRecord,
   "id" | "numero" | "createdAt" | "updatedAt"
@@ -159,8 +157,7 @@ export const LABELS_DOC: Record<DocType, string> = {
   facture: "Facture",
 };
 
-/** Devises — l'EURO vient en tête (choix par défaut du
- *  générateur, demande de l'éditeur, volet 15). */
+/** Devises — l'EURO vient en tête (choix par défaut * générateur, demande de l'éditeur). */
 export const DEVISES: { code: string; label: string }[] = [
   { code: "EUR", label: "Euro (€)" },
   { code: "XOF", label: "Franc CFA (FCFA)" },
@@ -170,8 +167,8 @@ export const DEVISES: { code: string; label: string }[] = [
   { code: "CHF", label: "Franc suisse (CHF)" },
 ];
 
-/** Modes de paiement proposés (volet 15 : Cash, PayPal, M-Pesa et
- *  Celtiis Cash retirés à la demande de l'éditeur). */
+/** Modes de paiement proposés (Cash, PayPal, M-Pesa et
+ * Celtiis Cash retirés à la demande de l'éditeur). */
 export const MODES_PAIEMENT = [
   "Virement bancaire",
   "MTN Mobile Money",

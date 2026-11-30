@@ -1,41 +1,41 @@
 /**
- * Rendu HTML des documents — DEVIS et FACTURES (VOLET 17, 25/11/2026).
+ * Rendu HTML des documents — DEVIS et FACTURES.
  *
  * TEMPLATE PERSONNEL DE L'ÉDITEUR —
  * corrections demandées une à une au fil des volets, toutes
  * appliquées ici :
  *
- *  - ENTÊTE : logo seul à droite (le wordmark sous le logo est
- *    SUPPRIMÉ), hauteur alignée sur le bloc « numéro + date » ;
- *  - ÉMETTEUR : « Professionnel : Stevens AKPOVI » (lignes RCCM et
- *    « Votre contact » supprimées) ;
- *  - DESTINATAIRE : nom complet EN GRAS ;
- *  - ligne « Objet : » SUPPRIMÉE sous le bloc émetteur/destinataire ;
- *  - TABLEAU « Détail » : la description est RÉDIGÉE (texte riche :
- *    gras, italique, taille supérieure, listes Word-like) — plus de
- *    puces carrées ; le type est toujours « Service » ; le tableau
- *    PEUT SE POURSUIVRE sur la page suivante (une ligne = un bloc
- *    paginable) ;
- *  - délai estimé : PLUS DANS LE TABLEAU — affiché à la suite des
- *    conditions générales de vente, sans décalage : « Délai estimé :
- *    … » (libellé en gras) ;
- *  - TOTAL : la rangée noire du pied de tableau est SUPPRIMÉE — le
- *    total s'écrit SOUS le tableau : « Total : 350 000,00 € (trois
- *    cent cinquante mille euros) — TVA non applicable » (montant en
- *    chiffres ET en lettres) ;
- *  - espace de signature du « Bon pour accord » agrandi ;
- *  - COORDONNÉES BANCAIRES : IBAN, BIC puis « Titulaire du compte »
- *    (ligne « Banque » supprimée du document et du formulaire) ;
- *  - la signature manuscrite « Stevens Akpovi » + les deux lignes de
- *    texte qui l'accompagnaient APRÈS la note sont SUPPRIMÉES (devis) ;
- *  - FACTURE : cachet « PAYÉ » conservé, signature conservée.
+ * - ENTÊTE : logo seul à droite (le wordmark sous le logo est
+ * SUPPRIMÉ), hauteur alignée sur le bloc « numéro + date » ;
+ * - ÉMETTEUR : « Professionnel : Stevens AKPOVI » (lignes RCCM et
+ * « Votre contact » supprimées) ;
+ * - DESTINATAIRE : nom complet EN GRAS ;
+ * - ligne « Objet : » SUPPRIMÉE sous le bloc émetteur/destinataire ;
+ * - TABLEAU « Détail » : la description est RÉDIGÉE (texte riche :
+ * gras, italique, taille supérieure, listes Word-like) — plus de
+ * puces carrées ; le type est toujours « Service » ; le tableau
+ * PEUT SE POURSUIVRE sur la page suivante (une ligne = un bloc
+ * paginable) ;
+ * - délai estimé : PLUS DANS LE TABLEAU — affiché à la suite des
+ * conditions générales de vente, sans décalage : « Délai estimé :
+ * … » (libellé en gras) ;
+ * - TOTAL : la rangée noire du pied de tableau est SUPPRIMÉE — le
+ * total s'écrit SOUS le tableau : « Total : 350 000,00 € (trois
+ * cent cinquante mille euros) — TVA non applicable » (montant en
+ * chiffres ET en lettres) ;
+ * - espace de signature du « Bon pour accord » agrandi ;
+ * - COORDONNÉES BANCAIRES : IBAN, BIC puis « Titulaire du compte »
+ * (ligne « Banque » supprimée du document et du formulaire) ;
+ * - la signature manuscrite « Stevens Akpovi » + les deux lignes de
+ * texte qui l'accompagnaient APRÈS la note sont SUPPRIMÉES (devis) ;
+ * - FACTURE : cachet « PAYÉ » conservé, signature conservée.
  *
  * PAGINATION : moteur commun (pagination-flux.ts) — le contenu
  * s'écoule en blocs et se répartit en pages A4 explicites (filigrane
  * et pied numéroté sur chaque page) ; le tableau se poursuit donc
  * naturellement d'une page sur l'autre.
  *
- * VOLET 18 (26/11/2026) — BILINGUE FR/EN : la langue du document
+ * BILINGUE FR/EN : la langue du document
  * (d.langue, défaut "fr") choisit les LIBELLÉS du gabarit (objet
  * LIBELLES ci-dessous), le montant en lettres et la date. Les
  * PROPOSITIONS commerciales restent TOUJOURS en français. Ni la
@@ -60,7 +60,7 @@ function esc(v: string | null | undefined): string {
 }
 
 /* Pagination du devis : marges latérales 16 mm, contenu jusqu'à
- * 279 mm (le pied de page occupe le bas). VOLET 19 : les pages de
+ * 279 mm (le pied de page occupe le bas). les pages de
  * SUITE démarrent à 88 pt du haut — la place de l'EN-TÊTE COMPACT
  * cloné sur chaque page 2+ (comme la proposition commerciale,
  * demande de l'éditeur : « tu devrais faire d'entête comme on a
@@ -70,7 +70,7 @@ const DEBUT_PX = Math.round((16 / 25.4) * 96);
 const DEBUT_N_PX = Math.round(88 * 4 / 3);
 
 /* ------------------------------------------------------------------
- * VOLET 18 (26/11/2026) — INTERNATIONALISATION DU GABARIT
+ * INTERNATIONALISATION DU GABARIT
  *
  * Tous les libellés du gabarit devis/facture vivent dans LIBELLES,
  * extraits MOT POUR MOT du code existant (les valeurs "fr" sont la
@@ -107,7 +107,7 @@ const LIBELLES: Record<"fr" | "en", Record<string, string>> = {
     colQte: "Qté",
     colTotal: "Total",
     service: "Service",
-    /* Total sous le tableau — VOLET 19 : lignes à pointillés */
+    /* Total sous le tableau — lignes à pointillés */
     totalCourt: "Total",
     tvaCourt: "TVA",
     tvaNonApplicable: "Non applicable",
@@ -124,7 +124,7 @@ const LIBELLES: Record<"fr" | "en", Record<string, string>> = {
     notes: "Notes&nbsp;:",
     /* Coordonnées bancaires */
     coordonneesBancaires: "Coordonnées bancaires",
-    /* VOLET 24 — titre du bloc de paiement des DEVIS (demande de
+    /* titre du bloc de paiement des DEVIS (demande de
        l'éditeur : « renomme ce bloc modalité de paiement en
        PAIEMENT ») : le libellé devient « Paiement » — la feuille de
        style du bloc l'affiche EN MAJUSCULES (« PAIEMENT »), exactement
@@ -178,7 +178,7 @@ const LIBELLES: Record<"fr" | "en", Record<string, string>> = {
     colQte: "Qty",
     colTotal: "Total",
     service: "Service",
-    /* Total below the table — VOLET 19: dotted leader lines */
+    /* Total below the table — dotted leader lines */
     totalCourt: "Total",
     tvaCourt: "VAT",
     tvaNonApplicable: "Not applicable",
@@ -195,7 +195,7 @@ const LIBELLES: Record<"fr" | "en", Record<string, string>> = {
     notes: "Notes:",
     /* Bank details */
     coordonneesBancaires: "Bank details",
-    /* VOLET 24 — devis payment block title (renamed « Paiement »). */
+    /* devis payment block title (renamed « Paiement »). */
     modalitePaiement: "Payment",
     iban: "IBAN:",
     bic: "BIC:",
@@ -220,7 +220,7 @@ const LIBELLES: Record<"fr" | "en", Record<string, string>> = {
   },
 };
 
-/* VOLET 18 — valeurs ENREGISTRÉES connues, traduites à l'AFFICHAGE :
+/* valeurs ENREGISTRÉES connues, traduites à l'AFFICHAGE :
  * mode de paiement et condition de règlement par défaut. La table
  * est BIDIRECTIONNELLE — un document français téléchargé en version
  * anglaise affiche « Bank transfer »/« Upon receipt », un document
@@ -240,12 +240,12 @@ function traduireValeur(valeur: string, langue: "fr" | "en"): string {
   return TRADUCTIONS_INVERSEES[valeur] ?? valeur;
 }
 
-/* VOLET 18 — badge du mode de paiement (bloc Paiement des
+/* badge du mode de paiement (bloc Paiement des
  * factures) : le LOGO vit sous les clés FRANÇAISES de
  * payment-logos.ts — si la valeur enregistrée est déjà la
  * traduction anglaise, on cherche la clé d'origine ; le LIBELLÉ
  * affiché suit la langue du document.
- * VOLET 24 — le badge est affiché à 22 px de HAUT (16 px avant) :
+ * le badge est affiché à 22 px de HAUT (16 px avant) :
  * le texte « Bank Transfer » y est enfin LISIBLE (demande de
  * l'éditeur), sur les devis comme sur les factures. */
 function badgeModePaiement(mode: string, langue: "fr" | "en"): string {
@@ -257,7 +257,7 @@ function badgeModePaiement(mode: string, langue: "fr" | "en"): string {
   return `<img src="${logoUri}" alt="${esc(libelle)}" style="height:${HAUTEUR_BADGE_PAIEMENT}px; vertical-align:middle; margin-right:7px;" />${esc(libelle)}`;
 }
 
-/* VOLET 18 — PIED DE PAGE ANGLAIS : le moteur de pagination
+/* PIED DE PAGE ANGLAIS : le moteur de pagination
  * (pagination-flux.ts, NON modifiable) écrit « Page X sur Y » en
  * français. Ce petit observateur — embarqué UNIQUEMENT dans les
  * documents anglais — réécrit « Page X of Y » après chaque passe de
@@ -287,11 +287,11 @@ const SCRIPT_PIED_PAGE_EN = `
 
 export function renderDocumentHtml(
   d: DocumentRecord,
-  /* VOLET 19 — logo recadré SERRÉ (celui du PDF d'exemple) : voir
+  /* logo recadré SERRÉ (celui du PDF d'exemple) : voir
    * logo-base64.ts / public/assets/logo-noir-doc.png. */
   logoSrc: string = "/assets/logo-noir-doc.png",
 ): string {
-  /* VOLET 18 — LANGUE DU DOCUMENT : les devis et factures suivent
+  /* LANGUE DU DOCUMENT : les devis et factures suivent
    * d.langue ("fr" par défaut) ; les PROPOSITIONS commerciales
    * restent TOUJOURS en français (template calibré — consigne de
    * l'éditeur). Tous les libellés du gabarit passent par L. */
@@ -323,7 +323,7 @@ export function renderDocumentHtml(
     [L.adresse, EMETTEUR.adresse],
     [L.pays, langue === "en" ? EMETTEUR.paysEn : EMETTEUR.pays],
   ];
-  /* VOLET 18 — sous-texte de l'émetteur traduit (defaults.ts). */
+  /* sous-texte de l'émetteur traduit (defaults.ts). */
   const emetteurSubText = langue === "en" ? EMETTEUR.subTextEn : EMETTEUR.subText;
 
   const c = d.client;
@@ -341,9 +341,9 @@ export function renderDocumentHtml(
     ],
   ];
 
-  /* VOLET 18 — remerciement de facture traduit (l'intro est rédigée
+  /* remerciement de facture traduit (l'intro est rédigée
    * par l'éditeur : elle reste telle quelle).
-   * VOLET 22 (27/11/2026) — FACTURE : le bloc d'introduction
+   * FACTURE : le bloc d'introduction
    * (« Merci pour votre confiance. » + intro rédigée) REVIENT sur la
    * facture (demande de l'éditeur : « le contenu texte qui est entre
    * le bloc émetteur/destinataire et le tableau détail — le texte
@@ -356,8 +356,7 @@ export function renderDocumentHtml(
     <div class="thank-you-body">${remerciement}</div>
   </div>`;
 
-  /* CACHET — VOLET 20 (26/11/2026), reproduction EXACTE du cachet du
-     reçu d'exemple (mesuré sur le PDF : 213 × 85 px à 827 px de page
+  /* CACHET — , reproduction EXACTE du cachet reçu d'exemple (mesuré sur le PDF : 213 × 85 px à 827 px de page
      → 153 × 61 pt, double filet — extérieur 3,2 pt, écart 2,2 pt,
      intérieur 1,8 pt — angles vifs, rotation −17° antihoraire, vert
      #008000 PLEIN, « PAYÉ » gras serif ~37 pt + « le JJ/MM/AAAA »
@@ -368,7 +367,7 @@ export function renderDocumentHtml(
      verticalement et horizontalement sur l'ensemble des deux
      lignes (demande de l'éditeur). */
   const estPaye = d.statutPaiement === "Payé";
-  /* VOLET 18 — statut AFFICHÉ : la valeur enregistrée reste
+  /* statut AFFICHÉ : la valeur enregistrée reste
    * française ("Payé"/"En attente", donnée du document) ; la
    * version anglaise affiche PAID / Pending. */
   const statutAffiche = estPaye
@@ -385,7 +384,7 @@ export function renderDocumentHtml(
       </div>`
     : "";
 
-  /* Bloc Paiement (factures) — VOLET 18 : libellés traduits, mode
+  /* Bloc Paiement (factures) — libellés traduits, mode
      de paiement affiché dans la langue (badge conservé). */
   const blocPaiement = estFacture
     ? `
@@ -407,7 +406,7 @@ export function renderDocumentHtml(
     : "";
 
   /* Déroulé du projet (proposition commerciale ancien gabarit) —
-     VOLET 18 : les propositions restent en français (L = fr). */
+     les propositions restent en français (L = fr). */
   const blocPhases =
     estProposition && d.phases && d.phases.length
       ? `
@@ -427,7 +426,7 @@ export function renderDocumentHtml(
    * une description plus longue qu'une page se poursuit sur la page
    * suivante, le tableau continue (cellules vides alignées, comme
    * dans Word).
-   * CORRECTIF 28/11/2026 (M20 — retour de l'éditeur : « dans le champ
+   * CORRECTIF (M20 — retour de l'éditeur : « dans le champ
    * c'est sous forme de paragraphe, mais dans le tableau ça considère
    * chaque PHRASE comme un PARAGRAPHE et ça met un ESPACE entre les
    * phrases ») : les rangées qui SE SUIVENT au sein d'un MÊME
@@ -455,7 +454,7 @@ export function renderDocumentHtml(
       const parties = fragments.map((fragment, k) => {
         const debut = k === 0 ? " svc-debut" : "";
         const fin = k === fragments.length - 1 ? " svc-fin" : "";
-        /* CORRECTIF 28/11 (M20) : suite d'un MÊME paragraphe / d'une
+        /* suite d'un MÊME paragraphe / d'une
          * même liste → marges intérieures annulées entre les rangées
          * (le fragment POURSUIT le précédent ou se poursuit au-
          * delà). Détection : classes p-suite / li-suite POSÉES par le
@@ -489,31 +488,31 @@ export function renderDocumentHtml(
     })
     .join("");
 
-  /* VOLET 22 (27/11/2026) — PIED NOIR DU TABLEAU : la rangée noire
-   *  supprimée avec l'ancien total REVIENT, mais elle porte
-   *  désormais le DÉLAI ESTIMÉ — « Délai estimé : » à gauche dans la
-   *  rangée, la valeur TOTALEMENT à droite (demande de l'éditeur :
-   *  « on ramène le footer des tableaux mais pas avec le contenu
-   *  total — on affiche “Délai estimé :” et totalement à droite le
-   *  délai estimé sera affiché, un peu comme le total était affiché
-   *  dans le footer du tableau »). Dernière rangée du tableau, même
-   *  habillage noir que l'en-tête. */
+  /* PIED NOIR DU TABLEAU : la rangée noire
+   * supprimée avec l'ancien total REVIENT, mais elle porte
+   * désormais le DÉLAI ESTIMÉ — « Délai estimé : » à gauche dans la
+   * rangée, la valeur TOTALEMENT à droite (demande de l'éditeur :
+   * « on ramène le footer des tableaux mais pas avec le contenu
+   * total — on affiche “Délai estimé :” et totalement à droite le
+   * délai estimé sera affiché, un peu comme le total était affiché
+   * dans le footer du tableau »). Dernière rangée du tableau, même
+   * habillage noir que l'en-tête. */
   const piedTableau = `
   <div class="svc-foot" data-bloc>
     <span class="svc-foot-libelle">${L.delaiEstime}</span>
     <span class="svc-foot-valeur">${delaiEstime ? esc(delaiEstime) : "—"}</span>
   </div>`;
 
-  /* Total SOUS le tableau — VOLET 19 : « Total » et « TVA » EN GRAS
-   * ET GROS à gauche, pointillés jusqu'au prix à droite. VOLET 20
-   * (26/11/2026) : le montant en LETTRES (parenthèses) est
-   * SUPPRIMÉ des devis comme des factures (demande de l'éditeur) ;
+  /* Total SOUS le tableau — « Total » et « TVA » EN GRAS
+   * ET GROS à gauche, pointillés jusqu'au prix à droite.
+   * : le montant en LETTRES (parenthèses) est
+   * SUPPRIMÉ des devis comme des factures ;
    * sur les FACTURES l'espace entre le tableau et le total est
    * AUGMENTÉ (10 mm) et le CACHET (PAYÉ / EN ATTENTE) se pose SUR
    * les deux lignes à pointillés, centré verticalement et
-   * horizontalement. VOLET 21 (27/11/2026) : le cachet passe
+   * horizontalement. le cachet passe
    * AU-DESSUS des pointillés (z-index) — son encre et sa date
-   * restent ENTIÈREMENT lisibles (demande de l'éditeur). */
+   * restent ENTIÈREMENT lisibles. */
   const blocTotal = `
   <div class="total-sous-tableau${estFacture ? " total-sous-tableau--facture" : ""}" data-bloc>
     <div class="total-ligne">
@@ -529,11 +528,11 @@ export function renderDocumentHtml(
     ${cachet}
   </div>`;
 
-  /* Conditions + Bon pour accord (devis et propositions) — VOLET
-   * 22 : le DÉLAI ESTIMÉ ne suit plus les CGV (il vit désormais
-   * dans le PIED NOIR DU TABLEAU, comme l'ancien total) ; l'espace
+  /* Conditions + Bon pour accord (devis et propositions) : le
+   * DÉLAI ESTIMÉ ne suit pas les CGV (il vit dans le PIED NOIR DU
+   * TABLEAU) ; l'espace
    * de signature est RÉDUIT pour s'aligner avec la dernière ligne de
-   * la colonne des CGV (demande de l'éditeur). VOLET 18 : CGV,
+   * la colonne des CGV. CGV,
    * libellés et lignes de signature traduits. */
   const cgv = langue === "en" ? CONDITIONS_GENERALES_EN : CONDITIONS_GENERALES;
   const blocConditions = !estFacture
@@ -555,13 +554,13 @@ export function renderDocumentHtml(
     </div>`
     : "";
 
-  /* Validité + notes — VOLET 18 : libellés traduits.
-   * VOLET 20 — FACTURE : la ligne « Validité du document : … » est
-   * SUPPRIMÉE (demande de l'éditeur) ; seules les NOTES éventuelles
+  /* Validité + notes — libellés traduits.
+   * FACTURE : la ligne « Validité du document : … » est
+   * SUPPRIMÉE ; seules les NOTES éventuelles
    * restent imprimées.
-   * VOLET 21 (27/11/2026) — ORDRE : ce bloc passe APRÈS les
+   * ORDRE : ce bloc passe APRÈS les
    * coordonnées bancaires.
-   * VOLET 23 — FACTURE : la note est TOUJOURS la note affichée sur
+   * FACTURE : la note est TOUJOURS la note affichée sur
    * les devis (demande de l'éditeur : « je veux que cette note soit
    * la même note affichée sur les devis : “Notes : Je reste à votre
    * disposition pour toute question complémentaire et vous
@@ -578,7 +577,7 @@ export function renderDocumentHtml(
     ${d.notes ? `<p><span class="vn-lbl">${L.notes}</span> ${esc(d.notes)}</p>` : ""}
   </div>`;
 
-  /* VOLET 23 — BLOC « MODALITÉ DE PAIEMENT » DES DEVIS (et des
+  /* BLOC « MODALITÉ DE PAIEMENT » DES DEVIS (et des
    * propositions à l'ancien gabarit) : le bloc « Coordonnées
    * bancaires » adopte le DESIGN ET L'ORGANISATION du bloc Paiement
    * des factures (demande de l'éditeur : « le design ainsi que
@@ -590,7 +589,7 @@ export function renderDocumentHtml(
    * coordonnées en dessous ») : même habillage (fond, filet, rangées
    * libellé/valeur), « Mode de paiement : Virement bancaire » en
    * tête, puis IBAN, BIC, titulaire et condition de règlement.
-   * VOLET 20 — FACTURE : ce bloc reste SUPPRIMÉ des factures. */
+   * FACTURE : ce bloc reste SUPPRIMÉ des factures. */
   const blocBanque = !estFacture
     ? `
   <div class="invoice-payment-block invoice-payment-block--devis" data-bloc>
@@ -628,10 +627,10 @@ export function renderDocumentHtml(
   }`
     : "";
 
-  /* VOLET 20 (26/11/2026) — FACTURE : la signature manuscrite
+  /* FACTURE : la signature manuscrite
    * « Stevens Akpovi / Stevens AKPOVI — Concepteur de sites web
    * professionnels · stevensakpovi@gmail.com » est SUPPRIMÉE de la
-   * facture (demande de l'éditeur). */
+   * facture. */
 
   const html = `<!DOCTYPE html>
 <html lang="${langue}">
@@ -667,7 +666,7 @@ export function renderDocumentHtml(
     page-break-after: always;
   }
   .ppage.ppage-fin { break-after: auto; page-break-after: auto; }
-  /* VOLET 19 — pages de SUITE : contenu à 88 pt du haut, SOUS
+  /* pages de SUITE : contenu à 88 pt du haut, SOUS
      l'en-tête compact (comme la proposition commerciale). */
   .ppage-n { padding-top: 88pt; }
   @media print {
@@ -676,7 +675,7 @@ export function renderDocumentHtml(
   }
   .corps { position: relative; z-index: 1; }
 
-  /* ---- En-tête compact des pages de suite — VOLET 19 ----
+  /* ---- En-tête compact des pages de suite — ----
      Calqué sur celui de la proposition commerciale (mêmes mesures
      que l'exemple : logo à droite, 32,6 pt de haut, POSÉ à 31,2 pt
      du haut de page — taille et position verticale réelle de
@@ -696,7 +695,7 @@ export function renderDocumentHtml(
   .en-logo { position: absolute; right: 0; top: 31.2pt; }
   .en-logo img { height: 32.6pt; width: auto; display: block; }
 
-  /* ---- Filigrane — VOLET 19 : DIMENSIONS DE L'EXEMPLE de la
+  /* ---- Filigrane — DIMENSIONS DE L'EXEMPLE de la
      proposition commerciale (demande de l'éditeur : le filigrane
      des devis et factures doit correspondre à celui du document de
      référence) : hauteur 353,4 pt, haut à 258,4 pt, centré
@@ -735,7 +734,7 @@ export function renderDocumentHtml(
     color: #6b7280;
     font-weight: 400;
   }
-  /* VOLET 17 : le wordmark sous le logo est SUPPRIMÉ ; la hauteur
+  /* le wordmark sous le logo est SUPPRIMÉ ; la hauteur
      du logo s'aligne sur le bloc « numéro + date » (17 mm). */
   .doc-header-right { display: flex; align-items: center; }
   .doc-logo { height: 17mm; width: auto; }
@@ -837,7 +836,7 @@ export function renderDocumentHtml(
   /* Fragment qui OUVRE une page : le tableau reprend avec un filet
      supérieur (posé par le moteur de pagination). */
   .svc-part.debut-page { border-top: 1px solid #000000; }
-  /* VOLET 23 — fragment qui FERME une page coupée : quand le tableau
+  /* fragment qui FERME une page coupée : quand le tableau
      se poursuit sur la page suivante, la portion laissée sur la page
      en cours se TERMINE par un trait horizontal FIN, comme les bords
      du tableau (demande de l'éditeur : « en bas, là où le tableau
@@ -860,7 +859,7 @@ export function renderDocumentHtml(
     color: #000000;
     text-align: center;
   }
-  /* VOLET 22 — PIED NOIR DU TABLEAU (délai estimé) : rangée noire
+  /* PIED NOIR DU TABLEAU (délai estimé) : rangée noire
      finale du tableau, même habillage que l'en-tête (fond noir,
      texte blanc) — « Délai estimé : » à gauche, valeur TOTALEMENT à
      droite (comme l'ancien total dans le footer du tableau). */
@@ -897,7 +896,7 @@ export function renderDocumentHtml(
   }
   /* Description RÉDIGÉE (texte riche, mise en forme Word-like) —
      plus de puces carrées.
-     VOLET 23 — paragraphes RESSERRÉS (demande de l'éditeur : « l'espace
+     paragraphes RESSERRÉS (demande de l'éditeur : « l'espace
      entre les titres des périmètres et leurs descriptions est trop —
      réduis ça ; l'espace entre les paragraphes aussi ») : 3 px → 1 px. */
   .desc-riche p { margin: 0 0 1px 0; font-size: 9pt; line-height: 1.5; color: #374151; }
@@ -915,7 +914,7 @@ export function renderDocumentHtml(
   .desc-riche li { font-size: 9pt; line-height: 1.5; color: #374151; margin-bottom: 1px; }
   .desc-riche ul li { list-style-type: disc; }
   .desc-riche ol li { list-style-type: decimal; }
-  /* CORRECTIF M29 (28/11/2026) — <li> ÉCLATÉ EN PHRASES PAGINABLES :
+  /* <li> ÉCLATÉ EN PHRASES PAGINABLES :
      les phrases qui POURSUIVENT un même élément de liste ne
      répètent NI la puce NI le numéro (elles continuent l'élément,
      comme une phrase qui s'enveloppe à la ligne dans Word) — sans
@@ -923,20 +922,20 @@ export function renderDocumentHtml(
      (demande de l'éditeur : il ne doit rester qu'UNE LIGNE d'espace
      sous le tableau avant de poursuivre sur la page suivante). */
   .desc-riche li.sans-puce { list-style: none; }
-  /* VOLET 19 — fragments de liste éclatés (pagination fine, voir
+  /* fragments de liste éclatés (pagination fine, voir
      texte-riche.ts) : une suite de <ul class="li-suite"> d'un seul
      <li> ressemble à UNE liste unique — marges annulées sauf aux
      extrémités (--debut / --fin reprennent les 2 px / 4 px d'origine). */
   .desc-riche ul.li-suite, .desc-riche ol.li-suite { margin: 0; }
   .desc-riche ul.li-suite--debut, .desc-riche ol.li-suite--debut { margin-top: 2px; }
   .desc-riche ul.li-suite--fin, .desc-riche ol.li-suite--fin { margin-bottom: 4px; }
-  /* VOLET 21 (27/11/2026) — phrases éclatées (paragraphes LONGS
+  /* phrases éclatées (paragraphes LONGS
      découpés pour la pagination fine, voir texte-riche.ts) : les
      phrases d'un même paragraphe se suivent SANS marge — même
      rendu qu'un paragraphe unique ; la dernière phrase garde la
      marge basse d'origine. Le tableau se remplit jusqu'en bas de
      page et se poursuit en page suivante (en-tête repris).
-     CORRECTIF 28/11/2026 (M20) — SUITE DE RANGÉES : les rangées qui
+     CORRECTIF (M20) — SUITE DE RANGÉES : les rangées qui
      se suivent au sein d'un MÊME paragraphe (p-suite) ou d'une même
      liste (li-suite) annulent AUSSI la MARGE INTÉRIEURE des cellules
      (5 px en haut + 5 px en bas = 10 px d'écart visible — chaque
@@ -950,16 +949,16 @@ export function renderDocumentHtml(
   .svc-part.suite-avant .cell { padding-top: 0; }
   .svc-part.suite-apres .cell { padding-bottom: 0; }
 
-  /* ---- Total SOUS le tableau — VOLET 19 : lignes à POINTILLÉS.
+  /* ---- Total SOUS le tableau — lignes à POINTILLÉS.
      « Total » et « TVA » en GRAS ET GROS à gauche, la valeur
      totalement à droite, pointillés entre les deux (demande de
-     l'éditeur). VOLET 20 : le montant en lettres disparaît ; sur
+     l'éditeur). le montant en lettres disparaît ; sur
      les FACTURES l'espace tableau → total est AUGMENTÉ (10 mm) et
      le CACHET se pose sur les deux lignes à pointillés.
-     VOLET 21 : le CACHET couvre les pointillés (z-index supérieur)
+     le CACHET couvre les pointillés (z-index supérieur)
      — l'encre et la date du cachet restent lisibles. ---- */
   .total-sous-tableau { margin-top: 4mm; position: relative; }
-  /* VOLET 22 — FACTURE : le bloc total est dégagé du tableau
+  /* FACTURE : le bloc total est dégagé du tableau
      (12 mm au-dessus) ET du bloc suivant (9 mm au-dessous) : le
      CACHET (PAYÉ / EN ATTENTE — posé sur les lignes à pointillés,
      boîte ~36 mm de haut une fois inclinée) ne touche plus le
@@ -994,8 +993,7 @@ export function renderDocumentHtml(
     margin: 0 8px 2.5px;
   }
 
-  /* ---- CACHET (VOLET 20, 26/11/2026) — reproduction EXACTE du
-     reçu d'exemple : rectangle 153 × 61 pt (2,5 : 1) à angles vifs,
+  /* ---- CACHET — reproduction EXACTE reçu d'exemple : rectangle 153 × 61 pt (2,5 : 1) à angles vifs,
      DOUBLE filet (extérieur 3,2 pt, écart 2,2 pt, intérieur
      1,8 pt), rotation −17° (oblique ASCENDANT), encre PLEINE —
      VERT #008000 pour « PAYÉ » (avec « le JJ/MM/AAAA » dessous,
@@ -1021,7 +1019,7 @@ export function renderDocumentHtml(
     justify-content: center;
     transform: rotate(-17deg);
   }
-  /* VOLET 21 (27/11/2026) — cachet EN ATTENTE : PLUS D'ESPACE à
+  /* cachet EN ATTENTE : PLUS D'ESPACE à
      gauche et à droite du texte (boîte élargie 172 → 200 pt) et
      encre GRIS FONCÉ (#4b5563 / #374151 — l'ancien #6b7280 était
      presque invisible sur le document imprimé, demande de
@@ -1070,7 +1068,7 @@ export function renderDocumentHtml(
     color: #008000;
   }
   /* Cachet EN ATTENTE : la même matrice, encre GRISE FONCÉE
-     (VOLET 21 — lisible à l'impression). */
+     (lisible à l'impression). */
   .cachet-overlay--attente .cachet-paye::before,
   .cachet-overlay--attente .cachet-paye::after { border-color: #4b5563; }
   .cachet-overlay--attente .cachet-paye .cp-paye { color: #374151; }
@@ -1107,7 +1105,7 @@ export function renderDocumentHtml(
     font-size: 7pt;
     line-height: 1.8;
   }
-  /* Délai estimé : retiré des CGV au VOLET 22 — il vit désormais
+  /* Délai estimé : retiré des CGV au il vit désormais
      dans le PIED NOIR DU TABLEAU (.svc-foot). */
   .cb-right { padding-left: 0; border-left: none; }
   .cb-right .cb-title { margin-bottom: 8mm; }
@@ -1116,7 +1114,7 @@ export function renderDocumentHtml(
     color: #6b7280;
     margin-bottom: 10mm;
   }
-  /* VOLET 22 — espace de signature RÉDUIT (30 mm → 12 mm) : la ligne
+  /* espace de signature RÉDUIT (30 mm → 12 mm) : la ligne
      « Signature et cachet » s'aligne désormais avec la DERNIÈRE
      ligne du contenu de la colonne des CGV (demande de l'éditeur :
      « réduis un peu l'espace réservé à la signature pour
@@ -1138,8 +1136,8 @@ export function renderDocumentHtml(
   .validite-notes p { margin: 0 0 3px 0; font-size: 9pt; line-height: 1.5; color: #1f2937; }
   .validite-notes .vn-lbl { color: #000000; font-weight: 600; }
 
-  /* ---- Bloc Paiement (factures) — VOLET 23 : le bloc des DEVIS
-     (« Paiement » — renommé VOLET 24, affiché « PAIEMENT ») adopte le
+  /* ---- Bloc Paiement (factures) — le bloc des DEVIS
+     (« Paiement » — renommé, affiché « PAIEMENT ») adopte le
      MÊME habillage (demande de l'éditeur : « le design de ce bloc
      paiement me plaît beaucoup — applique-le aux coordonnées
      bancaires des devis ») ; il prend la place de l'ancien titre de
@@ -1336,7 +1334,7 @@ export function renderDocumentHtml(
 
 <!-- Gabarits clonés par le script de pagination -->
 <div id="pc-gabarits" aria-hidden="true">
-  <!-- VOLET 19 — EN-TÊTE COMPACT des pages de suite (comme la
+  <!-- EN-TÊTE COMPACT des pages de suite (comme la
        proposition commerciale) : type + numéro/client à gauche,
        logo 32,6 pt à droite, filet clair. -->
   <div class="entete-n">
@@ -1366,20 +1364,16 @@ export function renderDocumentHtml(
     debutNPx: DEBUT_N_PX,
     enteteCompacte: true,
     formatPage: "simple",
-    /* VOLET 22 — réserve basse : espace minimal garanti entre le bas
+    /* réserve basse : espace minimal garanti entre le bas
        du tableau (quand il remplit la page, PREMIÈRE page comme les
        suivantes) et le pied de page — la proposition commerciale
        garde sa pagination calée sur l'exemple (aucune réserve).
-       CORRECTIF M29 (28/11/2026 — retour de l'éditeur : « l'espace à
-       laisser en dessous, qui sépare le footer et le contenu de la
-       page, doit être JUSTE UN ESPACE D'UNE LIGNE — pour toutes les
-       pages, peu importe la page où le tableau s'arrête avant de
-       poursuivre sur la suivante ») : la réserve passe de 10 mm à
+       la réserve passe de 10 mm à
        UNE LIGNE de texte du tableau (9 pt × interligne 1,5 = 18 px) —
        le tableau remplit la page jusqu'à une ligne du pied avant de
        se poursuivre (devis des propositions, devis directs, factures). */
     reserveBasPx: Math.round((9 * 1.5) * 96 / 72),
-    /* CORRECTIF M29 — éclatement au niveau LIGNE activé pour les
+    /* éclatement au niveau LIGNE activé pour les
        devis (des propositions comme directs) et les factures : la
        rangée qui ne tient pas est coupée au mot près, la page est
        remplie jusqu'à une ligne du pied, le reste poursuit en tête de

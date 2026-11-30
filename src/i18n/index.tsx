@@ -1,10 +1,9 @@
 "use client";
 
 /**
- * VOLET 18 (25/11/2026) — SITE BILINGUE FRANÇAIS / ANGLAIS.
+ * SITE BILINGUE FRANÇAIS / ANGLAIS.
  *
- * Principe : le français reste la SOURCE UNIQUE (tous les textes du
- * site restent écrits en français dans site-content.ts, lib/site.ts
+ * Principe : le français reste la SOURCE UNIQUE (tous les textes * site restent écrits en français dans site-content.ts, lib/site.ts
  * et dans les composants) ; l'anglais est une COUCHE de traduction
  * appliquée au rendu — deux cartes « chaîne FR exacte → chaîne EN »
  * (trad-site-en.ts pour le contenu central, trad-ui-en.ts pour les
@@ -13,26 +12,26 @@
  * anglais, au pire un texte reste français.
  *
  * - LangProvider : contexte de langue, persisté en localStorage
- *   (« site-langue »), sans rechargement de page — le rendu change
- *   en place et la page visualisée est conservée (routeur par
- *   fragment inchangé) ;
- * - useT() : fonction t(chaîne) réactive à la langue ;
- * - useContenu() : les exports de site-content.ts (HERO, PROBLEM…)
- *   traduits en profondeur — les composants remplacent l'import
- *   statique par ce hook, le JSX reste identique ;
- * - useSite() : PAGES / NAV_ITEMS / PROJECTS (lib/site.ts) traduits
- *   en profondeur (titres de pages, libellés de menu, descriptions
- *   de projets) ;
+ * (« site-langue »), sans rechargement de page — le rendu change
+ * en place et la page visualisée est conservée (routeur par
+ * fragment inchangé) ;
+ * - useT : fonction t(chaîne) réactive à la langue ;
+ * - useContenu : les exports de site-content.ts (HERO, PROBLEM…)
+ * traduits en profondeur — les composants remplacent l'import
+ * statique par ce hook, le JSX reste identique ;
+ * - useSite : PAGES / NAV_ITEMS / PROJECTS (lib/site.ts) traduits
+ * en profondeur (titres de pages, libellés de menu, descriptions
+ * de projets) ;
  * - l'attribut <html lang> suit la langue (lecteurs d'écran).
  *
  * L'ESPACE ADMINISTRATEUR n'utilise AUCUN de ces hooks : il demeure
- * en français (demande de l'éditeur) — seuls les boutons de
- * traduction des demandes et la langue des documents (volet
- * documents bilingues) s'y ajoutent.
+ * en français — seuls les boutons de traduction des demandes et la
+ * langue des documents bilingues s'y ajoutent.
  */
 
 import React, {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -48,8 +47,8 @@ export type Langue = "fr" | "en";
 export const CLE_STOCKAGE_LANGUE = "site-langue";
 
 /** Fusion des deux cartes de traduction (l'ordre importe peu : les
- *  clés FR exactes sont uniques à travers les deux fichiers —
- *  vérifié à la génération). */
+ * clés FR exactes sont uniques à travers les deux fichiers —
+ * vérifié à la génération). */
 export const TRADUCTIONS: Record<string, string> = {
   ...TRAD_UI,
   ...TRAD_SITE,
@@ -62,9 +61,9 @@ export function traduit(texte: string, lang: Langue): string {
 }
 
 /** Traduit un GABARIT interpolé — clé = chaîne française avec
- *  marqueurs {nom} ; les valeurs remplacent les marqueurs dans la
- *  version traduite (les gabarits anglais gardent les mêmes
- *  marqueurs). Retombe sur le gabarit français si absent. */
+ * marqueurs {nom} ; les valeurs remplacent les marqueurs dans la
+ * version traduite (les gabarits anglais gardent les mêmes
+ * marqueurs). Retombe sur le gabarit français si absent. */
 export function traduitModele(
   modele: string,
   valeurs: Record<string, string | number>,
@@ -77,7 +76,7 @@ export function traduitModele(
 }
 
 /** Traduit en profondeur un objet / tableau de contenu : chaque
- *  chaîne passe par traduit(), la structure est préservée. */
+ * chaîne passe par traduit, la structure est préservée. */
 function traduitProfond<T>(valeur: T, lang: Langue): T {
   if (typeof valeur === "string") return traduit(valeur, lang) as unknown as T;
   if (Array.isArray(valeur)) {
@@ -94,7 +93,7 @@ function traduitProfond<T>(valeur: T, lang: Langue): T {
 }
 
 /* ------------------------------------------------------------------ */
-/* Contexte de langue                                                  */
+/* Contexte de langue */
 /* ------------------------------------------------------------------ */
 
 type ContexteLangue = {
@@ -116,14 +115,18 @@ export function useLang(): ContexteLangue {
 export function LangProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Langue>("fr");
 
-  /* Restauration du choix persisté (après l'hydratation — l'état
-   *  initial du rendu serveur reste « fr », puis la langue mémorisée
-   *  s'applique dès le premier effet : un court instant en français
-   *  pour un visiteur anglophone revenant, sans erreur
-   *  d'hydratation). */
+  /* Restauration du choix persisté : la préférence de langue vit dans
+   * un stockage externe (localStorage) lu APRÈS l'hydratation — le
+   * rendu serveur reste « fr », la langue mémorisée s'applique dès
+   * le premier effet (un court instant en français pour un visiteur
+   * anglophone revenant), sans aucun écart d'hydratation. Exception
+   * assumée à la règle « set-state-in-effect » : lire un système
+   * externe au premier montage ne peut pas se faire pendant le
+   * rendu sans désynchroniser serveur et client. */
   useEffect(() => {
     try {
       const stockee = window.localStorage.getItem(CLE_STOCKAGE_LANGUE);
+      /* eslint-disable-next-line react-hooks/set-state-in-effect -- exception documentée ci-dessus */
       if (stockee === "en" || stockee === "fr") setLangState(stockee);
     } catch {
       /* localStorage indisponible (navigation privée stricte) : fr. */
@@ -135,33 +138,35 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.lang = lang === "en" ? "en" : "fr";
   }, [lang]);
 
-  const setLang = (nouvelle: Langue) => {
+  const setLang = useCallback((nouvelle: Langue) => {
     setLangState(nouvelle);
     try {
       window.localStorage.setItem(CLE_STOCKAGE_LANGUE, nouvelle);
     } catch {
       /* Stockage indisponible : le choix ne persiste pas. */
     }
-  };
+  }, []);
 
-  const bascule = () => setLang(lang === "fr" ? "en" : "fr");
+  const bascule = useCallback(
+    () => setLang(lang === "fr" ? "en" : "fr"),
+    [lang, setLang],
+  );
 
   const valeur = useMemo<ContexteLangue>(
     () => ({ lang, setLang, bascule }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [lang],
+    [lang, setLang, bascule],
   );
 
   return <LangContext.Provider value={valeur}>{children}</LangContext.Provider>;
 }
 
 /* ------------------------------------------------------------------ */
-/* Hooks de rendu                                                      */
+/* Hooks de rendu */
 /* ------------------------------------------------------------------ */
 
 /** t(chaîne) — traduction réactive d'une chaîne littérale ;
- *  tf(gabarit, valeurs) — traduction d'une chaîne interpolée
- *  (les marqueurs {nom} du gabarit reçoivent les valeurs). */
+ * tf(gabarit, valeurs) — traduction d'une chaîne interpolée
+ * (les marqueurs {nom} du gabarit reçoivent les valeurs). */
 export function useT() {
   const { lang } = useLang();
   return useMemo(() => {
@@ -176,8 +181,8 @@ export function useT() {
 }
 
 /** Exports de site-content.ts traduits en profondeur — même
- *  structure, mêmes noms : les composants remplacent l'import
- *  statique par « const { HERO } = useContenu() ». */
+ * structure, mêmes noms : les composants remplacent l'import
+ * statique par « const { HERO } = useContenu ». */
 export function useContenu() {
   const { lang } = useLang();
   return useMemo(
@@ -209,8 +214,8 @@ export function useContenu() {
 }
 
 /** PAGES / NAV_ITEMS / PROJECTS / SITE (lib/site.ts) traduits en
- *  profondeur — titres de pages virtuelles, libellés de menus,
- *  descriptions de projets, textes de contact. */
+ * profondeur — titres de pages virtuelles, libellés de menus,
+ * descriptions de projets, textes de contact. */
 export function useSite() {
   const { lang } = useLang();
   return useMemo(

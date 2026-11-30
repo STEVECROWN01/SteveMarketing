@@ -10,18 +10,18 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /**
- * VOLET 27 (28/11/2026) — OUTIL DE SCRAPING « LINKEDIN » : pages
+ * OUTIL DE SCRAPING « LINKEDIN » : pages
  * d'entreprises LinkedIn avec nom, description (ce que fait
  * l'entreprise), industrie/niche, siège/localisation, nombre
  * d'employés, site web, type — et les FILTRES :
- *  - « avec site web / sans site web » (prospection) ;
- *  - « employés minimum » (ex. ≥ 5 employés — les fourchettes
- *    LinkedIn « 2-10 employés » sont retenues si leur maximum
- *    atteint le seuil : c'est une prospection, à vérifier au contact).
+ * - « avec site web / sans site web » (prospection) ;
+ * - « employés minimum » (ex. ≥ 5 employés — les fourchettes
+ * LinkedIn « 2-10 employés » sont retenues si leur maximum
+ * atteint le seuil : c'est une prospection, à vérifier au contact).
  *
  * POST { recherche, filtreSite?, minEmployes?, limite? } → ResultatScraping.
- *  - recherche : mots-clés / nom d'entreprise OU URL LinkedIn
- *    (linkedin.com/company/…) collées directement.
+ * - recherche : mots-clés / nom d'entreprise OU URL LinkedIn
+ * (linkedin.com/company/…) collées directement.
  * Réservé à l'espace administrateur authentifié.
  */
 export async function POST(req: NextRequest) {
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   }
   const body = await req.json().catch(() => null);
   const recherche = typeof body?.recherche === "string" ? body.recherche.trim() : "";
-  /* VOLET 41 — PAYS (et VILLE) de ciblage : ils entrent dans la
+  /* PAYS (et VILLE) de ciblage : ils entrent dans la
    * RECHERCHE et toute entreprise prouvant un AUTRE pays est
    * écartée (même correctif que Instagram — voir ciblage.ts). */
   const paysCible = typeof body?.pays === "string" ? body.pays.trim() : "";
@@ -39,9 +39,9 @@ export async function POST(req: NextRequest) {
   const filtre = body?.filtreSite === "avec" || body?.filtreSite === "sans" ? body.filtreSite : "tous";
   const minEmployes = Math.max(0, Math.min(100000, Number(body?.minEmployes) || 0));
   const limite = Math.min(40, Math.max(3, Number(body?.limite) || 25));
-  /* VOLET 29 — clé de la niche du fichier de prospection d'origine de
-   *  la recherche (ex. « #11 ») : suit chaque entreprise scrapée
-   *  pour adapter son message personnalisé. */
+  /* clé de la niche du fichier de prospection d'origine de
+   * la recherche (ex. « #11 ») : suit chaque entreprise scrapée
+   * pour adapter son message personnalisé. */
   const nicheProspection =
     typeof body?.nicheProspection === "string" && /^#\d{1,2}$/.test(body.nicheProspection.trim())
       ? body.nicheProspection.trim()
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const { entreprises, avertissement } = await scraperLinkedIn({ recherche: rechercheCiblee, limite });
-    /* VOLET 41 — CIBLAGE PAR PREUVE (autre pays → écarté). */
+    /* CIBLAGE PAR PREUVE (autre pays → écarté). */
     const ciblage = filtrerCiblagePreuve(entreprises, {
       pays: paysCible || undefined,
       ville: villeCible || undefined,
@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
           `${avant - candidates.length} entreprise(s) sous ${minEmployes} employés masquée(s) par le filtre.`;
       }
     }
-    /* VOLET 35 — le filtre « avec site web » ne retient que les
+    /* le filtre « avec site web » ne retient que les
      * sites CASSÉS ou DÉSUETS : diagnostic de TOUS les sites avant
      * de filtrer (voir appliquerFiltreSite). */
     if (filtre === "avec") {

@@ -5,7 +5,7 @@ import "./globals.css";
 import { ASSETS, PAGES, SITE } from "@/lib/site";
 
 /* Polices : Sora (titres) + Inter (texte / interface).
- * RÉ-OPTIMISATION 28/11/2026 — PLUS DE TABLEAU `fallback` :
+ * RÉ-OPTIMISATION — PLUS DE TABLEAU `fallback` :
  * fournir une liste de polices de repli DÉSACTIVE la police de
  * repli À MÉTRIQUES AJUSTÉES que next/font génère sinon (une
  * @font-face de secours avec size-adjust + ascent-override
@@ -35,8 +35,7 @@ const sora = Sora({
   adjustFontFallback: true,
 });
 
-/* Mesure d'audience Google Analytics 4 (volet 8 de l'audit,
-   19/11/2026) — INACTIVE PAR DÉFAUT : les scripts gtag ne sont
+/* Mesure d'audience Google Analytics 4 — INACTIVE PAR DÉFAUT : les scripts gtag ne sont
    rendus que si NEXT_PUBLIC_GA_ID est définie au build (voir
    DEPLOIEMENT.md). Aucun identifiant d'exemple, aucune requête
    vers Google tant que la variable n'est pas renseignée. */
@@ -55,7 +54,7 @@ export const metadata: Metadata = {
   },
   description: PAGES.accueil.description,
   keywords: [
-    /* VOLET 38 — les deux requêtes cibles de l'éditeur en tête. */
+    /* les deux requêtes cibles de l'éditeur en tête. */
     "conception de site web",
     "refonte de site web",
     "création site web professionnel",
@@ -72,10 +71,10 @@ export const metadata: Metadata = {
   authors: [{ name: "Stevens Akpovi", url: SITE.linkedin }],
   creator: "Stevens Akpovi",
   publisher: "Stevens Akpovi",
-  /* VOLET 40 — le canonical est porté par CHAQUE route (page.tsx de
-   * la racine, route attrape-tout, pages piliers) : un canonical
-   * global « / » ici aurait déclaré toutes les pages doublons de
-   * l'accueil. Le layout ne garde que les valeurs PAR DÉFAUT. */
+  /* Le canonical est porté par CHAQUE route (page.tsx de la racine
+   * et route attrape-tout) : un canonical global « / » ici déclarerait
+   * toutes les pages doublons de l'accueil. Le layout ne garde que
+   * les valeurs PAR DÉFAUT. */
   openGraph: {
     type: "website",
     locale: "fr_FR",
@@ -87,7 +86,7 @@ export const metadata: Metadata = {
       {
         url: ASSETS.ogImage,
         /* 1200×630 — ratio 1,91:1 recommandé par Facebook et LinkedIn.
-         * Correctif de l'aperçu de partage intermittent (20/11) :
+         * Correctif de l'aperçu de partage intermittent :
          * l'ancienne vignette carrée 1254×1254 n'était pas au ratio
          * attendu ; depuis la deuxième itération du correctif, la
          * vignette est la COMPOSITION DE L'ÉDITEUR (OG-image.png,
@@ -111,8 +110,7 @@ export const metadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
   },
-  /* Vérification Google Search Console (volet 8 de l'audit,
-     19/11/2026) : la balise <meta name="google-site-verification">
+  /* Vérification Google Search Console : la balise <meta name="google-site-verification">
      n'est rendue QUE si NEXT_PUBLIC_GSC_VERIFICATION est définie au
      build (voir DEPLOIEMENT.md — méthode « Balise HTML » de Search
      Console). Aucun jeton d'exemple par défaut : la propriété est
@@ -121,7 +119,7 @@ export const metadata: Metadata = {
     ? { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION.trim() }
     : undefined,
   icons: {
-    // VOLET 14 (24/11/2026) — FAVICON À FOND NOIR CONSERVÉ + COINS
+    // FAVICON À FOND NOIR CONSERVÉ + COINS
     // ARRONDIS. Demande de l'éditeur : « je veux que tu utilises le
     // favicon ayant un fond arrière noir que j'ai uploadé dans le
     // projet. Je veux que tu l'utilises tel qu'il est, sans
@@ -149,11 +147,9 @@ export const viewport: Viewport = {
 };
 
 /** Données structurées : Personne + service professionnel + site web.
- *  (Volet 8 de l'audit, 19/11/2026 : complétées pour Google —
- *  image sur Person et ProfessionalService (Knowledge Graph /
- *  résultats enrichis), knowsLanguage (langue de travail du site),
- *  telephone sur le service — dérivé du numéro WhatsApp PUBLIÉ sur
- *  le site (SITE.whatsapp), aucune donnée inventée.) */
+ *, knowsLanguage (langue de travail du site),
+ * telephone sur le service — dérivé du numéro WhatsApp PUBLIÉ sur
+ * le site (SITE.whatsapp), aucune donnée inventée.) */
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
@@ -221,19 +217,7 @@ export default function RootLayout({
   return (
     <html lang="fr" suppressHydrationWarning>
       <body className={`${inter.variable} ${sora.variable} antialiased`}>
-        {/* RÉ-OPTIMISATION 28/11/2026 (retour de l'éditeur : « repasse
-            sur l'optimisation entière — performance, rapidité,
-            fluidité ») — PRÉCHARGEMENT DES DEUX IMAGES DU HERO.
-            VOLET 38 (30/11/2026) : DÉPLACÉ DU LAYOUT VERS LA COQUILLE
-            APPLICATIVE (src/app/page.tsx). Le layout enveloppe
-            désormais AUSSI les pages piliers SEO statiques
-            (/conception-site-web, /refonte-site-web) qui n'affichent
-            PAS le hero : précharger ses images y gaspillait ~130 Ko
-            de bande passante par visite crawler ou humaine. Rendus
-            depuis page.tsx, les <link rel="preload"> ne couvrent plus
-            que la route / (et ses fragments) — comportement inchangé
-            pour l'application. */}
-        {/* VOLET 31 (29/11/2026) — PRÉCONNEXION CALENDLY : le widget
+        {/* PRÉCONNEXION CALENDLY : le widget
             de rendez-vous ne se charge qu'AU CLIC sur un CTA (aucun
             script au premier rendu) ; la préconnexion DNS + TLS des
             deux origines (le script assets.calendly.com et l'iframe
@@ -243,7 +227,7 @@ export default function RootLayout({
             avant l'interaction. */}
         <link rel="preconnect" href="https://assets.calendly.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://calendly.com" crossOrigin="anonymous" />
-        {/* VOLET 40 (30/11/2026) — REDIRECTION DES ANCIENS LIENS «#/».
+        {/* REDIRECTION DES ANCIENS LIENS «#/».
             Le site vivait en routage par fragment (#/methode…) : des
             liens partagés sur WhatsApp, des posts, des résultats déjà
             scrapés par les plateformes pointent encore vers ces
@@ -262,7 +246,7 @@ export default function RootLayout({
         />
         {/* Détection d'un périphérique capable de survol : exécutée au
             boot du runtime Next (next/script beforeInteractive — mesuré
-            au volet 7 : ~220 ms, juste après le FCP) pour éviter tout
+            ~220 ms, juste après le FCP) pour éviter tout
             flash de couleur durable sur desktop. Détermine le
             traitement monochrome → couleur des images : tactile (ou
             écran étroit sans survol) = couleur directe ; desktop avec

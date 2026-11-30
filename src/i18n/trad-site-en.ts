@@ -5,14 +5,14 @@
  * Toute chaîne absente retombe sur le français (comportement voulu).
  *
  * Conventions :
- *  - anglais américain, copywriting marketing naturel (non littéral) ;
- *  - casse, points finaux, tirets cadratins « — » et points de suspension conservés ;
- *  - les sauts de paragraphes « \n\n » des textes sources sont conservés à l'identique ;
- *  - listes et tableaux : ordre et nombre d'éléments strictement identiques ;
- *  - l'espace typographique française avant « ? » / « : » devient la ponctuation
- *    anglaise standard (pas d'espace avant ? et :) ;
- *  - aucune clé inventée : chaque clé existe littéralement dans la source ;
- *    les chaînes volontairement non traduites sont listées en fin de fichier.
+ * - anglais américain, copywriting marketing naturel (non littéral) ;
+ * - casse, points finaux, tirets cadratins « — » et points de suspension conservés ;
+ * - les sauts de paragraphes « \n\n » des textes sources sont conservés à l'identique ;
+ * - listes et tableaux : ordre et nombre d'éléments strictement identiques ;
+ * - l'espace typographique française avant « ? » / « : » devient la ponctuation
+ * anglaise standard (pas d'espace avant ? et :) ;
+ * - aucune clé inventée : chaque clé existe littéralement dans la source ;
+ * les chaînes volontairement non traduites sont listées en fin de fichier.
  */
 export const TRAD_SITE: Record<string, string> = {
   /* ==================== CTA_LABELS (libellés canoniques) ====================
@@ -32,7 +32,7 @@ export const TRAD_SITE: Record<string, string> = {
      traductions ci-dessous se recomposent, jointes par un espace, en
      « I Build Professional Websites That Drive Sales. » (= traduction de
      h1) afin de préserver le contrôle h1 === h1Lines.join(" ").
-     VOLET 19 (26/11/2026) — correction demandée par l'éditeur :
+     correction demandée par l'éditeur :
      « Generate Sales » → « Drive Sales » (titre anglais du hero).
      MÊME JOUR, PRÉCISION DE L'ÉDITEUR — découpage des lignes anglaises
      imposé comme le français : « I Build » en ligne 1, « Professional
@@ -193,7 +193,7 @@ export const TRAD_SITE: Record<string, string> = {
 
   /* ==================== 11 — À PROPOS (ABOUT) ====================
      ABOUT.text et ABOUT.textHome sont identiques dans la source — une seule clé.
-     VOLET 19 — précision (26/11/2026) : la biographie passe de CINQ
+     précision : la biographie passe de CINQ
      paragraphes à TROIS (regroupement demandé par l'éditeur) — les
      phrases groupées restent séparées par un retour à la ligne simple
      « \n » dans la clé ET dans la traduction (rendu <br> par RichText). */
@@ -248,7 +248,7 @@ export const TRAD_SITE: Record<string, string> = {
   /* ==================== lib/site.ts — PAGES (titres + méta descriptions) ==================== */
   /* PAGES.appel.label (« Réserver Un Appel ») est couvert par CTA_LABELS. */
   "Accueil": "Home",
-  /* VOLET 38 — nouveaux title/description de l'accueil, optimisés
+  /* nouveaux title/description de l'accueil, optimisés
      pour les requêtes cibles (voir lib/site.ts). */
   "Conception de site web & refonte — Stevens Akpovi": "Website Design & Redesign — Stevens Akpovi",
   "Conception et refonte de site web : sites vitrines, landing pages et pages de vente pensés pour convertir. Copywriting et SEO inclus. Devis personnalisé.": "Website design and redesign: showcase websites, landing pages, and sales pages built to convert. Copywriting and SEO included. Custom quote.",
@@ -271,7 +271,7 @@ export const TRAD_SITE: Record<string, string> = {
   "Demander Un Devis": "Request A Quote",
   "Demander Un Devis — Stevens Akpovi": "Request A Quote — Stevens Akpovi",
   "Décrivez votre activité et votre projet : Stevens Akpovi vous répond avec un devis personnalisé, établi à partir de votre besoin.": "Describe your business and your project: Stevens Akpovi will get back to you with a custom quote, prepared based on your needs.",
-  /* VOLET 20 (26/11/2026) — pages de devis DÉDIÉES par service
+  /* pages de devis DÉDIÉES par service
      (Référencement SEO, Publicité Meta Ads). */
   "Devis Référencement SEO": "SEO Quote",
   "Devis Publicité Meta Ads": "Meta Ads Advertising Quote",
@@ -308,7 +308,7 @@ export const TRAD_SITE: Record<string, string> = {
   "Une expérience digitale dédiée au secteur immobilier, pensée pour présenter une plateforme et faciliter la découverte de ses offres.": "A digital experience dedicated to the real estate sector, designed to present a platform and make its listings easy to discover.",
   "Site web professionnel pour journaliste": "Professional website for a journalist",
   "Un espace professionnel consacré à un journaliste international : la présentation de son parcours, de ses reportages et documentaires, et de ses services en communication.": "A professional space dedicated to an international journalist: his career, his reports and documentaries, and his communication services.",
-  /* ==================== VOLET 18 — COMPLÉMENT (chaînes repérées
+  /* ==================== COMPLÉMENT (chaînes repérées
      après la passe de branchement) ==================== */
   "Introduction — Stevens Akpovi, conception de sites web orientés conversion": "Introduction — Stevens Akpovi, conversion-focused website design",
   "Aperçu du site {name} — plateforme immobilière": "Preview of the {name} website — real estate platform",
@@ -331,31 +331,31 @@ export const TRAD_SITE: Record<string, string> = {
  * NOTES FINALES — CHAÎNES VOLONTAIREMENT NON TRADUITES (pour vérification)
  * ============================================================================
  * - URLs et identifiants techniques : SITE.url, SITE.calendly, SITE.linkedin,
- *   SITE.whatsapp (https://wa.me/…), SITE.host.url, PAGES.*.hash (#/accueil…),
- *   URL des 4 projets, DEFAULT_SITE_URL, DEFAULT_CALENDLY_URL.
+ * SITE.whatsapp (https://wa.me/…), SITE.host.url, PAGES.*.hash (#/accueil…),
+ * URL des 4 projets, DEFAULT_SITE_URL, DEFAULT_CALENDLY_URL.
  * - Email : stevensakpovi@gmail.com.
  * - Chemins de fichiers (ASSETS.*, PROJECTS.*.desktop/mobile/…) : tous les
- *   « /assets/… » restent inchangés.
+ * « /assets/… » restent inchangés.
  * - Identifiants de projets : mrsteveenglish, prelaunch, afribayit,
- *   journalistefr ; clés d'objets (accueil, processus, referencement,
- *   publicite, realisations, aPropos, contact, admin…) : non visibles.
+ * journalistefr ; clés d'objets (accueil, processus, referencement,
+ * publicite, realisations, aPropos, contact, admin…) : non visibles.
  * - Noms propres / marques : « Stevens Akpovi » (SITE.name), « Vercel Inc. »
- *   (SITE.host.name), « MR STEVE ENGLISH », « PRÉ-LAUNCH MR STEVE ENGLISH »,
- *   « AFRIBAYIT », « ALEXANDRE MOREL », « Meta Ads » (titre de carte
- *   COMPLEMENTARY — nom de produit, identique en anglais), « LinkedIn »,
- *   « WhatsApp », « Calendly », « Google », « Facebook », « Instagram »
- *   (traités à l'intérieur des phrases traduites).
+ * (SITE.host.name), « MR STEVE ENGLISH », « PRÉ-LAUNCH MR STEVE ENGLISH »,
+ * « AFRIBAYIT », « ALEXANDRE MOREL », « Meta Ads » (titre de carte
+ * COMPLEMENTARY — nom de produit, identique en anglais), « LinkedIn »,
+ * « WhatsApp », « Calendly », « Google », « Facebook », « Instagram »
+ * (traités à l'intérieur des phrases traduites).
  * - Chaînes identiques en anglais (repli français = anglais, clé inutile) :
- *   « Portfolio » (NAV_ITEMS), « Contact » (PAGES.contact.label + NAV_ITEMS),
- *   « Contact — Stevens Akpovi » (PAGES.contact.title), « Design » et
- *   « Conversion » (piliers ABOUT_APPROACH).
+ * « Portfolio » (NAV_ITEMS), « Contact » (PAGES.contact.label + NAV_ITEMS),
+ * « Contact — Stevens Akpovi » (PAGES.contact.title), « Design » et
+ * « Conversion » (piliers ABOUT_APPROACH).
  * - Cas particulier : adresse de l'hébergeur « 440 N Barranca Avenue #4133,
- *   Covina, CA 91723, États-Unis » — conservée à l'identique, seul le pays est
- *   traduit (« United States »).
+ * Covina, CA 91723, États-Unis » — conservée à l'identique, seul le pays est
+ * traduit (« United States »).
  * - Chaînes interpolées (template literals avec ${…}) : AUCUNE chaîne visible
- *   de site-content.ts / lib/site.ts n'est interpolée — aucun marqueur
- *   {variable} n'a donc été nécessaire.
+ * de site-content.ts / lib/site.ts n'est interpolée — aucun marqueur
+ * {variable} n'a donc été nécessaire.
  * - « 4,9/5 » : cette chaîne n'existe pas dans les deux fichiers sources
- *   (règle applicable si elle apparaissait ailleurs : « 4.9/5 »).
+ * (règle applicable si elle apparaissait ailleurs : « 4.9/5 »).
  * ============================================================================
  */

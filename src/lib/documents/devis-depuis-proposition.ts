@@ -1,5 +1,5 @@
 /**
- * VOLET 20 (26/11/2026) — DEVIS PRÉ-REMPLI DEPUIS UNE PROPOSITION
+ * DEVIS PRÉ-REMPLI DEPUIS UNE PROPOSITION
  * COMMERCIALE.
  *
  * Demande de l'éditeur : « au niveau des propositions commerciales,
@@ -14,21 +14,20 @@
  * bien faite et très bien formatée. »
  *
  * RÈGLES (précisées par l'éditeur) :
- *  - le NOM du client vient du DESTINATAIRE de la proposition
- *    (l'entreprise si le champ entreprise est renseigné, sinon le
- *    nom complet) ;
- *  - la localisation, le pays, l'email, le téléphone restent aux
- *    VALEURS PAR DÉFAUT des champs (« ce sera à moi de remplir
- *    cela dans les champs ») ;
- *  - le numéro CLIENT de la proposition est réutilisé (les
- *    documents d'un même client restent reliés) ;
- *  - le MONTANT de la proposition devient le prix de la prestation ;
- *  - le périmètre (blocs A, B, C…) est rédigé en texte RICHE mis en
- *    forme : sous-titres en gras, introductions en paragraphes,
- *    points en listes — directement dans la colonne Description du
- *    tableau « Détail » du devis.
+ * - le NOM du client vient du DESTINATAIRE de la proposition
+ * (l'entreprise si le champ entreprise est renseigné, sinon le
+ * nom complet) ;
+ * - la localisation, le pays, l'email, le téléphone restent aux
+ * VALEURS PAR DÉFAUT des champs (« ce sera à moi de remplir
+ * cela dans les champs ») ;
+ * - le numéro CLIENT de la proposition est réutilisé (les
+ * documents d'un même client restent reliés) ;
+ * - le MONTANT de la proposition devient le prix de la prestation ;
+ * - le périmètre (blocs A, B, C…) est rédigé en texte RICHE mis en
+ * forme : sous-titres en gras, introductions en paragraphes,
+ * points en listes — directement dans la colonne Description * tableau « Détail » du devis.
  *
- * CORRECTIF DU 28/11/2026 (retour de l'éditeur, répété deux fois) :
+ * CORRECTIF DU (retour de l'éditeur, répété deux fois) :
  * « dans la colonne description concernant les périmètres de
  * prestations, il ne faut JAMAIS considérer le calendrier de
  * réalisation — ce bloc et ce paragraphe, il faut le supprimer.
@@ -53,8 +52,8 @@ function esc(v: string | null | undefined): string {
 }
 
 /** Nom du client du devis : l'ENTREPRISE du destinataire si
- *  renseignée, sinon son NOM COMPLET (demande de l'éditeur : « le
- *  nom sera utilisé pour le devis »). */
+ * renseignée, sinon son NOM COMPLET (demande de l'éditeur : « le
+ * nom sera utilisé pour le devis »). */
 export function nomClientDeProposition(p: PropositionRecord): string {
   const entreprise = (p.destinataire?.entreprise ?? "").trim();
   const nomComplet = (p.destinataire?.nomComplet ?? "").trim();
@@ -62,37 +61,36 @@ export function nomClientDeProposition(p: PropositionRecord): string {
 }
 
 /* ------------------------------------------------------------------
- * VOLET 23 (27/11/2026) — RÉDACTION PROFESSIONNELLE DES DESCRIPTIONS.
+ * RÉDACTION PROFESSIONNELLE DES DESCRIPTIONS.
  *
  * Demande de l'éditeur : « le système doit S'INSPIRER du contenu des
  * différents périmètres de prestation pour RÉDIGER des descriptions
  * pour chaque périmètre — SANS mentionner la lettre du périmètre,
  * juste le périmètre EN GRAS et la description. Ce n'est pas
  * DÉCRIRE le périmètre en disant “ce périmètre, ce périmètre” : quand
- * le client lit, il doit sentir qu'on lui PARLE — ça doit parler du
- * CONTENU de ce qui sera fait, de façon professionnelle. Et l'espace
+ * le client lit, il doit sentir qu'on lui PARLE — ça doit parler * CONTENU de ce qui sera fait, de façon professionnelle. Et l'espace
  * entre les titres et les descriptions, ainsi qu'entre les
  * paragraphes, est réduit (côté gabarit). »
  *
  * Règles appliquées :
- *  - un périmètre = UN paragraphe TITRÉ : titre du périmètre EN GRAS
- *    (taille supérieure, SANS lettre A/B/C), puis la description en
- *    prose — le client s'y sent interlocuteur, on lui parle de SON
- *    projet ;
- *  - la description S'INSPIRE du contenu réel du bloc : phrase
- *    d'amorce issue de l'introduction, points du périmètre intégrés
- *    dans une phrase naturelle à CADRE VARIÉ (jamais deux paragraphes
- *    avec la même formule), condition de clôture conservée ;
- *  - maximum NEUF paragraphes (un par périmètre), chacun tenu en
- *    QUATRE LIGNES (~200 caractères) — le devis reste dans ses deux
- *    pages. CORRECTIF 28/11 : PLUS AUCUN paragraphe « Calendrier de
- *    réalisation » (demande explicite de l'éditeur, répétée deux
- *    fois : « il ne faut jamais mettre de calendrier »).
+ * - un périmètre = UN paragraphe TITRÉ : titre du périmètre EN GRAS
+ * (taille supérieure, SANS lettre A/B/C), puis la description en
+ * prose — le client s'y sent interlocuteur, on lui parle de SON
+ * projet ;
+ * - la description S'INSPIRE du contenu réel du bloc : phrase
+ * d'amorce issue de l'introduction, points du périmètre intégrés
+ * dans une phrase naturelle à CADRE VARIÉ (jamais deux paragraphes
+ * avec la même formule), condition de clôture conservée ;
+ * - maximum NEUF paragraphes (un par périmètre), chacun tenu en
+ * QUATRE LIGNES (~200 caractères) — le devis reste dans ses deux
+ * pages. PLUS AUCUN paragraphe « Calendrier de
+ * réalisation » (demande explicite de l'éditeur, répétée deux
+ * fois : « il ne faut jamais mettre de calendrier »).
  * ------------------------------------------------------------------ */
 
 /** Budget du corps d'un paragraphe : QUATRE lignes MESURÉES dans la
- *  colonne Description (~48 caractères par ligne) — le devis reste
- *  dans SES DEUX PAGES. */
+ * colonne Description (~48 caractères par ligne) — le devis reste
+ * dans SES DEUX PAGES. */
 const BUDGET_CORPS = 188;
 /** Budget du titre d'un paragraphe : une ligne. */
 const BUDGET_TITRE = 62;
@@ -142,9 +140,9 @@ const CADRES_ENUMERATION: ((l: string) => string)[] = [
 ];
 
 /** Liste fluide « x, y et z » (points en minuscule initiale — ils
- *  s'intègrent AU SEIN d'une phrase) ; les cadres « l'ensemble
- *  suivant » préfèrent les points virgules, et une SÉQUENCE
- *  d'étapes se relie par « puis » (naturel pour un calendrier). */
+ * s'intègrent AU SEIN d'une phrase) ; les cadres « l'ensemble
+ * suivant » préfèrent les points virgules, et une SÉQUENCE
+ * d'étapes se relie par « puis » (naturel pour un calendrier). */
 function listeNaturelle(
   points: string[],
   pointVirgules: boolean,
@@ -157,8 +155,8 @@ function listeNaturelle(
 }
 
 /** Retient les ENTIERS points qui tiennent dans le budget (jamais
- *  coupés au milieu d'un point : les éléments qui ne rentrent pas
- *  passent). */
+ * coupés au milieu d'un point : les éléments qui ne rentrent pas
+ * passent). */
 function retenirPoints(points: string[], budget: number): string[] {
   const retenus: string[] = [];
   let longueur = 0;
@@ -172,11 +170,11 @@ function retenirPoints(points: string[], budget: number): string[] {
 }
 
 /** Un périmètre → un paragraphe TITRÉ (titre en GRAS, sans lettre) +
- *  une description RÉDIGÉE qui parle au client de ce qui sera fait
- *  pour lui. Priorité au CONTENU (les points du périmètre), puis à
- *  la condition de clôture, l'amorce d'introduction n'entrant que
- *  s'il reste vraiment la place (le titre couvre déjà l'idée
- *  générale). Renvoie null si le bloc ne contient rien. */
+ * une description RÉDIGÉE qui parle au client de ce qui sera fait
+ * pour lui. Priorité au CONTENU (les points du périmètre), puis à
+ * la condition de clôture, l'amorce d'introduction n'entrant que
+ * s'il reste vraiment la place (le titre couvre déjà l'idée
+ * générale). Renvoie null si le bloc ne contient rien. */
 function redigerBloc(
   b: {
     titre?: string | null;
@@ -200,8 +198,8 @@ function redigerBloc(
   const coutCadre = CADRES_ENUMERATION[index % CADRES_ENUMERATION.length]("").length;
 
   /* 1) LES POINTS D'ABORD — la clôture (condition) réserve sa place ;
-   *    si même le premier point ne tient pas avec elle, on réessaie
-   *    sans clôture (le contenu passe avant). */
+   * si même le premier point ne tient pas avec elle, on réessaie
+   * sans clôture (le contenu passe avant). */
   let avecPost = Boolean(post);
   let retenus = retenirPoints(
     points,
@@ -246,7 +244,7 @@ function redigerBloc(
   const corps = parties.join(" ");
   if (!corps) return null;
   const titreParagraphe = titre || "Prestation";
-  /* VOLET 23 — TITRE + DESCRIPTION dans la MÊME rangée du tableau
+  /* TITRE + DESCRIPTION dans la MÊME rangée du tableau
    * (un seul <div>) : l'espace entre le titre et sa description se
    * réduit au strict minimum (plus de rangée séparée qui espaçait
    * les deux — demande de l'éditeur : « l'espace entre les titres
@@ -258,19 +256,19 @@ function redigerBloc(
 }
 
 /** Rédaction EXPERTE et CONDENSÉE de la description de la prestation
- *  (VOLET 22 → VOLET 23 → CORRECTIF 28/11) : un paragraphe TITRÉ par
- *  périmètre (maximum 9), chacun tenu en QUATRE lignes. PLUS AUCUN
- *  calendrier (demande explicite de l'éditeur : « il ne faut jamais
- *  mettre de calendrier ») — le délai estimé vit au pied du tableau.
- *  Le devis reste lisible en deux pages tout en couvrant le
- *  périmètre et les conditions. */
+ * : un paragraphe TITRÉ par
+ * périmètre (maximum 9), chacun tenu en QUATRE lignes. PLUS AUCUN
+ * calendrier (demande explicite de l'éditeur : « il ne faut jamais
+ * mettre de calendrier ») — le délai estimé vit au pied du tableau.
+ * Le devis reste lisible en deux pages tout en couvrant le
+ * périmètre et les conditions. */
 function redigerDescription(p: PropositionRecord): string {
   const morceaux: string[] = [];
   const s = p.sections;
 
   /* ---- Périmètre : un paragraphe titré par bloc (9 max) ----
-   *     (CORRECTIF 28/11 : le calendrier de réalisation n'est PLUS
-   *     jamais rédigé ici — aucun paragraphe « Calendrier », jamais.) */
+   * (le calendrier de réalisation n'est PLUS
+   * jamais rédigé ici — aucun paragraphe « Calendrier », jamais.) */
   const perimetre = (s.perimetre ?? []).filter(
     (b) => (b.titre ?? "").trim() || (b.intro ?? "").trim() || (b.points ?? []).length,
   );
@@ -288,14 +286,14 @@ function redigerDescription(p: PropositionRecord): string {
 }
 
 /** Construit le pré-remplissage complet du générateur de devis
- *  depuis une proposition commerciale (bouton « générer le devis »
- *  de la liste des propositions).
+ * depuis une proposition commerciale (bouton « générer le devis »
+ * de la liste des propositions).
  *
- *  VOLET 23 — NOTES : plus AUCUNE note n'est imposée ici : le devis
- *  garde la note standard (« Je reste à votre disposition pour toute
- *  question complémentaire et vous remercie pour votre confiance. »)
- *  — la même note est ainsi affichée sur le devis ET sur la facture
- *  qui en découle (demande de l'éditeur). */
+ * NOTES : plus AUCUNE note n'est imposée ici : le devis
+ * garde la note standard (« Je reste à votre disposition pour toute
+ * question complémentaire et vous remercie pour votre confiance. »)
+ * la même note est ainsi affichée sur le devis ET sur la facture
+ * qui en découle. */
 export function preRemplissageDevisDepuisProposition(
   p: PropositionRecord,
 ): PreRemplissage {
@@ -342,7 +340,7 @@ export function preRemplissageDevisDepuisProposition(
     numeroClient: Number(p.numeroClient) || undefined,
     champs: {
       objet: (p.titre ?? "").trim() || "Création d'un site web professionnel",
-      /* VOLET 24 (27/11/2026) — INTRO : LA PHRASE STANDARD DES DEVIS
+      /* INTRO : LA PHRASE STANDARD DES DEVIS
        * DIRECTS (demande de l'éditeur : « sous le texte “merci pour
        * votre confiance”, la phrase n'est pas appropriée — ça devrait
        * être la phrase des autres devis générés directement »). Le

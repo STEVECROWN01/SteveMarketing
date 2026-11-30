@@ -1,7 +1,7 @@
 import React from "react";
 
 /**
- * MOCKUPS 3D RÉALISTES (VOLET 33, 29/11/2026)
+ * MOCKUPS 3D RÉALISTES
  *
  * Demande de l'éditeur : « je veux que les mockups de projets
  * soient présentés comme des vrais mockups, comme si c'était un
@@ -11,15 +11,15 @@ import React from "react";
  * aussi sur la page dédiée à la présentation de chaque projet. »
  *
  * - ComputerMockup3D : un MONITEUR posé, légèrement tourné en
- *   vraie perspective CSS (perspective + rotateX/rotateY +
- *   transform-style: preserve-3d), coque avec épaisseur réelle
- *   (faces avant / flanc / arrière), écran allumé montrant le
- *   site, menton gravé, pied + base elliptiques, ombre portée au
- *   sol. Au survol (bureau uniquement), l'appareil se redresse
- *   face au visiteur.
+ * vraie perspective CSS (perspective + rotateX/rotateY +
+ * transform-style: preserve-3d), coque avec épaisseur réelle
+ * (faces avant / flanc / arrière), écran allumé montrant le
+ * site, menton gravé, pied + base elliptiques, ombre portée au
+ * sol. Au survol (bureau uniquement), l'appareil se redresse
+ * face au visiteur.
  * - PhoneMockup3D : un SMARTPHONE en relief — cadre métal,
- *   tranche visible, boutons latéraux, îlot dynamique, reflet
- *   d'écran, ombre au sol. Même redressement au survol.
+ * tranche visible, boutons latéraux, îlot dynamique, reflet
+ * d'écran, ombre au sol. Même redressement au survol.
  *
  * Zéro image supplémentaire, zéro librairie 3D : tout est CSS
  * composited sur GPU, la réserve de place de chaque capture reste
@@ -28,13 +28,13 @@ import React from "react";
  * de redressement pour les visiteurs qui la demandent.
  *
  * Aucun texte n'est rendu dans les appareils (pas d'URL ni de
- * marque : demande de l'éditeur du 24/11/2026 — « je ne veux pas
+ * marque : demande de l'éditeur du — « je ne veux pas
  * que l'URL soit affichée ») : seuls une caméra, une graveur de
  * menton et un îlot muet suggèrent le matériel.
  */
 
 /* ------------------------------------------------------------------ */
-/* Ordinateur posé (moniteur)                                          */
+/* Ordinateur posé (moniteur) */
 /* ------------------------------------------------------------------ */
 
 export function ComputerMockup3D({
@@ -48,8 +48,8 @@ export function ComputerMockup3D({
   priority = false,
   sizes,
   /** Direction vers laquelle l'ÉCRAN FACE (« gauche » ou « droite »)
-   *  — typiquement vers le texte qui accompagne le projet. Le flanc
-   *  opposé devient visible. */
+   * typiquement vers le texte qui accompagne le projet. Le flanc
+   * opposé devient visible. */
   face = "gauche",
   className = "",
 }: {
@@ -116,10 +116,7 @@ export function ComputerMockup3D({
           <span className="mock3d-flanc" aria-hidden="true" />
           <span className="mock3d-coque" aria-hidden="true" />
         </figure>
-        {/* Pied + PLAQUE HORIZONTALE posée à plat (VOLET 34,
-            29/11/2026 — retour de l'éditeur : l'ancienne base
-            elliptique « à moitié circulaire » n'était pas
-            réaliste). Le col trapézoïdal relie le menton à la
+        {/* Pied + PLAQUE HORIZONTALE posée à plat. Le col trapézoïdal relie le menton à la
             plaque ; la face SUPÉRIEURE de la plaque est un vrai
             plan horizontal (rotateX(90°)) et son chant avant
             porte l'épaisseur réelle. */}
@@ -134,7 +131,7 @@ export function ComputerMockup3D({
 }
 
 /* ------------------------------------------------------------------ */
-/* Smartphone en relief                                                */
+/* Smartphone en relief */
 /* ------------------------------------------------------------------ */
 
 export function PhoneMockup3D({
@@ -148,7 +145,7 @@ export function PhoneMockup3D({
   priority = false,
   sizes,
   /** Direction vers laquelle l'ÉCRAN FACE (par défaut « gauche » :
-   *  vers l'aperçu bureau qu'il accompagne). */
+   * vers l'aperçu bureau qu'il accompagne). */
   face = "gauche",
   className = "",
 }: {

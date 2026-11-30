@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * VOLET 18 (25/11/2026) — BOUTON DE SWITCH BILINGUE.
+ * BOUTON DE SWITCH BILINGUE.
  *
  * Bouton ROND (plein cercle) : drapeau de la langue courante à
  * GAUCHE, code de la langue à DROITE (« FR » en français, « EN » en
@@ -10,12 +10,12 @@
  * langue, SANS rechargement, en conservant la page visualisée
  * (voir src/i18n/index.tsx).
  *
- * Deux emplacements (demande de l'éditeur) :
+ * Deux emplacements :
  * - la pilule de navigation du header, À DROITE du bouton
- *   « Démarrer un projet » (bureau uniquement — la pilule est
- *   masquée sous lg) ;
+ * « Démarrer un projet » (bureau uniquement — la pilule est
+ * masquée sous lg) ;
  * - le panneau plein écran du menu hamburger, À GAUCHE du bouton
- *   de fermeture (toutes tailles).
+ * de fermeture (toutes tailles).
  *
  * Drapeaux : SVG inline (aucune image externe, aucun emoji — les
  * emoji-drapeux ne s'affichent pas sous Windows). Union Jack
@@ -54,7 +54,7 @@ export function DrapeauEN({ className = "h-3.5 w-auto" }: { className?: string }
 
 type Props = {
   /** Taille : « header » (pilule de navigation, bureau) ou
-   *  « panneau » (menu plein écran). */
+   * « panneau » (menu plein écran). */
   taille?: "header" | "panneau";
   className?: string;
 };
@@ -71,7 +71,7 @@ export function BoutonLangue({ taille = "header", className = "" }: Props) {
       onClick={bascule}
       aria-label={libelle}
       title={libelle}
-      /* VOLET 34 (29/11/2026) — HOVER = REMPLISSAGE QUI MONTE,
+      /* HOVER = REMPLISSAGE QUI MONTE,
          exactement comme le bouton CTA « Démarrer Un Projet » du
          header (demande de l'éditeur) : même mécanique .btn-fill
          (pseudo-élément ::before qui monte depuis le bas, même
@@ -82,7 +82,7 @@ export function BoutonLangue({ taille = "header", className = "" }: Props) {
       className={`group/btn btn-fill inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#e4e4e4]/25 bg-[#232323] font-semibold text-white transition-[color,border-color] duration-300 hover:border-[#c9baac] hover:text-[#1c1c1c] focus-visible:outline-2 focus-visible:outline-offset-4 [&::before]:bg-[#e4e4e4] ${
         taille === "panneau"
           ? "h-12 px-4 text-[13px] sm:h-14 sm:px-5"
-          : /* VOLET 19 (26/11/2026) — hauteur ALIGNÉE sur le bouton CTA
+          : /* hauteur ALIGNÉE sur le bouton CTA
              * « Démarrer Un Projet » du header (min-h-[52px], demande de
              * l'éditeur : « augmente un peu sa taille pour que sa hauteur
              * vienne avec la hauteur du bouton du CTA du header »). */

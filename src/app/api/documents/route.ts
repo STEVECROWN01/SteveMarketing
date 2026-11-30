@@ -18,18 +18,18 @@ function nonAutorise() {
 }
 
 /** Liste des documents enregistrés (back-office) — réservé à
- *  l'espace administrateur authentifié. */
+ * l'espace administrateur authentifié. */
 export async function GET(req: NextRequest) {
   if (!verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value)) {
     return nonAutorise();
   }
-  /* VOLET 14 : la liste répond TOUJOURS 200 une fois la session
+  /* la liste répond TOUJOURS 200 une fois la session
      ouverte — avec les DRAPEAUX d'état du tableau de bord
      (stockageConfigure / emailConfigure) : quand le stockage n'est
      pas encore configuré, le back-office affiche sa bande
      d'explication au lieu d'une erreur, et la GÉNÉRATION de
      documents reste pleinement opérationnelle.
-     VOLET 30 : emailConfigure ne sert plus aux documents (plus de
+     emailConfigure ne sert plus aux documents (plus de
      copie email — voir /api/documents/pdf) : il renseigne l'état
      des emails des DEMANDES DES VISITEURS (RESEND_API_KEY). */
   if (!isStorageConfigured()) {
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
   if (!d || !["proposition", "devis", "facture"].includes(d?.docType)) {
     return NextResponse.json({ ok: false, error: "Document invalide." }, { status: 422 });
   }
-  /* Proposition commerciale v2 (VOLET 16) : structure en sections,
+  /* Proposition commerciale v2 : structure en sections,
      sans tableau d'items. */
   const estPropV2 = d.docType === "proposition" && d.sections && typeof d.titre === "string";
   if (!Number.isFinite(Number(d?.numeroClient))) {
@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
   }
   try {
     const document = completerDocument(d as Parameters<typeof completerDocument>[0]) as ToutDocument;
-    /* VOLET 23 — ANTI-DOUBLON (garde serveur) : une CRÉATION (aucun
+    /* ANTI-DOUBLON (garde serveur) : une CRÉATION (aucun
      * identifiant fourni) d'un numéro DÉJÀ ENREGISTRÉ est REFUSÉE
      * (demande de l'éditeur : « on ne peut pas générer deux fois le
      * même document — il faut le dire : le document existe déjà »).

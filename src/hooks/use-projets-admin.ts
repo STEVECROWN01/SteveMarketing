@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PROJETS DU PORTFOLIO ÉVOLUTIF — HOOK PARTAGÉ (VOLET 19, 26/11/2026).
+ * PROJETS DU PORTFOLIO ÉVOLUTIF — HOOK PARTAGÉ.
  *
  * Charge UNE fois (cache au niveau du module + abonnés) la liste des
  * projets PUBLIÉS depuis l'espace admin (GET /api/projects) et la met
@@ -12,7 +12,7 @@
  * liste VIDE silencieuse — le site retombe sur ses projets statiques
  * (src/lib/site.ts), jamais de page cassée.
  *
- * VOLET 22 (27/11/2026) — PILOTAGE DES RÉALISATIONS STATIQUES :
+ * PILOTAGE DES RÉALISATIONS STATIQUES :
  * l'API renvoie aussi `statiquesMasques` (identifiants des
  * réalisations du code du site supprimées définitivement ou
  * converties en brouillon depuis l'espace admin). Dans la liste
@@ -47,13 +47,13 @@ export type ProjetSite = {
 };
 
 /* ------------------------------------------------------------------ */
-/* Magasin partagé (une requête pour toute l'application)             */
+/* Magasin partagé (une requête pour toute l'application) */
 /* ------------------------------------------------------------------ */
 
 type Etat = "vide" | "chargement" | "pret" | "erreur";
 
 let projets: ProjetPublic[] = [];
-/* VOLET 22 — identifiants des réalisations STATIQUES masquées
+/* identifiants des réalisations STATIQUES masquées
  * (supprimées définitivement ou converties en brouillon). */
 let masques: string[] = [];
 let etat: Etat = "vide";
@@ -87,11 +87,10 @@ export function rafraichirProjetsAdmin() {
 }
 
 /** Projets publiés depuis l'admin + état de chargement.
- *  (L'état initial capture le magasin AU MONTAGE ; les mises à
- *  jour arrivent par l'abonnement — jamais de setState direct dans
- *  l'effet.) VOLET 22 — expose AUSSI les identifiants des projets
- *  statiques masqués (l'espace admin pilote les réalisations du
- *  code du site : modification, dépublication, suppression). */
+ * (L'état initial capture le magasin AU MONTAGE ; les mises à
+ * jour arrivent par l'abonnement — jamais de setState direct dans
+ * l'effet.) expose AUSSI les identifiants des projets
+ * statiques masqués (l'espace admin pilote les réalisations * code du site : modification, dépublication, suppression). */
 export function useProjetsAdmin(): {
   projets: ProjetPublic[];
   masques: string[];
@@ -111,16 +110,16 @@ export function useProjetsAdmin(): {
 }
 
 /* ------------------------------------------------------------------ */
-/* Liste COMBINÉE : projets statiques (traduits) + projets admin      */
+/* Liste COMBINÉE : projets statiques (traduits) + projets admin */
 /* ------------------------------------------------------------------ */
 
 /** Version anglaise d'un champ admin (retombe sur le français).
- *  VOLET 20 (26/11/2026) — « ce n'est pas à moi de mettre la version
- *  anglaise lors de l'ajout du projet : c'est le site qui s'occupe de
- *  ça, qui traduit ça » : plus de champs anglais dans le back-office —
- *  le champ anglais manuel disparaît, et le SITE traduit lui-même les
- *  textes du projet (couche de traduction globale : une traduction
- *  présente s'applique, sinon le texte français reste affiché). */
+ * « ce n'est pas à moi de mettre la version
+ * anglaise lors de l'ajout du projet : c'est le site qui s'occupe de
+ * ça, qui traduit ça » : plus de champs anglais dans le back-office —
+ * le champ anglais manuel disparaît, et le SITE traduit lui-même les
+ * textes du projet (couche de traduction globale : une traduction
+ * présente s'applique, sinon le texte français reste affiché). */
 function tradAdmin<T extends keyof TraductionProjet>(
   p: ProjetPublic,
   champ: T,
@@ -153,18 +152,18 @@ function versProjetSite(p: ProjetPublic, lang: string): ProjetSite {
 }
 
 /** TOUS les projets du site : les QUATRE projets statiques (ordre et
- *  indices préservés — le hero référence PROJECTS[2]) suivis des
- *  projets publiés depuis l'admin, dans l'ordre chronologique. Les
- *  textes suivent la langue courante (traduction pour les statiques,
- *  champs anglais optionnels pour les admin).
+ * indices préservés — le hero référence PROJECTS[2]) suivis des
+ * projets publiés depuis l'admin, dans l'ordre chronologique. Les
+ * textes suivent la langue courante (traduction pour les statiques,
+ * champs anglais optionnels pour les admin).
  *
- *  VOLET 22 — PILOTAGE DES RÉALISATIONS STATIQUES DEPUIS L'ADMIN :
- *  - un projet statique SUPPRIMÉ ou DÉPUBLIÉ (converti en brouillon)
- *    n'apparaît plus (statiquesMasques) ;
- *  - un projet statique MODIFIÉ depuis l'admin est REMPLACÉ, à SA
- *    POSITION D'ORIGINE, par sa version administrée (même
- *    identifiant) — l'ordre des réalisations ne bouge pas ;
- *  - les autres projets admin s'ajoutent à la suite. */
+ * PILOTAGE DES RÉALISATIONS STATIQUES DEPUIS L'ADMIN :
+ * - un projet statique SUPPRIMÉ ou DÉPUBLIÉ (converti en brouillon)
+ * n'apparaît plus (statiquesMasques) ;
+ * - un projet statique MODIFIÉ depuis l'admin est REMPLACÉ, à SA
+ * POSITION D'ORIGINE, par sa version administrée (même
+ * identifiant) — l'ordre des réalisations ne bouge pas ;
+ * - les autres projets admin s'ajoutent à la suite. */
 export function useTousLesProjets(): {
   projets: ProjetSite[];
   chargement: boolean;

@@ -12,7 +12,7 @@ import {
 } from "@/lib/validation";
 import { SITE } from "@/lib/site";
 import { useRouter } from "@/components/router-context";
-/* VOLET 18 — i18n : libellés, placeholders, options de select et
+/* i18n : libellés, placeholders, options de select et
    messages via t()/tf() ; les messages d'erreur sont stockés FR
    (validation locale ou renvois serveur) et traduits À L'AFFICHAGE —
    les messages zod dynamiques « Minimum N caractères » sont reconnus
@@ -22,32 +22,30 @@ import { useT } from "@/i18n";
 /**
  * Formulaire de demande — trois variantes :
  * - « quote » (page #/demander-un-devis) : REFAITE pour reproduire
- *   EXACTEMENT le widget « New Client Application » de
- *   sheragency.com/request-a-quote (demande de l'éditeur,
- *   15/11/2026 — layout ET design) : carte blanche à ombre douce,
- *   Prénom/Nom en deux colonnes, Email professionnel (icône
- *   enveloppe dans le champ), Téléphone, consentement SMS, trois
- *   questions à choix unique, bouton vert #039855 « Obtenir Un
- *   Devis », pleine largeur, coins 8 px. Champs blancs bordés
- *   #ACACAC, coins 5 px, libellés #2c3345.
+ * EXACTEMENT le widget « New Client Application » de
+ * sheragency.com/request-a-quote (demande de l'éditeur,
+ * layout ET design) : carte blanche à ombre douce,
+ * Prénom/Nom en deux colonnes, Email professionnel (icône
+ * enveloppe dans le champ), Téléphone, consentement SMS, trois
+ * questions à choix unique, bouton vert #039855 « Obtenir Un
+ * Devis », pleine largeur, coins 8 px. Champs blancs bordés
+ * #ACACAC, coins 5 px, libellés #2c3345.
  * - « contact » (page #/contact) : REFAITE pour reproduire
- *   EXACTEMENT le widget « Website Contact Form » de
- *   sheragency.com/contact-us (15/11/2026) : libellés blancs
- *   17 px/500 (Satoshi, letter-spacing 0,34 px, marge basse
- *   15 px) au-dessus d'entrées BLANCHES empilées à bordure
- *   invisible, rangées deux colonnes (nom+téléphone, email+
- *   entreprise), liste déroulante et zone de texte pleine largeur,
- *   bouton pilule blanc (rayon 44 px, hauteur 52 px, demi-largeur,
- *   texte noir 17 px) « Envoyer Mon Message » (18/11/2026 —
- *   ex-« Entrer En Contact » : le libellé décrit désormais
- *   l'action réelle au clic). Après envoi (email
- *   automatique à stevensakpovi@gmail.com), redirection vers la
- *   page dédiée à la réservation d'appel (#/reserver-un-appel).
- * - « audit » (page #/audit-gratuit) : montée le 18/11/2026 —
- *   le bouton « Demander Mon Audit Gratuit » de l'accueil
- *   promettait un audit mais menait au formulaire de contact ;
- *   la page dédiée tient la promesse (l'URL du site actuel y
- *   est un champ obligatoire).
+ * EXACTEMENT le widget « Website Contact Form » de
+ * sheragency.com/contact-us : libellés blancs
+ * 17 px/500 (Satoshi, letter-spacing 0,34 px, marge basse
+ * 15 px) au-dessus d'entrées BLANCHES empilées à bordure
+ * invisible, rangées deux colonnes (nom+téléphone, email+
+ * entreprise), liste déroulante et zone de texte pleine largeur,
+ * bouton pilule blanc (rayon 44 px, hauteur 52 px, demi-largeur,
+ * texte noir 17 px) « Envoyer Mon Message ». Après envoi (email
+ * automatique à stevensakpovi@gmail.com), redirection vers la
+ * page dédiée à la réservation d'appel (#/reserver-un-appel).
+ * - « audit » (page #/audit-gratuit) : montée le —
+ * le bouton « Demander Mon Audit Gratuit » de l'accueil
+ * promettait un audit mais menait au formulaire de contact ;
+ * la page dédiée tient la promesse (l'URL du site actuel y
+ * est un champ obligatoire).
  * Validation frontend (contrôles) + backend (API), protection
  * anti-spam (honeypot + délai), enregistrement fiable et accusé de
  * réception. Aucun secret côté client.
@@ -56,10 +54,10 @@ import { useT } from "@/i18n";
 type FormKind = "quote" | "audit" | "contact";
 
 /** Questions du formulaire de devis — options traduites de
- *  « New Client Application » (sheragency.com) ; libellés
- *  marketing reformulés sans jargon (17/11/2026) : « Faible taux
- *  de conversion » → « Trop peu de visiteurs deviennent clients »,
- *  « Faible volume de trafic » → « Pas assez de visiteurs ». */
+ * « New Client Application » (sheragency.com) ; libellés
+ * marketing reformulés sans jargon : « Faible taux
+ * de conversion » → « Trop peu de visiteurs deviennent clients »,
+ * « Faible volume de trafic » → « Pas assez de visiteurs ». */
 const WHY_NOW_OPTIONS = [
   "Il n'est pas attrayant visuellement",
   "Trop peu de visiteurs deviennent clients",
@@ -82,7 +80,7 @@ const QUOTE_TIMELINES = [
   "Dans 4 mois ou plus",
 ] as const;
 
-/* VOLET 20 (26/11/2026) — PAGES DE DEVIS DÉDIÉES PAR SERVICE.
+/* PAGES DE DEVIS DÉDIÉES PAR SERVICE.
  * Demande de l'éditeur : « par exemple le bouton demander un devis
  * du service de référencement SEO doit diriger vers une page de
  * demande de devis spécialement dédiée pour ce service-là et pour
@@ -181,7 +179,7 @@ export function LeadForm({ kind, service = "site" }: { kind: FormKind; service?:
   const isQuote = kind === "quote";
   const isContact = kind === "contact";
   const isLight = isQuote;
-  /* VOLET 20 — contenu du formulaire de DEVIS selon le service
+  /* contenu du formulaire de DEVIS selon le service
    * (page dédiée Référencement SEO / Publicité Meta Ads). */
   const S = SERVICES_DEVIS[service];
   const [form, setForm] = useState<FormState>(EMPTY);
@@ -195,8 +193,8 @@ export function LeadForm({ kind, service = "site" }: { kind: FormKind; service?:
   const { t, tf, lang } = useT();
 
   /** Traduit un message d'erreur à l'affichage : les messages zod
-   *  dynamiques « Minimum N caractères » (aucune clé possible par N)
-   *  sont reconnus par motif ; les autres passent par t(). */
+   * dynamiques « Minimum N caractères » (aucune clé possible par N)
+   * sont reconnus par motif ; les autres passent par t. */
   const traduitErreur = (message: string) => {
     const m = message.match(/^Minimum (\d+) caractères$/);
     return m && lang === "en" ? `Minimum ${m[1]} characters` : t(message);
@@ -272,7 +270,7 @@ export function LeadForm({ kind, service = "site" }: { kind: FormKind; service?:
     /* Devis — façon « New Client Application » : les réponses aux
        questions à choix unique composent le contenu transmis (le
        formulaire de référence n'a pas de zone de texte libre).
-       VOLET 20 — le SERVICE VISÉ ouvre le message (page de devis
+       le SERVICE VISÉ ouvre le message (page de devis
        dédiée : la demande arrive dans le back-office avec son
        contexte). */
     const quoteMessage = [
@@ -324,7 +322,7 @@ export function LeadForm({ kind, service = "site" }: { kind: FormKind; service?:
 
       if (isContact) {
         // Message de contact : redirection vers la page dédiée à la
-        // réservation d'appel (demande de l'éditeur, 13/11/2026) —
+        // réservation d'appel —
         // les informations ont déjà été transmises par email.
         toast({
           title: t("Message envoyé"),
@@ -379,8 +377,7 @@ export function LeadForm({ kind, service = "site" }: { kind: FormKind; service?:
   const labelQuote = "mb-2 block font-sans text-[15px] font-medium text-[#2c3345]";
   const labelContact = "mb-[15px] block font-display text-[17px] font-medium tracking-[0.34px] text-white";
   const labelBase = isQuote ? labelQuote : isContact ? labelContact : "mb-1.5 block text-sm font-medium text-white";
-  /* Texte d'erreur par variante — accessibilité 1.4.3 (audit intégral du
-     19/11/2026, suite a11y) : #ea384c à 12 px ne faisait que 4,06:1 sur la
+  /* Texte d'erreur par variante — accessibilité 1.4.3 (audit intégral , suite a11y) : #ea384c à 12 px ne faisait que 4,06:1 sur la
      carte blanche du devis et 3,87–4,19:1 sur les fonds sombres (requis
      AA : 4,5:1). Carte blanche → rouge foncé #c53030 (5,47:1) ; fonds
      sombres → rouge clair #f87171 (5,7 à 6,2:1). Même famille de rouge,
@@ -394,7 +391,7 @@ export function LeadForm({ kind, service = "site" }: { kind: FormKind; service?:
     return (
       <div
         id={`${kind}-confirmation`}
-        /* Accessibilité 4.1.3 « Messages d'état » (audit du 19/11/2026) :
+        /* Accessibilité 4.1.3 « Messages d'état » (audit) :
            le toast de succès n'est pas annoncé aux lecteurs d'écran dans
            cette version de Radix (aucune zone aria-live dans le DOM,
            mesuré) — le bloc de confirmation porte désormais role=status :
@@ -612,14 +609,15 @@ export function LeadForm({ kind, service = "site" }: { kind: FormKind; service?:
             </span>
           </label>
 
-          {/* Question 1 — pourquoi maintenant (choix unique, adaptée au
-              service — VOLET 20) */}
+          {/* Question 1 — pourquoi maintenant (choix unique, adaptée au service) */}
           <fieldset>
             <legend className={`${labelBase} px-0`}>
               {t(S.questionPourquoi)}{" "}
               <span className="text-[#2c3345]">*</span>
             </legend>
-            <div className="mt-1 flex flex-col">
+            {/* aria-invalid porte sur le CONTENEUR du groupe : attribut
+                global, annoncé pour l'ensemble des choix. */}
+            <div className="mt-1 flex flex-col" aria-invalid={Boolean(errors.whyNow)}>
               {S.optionsPourquoi.map((option) => (
                 <label key={option} className="sher-choice">
                   <input
@@ -629,7 +627,6 @@ export function LeadForm({ kind, service = "site" }: { kind: FormKind; service?:
                     checked={form.whyNow === option}
                     onChange={set("whyNow")}
                     className="sher-choice-input"
-                    aria-invalid={Boolean(errors.whyNow)}
                   />
                   <span className="sher-choice-dot sher-choice-dot--radio" aria-hidden="true" />
                   <span className="text-[15px] text-[#2c3345]">{t(option)}</span>
@@ -649,7 +646,7 @@ export function LeadForm({ kind, service = "site" }: { kind: FormKind; service?:
               {t("Quel est votre chiffre d'affaires mensuel approximatif\u00A0?")}{" "}
               <span className="text-[#2c3345]">*</span>
             </legend>
-            <div className="mt-1 flex flex-col">
+            <div className="mt-1 flex flex-col" aria-invalid={Boolean(errors.revenue)}>
               {REVENUE_OPTIONS.map((option) => (
                 <label key={option} className="sher-choice">
                   <input
@@ -659,7 +656,6 @@ export function LeadForm({ kind, service = "site" }: { kind: FormKind; service?:
                     checked={form.revenue === option}
                     onChange={set("revenue")}
                     className="sher-choice-input"
-                    aria-invalid={Boolean(errors.revenue)}
                   />
                   <span className="sher-choice-dot sher-choice-dot--radio" aria-hidden="true" />
                   <span className="text-[15px] text-[#2c3345]">{t(option)}</span>
@@ -674,7 +670,7 @@ export function LeadForm({ kind, service = "site" }: { kind: FormKind; service?:
           </fieldset>
 
           {/* Question 3 — échéance (choix unique, facultatif — libellé
-              adapté au service, VOLET 20) */}
+              adapté au service) */}
           <fieldset>
             <legend className={`${labelBase} px-0`}>
               {t(S.questionQuand)}
@@ -757,8 +753,7 @@ export function LeadForm({ kind, service = "site" }: { kind: FormKind; service?:
                 {t("Email professionnel")} <span className="text-white">*</span>
               </label>
               {/* Icône enveloppe au début du champ — comme le champ
-                  email du formulaire de devis (demande de
-                  l'éditeur, 15/11/2026). */}
+                  email du formulaire de devis . */}
               <div className="relative">
                 <Mail
                   className="pointer-events-none absolute left-[15px] top-1/2 h-4 w-4 -translate-y-1/2 text-[#8c8c8c]"
@@ -1066,11 +1061,11 @@ export function LeadForm({ kind, service = "site" }: { kind: FormKind; service?:
         <p
           role="alert"
           className={
-            /* Accessibilité 1.4.3 (audit du 19/11/2026) : #ffdede est
-               conçu pour les fonds sombres (13,6:1) mais devient quasi
-               invisible sur la CARTE BLANCHE du devis (1,25:1). Le texte
-               suit désormais la variante — mesuré après correctif :
-               #c53030 sur la carte ≈ 5,2:1. */
+            /* Accessibilité (contraste 1.4.3) : #ffdede est conçu
+               pour les fonds sombres (13,6:1) mais devient quasi
+               invisible sur la CARTE BLANCHE du devis (1,25:1). Le
+               texte suit la variante mesurée pour la carte :
+               #c53030 ≈ 5,2:1. */
             "mt-5 flex items-start gap-2.5 rounded-lg border border-[#ea384c]/40 bg-[#ea384c]/10 px-4 py-3 text-sm " +
               (isQuote ? "text-[#c53030]" : "text-[#ffdede]")
           }
@@ -1085,7 +1080,7 @@ export function LeadForm({ kind, service = "site" }: { kind: FormKind; service?:
         /* Pilule blanche demi-largeur, rayon 44 px, 17 px — comme
            « Get In Touch » de sheragency.com/contact-us, avec le
            survol à balayage du bouton du header (remplissage
-           progressif #e4e4e4, demande de l'éditeur, 15/11/2026). */
+           progressif #e4e4e4). */
         <div className="mt-9">
           <button
             type="submit"
@@ -1106,13 +1101,13 @@ export function LeadForm({ kind, service = "site" }: { kind: FormKind; service?:
         /* Bouton vert pleine largeur, coins 8 px — comme « Get A
            Quote » (#039855) de sheragency.com/request-a-quote, avec
            le survol à balayage du bouton du header (remplissage
-           progressif vert foncé, demande de l'éditeur, 15/11/2026). */
+           progressif vert foncé). */
         <div className="mt-9">
           <button
             type="submit"
             disabled={submitting}
             className="btn-fill inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-[8px] bg-[#026d43] px-7 font-display text-[17px] font-medium tracking-[0.01em] text-white shadow-[0_1px_2px_rgba(0,0,0,0.12)] transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-3 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 [&::before]:bg-[#024d3a]"
-            /* Accessibilité 1.4.3 (audit du 19/11/2026) : blanc 17 px/500
+            /* Accessibilité 1.4.3 (audit) : blanc 17 px/500
                sur #039855 ne faisait que 3,73:1 (requis AA : 4,5). Le repos
                passe au vert #026d43 — DÉJÀ la couleur de remplissage du
                survol dans cette même bouton (même famille, un cran plus

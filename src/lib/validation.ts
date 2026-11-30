@@ -7,10 +7,10 @@ import { z } from "zod";
 
 export const LEAD_TYPES = ["quote", "audit", "contact"] as const;
 /** Options du champ « Service souhaité » du formulaire — les deux
- *  intitulés les moins évidents pour un prospect portent une
- *  précision entre parenthèses (17/11/2026, chasse au jargon) :
- *  « Landing page » et « Système d'acquisition client » peuvent
- *  prêter à confusion avec « Page de vente » sans cette précision. */
+ * intitulés les moins évidents pour un prospect portent une
+ * précision entre parenthèses :
+ * « Landing page » et « Système d'acquisition client » peuvent
+ * prêter à confusion avec « Page de vente » sans cette précision. */
 export const SERVICE_TYPES = [
   "Site vitrine professionnel",
   "Site web multipages",
@@ -21,7 +21,7 @@ export const SERVICE_TYPES = [
   "Autre / je ne sais pas encore",
 ] as const;
 /** Comment le visiteur a découvert Stevens Akpovi (formulaire de
- *  contact, style sheragency) — canaux réels de l'éditeur. */
+ * contact, style sheragency) — canaux réels de l'éditeur. */
 export const DISCOVERY_SOURCES = [
   "TikTok",
   "Instagram",
@@ -149,7 +149,7 @@ export const leadSchema = z
         });
       }
     }
-    // Devis « New Client Application » (sheragency, 15/11/2026) :
+    // Devis « New Client Application » (sheragency) :
     // le téléphone est requis, comme sur le formulaire de référence.
     if (data.type === "quote" && (!data.phone || data.phone.replace(/\D/g, "").length < 6)) {
       ctx.addIssue({

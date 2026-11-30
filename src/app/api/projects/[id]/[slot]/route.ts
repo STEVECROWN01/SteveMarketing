@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * GET /api/projects/<id>/<desktop|mobile> — IMAGE d'un projet
- * PUBLIÉ (VOLET 19), servie depuis le stockage GitHub privé.
+ * PUBLIÉ, servie depuis le stockage GitHub privé.
  *
  * Public pour les projets PUBLIÉS uniquement (un brouillon n'est
  * jamais exposé : 404). Cache navigateur/edge long (l'image ne

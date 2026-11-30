@@ -3,7 +3,7 @@
 import React from "react";
 
 /**
- * VOLET 35 (30/11/2026) — MOCKUPS DE CAPTURE (bureau + mobile).
+ * MOCKUPS DE CAPTURE (bureau + mobile).
  *
  * Demande de l'éditeur : la capture de la page (audit, détails d'un
  * prospect du scraping) doit être présentée « en mockup desktop et
@@ -12,8 +12,8 @@ import React from "react";
  *
  * Deux cadres simples et lisibles (pas de perspective 3D : la
  * capture doit rester lisible) :
- *  - le MOCKUP BUREAU : fenêtre de navigateur (barre à trois points) ;
- *  - le MOCKUP MOBILE : coque sombre à bords arrondis avec encoche.
+ * - le MOCKUP BUREAU : fenêtre de navigateur (barre à trois points) ;
+ * - le MOCKUP MOBILE : coque sombre à bords arrondis avec encoche.
  * Les deux ÉCRANS ont EXACTEMENT la même hauteur (l'image garde son
  * ratio : 1280 × 800 pour le bureau, 390 × 844 pour le mobile).
  */

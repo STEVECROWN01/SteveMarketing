@@ -1,5 +1,5 @@
 /**
- * VOLET 29 (28/11/2026) — RECHERCHE DU DIRIGEANT D'UNE ENTREPRISE.
+ * RECHERCHE DU DIRIGEANT D'UNE ENTREPRISE.
  *
  * Demande de l'éditeur : parmi les données que l'outil de scraping
  * doit chercher figure « le nom du propriétaire de l'entreprise, s'il
@@ -138,11 +138,11 @@ function chercherDansTexte(html: string): string | undefined {
 }
 
 /** Cherche le nom du dirigeant sur le site web d'une entreprise.
- *  Retourne undefined si le site ne le révèle pas (ce n'est pas grave).
- *  VOLET 32 — `htmlAccueil` : le HTML de la page d'accueil DÉJÀ
- *  téléchargé (le diagnostic du site le lit) — évite de la
- *  télécharger deux fois ; les pages « équipe » restent
- *  explorées ensuite seulement si l'accueil n'a rien donné. */
+ * Retourne undefined si le site ne le révèle pas (ce n'est pas grave).
+ * `htmlAccueil` : le HTML de la page d'accueil DÉJÀ
+ * téléchargé (le diagnostic du site le lit) — évite de la
+ * télécharger deux fois ; les pages « équipe » restent
+ * explorées ensuite seulement si l'accueil n'a rien donné. */
 export async function chercherDirigeant(
   siteWeb: string | undefined,
   htmlAccueil?: string,
@@ -176,12 +176,12 @@ export async function chercherDirigeant(
 }
 
 /** Recherche du dirigeant pour un lot d'entreprises : seules celles
- *  qui ONT un site web sont candidates, au plus `max` sites, par
- *  vagues de `parallele` pages — et le tout dans un BUDGET DE TEMPS
- *  (`budgetMs`) pour que la réponse du scraping reste rapide : quand
- *  le budget est écoulé, les sites restants restent sans dirigeant
- *  (« Non trouvé » — ce n'est pas grave).
- *  Les entreprises sans site restent sans dirigeant. */
+ * qui ONT un site web sont candidates, au plus `max` sites, par
+ * vagues de `parallele` pages — et le tout dans un BUDGET DE TEMPS
+ * (`budgetMs`) pour que la réponse du scraping reste rapide : quand
+ * le budget est écoulé, les sites restants restent sans dirigeant
+ * (« Non trouvé » — ce n'est pas grave).
+ * Les entreprises sans site restent sans dirigeant. */
 export async function enrichirDirigeants<T extends { siteWeb?: string; dirigeant?: string }>(
   entreprises: T[],
   options: { max?: number; parallele?: number; budgetMs?: number } = {},

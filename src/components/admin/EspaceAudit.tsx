@@ -29,12 +29,12 @@ import type { CapturesPage } from "@/lib/audit/capture";
 import { genererEmailAudit, emailEnTexte } from "@/lib/audit/email";
 
 /**
- * VOLET 28 (28/11/2026) — ESPACE « AUDIT » DU BACK-OFFICE.
- * VOLET 29 (28/11/2026 soir) — UN SEUL OUTIL, comme demandé par
+ * ESPACE « AUDIT » DU BACK-OFFICE.
+ * UN SEUL OUTIL, comme demandé par
  * l'éditeur : on colle l'URL, le bouton analyser fait TOUT à la
  * fois et le RAPPORT COMPLET s'affiche à l'écran PAR BLOCS.
  *
- * VOLET 35 (30/11/2026) — L'ANALYSE « STRUCTURE / DESIGN /
+ * L'ANALYSE « STRUCTURE / DESIGN /
  * COPYWRITING / CONVERSION » EST SUPPRIMÉE du système d'audit
  * (demande de l'éditeur : « je ne veux plus de ça. On garde juste
  * l'audit performance et SEO ainsi que la Capture de la page »).
@@ -50,7 +50,7 @@ import { genererEmailAudit, emailEnTexte } from "@/lib/audit/email";
  * l'email PERSONNALISÉ RÉDIGÉ À PARTIR DE L'AUDIT (les axes
  * d'amélioration deviennent les puces de l'email, reformulées pour
  * un lecteur non technique) et du prospect (nom de l'entreprise,
- * dirigeant, email, niche) — prérempli sur l'exemple de l'éditeur,
+ * dirigeant, email, niche) — prérempli sur l'exemple de l'éditeur —
  * il n'attend plus que « copier et envoyer ».
  */
 
@@ -405,11 +405,11 @@ function ResultatSeo({ r }: { r: ReleveSeo }) {
  * ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------
- * CAPTURES DE LA PAGE — VOLET 35 : mockup bureau + mockup mobile,
- * même hauteur, côte à côte (remplace le rapport structure / design
- * / copywriting / conversion, supprimé à la demande de l'éditeur).
- * Les audits d'avant le volet 35 n'ont que la capture bureau
- * (ancien champ design.capture) : elle reste affichée.
+ * CAPTURES DE LA PAGE — mockup bureau + mockup mobile,
+ * même hauteur, côte à côte (remplace l'ancien rapport structure /
+ * design / copywriting / conversion, supprimé). Les audits plus
+ * anciens n'ont que la capture bureau (ancien champ design.capture) :
+ * elle reste affichée.
  * ------------------------------------------------------------------ */
 function BlocCaptures({ audit }: { audit: AuditComplet }) {
   const bureau = audit.captures?.bureau ?? audit.design?.capture;
@@ -437,9 +437,9 @@ export function EspaceAudit({
   toast: TypeToast;
   sessionExpiree: () => void;
   /** L'amorce transmise par l'espace Prospects (bouton « Analyser ») :
-   *  l'URL est PRÉREMPLIE, l'audit démarre directement, et le
-   *  PROSPECT (entreprise, dirigeant, email, niche) personnalise
-   *  l'email proposé à partir du rapport. */
+   * l'URL est PRÉREMPLIE, l'audit démarre directement, et le
+   * PROSPECT (entreprise, dirigeant, email, niche) personnalise
+   * l'email proposé à partir du rapport. */
   amorce?: { url: string; prospect?: ProspectAudit };
 }) {
   const [url, setUrl] = useState("");
@@ -478,9 +478,9 @@ export function EspaceAudit({
     void chargerHistorique();
   }, [chargerHistorique]);
 
-  /* L'audit complet — VOLET 35 : performance et SEO en parallèle,
-   *  puis les CAPTURES de la page (vue bureau + vue mobile) ; plus
-   *  aucune analyse design / copywriting / conversion. */
+  /* L'audit complet — performance et SEO en parallèle,
+   * puis les CAPTURES de la page (vue bureau + vue mobile) ; plus
+   * aucune analyse design / copywriting / conversion. */
   const analyser = useCallback(
     async (urlAnalysee?: string, prospectAnalyse?: ProspectAudit) => {
       const cible = (urlAnalysee ?? url).trim();
@@ -520,7 +520,7 @@ export function EspaceAudit({
           promessePerformance,
           appeler("seo").finally(() => setEtape("Capture de la page (bureau et mobile)…")),
         ]);
-        /* VOLET 35 — les captures (vue bureau + vue mobile)
+        /* les captures (vue bureau + vue mobile)
          * remplacent l'analyse design : elles habillent le rapport
          * en mockups côte à côte. Si la capture échoue, l'audit
          * continue SANS captures (rien ne bloque). */
@@ -569,9 +569,9 @@ export function EspaceAudit({
   );
 
   /* L'amorce de l'espace Prospects (bouton « Analyser » d'un
-   *  prospect) : le champ est rempli, l'audit démarre directement,
-   *  et le PROSPECT est retenu pour personnaliser l'email proposé
-   *  à partir du rapport. */
+   * prospect) : le champ est rempli, l'audit démarre directement,
+   * et le PROSPECT est retenu pour personnaliser l'email proposé
+   * à partir du rapport. */
   useEffect(() => {
     if (amorce?.url) {
       setUrl(amorce.url);
@@ -687,9 +687,9 @@ export function EspaceAudit({
   const axes = audit ? compilerAxes(audit) : [];
 
   /** Ouvre la proposition d'EMAIL : le message est PRÉREMPLI à partir
-   *  du rapport d'audit (les axes d'amélioration deviennent les
-   *  puces) et du prospect (entreprise, dirigeant, email, niche) —
-   *  l'éditeur n'a plus qu'à copier et envoyer. */
+   * du rapport d'audit (les axes d'amélioration deviennent les
+   * puces) et du prospect (entreprise, dirigeant, email, niche) —
+   * l'éditeur n'a plus qu'à copier et envoyer. */
   function ouvrirEmail() {
     if (!audit) return;
     const message = genererEmailAudit(audit);
@@ -831,7 +831,7 @@ export function EspaceAudit({
           <ResultatPerformance r={audit.performance} />
           <TitreBloc libelle="Rapport SEO" note={`${audit.seo.score}/100`} />
           <ResultatSeo r={audit.seo} />
-          {/* VOLET 35 — la capture de la page remplace le rapport
+          {/* la capture de la page remplace le rapport
               structure / design / copywriting / conversion. */}
           <TitreBloc libelle="Capture de la page" note="bureau · mobile" />
           <BlocCaptures audit={audit} />
@@ -941,8 +941,7 @@ export function EspaceAudit({
         })}
       </ModaleContenu>
 
-      {/* L'EMAIL PROPOSÉ — le message PRÉREMPLI, rédigé à partir du
-          rapport d'audit (les axes d'amélioration en puces) et du
+      {/* L'EMAIL PROPOSÉ — le message PRÉREMPLI, rédigé à partir rapport d'audit (les axes d'amélioration en puces) et du
           prospect : il n'y a plus qu'à COPIER et ENVOYER. */}
       <ModaleContenu
         ouvert={emailOuvert}

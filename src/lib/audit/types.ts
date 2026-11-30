@@ -1,15 +1,15 @@
 /**
- * VOLET 28 (28/11/2026) — TYPES DES TROIS OUTILS D'AUDIT.
+ * TYPES DES TROIS OUTILS D'AUDIT.
  *
  * Espace « Audit » du back-office :
- *  - PERFORMANCE : note A-F, scores
- *    Performance et Structure, Web Vitals (LCP, TBT, CLS, FCP),
- *    détails de la page (poids, requêtes par type), audits et
- *    cascade des requêtes ;
- *  - SEO : score sur 100, note A-F, verdict,
- *    familles de critères et plan d'action priorisé ;
- *  - AUDIT COMPLET : design, structure, copywriting et conversion,
- *    avec capture d'écran de la page.
+ * - PERFORMANCE : note A-F, scores
+ * Performance et Structure, Web Vitals (LCP, TBT, CLS, FCP),
+ * détails de la page (poids, requêtes par type), audits et
+ * cascade des requêtes ;
+ * - SEO : score sur 100, note A-F, verdict,
+ * familles de critères et plan d'action priorisé ;
+ * - AUDIT COMPLET : design, structure, copywriting et conversion,
+ * avec capture d'écran de la page.
  */
 
 /* ==================== PERFORMANCE ==================== */
@@ -145,7 +145,7 @@ export type ReleveDesign = {
 /* ==================== Partagé ==================== */
 
 /** Note A-F (barème : A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60,
- *  E ≥ 50, F en dessous). */
+ * E ≥ 50, F en dessous). */
 export function noteDepuisScore(score: number): string {
   if (score >= 90) return "A";
   if (score >= 80) return "B";

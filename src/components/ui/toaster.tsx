@@ -9,7 +9,7 @@ import {
   ToastTitle,
   ToastViewport,
 } from "@/components/ui/toast"
-/* VOLET 20 (26/11/2026) — ICÔNE SYSTÉMATIQUE : chaque toast porte
+/* ICÔNE SYSTÉMATIQUE : chaque toast porte
  * une icône, même quand l'appelant n'en fournit pas (demande de
  * l'éditeur : « tous les toasts notification doivent avoir d'icon
  * dessus (verte ou rouge selon le message ou l'action éffectuée) »).

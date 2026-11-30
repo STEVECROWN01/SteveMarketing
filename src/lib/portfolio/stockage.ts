@@ -1,5 +1,5 @@
 /**
- * PORTFOLIO ÉVOLUTIF — STOCKAGE GITHUB (VOLET 19, 26/11/2026).
+ * PORTFOLIO ÉVOLUTIF — STOCKAGE GITHUB.
  *
  * Même mécanique que les documents commerciaux (lib/documents/
  * github.ts) : chaque projet est un fichier JSON du dossier
@@ -122,7 +122,7 @@ export async function supprimerProjet(id: string): Promise<void> {
 }
 
 /* ------------------------------------------------------------------
- * VOLET 22 (27/11/2026) — SUPPRESSION DÉFINITIVE DES PROJETS
+ * SUPPRESSION DÉFINITIVE DES PROJETS
  * STATIQUES DU SITE (les réalisations du code, demandée deux fois
  * par l'éditeur : « TOUS les projets affichés dans l'espace doivent
  * être modifiables, supprimables et dépubliables — peu importe le
@@ -187,7 +187,7 @@ export async function ajouterSupprimesSite(ids: string[]): Promise<void> {
 }
 
 /** Projet admin → forme PUBLIQUE (URLs d'images servies par l'API,
- *  sans les octets). Utilisé par GET /api/projects. */
+ * sans les octets). Utilisé par GET /api/projects. */
 export function versPublic(p: ProjetAdmin): ProjetPublic {
   const traduction =
     p.traductions && Object.values(p.traductions).some((v) => (v ?? "").trim())

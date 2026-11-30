@@ -1,12 +1,11 @@
 /**
- * VOLET 29 (28/11/2026) — L'ESPACE « PROSPECTS » DU BACK-OFFICE.
+ * L'ESPACE « PROSPECTS » DU BACK-OFFICE.
  *
  * Demande de l'éditeur : les résultats de scraping SÉLECTIONNÉS sont
  * importés dans un espace dédié qui présente TOUS les prospects dans
  * un tableau façon Excel (entreprise, dirigeant, email, téléphone,
  * adresse, site web, message personnalisé, suivi RDV / converti…).
- * Chaque ensemble importé en un clic forme un LOT, séparé du
- * suivant par une ligne en gras plus claire, avec la date et l'heure
+ * Chaque ensemble importé en un clic forme un LOT, séparé * suivant par une ligne en gras plus claire, avec la date et l'heure
  * d'importation affichées VERTICALEMENT au début du lot.
  *
  * Les données sont SAUVEGARDÉES dans le dépôt GitHub privé de
@@ -86,20 +85,18 @@ export type ProspectEnregistre = {
   source: EntrepriseScraped["source"];
   /** Fiche d'origine. */
   urlSource?: string;
-  /** VOLET 32 — diagnostic de la qualité du site web au moment du
-   *  scraping (plateforme, année, score, verdict, problèmes) : le
-   *  « pourquoi ce prospect a besoin de vous » suit le prospect
-   *  jusque dans le classeur Excel. */
+  /** diagnostic de la qualité du site web au moment * scraping (plateforme, année, score, verdict, problèmes) : le
+   * « pourquoi ce prospect a besoin de vous » suit le prospect
+   * jusque dans le classeur Excel. */
   qualiteSite?: QualiteSite;
-  /** VOLET 35 — le site existait mais NE RÉPOND PAS au moment du
-   *  scraping (site cassé) : suit le prospect comme le diagnostic. */
+  /** le site existait mais NE RÉPOND PAS au moment * scraping (site cassé) : suit le prospect comme le diagnostic. */
   siteMuet?: boolean;
-  /** VOLET 34 — réseaux sociaux de l'entreprise détectés sur son
-   *  site (Facebook, Instagram, LinkedIn, X, TikTok, YouTube) :
-   *  ils suivent le prospect dans le classeur. */
+  /** réseaux sociaux de l'entreprise détectés sur son
+   * site (Facebook, Instagram, LinkedIn, X, TikTok, YouTube) :
+   * ils suivent le prospect dans le classeur. */
   reseauxSociaux?: import("@/lib/scraping/types").EntrepriseScraped["reseauxSociaux"];
-  /** VOLET 34 — SCORE PROSPECT composite (0-100) au moment de
-   *  l'import : la priorité de prospection du prospect. */
+  /** SCORE PROSPECT composite (0-100) au moment de
+   * l'import : la priorité de prospection du prospect. */
   scoreProspect?: number;
   /** Date d'import dans l'espace (ISO). */
   importeLe: string;
@@ -118,7 +115,7 @@ export type LotProspects = {
 };
 
 /** Le classeur des prospects : la liste des lots, du plus récent au
- *  plus ancien. */
+ * plus ancien. */
 export type ClasseurProspects = {
   lots: LotProspects[];
 };

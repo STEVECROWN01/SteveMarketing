@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /**
- * VOLET 29 (28/11/2026) — HISTORIQUE DES AUDITS COMPLETS.
+ * HISTORIQUE DES AUDITS COMPLETS.
  *
  * Demande de l'éditeur : les audits sont SAUVEGARDÉS dans le dépôt
  * GitHub privé de stockage du back-office et l'espace Audit garde la
@@ -16,9 +16,9 @@ export const maxDuration = 60;
  * moment (« une autre fois quand on revient dans le dashboard, on
  * pourra toujours voir ces trucs-là »).
  *
- * GET            → { ok, audits } — les audits, du plus récent au
- *                  plus ancien (aperçus allégés).
- * GET  ?id=…     → { ok, audit } — l'audit complet enregistré.
+ * GET → { ok, audits } — les audits, du plus récent au
+ * plus ancien (aperçus allégés).
+ * GET ?id=… → { ok, audit } — l'audit complet enregistré.
  * POST { audit } → enregistre l'audit complet (audits/<id>.json).
  */
 
@@ -79,8 +79,8 @@ export async function POST(req: NextRequest) {
   }
   const body = await req.json().catch(() => null);
   const audit = body?.audit as AuditComplet | undefined;
-  /* VOLET 35 — le bloc design n'existe plus : performance et SEO
-   *  suffisent (les captures sont optionnelles). */
+  /* le bloc design n'existe plus : performance et SEO
+   * suffisent (les captures sont optionnelles). */
   if (!audit || typeof audit.url !== "string" || !audit.performance || !audit.seo) {
     return NextResponse.json({ ok: false, error: "Audit incomplet." }, { status: 422 });
   }

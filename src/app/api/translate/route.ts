@@ -4,7 +4,7 @@ import { verifySessionToken, SESSION_COOKIE } from "@/lib/admin-auth";
 export const runtime = "nodejs";
 
 /**
- * VOLET 18 (25/11/2026) — TRADUCTION DES DEMANDES (BACK-OFFICE).
+ * TRADUCTION DES DEMANDES (BACK-OFFICE).
  *
  * L'éditeur reçoit des demandes de clients anglophones : elles sont
  * affichées TELLES QUELLES (langue d'origine) dans le tableau des
@@ -28,8 +28,8 @@ function nonAutorise() {
 }
 
 /** Découpe un texte en morceaux ≤ tailleMax, aux frontières de
- *  phrases (ponctuation finale suivie d'une espace), sans couper au
- *  milieu d'une phrase quand c'est évitable. */
+ * phrases (ponctuation finale suivie d'une espace), sans couper au
+ * milieu d'une phrase quand c'est évitable. */
 function decouperPhrases(texte: string, tailleMax = 450): string[] {
   const morceaux: string[] = [];
   let courant = "";
@@ -74,7 +74,7 @@ async function traduireMorceau(texte: string, de: string, vers: string): Promise
     throw new Error("Le service de traduction n'a pas renvoyé de résultat.");
   }
   /* L'API échappe parfois les entités HTML — les décode pour un
-   *  affichage texte propre (l'admin est le seul lecteur). */
+   * affichage texte propre (l'admin est le seul lecteur). */
   return traduction
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")

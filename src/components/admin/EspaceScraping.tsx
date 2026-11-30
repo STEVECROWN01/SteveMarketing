@@ -43,62 +43,60 @@ import { PAYS_MONDE } from "@/lib/scraping/pays";
 import { drapeau, indicatif } from "@/lib/scraping/drapeaux";
 
 /**
- * VOLET 27 (28/11/2026) — ESPACE « SCRAPING » DU BACK-OFFICE.
- * VOLET 29 (28/11/2026 soir) — les demandes de l'éditeur :
+ * ESPACE « SCRAPING » DU BACK-OFFICE.
+ * les demandes de l'éditeur :
  *
- *  - DROP-DOWNS TRIÉS PAR ÉTOILES : les catégories puis les niches
- *    s'affichent du mieux noté au moins bien noté (jamais 5 étoiles,
- *    puis 2, puis 4) ;
- *  - LIEU EN DEUX DROP-DOWNS : le PAYS (tous les pays du monde)
- *    d'abord ; la VILLE ne s'active qu'après le pays et présente
- *    les villes du pays choisi ;
- *  - PLUS DE CHAMP « précisez la niche » qui apparaissait : si le
- *    scraping est lancé SANS niche, une MODALE s'ouvre — on y
- *    choisit la niche (drop-down) ou on scrape SANS la préciser, et
- *    le système en tient compte puis la modale se ferme ;
- *  - RÉSULTATS DANS UN ESPACE DÉDIÉ : terminé, le scraping n'affiche
- *    plus ses résultats sous le formulaire — il ouvre la vue
- *    résultats ; chaque prospect porte un bouton « Voir les détails »
- *    qui déplie TOUTES ses données en dessous (un seul déplié à la
- *    fois — cliquer un autre prospect referme le premier) et ce qui
- *    n'a pas été trouvé est marqué « Non trouvé » ;
- *  - IMPORT DES PROSPECTS : on sélectionne les prospects voulus
- *    puis on les importe — ils sont enregistrés (avec un message
- *    (message email personnalisé par niche) dans l'espace Prospects.
+ * - DROP-DOWNS TRIÉS PAR ÉTOILES : les catégories puis les niches
+ * s'affichent du mieux noté au moins bien noté (jamais 5 étoiles,
+ * puis 2, puis 4) ;
+ * - LIEU EN DEUX DROP-DOWNS : le PAYS (tous les pays du monde)
+ * d'abord ; la VILLE ne s'active qu'après le pays et présente
+ * les villes du pays choisi ;
+ * - PLUS DE CHAMP « précisez la niche » qui apparaissait : si le
+ * scraping est lancé SANS niche, une MODALE s'ouvre — on y
+ * choisit la niche (drop-down) ou on scrape SANS la préciser, et
+ * le système en tient compte puis la modale se ferme ;
+ * - RÉSULTATS DANS UN ESPACE DÉDIÉ : terminé, le scraping n'affiche
+ * plus ses résultats sous le formulaire — il ouvre la vue
+ * résultats ; chaque prospect porte un bouton « Voir les détails »
+ * qui déplie TOUTES ses données en dessous (un seul déplié à la
+ * fois — cliquer un autre prospect referme le premier) et ce qui
+ * n'a pas été trouvé est marqué « Non trouvé » ;
+ * - IMPORT DES PROSPECTS : on sélectionne les prospects voulus
+ * puis on les importe — ils sont enregistrés (avec un message
+ * (message email personnalisé par niche) dans l'espace Prospects.
  *
- * VOLET 41 (30/11/2026) — RÉORGANISATION ET CIBLAGE STRICT (demande
- * de l'éditeur) :
- *  - DROPDOWNS ENTIÈREMENT VISIBLES : les panneaux déroulants
- *    mesurent l'espace disponible SOUS le champ ; s'il est
- *    insuffisant (bas de l'écran admin), ils s'ouvrent VERS LE HAUT
- *    et leur hauteur s'ajuste à la place réelle — plus jamais un
- *    dropdown caché ;
- *  - DRAPEAUX ET INDICATIFS dans le drop-down des pays : « 🇫🇷 France
- *    (+33) » au lieu du simple code en lettres ;
- *  - CIBLAGE STRICT : le PAYS (et la VILLE) est envoyé pour les
- *    TROIS outils et VÉRIFIÉ côté serveur — cibler la France ne
- *    renvoie plus d'entreprises du Gabon ou de Chine ; la NICHE est
- *    aussi vérifiée (catégories hors demande écartées) ;
- *  - PAYS + VILLE affichés pour TOUS les outils (plus seulement
- *    Google Maps) ;
- *  - VUE RÉSULTATS RÉORGANISÉE : titre + sous-titre à gauche,
- *    « Nouvelle recherche » à droite sur la même ligne ; bouton
- *    ICÔNE de sélection + bouton Importer sous le titre ; bouton
- *    ICÔNE de filtre sous « Nouvelle recherche » — les boutons de
- *    filtre en ribambelle, le tri et le bouton CSV disparaissent ;
- *  - SÉLECTION : les cases n'apparaissent QUE sur demande (menu du
- *    bouton sélection : tout sélectionner, ou sélectionner un par
- *    un, ou terminer) ;
- *  - DÉTAILS EN MODALE (plus de dépliage sous la carte) ;
- *  - IMPORT DÉDOUBLONNÉ : ce qui existe déjà n'est pas réimporté —
- *    un toast dit combien ont été importés et combien existaient
- *    déjà, et une modale liste les doublons (fermable).
+ * RÉORGANISATION ET CIBLAGE STRICT :
+ * - DROPDOWNS ENTIÈREMENT VISIBLES : les panneaux déroulants
+ * mesurent l'espace disponible SOUS le champ ; s'il est
+ * insuffisant (bas de l'écran admin), ils s'ouvrent VERS LE HAUT
+ * et leur hauteur s'ajuste à la place réelle — plus jamais un
+ * dropdown caché ;
+ * - DRAPEAUX ET INDICATIFS dans le drop-down des pays : « 🇫🇷 France
+ * (+33) » au lieu du simple code en lettres ;
+ * - CIBLAGE STRICT : le PAYS (et la VILLE) est envoyé pour les
+ * TROIS outils et VÉRIFIÉ côté serveur — cibler la France ne
+ * renvoie plus d'entreprises du Gabon ou de Chine ; la NICHE est
+ * aussi vérifiée (catégories hors demande écartées) ;
+ * - PAYS + VILLE affichés pour TOUS les outils (plus seulement
+ * Google Maps) ;
+ * - VUE RÉSULTATS RÉORGANISÉE : titre + sous-titre à gauche,
+ * « Nouvelle recherche » à droite sur la même ligne ; bouton
+ * ICÔNE de sélection + bouton Importer sous le titre ; bouton
+ * ICÔNE de filtre sous « Nouvelle recherche » — les boutons de
+ * filtre en ribambelle, le tri et le bouton CSV disparaissent ;
+ * - SÉLECTION : les cases n'apparaissent QUE sur demande (menu * bouton sélection : tout sélectionner, ou sélectionner un par
+ * un, ou terminer) ;
+ * - DÉTAILS EN MODALE (plus de dépliage sous la carte) ;
+ * - IMPORT DÉDOUBLONNÉ : ce qui existe déjà n'est pas réimporté —
+ * un toast dit combien ont été importés et combien existaient
+ * déjà, et une modale liste les doublons (fermable).
  */
 
 type TypeToast = (t: { title: string; description?: string; variant?: "default" | "destructive" }) => void;
 type FiltreSite = "tous" | "avec" | "sans";
 type Outil = "google-maps" | "instagram" | "linkedin";
-/** VOLET 41 — critères du menu de FILTRE (cases à cocher). */
+/** critères du menu de FILTRE (cases à cocher). */
 type CritereFiltre = "sans-site" | "a-refaire" | "avec-email";
 
 type ReponseScraping = {
@@ -106,7 +104,7 @@ type ReponseScraping = {
   entreprises: EntrepriseScraped[];
   totalTrouvees: number;
   sansSiteWeb: number;
-  /* VOLET 32 — combien de sites jugés « à refaire » (score < 55). */
+  /* combien de sites jugés « à refaire » (score < 55). */
   sitesARefaire?: number;
   avertissement?: string;
   error?: string;
@@ -134,7 +132,7 @@ const OUTILS: { cle: Outil; libelle: string; description: string }[] = [
 ];
 
 /* ------------------------------------------------------------------
- * VOLET 41 — POSITION DES MENUS DÉROULANTS : le panneau mesure
+ * POSITION DES MENUS DÉROULANTS : le panneau mesure
  * l'espace disponible SOUS son déclencheur ; si cet espace est
  * insuffisant (le bas de l'écran admin est proche), le panneau
  * s'ouvre VERS LE HAUT et sa hauteur s'ajuste à la place réelle —
@@ -158,12 +156,12 @@ function usePositionMenu(ouvert: boolean, racine: React.RefObject<HTMLDivElement
       setVersLeHaut(false);
       setHauteurMax(Math.max(180, Math.min(320, dessous - 20)));
     }
-  }, [ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ouvert]);
   return { versLeHaut, hauteurMax };
 }
 
-/** Menu déroulant générique en BOUTON ICÔNE (VOLET 41) : le contenu
- *  est rendu par une fonction qui reçoit « fermer ». */
+/** Menu déroulant générique en BOUTON ICÔNE : le contenu
+ * est rendu par une fonction qui reçoit « fermer ». */
 function MenuIcone({
   titre,
   icone,
@@ -388,8 +386,8 @@ function BoutonFiltreSite({
   const options: { cle: FiltreSite; libelle: string; titre?: string }[] = [
     { cle: "tous", libelle: "Tous" },
     { cle: "sans", libelle: "Sans site web" },
-    /* VOLET 35 — « avec site web » ne cible plus que les sites
-     * CASSÉS ou DÉSUETS (demande de l'éditeur). */
+    /* « avec site web » ne cible plus que les sites
+     * CASSÉS ou DÉSUETS. */
     {
       cle: "avec",
       libelle: "Avec site web",
@@ -415,7 +413,7 @@ function BoutonFiltreSite({
           {o.libelle}
         </button>
       ))}
-      {/* VOLET 35 — précision du ciblage sous le filtre. */}
+      {/* précision du ciblage sous le filtre. */}
       {filtre === "avec" ? (
         <p className="w-full text-[11px] leading-relaxed text-[#c8c8c8]/80">
           Seuls les sites cassés ou désuets — non optimisés, non référencés, qui ne répondent pas
@@ -427,7 +425,7 @@ function BoutonFiltreSite({
 }
 
 /* ------------------------------------------------------------------
- * COMBO DES PAYS — VOLET 35 (30/11/2026) : le champ PAYS devient un
+ * COMBO DES PAYS — le champ PAYS devient un
  * dropdown RECHERCHABLE, exactement comme le dropdown des villes
  * (demande de l'éditeur : « au lieu d'être obligé de défiler pour
  * voir le pays qu'on cherche, on peut aussi saisir le pays
@@ -469,7 +467,7 @@ function ComboPays({
         aria-expanded={ouvert}
         aria-label="Pays des entreprises"
       >
-        {/* VOLET 41 — DRAPEAU + INDICATIF : « 🇫🇷 France (+33) » au
+        {/* DRAPEAU + INDICATIF : « 🇫🇷 France (+33) » au
             lieu du code en lettres (demande de l'éditeur). */}
         <span className="flex min-w-0 flex-1 items-center gap-2">
           {valeur ? (
@@ -582,15 +580,15 @@ function Donnee({
 }
 
 /** Cache des captures par URL (partagé entre les prospectus
- *  dépliés — une URL n'est capturée qu'une fois par session). */
+ * dépliés — une URL n'est capturée qu'une fois par session). */
 const cacheCaptures = new Map<string, CapturesSite>();
 type CapturesSite = { bureau: string; mobile: string };
 
-/** VOLET 35 (30/11/2026) — APERÇU DU SITE D'UN PROSPECT : quand les
- *  DÉTAILS d'une entreprise qui possède un site web sont dépliés,
- *  son site est capturé en vue BUREAU et en vue MOBILE, présenté en
- *  mockups côte à côte, même hauteur, taille moyenne (« pas trop
- *  large pour exploser l'écran » — demande de l'éditeur). */
+/** APERÇU DU SITE D'UN PROSPECT : quand les
+ * DÉTAILS d'une entreprise qui possède un site web sont dépliés,
+ * son site est capturé en vue BUREAU et en vue MOBILE, présenté en
+ * mockups côte à côte, même hauteur, taille moyenne (« pas trop
+ * large pour exploser l'écran » — demande de l'éditeur). */
 function ApercuSite({ url, sessionExpiree }: { url: string; sessionExpiree: () => void }) {
   const [captures, setCaptures] = useState<CapturesSite | null>(cacheCaptures.get(url) ?? null);
   const [chargement, setChargement] = useState(!cacheCaptures.has(url));
@@ -669,7 +667,7 @@ function ApercuSite({ url, sessionExpiree }: { url: string; sessionExpiree: () =
 }
 
 /* ------------------------------------------------------------------
- * VOLET 41 — LES DÉTAILS D'UN PROSPECT EN MODALE (demande de
+ * LES DÉTAILS D'UN PROSPECT EN MODALE (demande de
  * l'éditeur : « lorsqu'on clique dessus que ce soit un modal qui
  * s'affiche, que ce soit dans un modal que les détails vont
  * s'afficher au lieu d'un dépliement ») : TOUTES les données de la
@@ -841,10 +839,10 @@ function ModaleDetailsEntreprise({
   );
 }
 
-/** VOLET 41 — une ligne de résultat : RANGÉE SEULE (plus de bloc
- *  déplié) ; les cases de sélection n'apparaissent qu'en MODE
- *  SÉLECTION (menu du bouton sélection) ; « Voir les détails »
- *  ouvre la MODALE. */
+/** une ligne de résultat : RANGÉE SEULE (plus de bloc
+ * déplié) ; les cases de sélection n'apparaissent qu'en MODE
+ * SÉLECTION (menu du bouton sélection) ; « Voir les détails »
+ * ouvre la MODALE. */
 function CarteEntreprise({
   entreprise,
   selectionnee,
@@ -914,7 +912,7 @@ function CarteEntreprise({
             </p>
           ) : null}
         </div>
-        {/* VOLET 41 — les détails s'ouvrent en MODALE (plus de
+        {/* les détails s'ouvrent en MODALE (plus de
             dépliage sous la carte). */}
         <button
           type="button"
@@ -966,11 +964,10 @@ export function EspaceScraping({
   const [filtreSite, setFiltreSite] = useState<FiltreSite>("tous");
   const [minEmployes, setMinEmployes] = useState(0);
 
-  /* VOLET 41 — SÉLECTION À LA DEMANDE : les cases n'apparaissent QUE
-   *  quand le menu du bouton sélection l'active (tout sélectionner /
-   *  sélectionner un par un) ; les FILTRES vivent dans le menu du
-   *  bouton filtre (cases à cocher : rien de coché = tout) ; le
-   *  « tri » et le bouton CSV disparaissent. */
+  /* SÉLECTION À LA DEMANDE : les cases n'apparaissent QUE
+   * quand le menu du bouton sélection l'active (tout sélectionner /
+   * sélectionner un par un) ; les FILTRES vivent dans le menu * bouton filtre (cases à cocher : rien de coché = tout) ; le
+   * « tri » et le bouton CSV disparaissent. */
   const [modeSelection, setModeSelection] = useState(false);
   const [selection, setSelection] = useState<Set<number>>(new Set());
   const [filtresActifs, setFiltresActifs] = useState<Set<CritereFiltre>>(new Set());
@@ -984,8 +981,8 @@ export function EspaceScraping({
   const nicheObjet: NicheProspection | null = NICHES_PROSPECTION.find((n) => n.cle === nicheCle) ?? null;
   const categorieObjet = CATEGORIES_PROSPECTION.find((c) => c.nom === categorie) ?? null;
   /* Le mot-clé réel envoyé aux outils : celui de la niche choisie ;
-   *  sans niche, le terme par défaut de la catégorie (ou une
-   *  recherche générique) — le système scrape « par défaut ». */
+   * sans niche, le terme par défaut de la catégorie (ou une
+   * recherche générique) — le système scrape « par défaut ». */
   const motCleNiche = nicheObjet
     ? nicheObjet.motsCles
     : categorieObjet
@@ -1029,7 +1026,7 @@ export function EspaceScraping({
   }
 
   /** Lancement du scraping — la niche est optionnelle : sans niche,
-   *  la modale propose de la préciser ou de scraper sans. */
+   * la modale propose de la préciser ou de scraper sans. */
   function lancer() {
     if (chargement) return;
     if (!nicheCle) {
@@ -1049,7 +1046,7 @@ export function EspaceScraping({
         : "entreprise";
     const cible = outil;
     const lieuComplet = ville ? `${ville}, ${pays}` : pays;
-    /* VOLET 41 — PAYS et VILLE envoyés pour les TROIS outils : le
+    /* PAYS et VILLE envoyés pour les TROIS outils : le
      * serveur VÉRIFIE le pays (et la ville) sur chaque entreprise —
      * cibler un pays ne renvoie QUE ses entreprises. */
     const ciblage = { pays: pays.trim(), ville: ville.trim() };
@@ -1102,7 +1099,7 @@ export function EspaceScraping({
       setSelection(new Set());
       setDetailEntreprise(null);
       setDoublonsImport(null);
-      /* VOLET 41 : les cases de sélection et les filtres repartent
+      /* les cases de sélection et les filtres repartent
        * de zéro à chaque nouvelle recherche. */
       setModeSelection(false);
       setFiltresActifs(new Set());
@@ -1135,9 +1132,9 @@ export function EspaceScraping({
     });
   }
 
-  /** VOLET 41 — FILTRE DU MENU (cases à cocher) : RIEN de coché →
-   *  TOUS les résultats ; des critères cochés → les entreprises qui
-   *  correspondent à AU MOINS un critère coché (union). */
+  /** FILTRE DU MENU (cases à cocher) : RIEN de coché →
+   * TOUS les résultats ; des critères cochés → les entreprises qui
+   * correspondent à AU MOINS un critère coché (union). */
   function passeFiltreResultat(e: EntrepriseScraped): boolean {
     if (filtresActifs.size === 0) return true;
     for (const critere of filtresActifs) {
@@ -1159,7 +1156,7 @@ export function EspaceScraping({
   }
 
   function toutSelectionner() {
-    /* VOLET 32 — « Tout sélectionner » porte sur la liste AFFICHÉE
+    /* « Tout sélectionner » porte sur la liste AFFICHÉE
      * (après filtres) : ce qu'on voit, c'est ce qu'on sélectionne. */
     const toutes = resultats?.entreprises ?? [];
     const affichees = toutes
@@ -1178,10 +1175,10 @@ export function EspaceScraping({
     }
   }
 
-  /** VOLET 41 — IMPORT DÉDOUBLONNÉ : ce qui existe déjà dans
-   *  l'espace Prospects n'est PAS réimporté ; le toast dit combien
-   *  ont été importés et combien existaient déjà, et une modale
-   *  LISTE les doublons (fermable) — demande de l'éditeur. */
+  /** IMPORT DÉDOUBLONNÉ : ce qui existe déjà dans
+   * l'espace Prospects n'est PAS réimporté ; le toast dit combien
+   * ont été importés et combien existaient déjà, et une modale
+   * LISTE les doublons (fermable) — demande de l'éditeur. */
   async function importer() {
     if (chargement || importEnCours || selection.size === 0) return;
     const liste = resultats?.entreprises ?? [];
@@ -1257,7 +1254,7 @@ export function EspaceScraping({
     }
   }
 
-  /* ============ LA VUE RÉSULTATS — VOLET 41, RÉORGANISÉE ============
+  /* ============ LA VUE RÉSULTATS —, RÉORGANISÉE ============
    * Ligne 1 : TITRE + SOUS-TITRE à gauche, « Nouvelle recherche »
    * TOTALEMENT à droite sur la même ligne. Ligne 2 : bouton ICÔNE
    * de sélection + bouton IMPORTER sous le titre ; bouton ICÔNE de
@@ -1434,7 +1431,7 @@ export function EspaceScraping({
           )}
         </div>
 
-        {/* Détails d'un prospect — EN MODALE (VOLET 41). */}
+        {/* Détails d'un prospect — EN MODALE. */}
         <ModaleDetailsEntreprise
           entreprise={detailEntreprise}
           onClose={() => setDetailEntreprise(null)}
@@ -1564,7 +1561,7 @@ export function EspaceScraping({
           </div>
         ) : null}
 
-        {/* VOLET 41 — PAYS et VILLE pour LES TROIS OUTILS : le pays
+        {/* PAYS et VILLE pour LES TROIS OUTILS : le pays
             (drapeau + indicatif) et la ville sont VÉRIFIÉS côté
             serveur sur chaque entreprise scrapée — Google Maps exige
             le lieu de toute façon ; Instagram et LinkedIn ciblent

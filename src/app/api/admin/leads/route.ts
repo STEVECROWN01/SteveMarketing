@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verifySessionToken, SESSION_COOKIE } from "@/lib/admin-auth";
-/* VOLET 20 (26/11/2026) — STOCKAGE GITHUB DES DEMANDES : la rubrique
+/* STOCKAGE GITHUB DES DEMANDES : la rubrique
    « Demandes » du back-office liste la FUSION base de données +
    dossier privé `demandes/` du dépôt GitHub (dédupliquée par
    identifiant, la plus récente en tête). Sans base configurée, les
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Non autorisé." }, { status: 401 });
   }
 
-  /* VOLET 20 — demandes du dossier privé GitHub (tolérant : liste
+  /* demandes du dossier privé GitHub (tolérant : liste
    * vide si le stockage n'est pas configuré). */
   const demandesGithub = await listerDemandes();
 
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
   for (const d of demandesGithub) parId.set(d.id, d);
   for (const d of demandesBase) parId.set(d.id, { ...parId.get(d.id), ...d });
 
-  /* VOLET 31 — CORRECTIF : la base Prisma renvoie createdAt en
+  /* CORRECTIF : la base Prisma renvoie createdAt en
    * objet Date (pas une chaîne) — la fusion avec les demandes
    * GitHub (chaînes ISO) faisait échouer le tri (localeCompare
    * introuvable sur Date) et renvoyait un 500 dès QU'UNE base est

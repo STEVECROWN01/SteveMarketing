@@ -1,15 +1,14 @@
 /**
- * VOLET 27 (28/11/2026) — OUTILS DE SCRAPING POUR LA PROSPECTION.
+ * OUTILS DE SCRAPING POUR LA PROSPECTION.
  *
  * Trois outils de prospection (Google Maps, Instagram, LinkedIn) :
- *  - fiches d'entreprises PAR LIEU ET PAR NICHE (outil « Google Maps ») ;
- *  - pages d'entreprises Instagram (bio, catégorie, email, site web…) ;
- *  - pages d'entreprises LinkedIn (industrie, employés, siège, site…).
+ * - fiches d'entreprises PAR LIEU ET PAR NICHE (outil « Google Maps ») ;
+ * - pages d'entreprises Instagram (bio, catégorie, email, site web…) ;
+ * - pages d'entreprises LinkedIn (industrie, employés, siège, site…).
  *
  * Champs demandés par l'éditeur, pour CHAQUE outil (ceux disponibles
  * selon la source) : nom de l'entreprise, ce qu'elle fait (niche /
- * bio), localisation (pays au minimum), email, téléphone, lien du
- * site web, nombre d'employés — plus le FILTRE « avec site web /
+ * bio), localisation (pays au minimum), email, téléphone, lien * site web, nombre d'employés — plus le FILTRE « avec site web /
  * sans site web » : c'est en fonction de ce filtre que l'outil scrape.
  */
 
@@ -24,9 +23,9 @@ export type EntrepriseScraped = {
   nom: string;
   /** Ce que fait l'entreprise : catégorie / industrie / niche. */
   niche: string;
-  /** VOLET 29 — clé de la niche du fichier de prospection quand la
-   *  recherche en partait (ex. « #11 ») : sert à adapter le message
-   *  personnalisé envoyé au prospect. */
+  /** clé de la niche du fichier de prospection quand la
+   * recherche en partait (ex. « #11 ») : sert à adapter le message
+   * personnalisé envoyé au prospect. */
   nicheProspection?: string;
   /** Description / bio (ce que fait l'entreprise). */
   bio?: string;
@@ -34,7 +33,7 @@ export type EntrepriseScraped = {
   localisation?: string;
   /** Pays seul (quand disponible séparément). */
   pays?: string;
-  /** VOLET 29 — adresse complète de l'entreprise (quand disponible). */
+  /** adresse complète de l'entreprise (quand disponible). */
   adresse?: string;
   /** Numéro de téléphone (si disponible). */
   telephone?: string;
@@ -44,24 +43,24 @@ export type EntrepriseScraped = {
   siteWeb?: string;
   /** Nombre d'employés (LinkedIn) ou taille d'audience, si connu. */
   employes?: string;
-  /** VOLET 29 — nom du dirigeant / propriétaire de l'entreprise
-   *  (recherché sur son site web — « s'il le trouve » ; sinon absent
-   *  et l'espace affiche « Non trouvé »). */
+  /** nom du dirigeant / propriétaire de l'entreprise
+   * (recherché sur son site web — « s'il le trouve » ; sinon absent
+   * et l'espace affiche « Non trouvé »). */
   dirigeant?: string;
-  /** VOLET 29 — horaires d'ouverture (quand disponibles). */
+  /** horaires d'ouverture (quand disponibles). */
   horaires?: string;
-  /** VOLET 29 — ancienneté de l'entreprise : depuis quand elle
-   *  existe (quand la source la publie). */
+  /** ancienneté de l'entreprise : depuis quand elle
+   * existe (quand la source la publie). */
   anciennete?: string;
   /** Identifiant public (username Instagram / slug LinkedIn). */
   contact?: string;
   /** Lien de la fiche d'origine (page publique). */
   urlSource?: string;
-  /** VOLET 34 (29/11/2026) — RÉSEAUX SOCIAUX de l'entreprise détectés
-   *  sur son site web (liens <a> et JSON-LD sameAs) — comme les
-   *  enrichissements des meilleurs scrapeurs (Outscraper, Apify,
-   *  GoHighLevel) : Facebook, Instagram, LinkedIn, X, TikTok,
-   *  YouTube. */
+  /** RÉSEAUX SOCIAUX de l'entreprise détectés
+   * sur son site web (liens <a> et JSON-LD sameAs) — comme les
+   * enrichissements des meilleurs scrapeurs (Outscraper, Apify,
+   * GoHighLevel) : Facebook, Instagram, LinkedIn, X, TikTok,
+   * YouTube. */
   reseauxSociaux?: {
     facebook?: string;
     instagram?: string;
@@ -70,22 +69,22 @@ export type EntrepriseScraped = {
     tiktok?: string;
     youtube?: string;
   };
-  /** VOLET 34 — SCORE PROSPECT composite (modèle GoHighLevel
-   *  « Prospect Score ») : priorité du prospect pour la prospection,
-   *  de 0 à 100 — combine l'absence de site, le diagnostic de son
-   *  site, sa joignabilité (email, téléphone), l'ancienneté et les
-   *  réseaux sociaux. Calculé pour TOUTE entreprise scrapée. */
+  /** SCORE PROSPECT composite (modèle GoHighLevel
+   * « Prospect Score ») : priorité du prospect pour la prospection,
+   * de 0 à 100 — combine l'absence de site, le diagnostic de son
+   * site, sa joignabilité (email, téléphone), l'ancienneté et les
+   * réseaux sociaux. Calculé pour TOUTE entreprise scrapée. */
   scoreProspect?: number;
-  /** VOLET 32 — diagnostic de la qualité du site web (quand la
-   *  page d'accueil a pu être lue) : plateforme, année de mise à
-   *  jour, HTTPS, mobile, score 0-100, verdict et problèmes —
-   *  c'est le « pourquoi ce prospect a besoin de vous ». */
+  /** diagnostic de la qualité du site web (quand la
+   * page d'accueil a pu être lue) : plateforme, année de mise à
+   * jour, HTTPS, mobile, score 0-100, verdict et problèmes —
+   * c'est le « pourquoi ce prospect a besoin de vous ». */
   qualiteSite?: import("./qualite-site").QualiteSite;
-  /** VOLET 35 (30/11/2026) — le site web existe mais NE RÉPOND PAS
-   *  (délai dépassé, erreur serveur) : c'est un site CASSÉ — exactement
-   *  la cible demandée par l'éditeur (« des sites web qui ne
-   *  répondent pas, qui sont broken »). Positionné quand le
-   *  diagnostic a été TENTÉ et a échoué. */
+  /** le site web existe mais NE RÉPOND PAS
+   * (délai dépassé, erreur serveur) : c'est un site CASSÉ — exactement
+   * la cible demandée par l'éditeur (« des sites web qui ne
+   * répondent pas, qui sont broken »). Positionné quand le
+   * diagnostic a été TENTÉ et a échoué. */
   siteMuet?: boolean;
   /** Le site web est-il présent ? (calculé par l'outil) */
   siteWebPresent: boolean;

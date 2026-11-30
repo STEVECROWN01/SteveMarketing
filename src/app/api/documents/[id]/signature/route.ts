@@ -15,20 +15,20 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /**
- * VOLET 20 (26/11/2026) — DEVIS SIGNÉ.
+ * DEVIS SIGNÉ.
  *
  * Demande de l'éditeur : « pour marquer un devis signé, il faut
  * uploader le devis signé. Et c'est ce devis signé qui sera ajouté
  * dans la partie des devis signés. Et automatiquement le devis
  * sera marqué. »
  *
- *  - POST : téléverse le PDF signé (dossier privé devis-signes/),
- *    marque le devis « signé » (métadonnées dans son JSON — le
- *    fichier lui-même ne vit PAS dans le JSON, les listes restent
- *    légères) ;
- *  - GET : télécharge le PDF signé du devis ;
- *  - DELETE : retire la marque (et le fichier) sans supprimer le
- *    devis.
+ * - POST : téléverse le PDF signé (dossier privé devis-signes/),
+ * marque le devis « signé » (métadonnées dans son JSON — le
+ * fichier lui-même ne vit PAS dans le JSON, les listes restent
+ * légères) ;
+ * - GET : télécharge le PDF signé du devis ;
+ * - DELETE : retire la marque (et le fichier) sans supprimer le
+ * devis.
  *
  * Réservé à l'espace administrateur authentifié.
  */
@@ -69,7 +69,7 @@ export async function POST(
     );
   }
 
-  /* VOLET 21 (27/11/2026) — VALIDATION DU CONTENU (demande de
+  /* VALIDATION DU CONTENU (demande de
    * l'éditeur : « lors du téléversement du devis signé, il faut
    * vérifier que le document téléversé correspond bien au devis
    * généré — et refuser tout autre document ») : le PDF doit être

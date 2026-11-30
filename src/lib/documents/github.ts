@@ -1,5 +1,5 @@
 /**
- * Stockage des documents — VOLET 14 (24/11/2026).
+ * Stockage des documents — .
  *
  * RÉPONSE À LA QUESTION DE L'ÉDITEUR : « puisque le PostgreSQL de
  * Railway est payant, j'aimerais savoir s'il est possible de
@@ -17,18 +17,18 @@
  * redéployer le site à chaque document enregistré.
  *
  * Variables d'environnement serveur (voir DEPLOIEMENT.md) :
- *   GITHUB_DOCS_TOKEN   — jeton d'accès GitHub (portée « repo »)
- *   GITHUB_DOCS_REPO    — dépôt de stockage
- *                         (défaut : STEVECROWN01/SteveMarketing-Documents)
- *   GITHUB_DOCS_BRANCH  — branche (défaut : main)
+ * GITHUB_DOCS_TOKEN — jeton d'accès GitHub (portée « repo »)
+ * GITHUB_DOCS_REPO — dépôt de stockage
+ * (défaut : STEVECROWN01/SteveMarketing-Documents)
+ * GITHUB_DOCS_BRANCH — branche (défaut : main)
  */
 
 import type { DocumentRecord } from "./types";
 import type { PropositionRecord } from "./proposition";
 import { buildIdDocument, buildNumero } from "./format";
 
-/** Tout document commercial (gabarit historique OU proposition
- *  commerciale v2 — VOLET 16). */
+/** Tout document commercial : gabarit historique OU proposition
+ * commerciale v2. */
 export type ToutDocument = DocumentRecord | PropositionRecord;
 
 const API = "https://api.github.com";
@@ -47,7 +47,7 @@ export function isStorageConfigured(): boolean {
 }
 
 /** Configuration de stockage (dépôt, branche, jeton présent) —
- *  partagée avec le stockage du PORTFOLIO (VOLET 19). */
+ * partagée avec le stockage du PORTFOLIO. */
 export function getConfigStockage() {
   return { ...getConfig(), configure: isStorageConfigured() };
 }
@@ -61,7 +61,7 @@ function messageStockageNonConfigure(): string {
 }
 
 /* ------------------------------------------------------------------
- * VOLET 35 (30/11/2026) — LE « BUG VERCEL » EXPLIQUÉ ET CORRIGÉ.
+ * LE « BUG VERCEL » EXPLIQUÉ ET CORRIGÉ.
  *
  * Mesuré le 30/11 : l'API GitHub renvoie PAR INTERMITTENCE des 404
  * sur les chemins /repos/{owner}/{name}/… alors que le jeton est
@@ -74,13 +74,13 @@ function messageStockageNonConfigure(): string {
  * Les chemins par IDENTIFIANT NUMÉRIQUE (/repositories/{id}/…), eux,
  * ne sont PAS touchés (vérifié : lecture, écriture et suppression
  * fonctionnent pendant la panne). La stratégie :
- *  1. appeler le chemin classique /repos/{repo}/… ;
- *  2. en cas de 404 / 429 / 5xx, rejouer (backoff court) ;
- *  3. si ça persiste, résoudre l'IDENTIFIANT du dépôt (via
- *     /user/repos, épargné par la panne) et rappeler via
- *     /repositories/{id}/… ;
- *  4. un VRAI 404 (fichier absent) ressort en 404 : le comportement
- *     du code appelant ne change pas.
+ * 1. appeler le chemin classique /repos/{repo}/… ;
+ * 2. en cas de 404 / 429 / 5xx, rejouer (backoff court) ;
+ * 3. si ça persiste, résoudre l'IDENTIFIANT du dépôt (via
+ * /user/repos, épargné par la panne) et rappeler via
+ * /repositories/{id}/… ;
+ * 4. un VRAI 404 (fichier absent) ressort en 404 : le comportement
+ * du code appelant ne change pas.
  * ------------------------------------------------------------------ */
 
 /** Identifiant numérique du dépôt de stockage (résolu une fois). */
@@ -113,9 +113,9 @@ async function resoudreIdDepot(): Promise<string | null> {
   return null;
 }
 
-/** Appel brut à l'API GitHub Contents — VOLET 19 : EXPORTÉ pour le
- *  stockage du PORTFOLIO (mêmes dépôt privé, jeton et branche que
- *  les documents commerciaux). */
+/** Appel brut à l'API GitHub Contents — EXPORTÉ pour le
+ * stockage du PORTFOLIO (mêmes dépôt privé, jeton et branche que
+ * les documents commerciaux). */
 export async function gh(chemin: string, init: RequestInit = {}): Promise<Response> {
   const { token, repo } = getConfig();
   const tete = {
@@ -236,7 +236,7 @@ export async function deleteDocument(id: string): Promise<void> {
 }
 
 /* ------------------------------------------------------------------
- * VOLET 20 (26/11/2026) — FICHIERS AVANCÉS DANS LE DÉPÔT PRIVÉ.
+ * FICHIERS AVANCÉS DANS LE DÉPÔT PRIVÉ.
  *
  * Utilisé par le PORTFOLIO (projets), les DEVIS SIGNÉS (PDF
  * téléversés) et les DEMANDES du site (formulaires publics) : un
@@ -248,7 +248,7 @@ export async function deleteDocument(id: string): Promise<void> {
  * ------------------------------------------------------------------ */
 
 /** Enregistre (crée ou met à jour) un fichier du dépôt privé.
- *  `contenuBase64` SANS préfixe data:. */
+ * `contenuBase64` SANS préfixe data:. */
 export async function enregistrerFichier(
   chemin: string,
   contenuBase64: string,
@@ -315,7 +315,7 @@ export async function supprimerFichier(chemin: string, message: string): Promise
 }
 
 /** Liste les entrées d'un dossier du dépôt privé (nom + type, tels
- *  que renvoyés par l'API Contents). */
+ * que renvoyés par l'API Contents). */
 export async function listerDossier(
   dossier: string,
 ): Promise<{ name: string; type: string }[]> {
@@ -330,8 +330,8 @@ export async function listerDossier(
 }
 
 /** Complète un document partiel en enregistrement complet
- *  (identifiant, numéro, horodatages) — gabarit historique comme
- *  proposition commerciale v2. */
+ * (identifiant, numéro, horodatages) — gabarit historique comme
+ * proposition commerciale v2. */
 export function completerDocument<
   T extends {
     docType: "proposition" | "devis" | "facture";

@@ -1,5 +1,5 @@
 /**
- * VOLET 29 (précision du 28/11/2026, nuit) — L'EMAIL PROPOSÉ À PARTIR
+ * (précision du , nuit) — L'EMAIL PROPOSÉ À PARTIR
  * DE L'AUDIT COMPLET.
  *
  * Demande de l'éditeur : l'email n'est plus une colonne du tableau
@@ -39,7 +39,7 @@ export type MessageEmail = {
  * l'action pour la prise de RDV. », « Un design moderne… »).
  * ------------------------------------------------------------------ */
 
-/* VOLET 35 (30/11/2026) — l'analyse structure / design / copywriting
+/* l'analyse structure / design / copywriting
  * / conversion est supprimée de l'audit : les puces de l'email ne
  * viennent plus que des axes PERFORMANCE et SEO (les puces de
  * secours complètent le message). */
@@ -90,7 +90,7 @@ const PUCES_DE_SECOURS = [
 ];
 
 /** Devine la niche du fichier la plus proche d'un libellé de niche
- *  scrapée (repli quand la clé du fichier manque). */
+ * scrapée (repli quand la clé du fichier manque). */
 function nicheProche(nicheScrapee: string | undefined): string | undefined {
   const n = (nicheScrapee || "").toLowerCase();
   if (!n) return undefined;
@@ -106,8 +106,8 @@ function nicheProche(nicheScrapee: string | undefined): string | undefined {
 }
 
 /** Convertit les axes d'amélioration de l'audit en puces concrètes,
- *  par ordre de priorité (les plus impactantes d'abord), sans
- *  doublon — au plus 5, comme l'exemple de l'éditeur. */
+ * par ordre de priorité (les plus impactantes d'abord), sans
+ * doublon — au plus 5, comme l'exemple de l'éditeur. */
 function compilerPuces(audit: AuditComplet): string[] {
   const axes: AxeAmelioration[] = compilerAxes(audit);
   const puces: string[] = [];
@@ -122,7 +122,7 @@ function compilerPuces(audit: AuditComplet): string[] {
     return [...PUCES_DE_SECOURS];
   }
   /* Complète avec les puces de secours si l'audit n'a donné qu'une
-   *  ou deux puces, pour un email aussi étoffé que l'exemple. */
+   * ou deux puces, pour un email aussi étoffé que l'exemple. */
   for (const secours of PUCES_DE_SECOURS) {
     if (puces.length >= 3) break;
     if (!puces.includes(secours)) puces.push(secours);
@@ -131,16 +131,16 @@ function compilerPuces(audit: AuditComplet): string[] {
 }
 
 /** Rédige l'email proposé pour un audit complet — sur le gabarit de
- *  l'exemple de l'éditeur, personnalisé selon le prospect et les
- *  améliorations identifiées par l'audit. */
+ * l'exemple de l'éditeur, personnalisé selon le prospect et les
+ * améliorations identifiées par l'audit. */
 export function genererEmailAudit(audit: AuditComplet): MessageEmail {
   const prospect = audit.prospect;
   const entreprise = (prospect?.nom || audit.hote || "votre entreprise").trim();
   const dirigeant = prospect?.dirigeant?.trim();
   const email = prospect?.email?.trim() || "";
   /* La niche : celle du fichier si la clé est là, sinon la plus
-   *  proche de la niche scrapée — pour le bénéfice de la phrase
-   *  « notamment sur… ». */
+   * proche de la niche scrapée — pour le bénéfice de la phrase
+   * « notamment sur… ». */
   const cleNiche = prospect?.nicheProspection ?? nicheProche(prospect?.niche);
   const benefice = argumentaireDe(cleNiche)?.benefice ?? "plus de clients";
 
@@ -178,7 +178,7 @@ export function genererEmailAudit(audit: AuditComplet): MessageEmail {
 }
 
 /** L'email complet en texte brut (tel que copié dans le
- *  presse-papiers), en-têtes compris — le format de l'exemple. */
+ * presse-papiers), en-têtes compris — le format de l'exemple. */
 export function emailEnTexte(message: MessageEmail): string {
   const lignes = message.a ? [`À : ${message.a}`] : ["À : (email de l'entreprise)"];
   lignes.push(`Objet : ${message.objet}`, `De : ${message.de}`, "", message.corps);

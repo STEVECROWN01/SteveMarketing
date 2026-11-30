@@ -4,17 +4,17 @@ import React from "react";
 import { Star } from "lucide-react";
 import { Reveal, RevealText } from "@/components/motion/Reveal";
 import { LeadForm, type ServiceDevis } from "@/components/forms/LeadForm";
-/* VOLET 18 — i18n : textes inline via t()/tf() ; la phrase croisée
+/* i18n : textes inline via t/tf ; la phrase croisée
    « Vous préférez commencer par une conversation ?… » est traduite
    ENTIÈRE (clé complète) puis découpée sur le libellé du lien pour
    reconstruire le JSX (convention RECONSTITUTION de trad-ui-en.ts). */
 import { useT } from "@/i18n";
 
 /** Icône « coche pleine » (icon-park-solid:check-one) — celle de la
- *  liste de bénéfices de sheragency.com, reproduite en inline SVG
- *  (aucune requête réseau) ; cercle dans l'accent du site #e4e4e4
- *  (purge du beige, 13/11/2026 — la coche de la référence est
- *  beige) et coche sombre, comme la référence. */
+ * liste de bénéfices de sheragency.com, reproduite en inline SVG
+ * (aucune requête réseau) ; cercle dans l'accent du site #e4e4e4
+ * (purge du beige, — la coche de la référence est
+ * beige) et coche sombre, comme la référence. */
 function CheckOne({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 31 30" fill="none" className={className} aria-hidden="true">
@@ -35,22 +35,21 @@ function CheckOne({ className = "" }: { className?: string }) {
  * calquée sur « /request-a-quote » de sheragency.com : page claire,
  * grand titre centré, sous-texte, trois bénéfices à cocher (icône
  * coche pleine, empilés verticalement — exactement comme la
- * référence, demande de l'éditeur, 15/11/2026), badge de note
+ * référence, demande de l'éditeur), badge de note
  * 4,9/5, puis le formulaire de devis — reproduit EXACTEMENT le
- * widget « New Client Application » de la référence (15/11/2026) :
+ * widget « New Client Application » de la référence :
  * carte blanche à ombre douce, Prénom/Nom sur deux colonnes,
  * consentement SMS, questions à choix unique et bouton vert
  * « Obtenir Un Devis » pleine largeur.
  *
- * VOLET 20 (26/11/2026) — PAGES DE DEVIS DÉDIÉES PAR SERVICE
+ * PAGES DE DEVIS DÉDIÉES PAR SERVICE
  * (demande de l'éditeur : « tous les boutons de demande de devis
  * redirigent vers la demande de devis de conception de site web.
  * Or par exemple sur la page de référencement et la page de
  * publicité Meta Ads… il s'agit d'autres services… il faut qu'on
  * crée des pages dédiées… très bien adaptées tout en concevant et
  * respectant le design du site web ») : la page s'adapte au SERVICE —
- * sur-titre, titre, introduction, bénéfices et questions du
- * formulaire. Le variant « site » (#/demander-un-devis, défaut)
+ * sur-titre, titre, introduction, bénéfices et questions * formulaire. Le variant « site » (#/demander-un-devis, défaut)
  * garde les textes historiques MOT POUR MOT.
  */
 const BENEFITS: Record<ServiceDevis, string[]> = {
@@ -74,7 +73,7 @@ const BENEFITS: Record<ServiceDevis, string[]> = {
 export function DevisPage({ service = "site" }: { service?: ServiceDevis }) {
   const { t } = useT();
 
-  /* VOLET 20 — contenus par service ; le variant « site » garde les
+  /* contenus par service ; le variant « site » garde les
    * textes historiques. */
   const eyebrow =
     service === "seo"
@@ -142,8 +141,8 @@ export function DevisPage({ service = "site" }: { service?: ServiceDevis }) {
               </p>
             </Reveal>
 
-            {/* Trois bénéfices à cocher — exactement comme sheragency.com
-                (demande de l'éditeur, 15/11/2026) : icône coche pleine dans
+            {/* Trois bénéfices à cocher — exactement comme sheragency.com :
+                icône coche pleine dans
                 un cercle, un par ligne, alignés à gauche, le groupe centré. */}
             <Reveal direction="up" delay={0.18}>
               <ul className="mx-auto mt-8 flex w-fit flex-col items-start gap-3.5">
@@ -189,7 +188,7 @@ export function DevisPage({ service = "site" }: { service?: ServiceDevis }) {
       <section aria-label={t("Formulaire de demande de devis")} className="section-light pb-24 pt-4 sm:pb-28">
         <div className="container-site">
           {/* Formulaire de devis — carte blanche façon sheragency
-              (« New Client Application »), adapté au service (VOLET 20). */}
+              (« New Client Application »), adapté au service. */}
           <Reveal direction="up" delay={0.26}>
             <div className="mx-auto max-w-[680px]">
               <LeadForm kind="quote" service={service} />

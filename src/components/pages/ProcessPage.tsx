@@ -7,7 +7,7 @@ import { PageHero, CTAButton, RichText } from "@/components/marketing/Marketing"
 import { Reveal, RevealText } from "@/components/motion/Reveal";
 import { StartProjectButton } from "@/components/marketing/StartProjectButton";
 import { ProjectCard } from "@/components/marketing/ProjectCard";
-/* VOLET 18 — i18n : CTA_LABELS / SERVICES_SUMMARY / SOLUTION via
+/* i18n : CTA_LABELS / SERVICES_SUMMARY / SOLUTION via
    useContenu, PROJECTS via useSite, textes inline via t()/tf(). */
 import { useContenu, useSite, useT } from "@/i18n";
 
@@ -15,33 +15,33 @@ const SERVICE_ICONS = [Building2, ShoppingCart, RefreshCcw];
 
 /**
  * PAGE MÉTHODE (ex « Mon Process », renommée à la demande de
- * l'éditeur, 15/11/2026) — elle remplace aussi l'ancienne page
+ * l'éditeur) — elle remplace aussi l'ancienne page
  * Services (supprimée) : les trois cadres de l'offre y sont
  * reproduits. Structure voulue par l'éditeur :
  * 1. en-tête : surtitre « Processus » (ex « MÉTHODE · COMMENT JE
- *    TRAVAILLE », simplifié à la demande de l'éditeur, 17/11/2026)
- *    puis titre « Des sites web qui transforment vos visiteurs en
- *    clients. » (ex « …pensés pour convertir. », reformulé le même
- *    jour : « convertir » au sens marketing échappait à une partie
- *    des prospects) et bouton « Réserver Un Appel » (pastille flèche
- *    ↗ à l'intérieur droite, comme le header) ;
+ * TRAVAILLE », simplifié à la demande de l'éditeur)
+ * puis titre « Des sites web qui transforment vos visiteurs en
+ * clients. » (ex « …pensés pour convertir. », reformulé le même
+ * jour : « convertir » au sens marketing échappait à une partie
+ * des prospects) et bouton « Réserver Un Appel » (pastille flèche
+ * ↗ à l'intérieur droite, comme le header) ;
  * 2. section à deux colonnes : les trois cadres de l'offre (site web
- *    professionnel, page de vente, refonte) empilés à gauche ; à
- *    droite, le titre « Voici comment je crée des sites web qui
- *    génèrent des ventes. » et le bouton « Voir Comment Je
- *    Travaille » qui fait descendre à la section méthode (la
- *    flèche sinusoïdale des 16-17/11 est SUPPRIMÉE à la demande
- *    de l'éditeur, 17/11/2026) ;
+ * professionnel, page de vente, refonte) empilés à gauche ; à
+ * droite, le titre « Voici comment je crée des sites web qui
+ * génèrent des ventes. » et le bouton « Voir Comment Je
+ * Travaille » qui fait descendre à la section méthode (la
+ * flèche sinusoïdale des 16-17/11 est SUPPRIMÉE à la demande
+ * de l'éditeur) ;
  * 3. section « COMMENT JE TRAVAILLE » : titre écrit verticalement
- *    (du bas vers le haut) à gauche, trait vertical de séparation à
- *    extrémités fondues, et à droite les six déroulés à accordéon
- *    « + »/« − » — cible du bouton ci-dessus (ancre interne
- *    #comment-je-travaille) ;
+ * (du bas vers le haut) à gauche, trait vertical de séparation à
+ * extrémités fondues, et à droite les six déroulés à accordéon
+ * « + »/« − » — cible du bouton ci-dessus (ancre interne
+ * #comment-je-travaille) ;
  * 4. l'appel à l'action « Franchissons ensemble la première étape. »
- *    (conservé) ;
+ * (conservé) ;
  * 5. puis la section réalisations : titre « Sites web que nous avons
- *    créés. » + bouton « Voir Plus De Projets » à gauche, la liste
- *    des trois réalisations à droite.
+ * créés. » + bouton « Voir Plus De Projets » à gauche, la liste
+ * des trois réalisations à droite.
  */
 export function ProcessPage() {
   const calendly = useCalendly();
@@ -79,7 +79,7 @@ export function ProcessPage() {
           <div
             className="grid gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 xl:gap-20"
           >
-          {/* ORDRE DU DOM (audit intégral du 18/11/2026) : la
+          {/* ORDRE DU DOM (audit intégral du ) : la
               colonne TITRE (h2) est PREMIÈRE dans le DOM pour que la
               hiérarchie des titres soit correcte (h1 → h2 « Voici
               comment… » → h3 des cartes — les cartes venaient AVANT
@@ -88,9 +88,8 @@ export function ProcessPage() {
               cartes à gauche (colonne 1, 1.05fr) et titre à droite
               (colonne 2, 0.95fr) sur bureau, cartes puis titre sur
               mobile — exactement comme avant. */}
-            {/* Colonne TITRE + bouton de descente. La
-                flèche sinusoïdale des 16-17/11 est SUPPRIMÉE
-                (demande de l'éditeur, 17/11/2026) : c'est désormais
+            {/* Colonne TITRE + bouton de descente. La flèche sinusoïdale d'origine est SUPPRIMÉE :
+                c'est désormais
                 le BOUTON qui dirige vers la section « Comment Je
                 Travaille » ci-dessous — défilement fluide vers
                 l'ancre interne #comment-je-travaille. */}
@@ -157,18 +156,18 @@ export function ProcessPage() {
       </section>
 
       {/* ---------- 3. « COMMENT JE TRAVAILLE » : grand titre vertical +
-          déroulés (demande de l'éditeur, 15/11/2026) ----------
+          déroulés ----------
           À gauche, le titre en GRANDE taille, EN GRAS, écrit
           verticalement (du bas vers le haut) ; puis un trait vertical
           de séparation à extrémités fondues qui s'étend EXACTEMENT à
           la hauteur de la liste des étapes ; puis la liste. Le MÊME
-          espace (48 px, légèrement agrandi le 16/11/2026) sépare le
+          espace (48 px, légèrement agrandi le ) sépare le
           trait du titre et le trait de la liste. L'ENSEMBLE
           (titre + trait + liste) est CENTRÉ horizontalement dans la
-          page (demande de l'éditeur, 16/11/2026) — plus rien n'est
+          page — plus rien n'est
           rangé à gauche. Sur mobile : titre horizontal, trait de
           séparation horizontal fondu, déroulés.
-          VOLET 20 (26/11/2026) — TITRE + TRAIT CALÉS PENDANT LE
+          TITRE + TRAIT CALÉS PENDANT LE
           DÉFILEMENT (demande de l'éditeur : « je veux que au scroll
           le titre qui est écrit verticalement à gauche avec le trait
           de séparation vertical se cale à l'écran afin que les étapes
@@ -194,9 +193,9 @@ export function ProcessPage() {
         <div className="container-site">
           <div className="lg:flex lg:items-start lg:justify-center lg:gap-12">
             {/* Titre vertical + trait (bureau) — STICKY : calés à
-                l'écran pendant le défilement des étapes (VOLET 20).
+                l'écran pendant le défilement des étapes.
                 Titre : du bas vers le haut, GRANDE taille, EN GRAS
-                (demande de l'éditeur, 16/11/2026). Trait : fondu en
+                . Trait : fondu en
                 haut et en bas, étendu sur la hauteur de l'écran. */}
             <div className="hidden shrink-0 self-start lg:sticky lg:top-32 lg:z-10 lg:flex lg:h-[calc(100svh-13rem)] lg:items-center lg:gap-12">
               <h2
@@ -208,7 +207,7 @@ export function ProcessPage() {
 
               {/* Trait vertical de séparation — fondu en haut et en
                   bas, étendu sur la hauteur du groupe sticky (la
-                  hauteur de l'écran, VOLET 20 : il accompagne le
+                  hauteur de l'écran, il accompagne le
                   titre pendant tout le défilement des étapes). */}
               <div
                 aria-hidden="true"
@@ -227,7 +226,7 @@ export function ProcessPage() {
             {/* Les six étapes à accordéon « + »/« − » — mêmes cartes que
                 la section « Comment Je Travaille » de l'accueil. Le
                 même espace (gap-12, 48 px — un peu plus que les 40 px
-                d'avant, demande de l'éditeur 16/11/2026) sépare le
+                d'avant, demande de l'éditeur ) sépare le
                 trait du titre et le trait de la liste. Largeur fixe
                 sur bureau : avec justify-center, l'ensemble
                 titre + trait + liste est centré dans la page. */}
@@ -300,8 +299,7 @@ export function ProcessPage() {
         </div>
       </section>
 
-      {/* ---------- 4. MES RÉALISATIONS (avant l'appel à l'action,
-          demande de l'éditeur, 15/11/2026) : les projets présentés
+      {/* ---------- 4. MES RÉALISATIONS (avant l'appel à l'action) : les projets présentés
           avec leurs mockups — les mêmes cartes que la section
           « PROJETS RÉALISÉS » de l'accueil (grande capture en
           couleur, nom, catégorie, bouton « Voir Le Projet ») —
@@ -349,7 +347,7 @@ export function ProcessPage() {
 
       {/* ---------- 5. Appel à l'action « Franchissons ensemble… »
           (APRÈS la section réalisations, demande de l'éditeur,
-          15/11/2026) ---------- */}
+          ) ---------- */}
       <section aria-labelledby="process-cta-titre" className="section-deep relative overflow-hidden py-20 sm:py-24 lg:py-28">
         <div className="bg-grid-dark absolute inset-0" aria-hidden="true" />
         <div className="container-site relative text-center">

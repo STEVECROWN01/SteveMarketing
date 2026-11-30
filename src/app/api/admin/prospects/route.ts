@@ -8,7 +8,7 @@ import { statutLibelle } from "@/lib/prospects/types";
 import { VERDICTS_LIBELLES } from "@/lib/scraping/qualite-site";
 
 /* ------------------------------------------------------------------
- * VOLET 41 (30/11/2026) — IDENTITÉ D'UN PROSPECT pour le
+ * IDENTITÉ D'UN PROSPECT pour le
  * DÉDOUBLONNAGE À L'IMPORT (demande de l'éditeur : « s'il y a des
  * résultats qui existent déjà dans l'espace de prospects, ça doit
  * le dire. Ça va importer tout ce qui n'existe pas encore (…) et
@@ -51,21 +51,21 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /**
- * VOLET 29 (28/11/2026) — L'ESPACE « PROSPECTS » : les résultats de
+ * L'ESPACE « PROSPECTS » : les résultats de
  * scraping sélectionnés sont importés ici (un LOT par import) et
  * sauvegardés dans le dépôt GitHub privé de stockage du back-office :
- *  - prospects/prospects.json — la source de vérité de l'espace ;
- *  - prospects/prospects.xlsx — le classeur Excel MIS À JOUR à chaque
- *    import (jamais un nouveau fichier), avec la date d'import de
- *    chaque ensemble et son séparateur en gras.
+ * - prospects/prospects.json — la source de vérité de l'espace ;
+ * - prospects/prospects.xlsx — le classeur Excel MIS À JOUR à chaque
+ * import (jamais un nouveau fichier), avec la date d'import de
+ * chaque ensemble et son séparateur en gras.
  *
- * GET  → { ok, lots } (les lots, du plus récent au plus ancien).
+ * GET → { ok, lots } (les lots, du plus récent au plus ancien).
  * POST { action: "importer", prospects, intitule? } → importe un lot.
  * POST { action: "statut", id, statut } → met à jour le suivi d'un
- *      prospect (contacté, RDV accepté, RDV tenu, converti…).
+ * prospect (contacté, RDV accepté, RDV tenu, converti…).
  * POST { action: "supprimer", ids } → supprime les prospects
- *      SÉLECTIONNÉS (les lots vidés disparaissent) — VOLET 35.
- * POST { action: "tout-supprimer" } → vide TOUT l'espace — VOLET 35.
+ * SÉLECTIONNÉS (les lots vidés disparaissent) —.
+ * POST { action: "tout-supprimer" } → vide TOUT l'espace —.
  */
 
 const CHEMIN_JSON = "prospects/prospects.json";
@@ -92,7 +92,7 @@ async function lireClasseur(): Promise<ClasseurProspects> {
   }
 }
 
-/** Date et heure française lisibles : « 28/11/2026 à 15:42 ». */
+/** Date et heure française lisibles : « à 15:42 ». */
 function dateFr(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
@@ -117,7 +117,7 @@ function construireXlsx(classeur: ClasseurProspects): Buffer {
     "Pays",
     "Site web",
     "Qualité du site",
-    /* VOLET 34 — nouvelles colonnes : priorité de prospection
+    /* nouvelles colonnes : priorité de prospection
        (score composite GoHighLevel) et réseaux sociaux. */
     "Priorité",
     "Réseaux sociaux",
@@ -149,14 +149,14 @@ function construireXlsx(classeur: ClasseurProspects): Buffer {
         p.localisation ?? "",
         p.pays ?? "",
         p.siteWeb ?? "Sans site web",
-        /* VOLET 32 — le diagnostic du site au moment du scraping :
+        /* le diagnostic du site au moment du scraping :
            score, verdict, plateforme et année. */
         p.qualiteSite
           ? `${p.qualiteSite.score}/100 — ${VERDICTS_LIBELLES[p.qualiteSite.verdict].replace(/^Site /, "")}${p.qualiteSite.plateforme ? ` (${p.qualiteSite.plateforme}` : ""}${p.qualiteSite.anneeMiseAJour ? `, ${p.qualiteSite.anneeMiseAJour}` : ""}${p.qualiteSite.plateforme ? ")" : ""}`
           : p.siteWeb
             ? "Diagnostic indisponible"
             : "Sans site web",
-        /* VOLET 34 — priorité (score composite) + réseaux sociaux. */
+        /* priorité (score composite) + réseaux sociaux. */
         typeof p.scoreProspect === "number" ? `${p.scoreProspect}/100` : "",
         p.reseauxSociaux
           ? Object.entries(p.reseauxSociaux)
@@ -182,7 +182,7 @@ function construireXlsx(classeur: ClasseurProspects): Buffer {
 }
 
 /** Sauvegarde le classeur : le JSON (source de vérité) puis le XLSX,
- *  les deux mis à jour — jamais un nouveau fichier. */
+ * les deux mis à jour — jamais un nouveau fichier. */
 async function sauvegarderClasseur(classeur: ClasseurProspects): Promise<void> {
   const nb = classeur.lots.reduce((s, l) => s + l.prospects.length, 0);
   await enregistrerFichier(
@@ -198,8 +198,8 @@ async function sauvegarderClasseur(classeur: ClasseurProspects): Promise<void> {
 }
 
 /** Construit le prospect enregistré : toutes les données scrapées
- *  (le MESSAGE EMAIL, lui, est proposé au niveau de l'AUDIT du site
- *  du prospect — plus dans le tableau). */
+ * (le MESSAGE EMAIL, lui, est proposé au niveau de l'AUDIT du site
+ * du prospect — plus dans le tableau). */
 function versProspectEnregistre(e: EntrepriseScraped, importeLe: string, id: string): ProspectEnregistre {
   return {
     id,
@@ -217,9 +217,9 @@ function versProspectEnregistre(e: EntrepriseScraped, importeLe: string, id: str
     anciennete: e.anciennete,
     employes: e.employes,
     bio: e.bio,
-    /* VOLET 32 — le diagnostic du site suit le prospect.
-     * VOLET 34 — réseaux sociaux + score prospect aussi.
-     * VOLET 35 — le marqueur « site muet » (site cassé) aussi. */
+    /* le diagnostic du site suit le prospect.
+     * réseaux sociaux + score prospect aussi.
+     * le marqueur « site muet » (site cassé) aussi. */
     qualiteSite: e.qualiteSite,
     siteMuet: e.siteMuet,
     reseauxSociaux: e.reseauxSociaux,
@@ -266,7 +266,7 @@ export async function POST(req: NextRequest) {
 
   try {
     /* --- Import d'un lot de prospects sélectionnés ---
-     * VOLET 41 — DÉDOUBLONNAGE : ce qui EXISTE DÉJÀ n'est pas
+     * DÉDOUBLONNAGE : ce qui EXISTE DÉJÀ n'est pas
      * réimporté ; la réponse distingue les NOUVEAUX (importés) des
      * DOUBLONS (déjà présents, listés pour l'affichage). */
     if (action === "importer") {
@@ -314,7 +314,7 @@ export async function POST(req: NextRequest) {
         ok: true,
         lot,
         total: classeur.lots.reduce((s, l) => s + l.prospects.length, 0),
-        /* VOLET 41 — chiffres du dédoublonnage pour le toast et la
+        /* chiffres du dédoublonnage pour le toast et la
          * liste des doublons pour le panneau. */
         importes: lot.prospects.length,
         ignorers: doublons.length,
@@ -346,7 +346,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
-    /* --- VOLET 35 — SUPPRESSION DES PROSPECTS SÉLECTIONNÉS --- */
+    /* --- SUPPRESSION DES PROSPECTS SÉLECTIONNÉS --- */
     if (action === "supprimer") {
       const ids = Array.isArray(body?.ids)
         ? (body.ids as unknown[]).filter((x): x is string => typeof x === "string" && x.length > 0)
@@ -371,7 +371,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, supprimes, restants: classeur.lots.reduce((s, l) => s + l.prospects.length, 0) });
     }
 
-    /* --- VOLET 35 — TOUT SUPPRIMER (vider l'espace) --- */
+    /* --- TOUT SUPPRIMER (vider l'espace) --- */
     if (action === "tout-supprimer") {
       const classeur = await lireClasseur();
       const supprimes = classeur.lots.reduce((s, l) => s + l.prospects.length, 0);

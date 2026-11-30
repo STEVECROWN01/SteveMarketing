@@ -13,16 +13,15 @@ import { Toaster } from "@/components/ui/toaster";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
 
 /**
- * Coquille applicative (VOLET 40, 30/11/2026 — extraite de
- * src/app/page.tsx pour les URLs réelles).
+ * Coquille applicative.
  *
  * Le serveur connaît désormais la page demandée (route attrape-tout
  * src/app/[...slug]/page.tsx) et la passe en `pageInitial` : l'HTML
  * SSR est celui de LA BONNE PAGE — plus besoin de l'écran d'amorçage
- * des liens profonds du volet 7 (le serveur ne voyait pas le
+ * des liens profonds du (le serveur ne voyait pas le
  * fragment ; il voit le chemin).
  *
- * Performance (15/11) : seule la page d'accueil est dans le paquet
+ * Performance : seule la page d'accueil est dans le paquet
  * initial ; les autres pages sont des morceaux chargés à la demande
  * (React.lazy) puis PRÉCHARGÉS à l'inactivité.
  */
@@ -98,7 +97,7 @@ function PageSwitch() {
       case "realisations":
         return <PortfolioPage />;
       case "projet": {
-        /* VOLET 19 — les pages projet couvrent AUSSI les projets
+        /* les pages projet couvrent AUSSI les projets
            publiés depuis l'espace admin (chargés côté client) : la
            page elle-même attend brièvement les identifiants non
            statiques puis replie sur la liste des réalisations si
@@ -111,7 +110,7 @@ function PageSwitch() {
         return <ContactPage />;
       case "devis":
         return <DevisPage />;
-      /* VOLET 20 — pages de demande de devis DÉDIÉES par service
+      /* pages de demande de devis DÉDIÉES par service
           (Référencement SEO, Publicité Meta Ads). */
       case "devisSeo":
         return <DevisPage service="seo" />;
@@ -167,7 +166,7 @@ function Shell() {
   const { page } = useRouter();
 
   /* Préchargement des pages secondaires une fois le navigateur inactif
-     — APRÈS LE LCP (28/11/2026) : le préchargement ne concurrence
+     — APRÈS LE LCP : le préchargement ne concurrence
      plus l'image du hero sur les connexions lentes. */
   useEffect(() => {
     const idle =
@@ -236,7 +235,7 @@ function Shell() {
   return (
     <div className="flex min-h-screen flex-col bg-[#1c1c1c] text-white">
       <Header />
-      {/* VOLET 14 (24/11/2026) — révélation de couleur à l'appui sur
+      {/* révélation de couleur à l'appui sur
           les écrans tactiles : monté UNE fois ici (la branche publique),
           ses écouteurs couvrent toutes les images de toutes les pages.
           Rend null : aucun nœud dans le DOM. */}
@@ -254,14 +253,11 @@ export default function AppShell({
 }) {
   return (
     <>
-      {/* PRÉCHARGEMENT DES DEUX IMAGES DU HERO — rendus depuis la
-          coquille applicative, ils ne couvrent que les routes de
-          l'application (pas les pages piliers SEO statiques qui
-          n'affichent pas le hero). Chaque image pour SON écran seul :
-          le portrait VERTICAL (bureau, lg:block) et la photo
-          HORIZONTALE (mobile/tablette, lg:hidden). Découverts au
-          parse du HTML, AVANT les scripts : l'image LCP part en tête
-          de file. */}
+      {/* PRÉCHARGEMENT DES DEUX IMAGES DU HERO — chaque image pour
+          SON écran seul : le portrait VERTICAL (bureau, lg:block) et
+          la photo HORIZONTALE (mobile/tablette, lg:hidden).
+          Découverts au parse du HTML, AVANT les scripts : l'image
+          LCP part en tête de file. */}
       <link
         rel="preload"
         as="image"

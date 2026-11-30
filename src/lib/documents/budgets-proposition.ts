@@ -1,6 +1,5 @@
 /**
- * BUDGETS DE CARACTÈRES DE LA PROPOSITION COMMERCIALE (VOLET 24,
- * 27/11/2026).
+ * BUDGETS DE CARACTÈRES DE LA PROPOSITION COMMERCIALE.
  *
  * Demande de l'éditeur : « le contenu de la présentation du projet
  * peut être long mais ne doit JAMAIS DÉPASSER LA PREMIÈRE PAGE — il
@@ -12,24 +11,24 @@
  * chaque espace réservé supporte et MENTIONNER ce maximum au niveau
  * des champs du formulaire. »
  *
- * CALCUL (mesures Chromium + moteur de pagination, 27/11/2026 —
+ * CALCUL (mesures Chromium + moteur de pagination, —
  * scripts/mesure-budget-presentation.ts, mesure-moule-proposition.ts,
  * controle-budget-p1.ts) :
- *  - le gabarit est CALÉ sur l'exemple de l'éditeur : chaque espace
- *    réservé supporte la quantité du modèle (page 1 remplie à 930 px
- *    des 960 px de limite du moteur ; pages 2-5 : 13 à 115 px de
- *    réserve) — les budgets reprennent donc la quantité du MODÈLE,
- *    arrondie au multiple de 5 supérieur (le modèle charge toujours
- *    dans ses propres budgets) ;
- *  - PRÉSENTATION (page 1) : en PLUS des caractères, un budget de
- *    LIGNES — le pire cas en caractères (3 paragraphes de 215 + 1 de
- *    105) monte à 11 lignes rendues / 950 px, mais des distributions
- *    « courtes mais nombreuses en lignes » (4 paragraphes de ~176
- *    caractères) peuvent atteindre 12 lignes → 970 px : DÉPASSE. Le
- *    budget de lignes estimées (≤ 10, soit la quantité du modèle)
- *    l'empêche : 10 lignes rendues = 930 px, une ligne d'espace
- *    minimum avant le filet du pied (le pied est à 795,1 pt, 75 pt
- *    sous la limite de contenu).
+ * - le gabarit est CALÉ sur l'exemple de l'éditeur : chaque espace
+ * réservé supporte la quantité du modèle (page 1 remplie à 930 px
+ * des 960 px de limite du moteur ; pages 2-5 : 13 à 115 px de
+ * réserve) — les budgets reprennent donc la quantité du MODÈLE,
+ * arrondie au multiple de 5 supérieur (le modèle charge toujours
+ * dans ses propres budgets) ;
+ * - PRÉSENTATION (page 1) : en PLUS des caractères, un budget de
+ * LIGNES — le pire cas en caractères (3 paragraphes de 215 + 1 de
+ * 105) monte à 11 lignes rendues / 950 px, mais des distributions
+ * « courtes mais nombreuses en lignes » (4 paragraphes de ~176
+ * caractères) peuvent atteindre 12 lignes → 970 px : DÉPASSE. Le
+ * budget de lignes estimées (≤ 10, soit la quantité du modèle)
+ * l'empêche : 10 lignes rendues = 930 px, une ligne d'espace
+ * minimum avant le filet du pied (le pied est à 795,1 pt, 75 pt
+ * sous la limite de contenu).
  *
  * Le formulaire (GenerateurProposition) AFFICHE ces maximums au
  * niveau de chaque champ (« x/N caractères ») et BORNE la saisie
@@ -40,7 +39,7 @@
 import { propositionV2ParDefaut } from "./proposition";
 
 /** Arrondit au multiple de 5 supérieur (compteurs lisibles ; le
- *  modèle charge toujours dans ses propres budgets). */
+ * modèle charge toujours dans ses propres budgets). */
 function plafond5(n: number): number {
   return Math.ceil(n / 5) * 5;
 }
@@ -83,12 +82,12 @@ export function bornerLignes(
 }
 
 /* ------------------------------------------------------------------ */
-/* PRÉSENTATION — budget de LIGNES (page 1, jamais dépassée)           */
+/* PRÉSENTATION — budget de LIGNES (page 1, jamais dépassée) */
 /* ------------------------------------------------------------------ */
 
 /** Caractères par ligne du gabarit (mesurés) : chapeau (10,4 pt)
- *  ~72, paragraphes (9,4 pt) ~85. L'estimation est conservative :
- *  une ligne estimée n'est JAMAIS plus courte que la ligne rendue. */
+ * ~72, paragraphes (9,4 pt) ~85. L'estimation est conservative :
+ * une ligne estimée n'est JAMAIS plus courte que la ligne rendue. */
 const CPL_CHAPEAU = 72;
 const CPL_PARA = 85;
 
@@ -144,7 +143,7 @@ export function bornerPresentation(lignes: string[]): string[] {
 }
 
 /* ------------------------------------------------------------------ */
-/* BUDGETS — calculés UNE FOIS depuis le modèle par défaut             */
+/* BUDGETS — calculés UNE FOIS depuis le modèle par défaut */
 /* ------------------------------------------------------------------ */
 
 function calculerBudgets() {

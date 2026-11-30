@@ -7,7 +7,7 @@ import { SectionHeading, CTAButton, CTAIcons, RichText } from "@/components/mark
 import { StartProjectButton } from "@/components/marketing/StartProjectButton";
 import { useRouter } from "@/components/router-context";
 import { MonoImage } from "@/components/media/Media";
-/* VOLET 18 — i18n : TRANSFORMATION / SOLUTION traduits via useContenu. */
+/* i18n : TRANSFORMATION / SOLUTION traduits via useContenu. */
 import { useContenu, useT } from "@/i18n";
 import { ASSETS } from "@/lib/site";
 
@@ -95,12 +95,12 @@ export function TransformationSection() {
 }
 
 /** SECTION 05 — « COMMENT JE TRAVAILLE » (fond sombre)
- *  Grand titre « Comment Je Travaille » (grande typographie
- *  display, graisse normale) et, à droite, les SIX cartes à
- *  accordéon « + »/« − » — numéros stylisés en angle supérieur
- *  GAUCHE. Le trait vertical de séparation a été SUPPRIMÉ à la
- *  demande de l'éditeur (16/11/2026) : les deux colonnes sont
- *  simplement séparées par la gouttière standard de la grille. */
+ * Grand titre « Comment Je Travaille » (grande typographie
+ * display, graisse normale) et, à droite, les SIX cartes à
+ * accordéon « + »/« − » — numéros stylisés en angle supérieur
+ * GAUCHE. Le trait vertical de séparation a été SUPPRIMÉ à la
+ * demande de l'éditeur : les deux colonnes sont
+ * simplement séparées par la gouttière standard de la grille. */
 export function SolutionSection() {
   const router = useRouter();
   const { SOLUTION } = useContenu();
@@ -119,7 +119,7 @@ export function SolutionSection() {
     >
       {/* Barre de séparation à extrémités fondues — fade-in à gauche,
           fade-out à droite, comme toutes les barres de séparation du
-          site (demande de l'éditeur, 15/11/2026) ; remplace l'ancienne
+          site ; remplace l'ancienne
           bordure pleine. */}
       <div aria-hidden="true" className="separator-fade absolute inset-x-0 top-0" />
       <div className="container-site">
@@ -163,8 +163,7 @@ export function SolutionSection() {
           </div>
 
           {/* Colonne droite : les six cartes à accordéon. Le trait
-              vertical de séparation a été supprimé (demande de
-              l'éditeur, 16/11/2026) — la gouttière de la grille
+              vertical de séparation a été supprimé — la gouttière de la grille
               sépare naturellement les deux colonnes. */}
           <div className="lg:py-1.5">
             <ol className="flex flex-col gap-4">

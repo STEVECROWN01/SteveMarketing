@@ -1,9 +1,9 @@
 /**
- * PROPOSITION COMMERCIALE — VOLET 16 (25/11/2026).
+ * PROPOSITION COMMERCIALE — .
  *
  * La proposition commerciale quitte le gabarit « devis » : elle suit
  * désormais EXCLUSIVEMENT le template personnel de l'éditeur (PDF
- * fourni en exemple, 25/11/2026) — structure en huit sections
+ * fourni en exemple) — structure en huit sections
  * numérotées (Présentation, Objectifs, Périmètre, Investissement,
  * Calendrier, Modalités de paiement, Validation, Conclusion),
  * en-tête « PROPOSITION COMMERCIALE » + titre + logo, bloc VOTRE
@@ -12,13 +12,13 @@
  * commerciale · site » + numérotation. Rendu : proposition-html.ts.
  *
  * Les valeurs par défaut reprennent le CONTENU de l'exemple fourni
- * (demande de l'éditeur) — les informations personnelles du client
+ * — les informations personnelles du client
  * de l'exemple (nom, ville, situation) ne sont PAS reproduites :
  * les formulations trop spécifiques ont été neutralisées.
  */
 
 /** Échéance de paiement (section 06) — le montant se calcule
- *  automatiquement : montant total × pourcentage. */
+ * automatiquement : montant total × pourcentage. */
 export type EcheancePaiement = {
   id: string;
   pourcentage: number;
@@ -27,7 +27,7 @@ export type EcheancePaiement = {
 };
 
 /** Sous-bloc du périmètre de la prestation (section 03) — lettré
- *  A, B, C… automatiquement selon la position dans la liste. */
+ * A, B, C… automatiquement selon la position dans la liste. */
 export type BlocPerimetre = {
   id: string;
   titre: string;
@@ -87,17 +87,17 @@ export type PropositionRecord = {
   projet: string;
   /** Bloc « PRESTATAIRE ». */
   prestataire: string;
-  /** VOLET 20 (26/11/2026) — DESTINATAIRE : nom complet de la
-   *  personne à qui la proposition est adressée, et son entreprise
-   *  le cas échéant (si l'entreprise est renseignée, elle sert de
-   *  NOM du client lors de la génération du devis depuis la
-   *  proposition — demande de l'éditeur). */
+  /** DESTINATAIRE : nom complet de la
+   * personne à qui la proposition est adressée, et son entreprise
+   * le cas échéant (si l'entreprise est renseignée, elle sert de
+   * NOM du client lors de la génération du devis depuis la
+   * proposition — demande de l'éditeur). */
   destinataire?: { nomComplet?: string; entreprise?: string };
-  /** VOLET 21 (27/11/2026) — STATUT D'ENVOI : une proposition
-   *  naît « non envoyée » ; l'éditeur la marque « envoyée » en un
-   *  clic sur sa pastille de statut (demande de l'éditeur :
-   *  « après la génération, elle est non envoyée par défaut ; on
-   *  clique sur le statut pour choisir envoyée / non envoyée »). */
+  /** STATUT D'ENVOI : une proposition
+   * naît « non envoyée » ; l'éditeur la marque « envoyée » en un
+   * clic sur sa pastille de statut (demande de l'éditeur :
+   * « après la génération, elle est non envoyée par défaut ; on
+   * clique sur le statut pour choisir envoyée / non envoyée »). */
   envoyee?: boolean;
 
   /** Bloc « MONTANT TOTAL ». */
@@ -116,7 +116,7 @@ export type PropositionRecord = {
 };
 
 /** Corps accepté par la route PDF (le serveur produit identifiant,
- *  numéro et horodatages). */
+ * numéro et horodatages). */
 export type DemandeProposition = Omit<
   PropositionRecord,
   "id" | "numero" | "createdAt" | "updatedAt"
@@ -128,8 +128,8 @@ export type DemandeProposition = Omit<
 };
 
 /** Toute donnée proposition (complète ou partielle) — sert de
- *  discriminant entre l'ANCIEN format (gabarit devis, conservé pour
- *  les documents déjà enregistrés) et le NOUVEAU template. */
+ * discriminant entre l'ANCIEN format (gabarit devis, conservé pour
+ * les documents déjà enregistrés) et le NOUVEAU template. */
 export function estPropositionV2(
   d: unknown,
 ): d is PropositionRecord {
@@ -158,7 +158,7 @@ export function propositionV2ParDefaut(): Omit<
     titre: "Conception et développement de votre site web professionnel",
     projet: "Site web professionnel, éditorial et évolutif",
     prestataire: "Stevens AKPOVI",
-    /* VOLET 21 — naît « non envoyée » (statut cliquable dans la
+    /* naît « non envoyée » (statut cliquable dans la
      * liste). */
     envoyee: false,
     montant: 2000,

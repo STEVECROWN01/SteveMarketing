@@ -4,11 +4,11 @@
  * nulles, fond imprimé, tailles de page pilotées par le CSS).
  *
  * CHROMIUM :
- *  - SUR VERCEL : @sparticuz/chromium (binaire adapté au serverless,
- *    importé dynamiquement uniquement dans cet environnement) ;
- *  - EN LOCAL / PRÉVISUALISATION : l'exécutable du cache Playwright
- *    (~/.cache/ms-playwright/chromium-…/chrome-linux…/chrome), le
- *    Chromium système, ou PUPPETEER_EXECUTABLE_PATH.
+ * - SUR VERCEL : @sparticuz/chromium (binaire adapté au serverless,
+ * importé dynamiquement uniquement dans cet environnement) ;
+ * - EN LOCAL / PRÉVISUALISATION : l'exécutable du cache Playwright
+ * (~/.cache/ms-playwright/chromium-…/chrome-linux…/chrome), le
+ * Chromium système, ou PUPPETEER_EXECUTABLE_PATH.
  */
 
 import puppeteer, { type Browser } from "puppeteer-core";
@@ -23,7 +23,7 @@ import { renderPropositionHtml } from "./proposition-html";
 let browserInstance: Browser | null = null;
 
 /* ------------------------------------------------------------------
- * CORRECTIF 28/11 — POLICES EN LIGNÉES (VITESSE DE GÉNÉRATION).
+ * POLICES EN LIGNÉES (VITESSE DE GÉNÉRATION).
  *
  * Retour de l'éditeur : « la génération des documents prend trop de
  * temps — il faut optimiser ça pour que ce soit rapide ». Cause
@@ -41,7 +41,7 @@ const cacheCssPolices = new Map<string, string>();
 /* Requêtes en cours partagées : deux générations simultanées ne
    téléchargent le CSS et ses polices qu'UNE FOIS (mesuré : le premier
    PDF après un démarrage à froid pouvait attendre 45 s si chaque
-   fichier de police partait seul — CORRECTIF 28/11 (2)). */
+   fichier de police partait seul — ). */
 const policesEnCours = new Map<string, Promise<string | null>>();
 
 /** Récupère le CSS Google Fonts avec les woff2 en data-URI (cache
@@ -63,7 +63,7 @@ async function cssPolicesInlinees(urlCss: string): Promise<string | null> {
       });
       if (!res.ok) return null;
       let css = await res.text();
-      /* CORRECTIF 28/11 (2) — VITESSE DU PREMIER PDF : ne garder que
+      /* VITESSE DU PREMIER PDF : ne garder que
          les sous-ensembles LATIN et LATIN-EXT du CSS (les documents
          sont en français et en anglais — é è ç sont dans latin) :
          ~2 fichiers par police au lieu de ~7, et un CSS inliné 3 à
@@ -104,7 +104,7 @@ async function cssPolicesInlinees(urlCss: string): Promise<string | null> {
 }
 
 /** Remplace les <link> Google Fonts du HTML par un <style> avec les
- *  polices INLINÉES (aucune requête réseau au rendu). */
+ * polices INLINÉES (aucune requête réseau au rendu). */
 async function inlinerPolices(html: string): Promise<string> {
   const liens = [...html.matchAll(/<link[^>]+href="(https:\/\/fonts\.googleapis\.com\/css2[^"]+)"[^>]*>/g)];
   let resultat = html;
@@ -150,8 +150,8 @@ function findLocalChrome(): string | undefined {
 }
 
 /** Ouvre (une seule fois par processus) le navigateur de rendu des
- *  PDF — partagé avec les rapports d'AUDIT COMPLET du back-office
- *  (VOLET 29 : même Chromium, mêmes réglages). */
+ * PDF — partagé avec les rapports d'AUDIT COMPLET du back-office
+ * (même Chromium, mêmes réglages). */
 export async function getBrowser(): Promise<Browser> {
   if (browserInstance && browserInstance.connected) return browserInstance;
 
@@ -189,10 +189,10 @@ export async function getBrowser(): Promise<Browser> {
 }
 
 /** Génère le PDF A4 du document — pagination automatique par le
- *  script embarqué (VOLET 17 : propositions, devis et factures ;
- *  le tableau des devis se poursuit d'une page à l'autre).
- *  `logoSrc` est un data URI base64 : setContent n'a pas d'URL de
- *  base pour résoudre /assets/logo-noir.png. */
+ * script embarqué (propositions, devis et factures ;
+ * le tableau des devis se poursuit d'une page à l'autre).
+ * `logoSrc` est un data URI base64 : setContent n'a pas d'URL de
+ * base pour résoudre /assets/logo-noir.png. */
 export async function generatePdf(
   document: DocumentRecord | PropositionRecord,
   logoSrc?: string,
@@ -204,7 +204,7 @@ export async function generatePdf(
   const htmlBrut = estProposition
     ? renderPropositionHtml(document, logoSrc)
     : renderDocumentHtml(document as DocumentRecord, logoSrc);
-  /* CORRECTIF 28/11 — polices INLINÉES : le HTML n'a plus AUCUNE
+  /* polices INLINÉES : le HTML n'a plus AUCUNE
      requête externe ; `networkidle2` ci-dessous est donc calmé dès
      le chargement local (le repli <link> reste si le cache des
      polices est indisponible). */
@@ -213,12 +213,10 @@ export async function generatePdf(
      (Google Fonts) — domcontentloaded n'attend pas leur
      téléchargement et document.fonts.ready résout alors trop tôt
      (signature cursive rendue en police de repli — mesuré au
-     contrôle visuel du volet 14). networkidle0 attend que le
+     contrôle visuel du). networkidle0 attend que le
      réseau soit calme, polices incluses ; le catch tolère un lien
      lent (la course fonts.ready ci-dessous borne le reste).
-     CORRECTIF 28/11 (mesuré : 45 s d'attente PLEINE sur la
-     première génération, UN PASSAGE SUR DEUX, le networkidle0 ne
-     se calmant JAMAIS) : quand les polices sont INLINÉES il n'y a
+     quand les polices sont INLINÉES il n'y a
      PLUS AUCUNE requête réseau — l'événement « load » suffit (les
      polices en data-URI sont décodées dans l'instant, la course
      fonts.ready ci-dessous borne le reste et la pagination se
@@ -241,20 +239,19 @@ export async function generatePdf(
   // Attendre les polices web (Inter, Great Vibes) — 5 s maximum.
   /* NOTE : la fonction d'évaluation est passée en CHAÎNE (et non en
      closure) — le bundler réécrit les closures (renommage de
-     variables hors de portée : « e is not defined » mesuré en
-     volet 14) alors qu'une chaîne traverse le pipeline tel quel. */
+     variables hors de portée : « e is not defined » mesuré en) alors qu'une chaîne traverse le pipeline tel quel. */
   await page.evaluate(
     `(() => Promise.race([(document.fonts && document.fonts.ready) || Promise.resolve(), new Promise((r) => setTimeout(r, 5000))]))()`,
   );
 
-  /* PAGINATION AUTOMATIQUE (VOLET 17 : propositions, devis et
+  /* PAGINATION AUTOMATIQUE (propositions, devis et
      factures) : attendre la pagination STABLE — le script du document
      répartit les blocs en pages A4 explicites puis pose
      window.__paginePc ; les polices (Google Fonts) peuvent arriver
      après coup et déclencher un re-paginage : on attend qu'aucune
      passe n'ait eu lieu depuis 900 ms. 20 s maximum, toléré : en cas
      d'échec le flux continu s'imprime (repli dégradé).
-     CORRECTIF 28/11 — polices INLINÉES (aucune requête réseau) : la
+     polices INLINÉES (aucune requête réseau) : la
      passe unique est déjà stable, l'attente de 900 ms reste en
      garde-fou (repli <link> possible). */
   await page
@@ -282,7 +279,7 @@ process.on("exit", () => {
 });
 
 /* ------------------------------------------------------------------
- * VOLET 20 (26/11/2026) — CAPTURE AUTOMATIQUE DES MOCKUPS D'UN
+ * CAPTURE AUTOMATIQUE DES MOCKUPS D'UN
  * PROJET (portfolio admin).
  *
  * Demande de l'éditeur : « concernant l'image, je n'ai qu'à ajouter
@@ -296,9 +293,9 @@ process.on("exit", () => {
  * ------------------------------------------------------------------ */
 
 /** Capture une vue complète d'une URL : ouverture (viewport fixé
- *  AVANT la navigation pour un rendu réactif dès le départ), attente
- *  du calme réseau + des polices + d'un court temps de réaction, puis
- *  capture WebP base64. */
+ * AVANT la navigation pour un rendu réactif dès le départ), attente
+ * du calme réseau + des polices + d'un court temps de réaction, puis
+ * capture WebP base64. */
 async function capturerVueComplete(
   browser: Browser,
   url: string,
@@ -312,7 +309,7 @@ async function capturerVueComplete(
       .goto(url, { waitUntil: "networkidle2", timeout: 45000 })
       .catch(() => undefined);
     /* polices du site + court temps de réaction (re-rendu,
-       animations d'apparition) — CORRECTIF 28/11 : l'attente FIXE de
+       animations d'apparition) — l'attente FIXE de
        1 500 + 1 400 + 1 400 ms devient « polices prêtes » + 700 ms. */
     await page
       .evaluate(
@@ -330,11 +327,10 @@ async function capturerVueComplete(
 }
 
 /** Capture les mockups ORDINATEUR + MOBILE d'une URL de projet.
- *  CORRECTIF 28/11 (retour de l'éditeur : « le scraping du lien
- *  portfolio prend trop de temps ») : les DEUX vues se chargent en
- *  PARALLÈLE (deux onglets du même navigateur — cache partagé),
- *  chacune avec son viewport posé AVANT la navigation : durée ≈ un
- *  seul chargement de page au lieu de deux enchaînés. */
+ * les DEUX vues se chargent en
+ * PARALLÈLE (deux onglets du même navigateur — cache partagé),
+ * chacune avec son viewport posé AVANT la navigation : durée ≈ un
+ * seul chargement de page au lieu de deux enchaînés. */
 export async function capturerMockups(
   url: string,
 ): Promise<{ desktop: { data: string; mime: string; largeur: number; hauteur: number }; mobile: { data: string; mime: string; largeur: number; hauteur: number } }> {

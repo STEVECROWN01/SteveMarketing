@@ -1,5 +1,5 @@
 /**
- * VOLET 28 — lancement du navigateur d'audit (le même que la
+ * lancement du navigateur d'audit (le même que la
  * génération PDF : @sparticuz/chromium sur Vercel, Chrome local au
  * développement), avec une instance réutilisée par le processus.
  */

@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Lenis from "lenis";
 
 /**
- * DÉFILEMENT FLUIDE (demande de l'éditeur, 15/11/2026) : le site
+ * DÉFILEMENT FLUIDE : le site
  * doit défiler aussi souplement que sheragency.com — même lorsqu'on
  * lance un défilement d'un coup et qu'on relâche la souris, la page
  * continue sur son élan au lieu de s'arrêter net.
@@ -12,12 +12,12 @@ import Lenis from "lenis";
  * douce (c'est le mécanisme utilisé par le site de référence).
  *
  * - Désactivé quand « prefers-reduced-motion » est actif (le
- *   défilement natif, instantané, est alors la bonne réponse) ;
+ * défilement natif, instantané, est alors la bonne réponse) ;
  * - le menu plein écran STOPPE Lenis pendant son ouverture (événement
- *   « app:lenis-control » émis par le header) — le fond ne défile pas
- *   derrière l'overlay ;
+ * « app:lenis-control » émis par le header) — le fond ne défile pas
+ * derrière l'overlay ;
  * - les scrolls programmatiques (retour en haut, ancres de section)
- *   restent natifs et fonctionnent en parallèle.
+ * restent natifs et fonctionnent en parallèle.
  */
 export function SmoothScroll() {
   useEffect(() => {

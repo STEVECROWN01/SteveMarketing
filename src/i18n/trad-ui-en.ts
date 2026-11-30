@@ -5,16 +5,16 @@
  *
  * Conventions :
  * - Les clés contenant une espace insécable (entité &nbsp; dans le JSX)
- *   utilisent le caractère U+00A0 réel, écrit directement.
+ * utilisent le caractère U+00A0 réel, écrit directement.
  * - // RECONSTITUTION : chaîne coupée en plusieurs morceaux JSX (ou sur
- *   plusieurs lignes) — la clé est la chaîne complète reconstituée
- *   (espaces de jonction normalisés en une seule espace) ; le
- *   développeur devra découper la traduction pour reconstruire le JSX.
+ * plusieurs lignes) — la clé est la chaîne complète reconstituée
+ * (espaces de jonction normalisés en une seule espace) ; le
+ * développeur devra découper la traduction pour reconstruire le JSX.
  * - // INTERPOLATION : la clé contient un marqueur {nom} à la place de
- *   l'expression interpolée (ex. ${SITE.email} → {email}) ; conserver
- *   le marqueur {nom} à l'identique dans la traduction.
+ * l'expression interpolée (ex. ${SITE.email} → {email}) ; conserver
+ * le marqueur {nom} à l'identique dans la traduction.
  * - Les astérisques de champ obligatoire vivent dans des <span> séparés
- *   dans la source : ils ne font pas partie des clés.
+ * dans la source : ils ne font pas partie des clés.
  */
 export const TRAD_UI: Record<string, string> = {
   /* ============================== components/layout/Header.tsx ============================== */
@@ -42,8 +42,8 @@ export const TRAD_UI: Record<string, string> = {
 
   /* ============================== components/layout/Footer.tsx ============================== */
   "Conception de Sites Web": "Website Design",
-  /* VOLET 38 — libellés de la colonne Services, désormais liés aux
-     pages piliers réelles (/conception-site-web, /refonte-site-web). */
+  /* Libellés de la colonne Services du pied de page (liés à la
+     section « services » de l'accueil et aux pages dédiées). */
   "Conception de site web": "Website Design",
   "Refonte de site web": "Website Redesign",
   "Services": "Services",
@@ -52,7 +52,7 @@ export const TRAD_UI: Record<string, string> = {
   "Professionnel — pied de page": "Professional — footer",
   "Portfolio": "Portfolio",
   "Votre activité mérite un site web qui travaille pour vous.": "Your business deserves a website that works for you.",
-  // INTERPOLATION: <new Date().getFullYear()>
+  // INTERPOLATION: <new Date.getFullYear>
   "© Stevens Akpovi - {annee}": "© Stevens Akpovi - {annee}",
 
   /* ============================== components/marketing/Marketing.tsx ============================== */
@@ -174,7 +174,7 @@ export const TRAD_UI: Record<string, string> = {
   "LinkedIn": "LinkedIn",
   "WhatsApp": "WhatsApp",
   "Nouveaux clients": "New clients",
-  // RECONSTITUTION + INTERPOLATION: <SITE.calendlyMention.toLowerCase()> en fin de phrase
+  // RECONSTITUTION + INTERPOLATION: <SITE.calendlyMention.toLowerCase> en fin de phrase
   "La première étape est de parler de votre projet. Vous pouvez demander un devis personnalisé, ou réserver un appel stratégique de 30 minutes — {calendlyMention}": "The first step is to talk about your project. You can request a personalized quote, or book a 30-minute strategy call — {calendlyMention}",
   "demander un devis personnalisé": "request a personalized quote",
   "réserver un appel stratégique de 30 minutes": "book a 30-minute strategy call",
@@ -198,7 +198,7 @@ export const TRAD_UI: Record<string, string> = {
   "Vous préférez commencer par une conversation ? Réservez un appel de 30 minutes — gratuit et sans engagement.": "Prefer to start with a conversation? Book a 30-minute call — free and with no commitment.",
   "Réservez un appel de 30 minutes": "Book a 30-minute call",
 
-  /* VOLET 20 (26/11/2026) — pages de devis DÉDIÉES par service
+  /* pages de devis DÉDIÉES par service
      (Référencement SEO, Publicité Meta Ads) : sur-titres, titres,
      introductions et bénéfices. Le variant « site » reprend les
      clés historiques ci-dessus. */
@@ -217,7 +217,7 @@ export const TRAD_UI: Record<string, string> = {
   "Des campagnes pensées pour générer des ventes": "Campaigns designed to generate sales",
   "Un pilotage clair : budget, résultats, prochaines étapes": "Clear management: budget, results, next steps",
 
-  /* ============================== components/forms/LeadForm.tsx (VOLET 20 — devis par service) ============================== */
+  /* ============================== components/forms/LeadForm.tsx (devis par service) ============================== */
   "Service souhaité : {service}": "Desired service: {service}",
   "Pourquoi maintenant : {whyNow}": "Why now: {whyNow}",
   "Pourquoi souhaitez-vous améliorer votre référencement maintenant ?": "Why do you want to improve your SEO now?",

@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /**
- * VOLET 22 (27/11/2026) — PILOTER UNE RÉALISATION STATIQUE DU SITE.
+ * PILOTER UNE RÉALISATION STATIQUE DU SITE.
  *
  * Demande de l'éditeur (faite à deux reprises) : « dans l'espace
  * portfolio, TOUS les projets affichés — même ceux déjà en ligne
@@ -21,20 +21,20 @@ export const maxDuration = 60;
  * Ce point d'entrée convertit une réalisation STATIQUE du code
  * (PROJECTS de src/lib/site.ts) en projet ADMINISTRÉ, MÊME
  * IDENTIFIANT, `origine: "site"` :
- *  - statut « brouillon » → DÉPUBLIÉ : il quitte le site public mais
- *    reste dans l'espace (modifiable, re-publiable, supprimable) ;
- *  - statut « publie » → re-publié tel quel ;
- *  - une fois converti, ses textes et ses captures deviennent
- *    éditables depuis le formulaire du portfolio (POST
- *    /api/admin/projects), et le site affiche la version administrée
- *    à la position de l'original (hook useTousLesProjets).
+ * - statut « brouillon » → DÉPUBLIÉ : il quitte le site public mais
+ * reste dans l'espace (modifiable, re-publiable, supprimable) ;
+ * - statut « publie » → re-publié tel quel ;
+ * - une fois converti, ses textes et ses captures deviennent
+ * éditables depuis le formulaire du portfolio (POST
+ * /api/admin/projects), et le site affiche la version administrée
+ * à la position de l'original (hook useTousLesProjets).
  *
  * POST { id, statut } → { ok, projet }
  * Réservé à l'espace administrateur authentifié.
  */
 
 /** Forme d'une réalisation STATIQUE du site (PROJECTS de site.ts,
- *  `as const`) — vue locale tolérante pour la conversion. */
+ * `as const`) — vue locale tolérante pour la conversion. */
 type ProjetStatique = {
   id: string;
   name: string;

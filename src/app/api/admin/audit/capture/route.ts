@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /**
- * VOLET 35 (30/11/2026) — CAPTURES DE LA PAGE (bureau + mobile).
+ * CAPTURES DE LA PAGE (bureau + mobile).
  *
  * Remplace l'ancien outil « design » (supprimé à la demande de
  * l'éditeur) : plus aucune analyse de structure / design /

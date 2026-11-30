@@ -1,6 +1,6 @@
 /**
- * STOCKAGE DES DEMANDES DU SITE DANS LE DÉPÔT PRIVÉ — VOLET 20
- * (26/11/2026).
+ * STOCKAGE DES DEMANDES DU SITE DANS LE DÉPÔT PRIVÉ —
+ *.
  *
  * Demande de l'éditeur : « bien vrai c'est envoyé par mail, mais il
  * faut que ce soit directement transmis dans mon espace admin, dans
@@ -53,8 +53,8 @@ function nomFichier(id: string): string {
 }
 
 /** Enregistre une demande dans le dossier privé (non bloquant :
- *  les erreurs sont loggées, jamais propagées — l'email et la base
- *  restent les voies critiques). */
+ * les erreurs sont loggées, jamais propagées — l'email et la base
+ * restent les voies critiques). */
 export async function stockerDemande(demande: DemandeStockee): Promise<boolean> {
   if (!isStorageConfigured()) return false;
   try {
@@ -71,7 +71,7 @@ export async function stockerDemande(demande: DemandeStockee): Promise<boolean> 
 }
 
 /** Toutes les demandes du dossier privé (liste vide si absent ou non
- *  configuré). */
+ * configuré). */
 export async function listerDemandes(): Promise<DemandeStockee[]> {
   if (!isStorageConfigured()) return [];
   try {
@@ -98,7 +98,7 @@ export async function listerDemandes(): Promise<DemandeStockee[]> {
 }
 
 /** Met à jour le statut d'une demande stockée dans le dossier privé
- *  (silencieux si absente). */
+ * (silencieux si absente). */
 export async function majStatutDemande(id: string, status: string): Promise<void> {
   if (!isStorageConfigured()) return;
   try {

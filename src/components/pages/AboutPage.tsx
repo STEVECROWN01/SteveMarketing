@@ -4,7 +4,7 @@ import React from "react";
 import { PageHero, SectionHeading, CTAButton, CTAIcons, ReassuranceBar, RichText } from "@/components/marketing/Marketing";
 import { Reveal } from "@/components/motion/Reveal";
 import { MonoImage } from "@/components/media/Media";
-/* VOLET 18 — i18n : ABOUT / ABOUT_APPROACH / CTA_LABELS / METHOD / FAQ
+/* i18n : ABOUT / ABOUT_APPROACH / CTA_LABELS / METHOD / FAQ
    via useContenu, SITE via useSite (mention affichée), textes inline
    via t()/tf(). */
 import { useContenu, useSite, useT } from "@/i18n";
@@ -48,7 +48,7 @@ export function AboutPage() {
               par-dessus, en bas, de façon oblique — image remplacée par
               stevens-akpovi-workspace.png (version webp optimisée) et
               ENCORE agrandie (72 % de la largeur) à la demande de
-              l'éditeur, 13/11/2026. */}
+              l'éditeur, . */}
           <div className="relative mx-auto w-full max-w-md lg:max-w-none lg:self-start">
               <div aria-hidden="true" className="absolute -inset-2 rotate-[2deg] rounded-[2rem] bg-[#e4e4e4] opacity-25 sm:-inset-3" />
               <Reveal direction="right">
@@ -78,8 +78,7 @@ export function AboutPage() {
               </Reveal>
               {/* Les trois petites cartes « Approche / Inclus dans
                   chaque projet / Mode de collaboration » ont été
-                  SUPPRIMÉES définitivement à la demande de l'éditeur
-                  (16/11/2026), tout comme la dernière phrase de la
+                  SUPPRIMÉES définitivement à la demande de l'éditeur, tout comme la dernière phrase de la
                   description. */}
               <Reveal direction="up" delay={0.18}>
                 <div className="mt-9 rounded-2xl bg-[#1c1c1c] px-6 py-6 sm:px-8 sm:py-7">

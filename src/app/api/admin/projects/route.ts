@@ -15,16 +15,16 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /**
- * API ADMIN DU PORTFOLIO (VOLET 19, 26/11/2026) — protégée par le
+ * API ADMIN DU PORTFOLIO — protégée par le
  * cookie de session de l'espace administrateur.
  *
- *  GET                      → tous les projets (brouillons compris) ;
- *  POST  { projet, statut } → crée OU met à jour (id présent =
- *                             mise à jour) avec statut « brouillon »
- *                             ou « publie » (demande de l'éditeur :
- *                             « enregistrer comme brouillon ou
- *                             enregistrer et publier directement ») ;
- *  DELETE { id }            → supprime le projet.
+ * GET → tous les projets (brouillons compris) ;
+ * POST { projet, statut } → crée OU met à jour (id présent =
+ * mise à jour) avec statut « brouillon »
+ * ou « publie » (demande de l'éditeur :
+ * « enregistrer comme brouillon ou
+ * enregistrer et publier directement ») ;
+ * DELETE { id } → supprime le projet.
  *
  * La PUBLICATION vérifie les champs obligatoires (nom, catégorie,
  * description, CTA, URL, capture d'ordinateur) ; le brouillon
@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
     });
   }
   try {
-    /* VOLET 22 — `siteSupprimes` : identifiants des projets STATIQUES
+    /* `siteSupprimes` : identifiants des projets STATIQUES
      * supprimés définitivement (l'espace admin ne les affiche plus). */
     const [projets, siteSupprimes] = await Promise.all([
       listerProjetsAdmin(),
@@ -144,7 +144,7 @@ export async function POST(req: NextRequest) {
       desktop: projetPartiel.desktop,
       mobile: (brut.mobile ?? existant?.mobile ?? null) as ProjetAdmin["mobile"],
       traductions: (brut.traductions ?? existant?.traductions ?? null) as ProjetAdmin["traductions"],
-      /* VOLET 22 — `origine` : un projet converti depuis une
+      /* `origine` : un projet converti depuis une
        * réalisation STATIQUE du site garde la trace de son origine
        * (sa suppression est définitive : l'original ne réapparaît pas). */
       origine:
@@ -171,7 +171,7 @@ export async function DELETE(req: NextRequest) {
   }
   const body = await req.json().catch(() => null);
   const id = typeof body?.id === "string" ? body.id.trim() : "";
-  /* VOLET 22 — `site: true` : suppression DÉFINITIVE d'une réalisation
+  /* `site: true` : suppression DÉFINITIVE d'une réalisation
    * STATIQUE du site (l'identifiant est enregistré dans le stockage :
    * le site public et l'espace admin ne l'affichent plus jamais). */
   const depuisSite = body?.site === true;

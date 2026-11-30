@@ -1,6 +1,6 @@
 /**
- * VOLET 29 (28/11/2026) — L'AUDIT COMPLET EN UN SEUL OUTIL.
- * VOLET 35 (30/11/2026) — L'ANALYSE « STRUCTURE / DESIGN /
+ * L'AUDIT COMPLET EN UN SEUL OUTIL.
+ * L'ANALYSE « STRUCTURE / DESIGN /
  * COPYWRITING / CONVERSION » EST SUPPRIMÉE du système d'audit
  * (demande de l'éditeur : « supprimons l'analyse de structure /
  * design / copywriting / conversion du système d'audit… je ne veux
@@ -15,9 +15,9 @@ import { noteDepuisScore } from "./types";
 import type { CapturesPage } from "./capture";
 
 /** Le prospect à l'origine d'un audit (transmis par l'espace
- *  Prospects, bouton « Analyser ») : il personnalise l'EMAIL proposé
- *  à partir du rapport — nom de l'entreprise, dirigeant, email,
- *  niche du fichier de prospection. */
+ * Prospects, bouton « Analyser ») : il personnalise l'EMAIL proposé
+ * à partir du rapport — nom de l'entreprise, dirigeant, email,
+ * niche du fichier de prospection. */
 export type ProspectAudit = {
   /** Nom de l'entreprise prospectée. */
   nom: string;
@@ -45,19 +45,19 @@ export type AuditComplet = {
   performance: RelevePerformance;
   /** Rapport SEO. */
   seo: ReleveSeo;
-  /** VOLET 35 — captures de la page : vue bureau (1280 × 800) et
-   *  vue mobile (390 × 844), présentées en mockups côte à côte. */
+  /** captures de la page : vue bureau (1280 × 800) et
+   * vue mobile (390 × 844), présentées en mockups côte à côte. */
   captures?: CapturesPage;
   /** ANCIEN rapport structure / design / copywriting / conversion —
-   *  uniquement présent dans les audits sauvegardés AVANT le volet
-   *  35 (plus produit, plus affiché). */
+   * uniquement présent dans les audits sauvegardés avant la
+   * refonte du rapport (plus produit, plus affiché). */
   design?: ReleveDesign;
   /** Score global sur 100 (moyenne performance + SEO). */
   scoreGlobal: number;
   /** Note A-F du score global. */
   note: string;
   /** Le prospect à l'origine de l'audit (bouton « Analyser » de
-   *  l'espace Prospects) — personnalise l'email proposé. */
+   * l'espace Prospects) — personnalise l'email proposé. */
   prospect?: ProspectAudit;
 };
 
@@ -65,7 +65,7 @@ export type AuditComplet = {
 export type BlocAudit = "Performance" | "SEO";
 
 /** Un axe d'amélioration priorisé (ce qu'il faut corriger pour
- *  amener le site à 100 %). */
+ * amener le site à 100 %). */
 export type AxeAmelioration = {
   /** Le bloc concerné. */
   bloc: BlocAudit;
@@ -80,7 +80,7 @@ export type AxeAmelioration = {
 };
 
 /** Score composite de performance (60 % performance + 40 %
- *  structure — la note globale du bloc performance). */
+ * structure — la note globale du bloc performance). */
 export function scorePerformanceComposite(r: RelevePerformance): number {
   return Math.round(0.6 * r.scorePerformance + 0.4 * r.scoreStructure);
 }
@@ -93,8 +93,8 @@ export function construireAudit(
   prospect?: ProspectAudit,
   captures?: CapturesPage,
 ): AuditComplet {
-  /* VOLET 35 — la note globale est la moyenne des DEUX blocs
-   *  conservés (performance et SEO). */
+  /* la note globale est la moyenne des DEUX blocs
+   * conservés (performance et SEO). */
   const scoreGlobal = Math.round((scorePerformanceComposite(performance) + seo.score) / 2);
   const maintenant = new Date();
   const horodate = [
@@ -130,9 +130,9 @@ export function construireAudit(
 const ORDRE_PRIORITE = { "élevée": 0, "moyenne": 1, "faible": 2 } as const;
 
 /** Compile TOUS les axes d'amélioration d'un audit, groupés par bloc
- *  et priorisés (ce qu'il faut faire pour amener le site à 100 %).
- *  VOLET 35 : plus d'axes « Structure / Design » — performance et
- *  SEO uniquement. */
+ * et priorisés (ce qu'il faut faire pour amener le site à 100 %).
+ * plus d'axes « Structure / Design » — performance et
+ * SEO uniquement. */
 export function compilerAxes(a: AuditComplet): AxeAmelioration[] {
   const axes: AxeAmelioration[] = [];
 
@@ -170,7 +170,7 @@ export function compilerAxes(a: AuditComplet): AxeAmelioration[] {
 }
 
 /** Version allégée d'un audit pour la LISTE des audits précédents
- *  (sans la capture d'écran, lourde). */
+ * (sans la capture d'écran, lourde). */
 export type AuditResume = {
   id: string;
   url: string;

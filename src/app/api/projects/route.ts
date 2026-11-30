@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * GET /api/projects — PROJETS PUBLIÉS du portfolio évolatif
- * (VOLET 19, 26/11/2026), pour le site public.
+ *, pour le site public.
  *
  * Public (aucune authentification — ce sont des contenus publiés).
  * Réponse : { ok, projets: ProjetPublic[] } — les images sont des
@@ -21,7 +21,7 @@ export async function GET() {
   }
   try {
     const projets = await listerProjetsAdmin();
-    /* VOLET 22 — `statiquesMasques` : identifiants des réalisations
+    /* `statiquesMasques` : identifiants des réalisations
      * STATIQUES retirées du site (supprimées définitivement, ou
      * converties en brouillon) : le site public ne les affiche plus. */
     const supprimes = await lireSupprimesSite().catch(() => [] as string[]);

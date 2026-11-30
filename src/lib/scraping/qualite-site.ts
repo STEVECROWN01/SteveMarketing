@@ -1,23 +1,23 @@
 /**
- * VOLET 32 (29/11/2026) — DIAGNOSTIC DE QUALITÉ DU SITE WEB D'UN PROSPECT.
+ * DIAGNOSTIC DE QUALITÉ DU SITE WEB D'UN PROSPECT.
  *
  * L'idée de l'outil (demande de l'éditeur : « analyse un outil de
  * scraping de sites « moches » — trouve les entreprises dont le site
  * a de vrais problèmes que tu peux résoudre ») : à côté des
  * coordonnées, chaque prospect avec un site web reçoit un DIAGNOSTIC
  * de sa page d'accueil —
- *  - la PLATEFORME du site (WordPress, Wix, Shopify, Squarespace…) ;
- *  - l'ANNÉE DE DERNIÈRE MISE À JOUR (année du copyright) ;
- *  - les ÉLÉMENTS QUI MANQUENT : HTTPS, version mobile (viewport),
- *    titre de page, description Google, titre principal (H1) ;
- *  - le POIDS de la page ;
- *  - un SCORE de 0 à 100 et un VERDICT : « À refaire » (le site a
- *    de vrais problèmes — c'est le prospect idéal pour un nouveau
- *    site), « Moyen » ou « Correct » ;
- *  - la LISTE DES PROBLÈMES en français, prête à servir dans la
- *    prospection ;
- *  - au passage : l'EMAIL de l'entreprise s'il figure sur la page
- *    (mailto ou texte), et le NOM DU DIRIGEANT (recherche existante).
+ * - la PLATEFORME du site (WordPress, Wix, Shopify, Squarespace…) ;
+ * - l'ANNÉE DE DERNIÈRE MISE À JOUR (année du copyright) ;
+ * - les ÉLÉMENTS QUI MANQUENT : HTTPS, version mobile (viewport),
+ * titre de page, description Google, titre principal (H1) ;
+ * - le POIDS de la page ;
+ * - un SCORE de 0 à 100 et un VERDICT : « À refaire » (le site a
+ * de vrais problèmes — c'est le prospect idéal pour un nouveau
+ * site), « Moyen » ou « Correct » ;
+ * - la LISTE DES PROBLÈMES en français, prête à servir dans la
+ * prospection ;
+ * - au passage : l'EMAIL de l'entreprise s'il figure sur la page
+ * (mailto ou texte), et le NOM DU DIRIGEANT (recherche existante).
  *
  * Méthode : UNE SEULE lecture de la page d'accueil par entreprise
  * (la même lecture sert au dirigeant, à l'email et au diagnostic),
@@ -108,7 +108,7 @@ function detecterPlateforme(html: string): string | undefined {
 /* ---------- Année de dernière mise à jour (copyright) ---------- */
 
 /** Dernière année de copyright mentionnée sur la page (la plus
- *  récente des mentions © / Copyright / (c) suivies d'une année). */
+ * récente des mentions © / Copyright / (c) suivies d'une année). */
 function extraireAnneeMaj(html: string): number | undefined {
   const annees: number[] = [];
   const re = /(?:©|&copy;|&#169;|copyright|\(c\))[\s\u00A0:;-]{0,24}((?:19|20)\d{2})/gi;
@@ -125,11 +125,11 @@ function extraireAnneeMaj(html: string): number | undefined {
 /** Domaines d'images/pièces à ne jamais prendre pour un email. */
 const EXTENSIONS_INTERDITES = /\.(png|jpe?g|gif|webp|svg|css|js|pdf|ico|woff2?|mp4)$/i;
 
-/** VOLET 34 — DÉOBFUSCATION Cloudflare : de nombreux sites protègent
- *  les emails par /cdn-cgi/l/email-protection#<hex> ou
- *  data-cfemail="<hex>". L'hex se décode par XOR : le premier octet
- *  est la clé, les suivants forment l'adresse. (Méthode publique,
- *  documentée par Cloudflare.) */
+/** DÉOBFUSCATION Cloudflare : de nombreux sites protègent
+ * les emails par /cdn-cgi/l/email-protection#<hex> ou
+ * data-cfemail="<hex>". L'hex se décode par XOR : le premier octet
+ * est la clé, les suivants forment l'adresse. (Méthode publique,
+ * documentée par Cloudflare.) */
 function deobfusquerCfEmail(hex: string): string | null {
   if (!/^[0-9a-f]+$/i.test(hex) || hex.length < 8 || hex.length % 2 !== 0) return null;
   const octets: number[] = [];
@@ -140,14 +140,14 @@ function deobfusquerCfEmail(hex: string): string | null {
   return /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(adresse) ? adresse : null;
 }
 
-/** Cherche un email de contact sur la page — VOLET 34, méthode des
- *  meilleurs scrapeurs (Outscraper / Apify / GHL) :
- *  1. les emails OBFUSQUÉS par Cloudflare (souvent les seuls) ;
- *  2. le JSON-LD (LocalBusiness / Organization → contactPoint.email)
- *     — l'email STRUCTURÉ, le plus fiable ;
- *  3. les liens mailto: ;
- *  4. le texte brut.
- *  Ignore les emails d'images et les adresses techniques. */
+/** Cherche un email de contact sur la page —, méthode des
+ * meilleurs scrapeurs (Outscraper / Apify / GHL) :
+ * 1. les emails OBFUSQUÉS par Cloudflare (souvent les seuls) ;
+ * 2. le JSON-LD (LocalBusiness / Organization → contactPoint.email)
+ * l'email STRUCTURÉ, le plus fiable ;
+ * 3. les liens mailto: ;
+ * 4. le texte brut.
+ * Ignore les emails d'images et les adresses techniques. */
 export function chercherEmailDansHtml(html: string): string | undefined {
   const candidats: string[] = [];
   /* 1. Cloudflare obfusqué. */
@@ -196,13 +196,13 @@ export function chercherEmailDansHtml(html: string): string | undefined {
   return undefined;
 }
 
-/* ---------- VOLET 34 — Réseaux sociaux de l'entreprise ---------- */
+/* ---------- Réseaux sociaux de l'entreprise ---------- */
 
 /** Détecte les réseaux sociaux de l'entreprise sur sa page :
- *  liens <a href> publics + JSON-LD sameAs (méthode documentée de
- *  GoHighLevel et Outscraper). Ignore les liens de PARTAGE
- *  (sharer, share, intent) et les liens vers les PROFILS du site
- *  lui-même. */
+ * liens <a href> publics + JSON-LD sameAs (méthode documentée de
+ * GoHighLevel et Outscraper). Ignore les liens de PARTAGE
+ * (sharer, share, intent) et les liens vers les PROFILS du site
+ * lui-même. */
 export function extraireReseauxSociaux(html: string): EntrepriseScraped["reseauxSociaux"] {
   const reseaux: NonNullable<EntrepriseScraped["reseauxSociaux"]> = {};
   const urls: string[] = [];
@@ -242,19 +242,19 @@ export function extraireReseauxSociaux(html: string): EntrepriseScraped["reseaux
   return Object.keys(reseaux).length > 0 ? reseaux : undefined;
 }
 
-/* ---------- VOLET 34 — Score prospect composite ---------- */
+/* ---------- Score prospect composite ---------- */
 
 /** SCORE PROSPECT (modèle « Prospect Score » de GoHighLevel,
- *  adapté au service de création de sites) : de 0 à 100, ce qui
- *  rend ce prospect PRIORITAIRE pour la prospection —
- *  - SANS SITE WEB : +45 (besoin de création immédiat) ;
- *  - site À REFAIRE (diagnostic) : +40 ; MOYEN : +22 ; CORRECT : +5 ;
- *  - site non mis à jour depuis 4 ans ou plus : +8 ;
- *  - EMAIL trouvé : +15 (joignable directement) ;
- *  - TÉLÉPHONE trouvé : +7 ;
- *  - réseaux sociaux détectés : +3 (autre canal d'approche) ;
- *  - nom du DIRIGEANT trouvé : +5 (message personnalisable).
- *  Plafonné à 100. */
+ * adapté au service de création de sites) : de 0 à 100, ce qui
+ * rend ce prospect PRIORITAIRE pour la prospection —
+ * - SANS SITE WEB : +45 (besoin de création immédiat) ;
+ * - site À REFAIRE (diagnostic) : +40 ; MOYEN : +22 ; CORRECT : +5 ;
+ * - site non mis à jour depuis 4 ans ou plus : +8 ;
+ * - EMAIL trouvé : +15 (joignable directement) ;
+ * - TÉLÉPHONE trouvé : +7 ;
+ * - réseaux sociaux détectés : +3 (autre canal d'approche) ;
+ * - nom du DIRIGEANT trouvé : +5 (message personnalisable).
+ * Plafonné à 100. */
 export function calculerScoreProspect(e: EntrepriseScraped): number {
   let score = 0;
   if (!e.siteWebPresent) score += 45;
@@ -362,13 +362,13 @@ export function analyserPageSite(
 /* ---------- Enrichissement d'un lot d'entreprises ---------- */
 
 /** Pages de contact classiques où chercher l'email quand la page
- *  d'accueil n'en montre pas (méthode Outscraper / Apify : la page
- *  contact est la source n° 1 des emails d'entreprises). */
+ * d'accueil n'en montre pas (méthode Outscraper / Apify : la page
+ * contact est la source n° 1 des emails d'entreprises). */
 const PAGES_CONTACT = ["/contact", "/contact-us", "/contact.html", "/nous-contacter", "/mentions-legales"];
 
 /** Diagnostic du site web d'une entreprise : UNE SEULE lecture de sa
- *  page d'accueil, qui sert AUSSI au nom du dirigeant et à l'email.
- *  Retourne null si le site ne répond pas (rien n'échoue). */
+ * page d'accueil, qui sert AUSSI au nom du dirigeant et à l'email.
+ * Retourne null si le site ne répond pas (rien n'échoue). */
 async function diagnostiquerSite(
   siteWeb: string,
 ): Promise<{ html: string; https: boolean; taille: number } | null> {
@@ -397,10 +397,10 @@ async function diagnostiquerSite(
   }
 }
 
-/** VOLET 34 — va chercher l'email (et les réseaux sociaux) sur la
- *  PAGE CONTACT du site quand la page d'accueil n'a rien donné :
- *  au plus `maxPages` pages contact, dans le budget de temps restant.
- *  Retourne le HTML de la page lue (souvent utile aux réseaux). */
+/** va chercher l'email (et les réseaux sociaux) sur la
+ * PAGE CONTACT du site quand la page d'accueil n'a rien donné :
+ * au plus `maxPages` pages contact, dans le budget de temps restant.
+ * Retourne le HTML de la page lue (souvent utile aux réseaux). */
 async function chercherSurPagesContact(
   siteWeb: string,
   emailsTrouves: boolean,
@@ -434,20 +434,20 @@ async function chercherSurPagesContact(
 }
 
 /** Enrichit les entreprises QUI ONT UN SITE WEB : diagnostic complet
- *  (qualité, plateforme, année, problèmes) + email de la page +
- *  nom du dirigeant — au plus `max` sites, par vagues de
- *  `parallele`, dans un BUDGET DE TEMPS pour garder la réponse
- *  rapide. Une seule lecture de page d'accueil par entreprise.
+ * (qualité, plateforme, année, problèmes) + email de la page +
+ * nom du dirigeant — au plus `max` sites, par vagues de
+ * `parallele`, dans un BUDGET DE TEMPS pour garder la réponse
+ * rapide. Une seule lecture de page d'accueil par entreprise.
  *
- *  VOLET 34 (29/11/2026) — renforcement inspiré des meilleurs
- *  scrapeurs (GoHighLevel, Outscraper, Apify), SANS rien retirer :
- *  - email cherché aussi dans le JSON-LD et les emails OBFUSQUÉS
- *    Cloudflare, puis sur les PAGES CONTACT si l'accueil n'a rien
- *    donné (au plus 2 pages, dans le budget) ;
- *  - RÉSEAUX SOCIAUX détectés (Facebook, Instagram, LinkedIn, X,
- *    TikTok, YouTube — liens <a> et JSON-LD sameAs) ;
- *  - SCORE PROSPECT composite calculé pour TOUTES les entreprises
- *    du lot (avec ou sans site) : la priorité de prospection. */
+ * renforcement inspiré des meilleurs
+ * scrapeurs (GoHighLevel, Outscraper, Apify), SANS rien retirer :
+ * - email cherché aussi dans le JSON-LD et les emails OBFUSQUÉS
+ * Cloudflare, puis sur les PAGES CONTACT si l'accueil n'a rien
+ * donné (au plus 2 pages, dans le budget) ;
+ * - RÉSEAUX SOCIAUX détectés (Facebook, Instagram, LinkedIn, X,
+ * TikTok, YouTube — liens <a> et JSON-LD sameAs) ;
+ * - SCORE PROSPECT composite calculé pour TOUTES les entreprises
+ * du lot (avec ou sans site) : la priorité de prospection. */
 export async function enrichirSites(
   entreprises: EntrepriseScraped[],
   options: { max?: number; parallele?: number; budgetMs?: number } = {},
@@ -464,7 +464,7 @@ export async function enrichirSites(
       lot.map(async (e) => {
         const page = await diagnostiquerSite(e.siteWeb as string);
         if (!page) {
-          /* VOLET 35 — le site NE RÉPOND PAS : c'est un site CASSÉ
+          /* le site NE RÉPOND PAS : c'est un site CASSÉ
            * (délai dépassé, erreur serveur…) — exactement la cible
            * demandée par l'éditeur. Marqué pour que le filtre
            * « avec site web » (sites à problèmes) le RETIENNE. */
@@ -476,15 +476,15 @@ export async function enrichirSites(
           tailleOctets: page.taille,
           url: e.siteWeb as string,
         });
-        /* VOLET 34 — réseaux sociaux de l'accueil. */
+        /* réseaux sociaux de l'accueil. */
         e.reseauxSociaux = extraireReseauxSociaux(page.html) ?? undefined;
         if (!e.email) {
           const email = chercherEmailDansHtml(page.html);
           if (email) e.email = email;
         }
         e.dirigeant = await chercherDirigeant(e.siteWeb, page.html);
-        /* VOLET 34 — l'email manque encore ? PAGES CONTACT (au plus
-         *  2, dans le budget) : c'est LA source des emails. */
+        /* l'email manque encore ? PAGES CONTACT (au plus
+         * 2, dans le budget) : c'est LA source des emails. */
         if (!e.email && Date.now() - debut < budgetMs) {
           const surContact = await chercherSurPagesContact(e.siteWeb as string, false, { reseaux: e.reseauxSociaux }, 2);
           if (surContact?.email) e.email = surContact.email;
@@ -493,7 +493,7 @@ export async function enrichirSites(
       }),
     );
   }
-  /* VOLET 34 — SCORE PROSPECT pour TOUTES les entreprises (même
-   *  sans site : ce sont souvent les meilleurs prospects). */
+  /* SCORE PROSPECT pour TOUTES les entreprises (même
+   * sans site : ce sont souvent les meilleurs prospects). */
   for (const e of entreprises) e.scoreProspect = calculerScoreProspect(e);
 }
