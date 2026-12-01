@@ -33,6 +33,7 @@ import { BoutonAction, BoutonCopier, Carte, Champ, ModaleContenu, Pastille, Titr
 import { MockupsLive } from "./MockupsLive";
 import { VisionneuseResponsive } from "./VisionneuseResponsive";
 import type { EntrepriseScraped } from "@/lib/scraping/types";
+import type { EcranResponsivite } from "@/lib/audit/responsivite";
 import type { QualiteSite } from "@/lib/scraping/qualite-site";
 import {
   VERDICTS_LIBELLES,
@@ -1045,9 +1046,60 @@ function ModaleDetailsEntreprise({
   );
 }
 
-/** La responsivité du site, écran par écran (dépliable). */
+/** La responsivité du site, écran par écran (dépliable) : à
+ * l'ouverture, l'analyse des NEUF ÉCRANS RÉELS (mobiles, tablettes,
+ * ordinateurs) se lance — la page se charge dans un vrai Chrome à
+ * chaque taille et le site s'affiche ensuite dans les cadres des
+ * appareils, comme l'extension Responsive Viewer. */
 function ResponsiviteExpander({ url, sessionExpiree }: { url: string; sessionExpiree: () => void }) {
   const [ouvert, setOuvert] = useState(false);
+  const [ecrans, setEcrans] = useState<EcranResponsivite[] | null>(null);
+  const [analyseEnCours, setAnalyseEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  /* Le compteur de tentatives : le bouton « Réessayer » l'incrémente
+   * et relance l'analyse des écrans. */
+  const [tentative, setTentative] = useState(0);
+
+  /* L'analyse des neuf écrans : lancée UNE FOIS à la première
+   * ouverture, relancée par le bouton « Réessayer ». */
+  useEffect(() => {
+    if (!ouvert || ecrans !== null || analyseEnCours) return;
+    let annule = false;
+    setAnalyseEnCours(true);
+    setErreur(null);
+    (async () => {
+      try {
+        const res = await fetch("/api/admin/audit/responsivite", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url }),
+        });
+        if (res.status === 401) {
+          sessionExpiree();
+          return;
+        }
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          error?: string;
+          ecrans?: EcranResponsivite[];
+        } | null;
+        if (annule) return;
+        if (!res.ok || !data?.ok || !data.ecrans) {
+          setErreur(data?.error ?? "L'analyse des écrans a échoué.");
+          return;
+        }
+        setEcrans(data.ecrans);
+      } catch {
+        if (!annule) setErreur("Le serveur n'a pas répondu — réessayez.");
+      } finally {
+        if (!annule) setAnalyseEnCours(false);
+      }
+    })();
+    return () => {
+      annule = true;
+    };
+  }, [ouvert, ecrans, analyseEnCours, tentative, url, sessionExpiree]);
+
   return (
     <div className="mt-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
       <button
@@ -1067,13 +1119,22 @@ function ResponsiviteExpander({ url, sessionExpiree }: { url: string; sessionExp
       </button>
       {ouvert ? (
         <div className="mt-3">
-          <VisionneuseResponsive
-            key={url}
-            url={url}
-            defaut={["m375", "t768", "o1280"]}
-            compact
-            sessionExpiree={sessionExpiree}
-          />
+          {analyseEnCours ? (
+            <div className="flex flex-col items-center gap-3 py-8 text-center">
+              <Loader2 className="h-5 w-5 animate-spin text-[#e4e4e4]" aria-hidden="true" />
+              <p className="max-w-md text-sm leading-relaxed text-[#c8c8c8]">
+                Analyse des neuf écrans réels (mobiles, tablettes, ordinateurs) — la page se charge
+                dans un vrai navigateur à chaque taille, patientez de 30 secondes à une minute.
+              </p>
+            </div>
+          ) : erreur ? (
+            <div className="flex flex-col items-center gap-3 py-6 text-center">
+              <p className="max-w-md text-sm text-[#ff8080]">{erreur}</p>
+              <BoutonAction onClick={() => setTentative((t) => t + 1)}>Réessayer</BoutonAction>
+            </div>
+          ) : ecrans ? (
+            <VisionneuseResponsive ecrans={ecrans} url={url} compact defautFiltre="mobile" />
+          ) : null}
         </div>
       ) : null}
     </div>

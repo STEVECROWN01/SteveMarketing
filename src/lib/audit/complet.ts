@@ -1,18 +1,16 @@
 /**
- * L'AUDIT COMPLET EN UN SEUL OUTIL.
- * L'ANALYSE « STRUCTURE / DESIGN /
- * COPYWRITING / CONVERSION » EST SUPPRIMÉE du système d'audit
- * (demande de l'éditeur : « supprimons l'analyse de structure /
- * design / copywriting / conversion du système d'audit… je ne veux
- * plus de ça. On garde juste l'audit performance et SEO ainsi que la
- * capture de la page »). L'audit complet devient : PERFORMANCE +
- * SEO + CAPTURES de la page (vue bureau et vue mobile). Le champ
- * `design` reste accepté à la lecture pour les ANCIENS audits
- * sauvegardés (historique), mais n'est plus produit ni affiché.
+ * L'AUDIT COMPLET EN UN SEUL OUTIL — TROIS OUTILS DÉSORMAIS
+ * (demande de l'éditeur : « il s'agit de trois outils maintenant. Le
+ * premier outil c'est l'outil de performance, deuxième outil
+ * l'outil d'analyse SEO. Et troisième outil, l'analyse de
+ * responsivité ») : PERFORMANCE + SEO + RESPONSIVITÉ — plus aucune
+ * capture de la page, remplacée par la visionneuse d'écrans du
+ * rapport responsivité. Les champs `captures` et `design` restent
+ * acceptés à la lecture pour les ANCIENS audits sauvegardés
+ * (historique), mais ne sont plus produits ni affichés.
  */
 import type { ReleveDesign, RelevePerformance, ReleveSeo } from "./types";
 import { noteDepuisScore } from "./types";
-import type { CapturesPage } from "./capture";
 import type { ReleveResponsivite } from "./responsivite";
 
 /** Le prospect à l'origine d'un audit (transmis par l'espace
@@ -46,12 +44,13 @@ export type AuditComplet = {
   performance: RelevePerformance;
   /** Rapport SEO. */
   seo: ReleveSeo;
-  /** Rapport de responsivité (mesuré à 360/375/768/1280 px
-   * dans un vrai Chrome + visionneuse d'écrans). */
+  /** Rapport de responsivité : les neuf écrans réels (mesures +
+   * captures) et la visionneuse d'écrans du rapport. */
   responsivite?: ReleveResponsivite;
-  /** captures de la page : vue bureau (1280 × 800) et
-   * vue mobile (390 × 844), présentées en mockups côte à côte. */
-  captures?: CapturesPage;
+  /** ANCIENNES captures de la page (vue bureau + vue mobile) des
+   * audits enregistrés avant le volet des trois outils — plus
+   * produites, plus affichées. */
+  captures?: { bureau: string; mobile: string };
   /** ANCIEN rapport structure / design / copywriting / conversion —
    * uniquement présent dans les audits sauvegardés avant la
    * refonte du rapport (plus produit, plus affiché). */
@@ -89,14 +88,12 @@ export function scorePerformanceComposite(r: RelevePerformance): number {
   return Math.round(0.6 * r.scorePerformance + 0.4 * r.scoreStructure);
 }
 
-/** Construit un audit complet : performance + SEO +
- * responsivité + captures. */
+/** Construit un audit complet : performance + SEO + responsivité. */
 export function construireAudit(
   url: string,
   performance: RelevePerformance,
   seo: ReleveSeo,
   prospect?: ProspectAudit,
-  captures?: CapturesPage,
   responsivite?: ReleveResponsivite,
 ): AuditComplet {
   /* la note globale est la moyenne des blocs présents
@@ -128,7 +125,6 @@ export function construireAudit(
     performance,
     seo,
     responsivite,
-    captures,
     scoreGlobal,
     note: noteDepuisScore(scoreGlobal),
     prospect,

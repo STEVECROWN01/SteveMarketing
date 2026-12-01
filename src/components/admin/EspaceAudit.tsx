@@ -3,11 +3,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
+  ArrowLeft,
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
   Copy,
   Download,
+  ExternalLink,
   Gauge,
   Globe,
   History,
@@ -22,31 +23,32 @@ import {
   XCircle,
 } from "lucide-react";
 import { BoutonAction, BoutonCopier, Carte, Champ, ModaleContenu, Pastille, TitreSection, styleInput } from "./elements";
-import { MockupsCapture } from "./MockupsCapture";
 import { VisionneuseResponsive } from "./VisionneuseResponsive";
 import type { CritereSeo, RelevePerformance, ReleveSeo } from "@/lib/audit/types";
-import type { ReleveResponsivite } from "@/lib/audit/responsivite";
+import type { EcranResponsivite, ReleveResponsivite } from "@/lib/audit/responsivite";
 import type { AuditComplet, AxeAmelioration, AuditResume, ProspectAudit } from "@/lib/audit/complet";
 import { compilerAxes, construireAudit, scorePerformanceComposite } from "@/lib/audit/complet";
-import type { CapturesPage } from "@/lib/audit/capture";
 import { genererEmailAudit, emailEnTexte } from "@/lib/audit/email";
 
 /**
  * ESPACE « AUDIT » DU BACK-OFFICE.
- * UN SEUL OUTIL, comme demandé par
- * l'éditeur : on colle l'URL, le bouton analyser fait TOUT à la
- * fois et le RAPPORT COMPLET s'affiche à l'écran PAR BLOCS.
+ * UN SEUL CHAMP, TROIS OUTILS (demande de l'éditeur : « il s'agit de
+ * trois outils maintenant. Le premier outil c'est l'outil de
+ * performance, deuxième outil l'outil d'analyse SEO. Et troisième
+ * outil, analyse de responsivité ») : on colle l'URL, le bouton
+ * analyser fait TOUT à la fois et le RAPPORT COMPLET s'affiche à
+ * l'écran PAR BLOCS — RAPPORT PERFORMANCE + RAPPORT SEO + RAPPORT
+ * RESPONSIVITÉ, avec la VISIONNEUSE D'ÉCRANS (la reproduction de
+ * l'extension Responsive Viewer : le site rendu écran par écran
+ * dans les cadres des appareils réels).
  *
- * L'ANALYSE « STRUCTURE / DESIGN /
- * COPYWRITING / CONVERSION » EST SUPPRIMÉE du système d'audit
- * (demande de l'éditeur : « je ne veux plus de ça. On garde juste
- * l'audit performance et SEO ainsi que la Capture de la page »).
- * L'audit devient : RAPPORT PERFORMANCE + RAPPORT SEO + CAPTURES
- * DE LA PAGE — en mockup bureau ET mobile, même hauteur, côte à
- * côte. Le PDF « AUDIT COMPLET » suit la même structure, les AXES
- * D'AMÉLIORATION ne couvrent plus que performance et SEO, et
- * l'audit peut être SAUVEGARDÉ dans le dépôt GitHub de stockage
- * avec l'historique des audits précédents.
+ * La page principale de l'espace garde le champ d'URL et, juste en
+ * dessous, les SITES DÉJÀ AUDITÉS ; dès qu'un rapport se présente,
+ * cette liste ne s'affiche PLUS en bas de page (demande de
+ * l'éditeur) et le badge d'angle laisse place au BOUTON « RETOUR »
+ * — un clic demande de SAUVEGARDER avant de continuer, de continuer
+ * sans sauvegarder, ou d'annuler — puis ramène à la page
+ * principale, la présentation de départ de l'audit.
  *
  * PRÉCISION DU 28/11 (nuit) — L'EMAIL PROPOSÉ : à côté du rapport et
  * du rapport d'amélioration, un bouton « Proposer l'email » ouvre
@@ -512,40 +514,28 @@ function ResultatSeo({ r }: { r: ReleveSeo }) {
 }
 
 /* ------------------------------------------------------------------
- * RAPPORT STRUCTURE / DESIGN / COPYWRITING / CONVERSION
+ * RAPPORT RESPONSIVITÉ — les mesures réelles sur les NEUF ÉCRANS
+ * d'appareils réels (mobiles, tablettes, ordinateurs) + LA
+ * VISIONNEUSE D'ÉCRANS : la reproduction de l'extension Responsive
+ * Viewer — le site s'affiche en vrai, dans le cadre de chaque
+ * appareil, et se défile écran par écran.
  * ------------------------------------------------------------------ */
-
-/* ------------------------------------------------------------------
- * CAPTURES DE LA PAGE — mockup bureau + mockup mobile,
- * même hauteur, côte à côte (remplace l'ancien rapport structure /
- * design / copywriting / conversion, supprimé). Les audits plus
- * anciens n'ont que la capture bureau (ancien champ design.capture) :
- * elle reste affichée.
- * ------------------------------------------------------------------ */
-function BlocCaptures({ audit }: { audit: AuditComplet }) {
-  const bureau = audit.captures?.bureau ?? audit.design?.capture;
-  const mobile = audit.captures?.mobile;
-  if (!bureau && !mobile) return null;
-  return (
-    <Carte className="p-5 sm:p-6">
-      <TitreSection note="vue bureau (1280 × 800) · vue mobile (390 × 844)">
-        Capture de la page
-      </TitreSection>
-      <MockupsCapture bureau={bureau} mobile={mobile} alt={`Capture de ${audit.hote}`} hauteur={260} />
-    </Carte>
-  );
-}
-
-/* ------------------------------------------------------------------
- * RAPPORT RESPONSIVITÉ — les mesures réelles aux quatre largeurs
- * + la VISIONNEUSE D'ÉCRANS (reproduction de l'extension
- * Responsive Viewer : le site s'affiche en vrai à chaque taille,
- * on peut y scroller et naviguer).
- * ------------------------------------------------------------------ */
-function ResultatResponsivite({ r, sessionExpiree }: { r: ReleveResponsivite; sessionExpiree: () => void }) {
+function ResultatResponsivite({ r }: { r: ReleveResponsivite }) {
   const itemsCopiables = r.criteres
     .filter((c) => c.etat !== "ok" && c.conseil)
     .map((c) => ({ titre: `${c.libelle} (${c.obtenu}/${c.points})`, detail: c.detail, conseil: c.conseil }));
+  /* Les écrans mesurés : le format actuel (neuf écrans réels avec
+   * capture) ou l'ancien (quatre largeurs) pour les audits
+   * enregistrés avant la visionneuse. */
+  const ecrans: EcranResponsivite[] = r.ecrans ?? [];
+  const mesuresAffichees: { nom: string; largeur: number; debordementPx: number }[] =
+    ecrans.length > 0
+      ? ecrans
+      : (r.mesures ?? []).map((m) => ({
+          nom: m.appareil.split(" · ")[0],
+          largeur: m.largeur,
+          debordementPx: m.debordementPx,
+        }));
   return (
     <div className="space-y-6">
       <Carte className="flex flex-wrap items-center gap-6 p-5 sm:p-6">
@@ -556,17 +546,19 @@ function ResultatResponsivite({ r, sessionExpiree }: { r: ReleveResponsivite; se
               {r.score}/100 — {r.verdict}
             </p>
             <p className="mt-1 text-sm text-[#c8c8c8]">
-              Adaptation réelle mesurée dans Chrome à 360, 375, 768 et 1280 px
+              {ecrans.length > 0
+                ? `Adaptation réelle mesurée dans Chrome sur ${ecrans.length} écrans — du Galaxy S8+ (360 px) à l'écran large (1920 px)`
+                : "Adaptation réelle mesurée dans Chrome à 360, 375, 768 et 1280 px"}
             </p>
             <p className="mt-2 max-w-[260px] truncate text-xs text-[#c8c8c8]/70">{r.url}</p>
           </div>
         </div>
-        {/* Les mesures par écran */}
-        <div className="grid min-w-[280px] flex-1 grid-cols-2 gap-2.5 sm:grid-cols-4">
-          {r.mesures.map((m) => (
-            <div key={m.largeur} className="rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3 text-center">
+        {/* Les mesures, écran par écran */}
+        <div className="grid min-w-[280px] flex-1 grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
+          {mesuresAffichees.map((m) => (
+            <div key={`${m.nom}-${m.largeur}`} className="rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3 text-center">
               <p className="text-[10px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
-                {m.appareil.split(" · ")[0]}
+                {m.nom}
               </p>
               <p className="mt-1 font-mono text-sm text-white">{m.largeur} px</p>
               <p
@@ -627,18 +619,19 @@ function ResultatResponsivite({ r, sessionExpiree }: { r: ReleveResponsivite; se
         ) : null}
       </Carte>
 
-      {/* LA VISIONNEUSE D'ÉCRANS — le site en vrai, à chaque taille
-          (remontée à chaque URL auditée). */}
+      {/* LA VISIONNEUSE D'ÉCRANS — le site en vrai, dans le cadre de
+          chaque appareil réel (la reproduction de l'extension
+          Responsive Viewer demandée par l'éditeur). */}
       <Carte className="p-5 sm:p-6">
-        <TitreSection note="le site en vrai, écran par écran">Tester la responsivité</TitreSection>
-        <VisionneuseResponsive key={r.url} url={r.url} sessionExpiree={sessionExpiree} />
+        <TitreSection note="le site en vrai, écran par écran">La responsivité, écran par écran</TitreSection>
+        <VisionneuseResponsive ecrans={ecrans} url={r.url} />
       </Carte>
     </div>
   );
 }
 
 /* ------------------------------------------------------------------
- * L'ESPACE AUDIT — un seul outil
+ * L'ESPACE AUDIT — un champ, trois outils
  * ------------------------------------------------------------------ */
 
 export function EspaceAudit({
@@ -663,6 +656,10 @@ export function EspaceAudit({
   const [dejaSauvegarde, setDejaSauvegarde] = useState(false);
   const [axesOuverts, setAxesOuverts] = useState(false);
   const [pdfEnCours, setPdfEnCours] = useState(false);
+  /* La confirmation du bouton « Retour » : l'audit affiché n'est pas
+   * sauvegardé — sauvegarder avant de continuer, continuer sans
+   * sauvegarder, ou annuler. */
+  const [retourOuvert, setRetourOuvert] = useState(false);
 
   /* L'EMAIL DE L'ENTREPRISE cherché SUR LE SITE analysé (demande de
    * l'éditeur : « le champ email de l'entreprise doit être
@@ -698,9 +695,8 @@ export function EspaceAudit({
     void chargerHistorique();
   }, [chargerHistorique]);
 
-  /* L'audit complet — performance et SEO en parallèle,
-   * puis les CAPTURES de la page (vue bureau + vue mobile) ; plus
-   * aucune analyse design / copywriting / conversion. */
+  /* L'audit complet — les TROIS OUTILS en parallèle : performance,
+   * SEO et responsivité (les neuf écrans réels). */
   const analyser = useCallback(
     async (urlAnalysee?: string, prospectAnalyse?: ProspectAudit) => {
       const cible = (urlAnalysee ?? url).trim();
@@ -730,43 +726,24 @@ export function EspaceAudit({
           if (!res.ok || !data?.ok) throw new Error(data?.error ?? `Analyse ${outil} impossible.`);
           return data;
         };
-        /* Les trois analyses en parallèle, puis les captures. La
-         * responsivité peut échouer sur un site capricieux : elle
+        /* Les trois analyses en parallèle. La responsivité (les neuf
+         * écrans réels) peut échouer sur un site capricieux : elle
          * est NON BLOQUANTE (l'audit est livré sans elle). */
         const promessePerformance = appeler("performance").finally(() =>
-          setEtape((e) => (e ? "Capture de la page (bureau et mobile)…" : e)),
+          setEtape((e) => (e ? "Assemblage du rapport complet…" : e)),
         );
-        setEtape("Analyse du SEO on-page et de la responsivité…");
+        setEtape("Analyse du SEO on-page et de la responsivité (neuf écrans réels)…");
         const [performance, seo, responsiviteBrut] = await Promise.all([
           promessePerformance,
-          appeler("seo").finally(() => setEtape((e) => (e ? "Capture de la page (bureau et mobile)…" : e))),
+          appeler("seo").finally(() => setEtape((e) => (e ? "Assemblage du rapport complet…" : e))),
           appeler("responsivite").catch(() => null),
         ]);
         const responsivite = (responsiviteBrut as ReleveResponsivite | null) ?? undefined;
-        /* les captures (vue bureau + vue mobile)
-         * remplacent l'analyse design : elles habillent le rapport
-         * en mockups côte à côte. Si la capture échoue, l'audit
-         * continue SANS captures (rien ne bloque). */
-        let captures: CapturesPage | undefined;
-        try {
-          const res = await fetch("/api/admin/audit/capture", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url: cible }),
-          });
-          if (res.status === 401) throw new Error("session");
-          const data = await res.json();
-          if (res.ok && data?.ok) captures = data.captures as CapturesPage;
-        } catch (e) {
-          if (e instanceof Error && e.message === "session") throw e;
-          /* capture impossible : l'audit est livré sans captures */
-        }
         const complet = construireAudit(
           cible,
           performance as RelevePerformance,
           seo as ReleveSeo,
           prospectAnalyse,
-          captures,
           responsivite,
         );
         setAudit(complet);
@@ -872,9 +849,13 @@ export function EspaceAudit({
     }
   }
 
-  /** Sauvegarde l'audit dans le dépôt GitHub de stockage. */
-  async function sauvegarder() {
-    if (!audit || sauvegardeEnCours || dejaSauvegarde) return;
+  /** Sauvegarde l'audit dans le dépôt GitHub de stockage — renvoie
+   * true quand l'audit est sauvegardé (le bouton « Retour » attend
+   * ce résultat avant de quitter le rapport). */
+  async function sauvegarder(): Promise<boolean> {
+    if (!audit) return false;
+    if (dejaSauvegarde) return true;
+    if (sauvegardeEnCours) return false;
     setSauvegardeEnCours(true);
     try {
       const res = await fetch("/api/admin/audits", {
@@ -884,7 +865,7 @@ export function EspaceAudit({
       });
       if (res.status === 401) {
         sessionExpiree();
-        return;
+        return false;
       }
       const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!res.ok || !data?.ok) {
@@ -893,23 +874,28 @@ export function EspaceAudit({
           description: data?.error ?? "Réessayez dans un instant.",
           variant: "destructive",
         });
-        return;
+        return false;
       }
       setDejaSauvegarde(true);
       toast({ title: "Audit sauvegardé", description: "Retrouvé à tout moment dans les audits précédents." });
       void chargerHistorique();
+      return true;
     } catch {
       toast({
         title: "Sauvegarde indisponible",
         description: "Le serveur n'a pas répondu — réessayez dans un instant.",
         variant: "destructive",
       });
+      return false;
     } finally {
       setSauvegardeEnCours(false);
     }
   }
 
-  /** Recharge un audit précédent dans la vue du rapport complet. */
+  /** Recharge un audit précédent dans la vue du rapport complet.
+   * Les CAPTURES des écrans vivent dans le fichier séparé
+   * « -ecrans.json » du stockage : elles sont RÉATTACHÉES au rapport
+   * pour que la visionneuse d'écrans s'affiche elle aussi. */
   async function voirAuditPrecedent(id: string) {
     try {
       const res = await fetch(`/api/admin/audits?id=${encodeURIComponent(id)}`, { cache: "no-store" });
@@ -926,9 +912,62 @@ export function EspaceAudit({
       setUrl(data.audit.url);
       setDejaSauvegarde(true);
       setAxesOuverts(false);
+      if (data.audit.responsivite?.ecrans?.length) {
+        try {
+          const resEcrans = await fetch(
+            `/api/admin/audits?id=${encodeURIComponent(id)}&partie=ecrans`,
+            { cache: "no-store" },
+          );
+          if (resEcrans.status === 401) {
+            sessionExpiree();
+            return;
+          }
+          const dataEcrans = (await resEcrans.json().catch(() => null)) as {
+            ok?: boolean;
+            ecrans?: { cle: string; capture: string }[];
+          } | null;
+          if (resEcrans.ok && dataEcrans?.ok && dataEcrans.ecrans?.length) {
+            setAudit((a) => {
+              if (!a?.responsivite?.ecrans) return a;
+              return {
+                ...a,
+                responsivite: {
+                  ...a.responsivite,
+                  ecrans: a.responsivite.ecrans.map((e) => {
+                    const capture = dataEcrans.ecrans?.find((x) => x.cle === e.cle)?.capture;
+                    return capture ? { ...e, capture } : e;
+                  }),
+                },
+              };
+            });
+          }
+        } catch {
+          /* écrans non bloquants : le rapport s'affiche sans visionneuse */
+        }
+      }
     } catch {
       toast({ title: "Lecture impossible", variant: "destructive" });
     }
+  }
+
+  /** Ramène à la PAGE PRINCIPALE de l'audit — la présentation de
+   * départ (le champ d'URL, et juste en dessous les sites déjà
+   * audités) ; le rapport en cours disparaît. */
+  function retournerPagePrincipale() {
+    setRetourOuvert(false);
+    setAudit(null);
+    setDejaSauvegarde(false);
+    setAxesOuverts(false);
+  }
+
+  /** Le bouton « RETOUR » (demande de l'éditeur) : un audit PAS
+   * ENCORE SAUVEGARDÉ demande confirmation — sauvegarder avant de
+   * continuer, continuer sans sauvegarder, ou annuler ; un audit
+   * déjà sauvegardé revient directement. */
+  function demanderRetour() {
+    if (!audit) return;
+    if (dejaSauvegarde) retournerPagePrincipale();
+    else setRetourOuvert(true);
   }
 
   const axes = audit ? compilerAxes(audit) : [];
@@ -1034,15 +1073,26 @@ export function EspaceAudit({
           <h2 className="font-display text-xl font-semibold text-white sm:text-2xl">Audit</h2>
           <p className="mt-1 max-w-2xl text-sm text-[#c8c8c8]">
             Analysez n&apos;importe quel site web : entrez l&apos;URL, tout le travail se fait — performance
-            de chargement et SEO on-page, avec capture de la page.
+            de chargement, SEO on-page et responsivité.
           </p>
         </div>
-        <Pastille ton="valide">Analyse</Pastille>
+        {/* Dès qu'un rapport se présente, le badge laisse place au
+            bouton « RETOUR » vers la page principale de l'audit
+            (demande de l'éditeur) — avec confirmation de sauvegarde
+            tant que l'audit n'est pas sauvegardé. */}
+        {audit ? (
+          <BoutonAction onClick={demanderRetour} titre="Revenir à la page principale de l'audit">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Retour
+          </BoutonAction>
+        ) : (
+          <Pastille ton="valide">Analyse</Pastille>
+        )}
       </div>
 
       {/* L'outil unique : URL + Analyser */}
       <Carte className="mb-6 p-5 sm:p-6">
-        <TitreSection note="performance · SEO · capture de la page">Audit complet</TitreSection>
+        <TitreSection note="performance · SEO · responsivité">Audit complet</TitreSection>
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[260px] flex-1">
             <Champ label="URL de la page" indicatif="https://…">
@@ -1083,7 +1133,17 @@ export function EspaceAudit({
             <div>
               <p className="text-eyebrow">Note globale de l&apos;audit complet</p>
               <p className="mt-1 font-display text-lg font-semibold text-white">{audit.scoreGlobal}/100</p>
-              <p className="mt-1 max-w-[260px] truncate text-xs text-[#c8c8c8]/70">{audit.url}</p>
+              {/* LE LIEN DU SITE AUDITÉ — cliquable, il ouvre le site
+                   dans un onglet. */}
+              <a
+                href={audit.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex max-w-[260px] items-center gap-1.5 text-xs text-[#c8c8c8]/70 underline decoration-[#c8c8c8]/30 underline-offset-2 transition-colors hover:text-white hover:decoration-[#c8c8c8]"
+              >
+                <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">{audit.url.replace(/^https?:\/\//, "")}</span>
+              </a>
               <p className="mt-0.5 text-[11px] text-[#c8c8c8]/60">
                 {new Date(audit.date).toLocaleString("fr-FR")}
               </p>
@@ -1129,7 +1189,7 @@ export function EspaceAudit({
           <div className="flex flex-col items-center gap-1.5 text-center">
             <p className="text-sm font-medium text-white">Audit complet en cours</p>
             <p className="text-sm text-[#c8c8c8]">{etape}</p>
-            <p className="text-xs text-[#c8c8c8]/60">La page se charge dans un vrai navigateur — patientez un instant.</p>
+            <p className="text-xs text-[#c8c8c8]/60">La page se charge dans un vrai navigateur sur neuf écrans réels — patientez un instant.</p>
           </div>
         </Carte>
       ) : audit ? (
@@ -1141,18 +1201,17 @@ export function EspaceAudit({
           {audit.responsivite ? (
             <>
               <TitreBloc libelle="Rapport responsivité" note={`${audit.responsivite.score}/100`} />
-              <ResultatResponsivite r={audit.responsivite} sessionExpiree={sessionExpiree} />
+              <ResultatResponsivite r={audit.responsivite} />
             </>
           ) : null}
-          {/* la capture de la page remplace le rapport
-              structure / design / copywriting / conversion. */}
-          <TitreBloc libelle="Capture de la page" note="bureau · mobile" />
-          <BlocCaptures audit={audit} />
         </div>
       ) : null}
 
-      {/* LES AUDITS PRÉCÉDENTS — l'historique enregistré */}
-      {historique.length > 0 ? (
+      {/* LES AUDITS PRÉCÉDENTS — l'historique enregistré, sur la page
+          principale de l'espace uniquement : dès qu'un rapport se
+          présente, la liste ne s'affiche PLUS en bas de page (demande
+          de l'éditeur). */}
+      {!audit && historique.length > 0 ? (
         <div className="mt-10">
           <div className="mb-4 flex items-center gap-2">
             <History className="h-4 w-4 text-[#c8c8c8]" aria-hidden="true" />
@@ -1201,6 +1260,51 @@ export function EspaceAudit({
           </div>
         </div>
       ) : null}
+
+      {/* LA CONFIRMATION DU RETOUR (demande de l'éditeur) : l'audit
+          affiché n'est pas sauvegardé — sauvegarder avant de
+          continuer, continuer sans sauvegarder, ou annuler ; la
+          confirmation ramène à la page principale de l'audit. */}
+      <ModaleContenu
+        ouvert={retourOuvert && audit !== null}
+        titre="Audit non sauvegardé"
+        sousTitre={audit ? `Rapport de ${audit.hote} — note ${audit.note} (${audit.scoreGlobal}/100)` : ""}
+        onClose={() => setRetourOuvert(false)}
+        large="max-w-lg"
+        pied={
+          <>
+            <BoutonAction onClick={() => setRetourOuvert(false)} disabled={sauvegardeEnCours}>
+              Annuler
+            </BoutonAction>
+            <BoutonAction variant="attention" onClick={retournerPagePrincipale} disabled={sauvegardeEnCours}>
+              Continuer sans sauvegarder
+            </BoutonAction>
+            <BoutonAction
+              variant="principal"
+              onClick={() => {
+                void sauvegarder().then((reussi) => {
+                  if (reussi) retournerPagePrincipale();
+                });
+              }}
+              disabled={sauvegardeEnCours}
+            >
+              {sauvegardeEnCours ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Save className="h-4 w-4" aria-hidden="true" />
+              )}
+              Sauvegarder et revenir
+            </BoutonAction>
+          </>
+        }
+      >
+        <p className="text-sm leading-relaxed text-[#c8c8c8]">
+          Le rapport d&apos;audit de <span className="font-medium text-white">{audit?.hote}</span> n&apos;est
+          pas encore sauvegardé. En revenant maintenant à la page principale de l&apos;audit, ce rapport
+          sera perdu — les audits sauvegardés restent consultables à tout moment dans « Audits
+          précédents ».
+        </p>
+      </ModaleContenu>
 
       {/* LA MODALE DES AXES D'AMÉLIORATION — tout ce qu'il faut
           corriger, par bloc et par priorité, téléchargeable en PDF. */}
