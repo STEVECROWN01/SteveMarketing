@@ -96,6 +96,13 @@ export type EntrepriseScraped = {
    * répondent pas, qui sont broken »). Positionné quand le
    * diagnostic a été TENTÉ et a échoué. */
   siteMuet?: boolean;
+  /** le site web est VIVANT mais PROTÉGÉ contre les robots
+   * (403/429 Cloudflare…) : il s'ouvre très bien dans un
+   * navigateur — il n'est PAS cassé, mais son contenu n'a pas pu
+   * être lu automatiquement (demande de l'éditeur : « ça dit que
+   * le site ne répond pas mais quand moi je clique sur l'URL, le
+   * site s'ouvre »). */
+  siteProtege?: boolean;
   /** Le site web est-il présent ? (calculé par l'outil) */
   siteWebPresent: boolean;
 };

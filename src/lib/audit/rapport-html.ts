@@ -110,14 +110,17 @@ function htmlValeurSecurisee(s: string): string {
   return esc(s);
 }
 
-/** La synthèse notée (bandeau + note globale + les deux blocs —
- * performance et SEO uniquement). */
+/** La synthèse notée (bandeau + note globale + les blocs —
+ * performance, SEO, responsivité quand elle est présente). */
 function htmlSynthese(a: AuditComplet): string {
   const perf = scorePerformanceComposite(a.performance);
   const lignes = [
     { nom: "Rapport performance", score: perf, detail: `${a.performance.scorePerformance} perf × 60 % + ${a.performance.scoreStructure} structure × 40 %` },
     { nom: "Rapport SEO on-page", score: a.seo.score, detail: a.seo.verdict },
   ];
+  if (a.responsivite) {
+    lignes.push({ nom: "Rapport responsivité", score: a.responsivite.score, detail: a.responsivite.verdict });
+  }
   return `
   <div class="bandeau">
     <div class="surtitre">Stevens AKPOVI — Analyse de site web</div>
@@ -225,6 +228,38 @@ function htmlSeo(a: AuditComplet): string {
   </div>`;
 }
 
+/** Le bloc RESPONSIVITÉ du rapport — les mesures réelles aux
+ * quatre largeurs d'écran + les critères vérifiés. */
+function htmlResponsivite(a: AuditComplet): string {
+  const r = a.responsivite;
+  if (!r) return "";
+  return `
+  <h2 class="section">RAPPORT RESPONSIVITÉ</h2>
+  <p class="sous-section">Adaptation réelle aux écrans : ${r.score}/100 — note ${esc(r.note)} — ${esc(r.verdict)} (mesuré dans Chrome)</p>
+  <div class="grille">
+    ${r.mesures
+      .map(
+        (m) => `<div class="case">
+      <div class="k">${esc(m.appareil)}</div>
+      <div class="v" style="color:${m.debordementPx === 0 ? "#16a34a" : m.debordementPx <= 25 ? "#d97706" : "#dc2626"};">${m.debordementPx === 0 ? "aucun débordement" : `+${m.debordementPx} px`}</div>
+      <div class="s">largeur ${m.largeur} px</div>
+    </div>`,
+      )
+      .join("")}
+  </div>
+  <div style="margin-top:10px;">
+    ${r.criteres
+      .map(
+        (c) => `<div class="conseil">
+      <div class="t">${esc(c.libelle)} <span style="color:#888;font-weight:400;">(${c.obtenu}/${c.points})</span></div>
+      <div class="d">${esc(c.detail)}</div>
+      ${c.conseil ? `<div class="c"><b>→</b> ${esc(c.conseil)}</div>` : ""}
+    </div>`,
+      )
+      .join("")}
+  </div>`;
+}
+
 /** Le bloc CAPTURES DE LA PAGE — vue bureau et vue
  * mobile en mockups CÔTE À CÔTE, même hauteur (remplace l'ancien
  * bloc structure / design / copywriting / conversion). Les audits
@@ -248,6 +283,7 @@ export function htmlAuditComplet(a: AuditComplet): string {
   ${htmlSynthese(a)}
   ${htmlPerformance(a)}
   ${htmlSeo(a)}
+  ${htmlResponsivite(a)}
   ${htmlCaptures(a)}
 </body></html>`;
 }

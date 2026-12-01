@@ -3,6 +3,7 @@ import Script from "next/script";
 import { Inter, Sora } from "next/font/google";
 import "./globals.css";
 import { ASSETS, PAGES, SITE } from "@/lib/site";
+import { FAQ } from "@/content/site-content";
 
 /* Polices : Sora (titres) + Inter (texte / interface).
  * RÉ-OPTIMISATION — PLUS DE TABLEAU `fallback` :
@@ -165,7 +166,10 @@ const jsonLd = {
       knowsLanguage: "fr",
       sameAs: [SITE.linkedin],
       knowsAbout: [
+        "Création de site web",
         "Conception de sites web",
+        "Refonte de site web",
+        "Web design",
         "Sites vitrines",
         "Landing pages",
         "Pages de vente",
@@ -187,15 +191,27 @@ const jsonLd = {
       provider: { "@id": `${SITE.url}/#person` },
       areaServed: "Worldwide",
       serviceType: [
-        "Site vitrine professionnel",
+        "Création de site web",
+        "Conception de site vitrine professionnel",
         "Site web multipages",
         "Landing page",
         "Page de vente",
         "Refonte de site web",
+        "Web design",
         "Système d'acquisition client",
         "Meta Ads",
         "Référencement approfondi (SEO)",
       ],
+    },
+    {
+      "@type": "FAQPage",
+      "@id": `${SITE.url}/#faq`,
+      inLanguage: "fr-FR",
+      mainEntity: FAQ.items.map((item) => ({
+        "@type": "Question",
+        name: item.q,
+        acceptedAnswer: { "@type": "Answer", text: item.a },
+      })),
     },
     {
       "@type": "WebSite",

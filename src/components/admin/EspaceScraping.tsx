@@ -7,11 +7,12 @@ import {
   CalendarDays,
   Check,
   CheckCheck,
+  CheckCircle2,
   CheckSquare,
   ChevronDown,
+  Copy,
   Gauge,
   Globe,
-  Layers,
   ListFilter,
   Loader2,
   Mail,
@@ -20,16 +21,24 @@ import {
   Phone,
   Search,
   Share2,
+  Smartphone,
   Sparkles,
   Square,
   Star,
   Users,
   X,
+  XCircle,
 } from "lucide-react";
-import { BoutonAction, Carte, Champ, ModaleContenu, Pastille, TitreSection, styleInput } from "./elements";
-import { MockupsCapture } from "./MockupsCapture";
+import { BoutonAction, BoutonCopier, Carte, Champ, ModaleContenu, Pastille, TitreSection, styleInput } from "./elements";
+import { MockupsLive } from "./MockupsLive";
+import { VisionneuseResponsive } from "./VisionneuseResponsive";
 import type { EntrepriseScraped } from "@/lib/scraping/types";
-import { VERDICTS_LIBELLES, VERDICTS_TONS } from "@/lib/scraping/qualite-site";
+import type { QualiteSite } from "@/lib/scraping/qualite-site";
+import {
+  VERDICTS_LIBELLES,
+  VERDICTS_TONS,
+  detailsScoreProspect,
+} from "@/lib/scraping/qualite-site";
 import {
   CATEGORIES_PROSPECTION,
   NICHES_PROSPECTION,
@@ -43,59 +52,28 @@ import {
 } from "@/lib/scraping/niches";
 import { PAYS_MONDE } from "@/lib/scraping/pays";
 import { indicatif } from "@/lib/scraping/drapeaux";
-import { compilerAxes, construireAudit, scorePerformanceComposite, type AuditComplet } from "@/lib/audit/complet";
-import type { RelevePerformance, ReleveSeo } from "@/lib/audit/types";
-import type { CapturesPage } from "@/lib/audit/capture";
 
 /**
  * ESPACE « SCRAPING » DU BACK-OFFICE.
- * les demandes de l'éditeur :
  *
- * - DROP-DOWNS TRIÉS PAR ÉTOILES : les catégories puis les niches
- * s'affichent du mieux noté au moins bien noté (jamais 5 étoiles,
- * puis 2, puis 4) ;
- * - LIEU EN DEUX DROP-DOWNS : le PAYS (tous les pays du monde)
- * d'abord ; la VILLE ne s'active qu'après le pays et présente
- * les villes du pays choisi ;
- * - PLUS DE CHAMP « précisez la niche » qui apparaissait : si le
- * scraping est lancé SANS niche, une MODALE s'ouvre — on y
- * choisit la niche (drop-down) ou on scrape SANS la préciser, et
- * le système en tient compte puis la modale se ferme ;
- * - RÉSULTATS DANS UN ESPACE DÉDIÉ : terminé, le scraping n'affiche
- * plus ses résultats sous le formulaire — il ouvre la vue
- * résultats ; chaque prospect porte un bouton « Voir les détails »
- * qui déplie TOUTES ses données en dessous (un seul déplié à la
- * fois — cliquer un autre prospect referme le premier) et ce qui
- * n'a pas été trouvé est marqué « Non trouvé » ;
- * - IMPORT DES PROSPECTS : on sélectionne les prospects voulus
- * puis on les importe — ils sont enregistrés (avec un message
- * (message email personnalisé par niche) dans l'espace Prospects.
+ * ANALYSE AUTOMATIQUE PENDANT LE SCRAPING (demande de l'éditeur :
+ * « lors du scraping, le site web doit être analysé
+ * automatiquement — on n'aura plus besoin du bouton Analyser le
+ * site ») : chaque prospect qui a un site web reçoit le diagnostic
+ * complet « vu comme un client » (bouton de contact sans
+ * scroller, éléments de confiance, clarté, localisation,
+ * responsivité, performance mesurée, SEO de base) — le bouton
+ * « Analyser le site » est SUPPRIMÉ, « Voir détails » affiche
+ * toutes les données + les résultats d'analyse + ce qui ne va
+ * pas + les axes d'amélioration.
  *
- * RÉORGANISATION ET CIBLAGE STRICT :
- * - DROPDOWNS ENTIÈREMENT VISIBLES : les panneaux déroulants
- * mesurent l'espace disponible SOUS le champ ; s'il est
- * insuffisant (bas de l'écran admin), ils s'ouvrent VERS LE HAUT
- * et leur hauteur s'ajuste à la place réelle — plus jamais un
- * dropdown caché ;
- * - DRAPEAUX ET INDICATIFS dans le drop-down des pays : « 🇫🇷 France
- * (+33) » au lieu du simple code en lettres ;
- * - CIBLAGE STRICT : le PAYS (et la VILLE) est envoyé pour les
- * TROIS outils et VÉRIFIÉ côté serveur — cibler la France ne
- * renvoie plus d'entreprises du Gabon ou de Chine ; la NICHE est
- * aussi vérifiée (catégories hors demande écartées) ;
- * - PAYS + VILLE affichés pour TOUS les outils (plus seulement
- * Google Maps) ;
- * - VUE RÉSULTATS RÉORGANISÉE : titre + sous-titre à gauche,
- * « Nouvelle recherche » à droite sur la même ligne ; bouton
- * ICÔNE de sélection + bouton Importer sous le titre ; bouton
- * ICÔNE de filtre sous « Nouvelle recherche » — les boutons de
- * filtre en ribambelle, le tri et le bouton CSV disparaissent ;
- * - SÉLECTION : les cases n'apparaissent QUE sur demande (menu * bouton sélection : tout sélectionner, ou sélectionner un par
- * un, ou terminer) ;
- * - DÉTAILS EN MODALE (plus de dépliage sous la carte) ;
- * - IMPORT DÉDOUBLONNÉ : ce qui existe déjà n'est pas réimporté —
- * un toast dit combien ont été importés et combien existaient
- * déjà, et une modale liste les doublons (fermable).
+ * MOCKUPS LIVE : le site du prospect s'affiche en VRAI (vue bureau
+ * + vue mobile, même hauteur, bordures fines) via le proxy
+ * d'aperçu — plus de captures serveur lentes ou en erreur.
+ *
+ * GARDE-FOU DE SORTIE : quitter les résultats sans importer
+ * ouvre une modale (Annuler / Continuer sans importer / Importer)
+ * — plus de résultats perdus en changeant d'espace.
  */
 
 type TypeToast = (t: { title: string; description?: string; variant?: "default" | "destructive" }) => void;
@@ -104,47 +82,39 @@ type Outil = "google-maps" | "instagram" | "linkedin";
 /** critères du menu de FILTRE (cases à cocher). */
 type CritereFiltre = "sans-site" | "a-refaire" | "avec-email" | "avec-telephone";
 
+/** Le garde-fou exposé au panneau d'administration. */
+export type GardeScraping = {
+  /** Des résultats non importés empêchent-ils de quitter l'espace ? */
+  bloque: () => boolean;
+  /** Active le mode sélection pour importer avant de partir. */
+  importer: () => void;
+  /** Désarme le garde-fou (l'éditeur a choisi de continuer sans
+   * importer) — pour que la navigation demandée passe. */
+  abandonner: () => void;
+};
+
 type ReponseScraping = {
   ok: boolean;
   entreprises: EntrepriseScraped[];
   totalTrouvees: number;
   sansSiteWeb: number;
-  /* combien de sites jugés « à refaire » (score < 55). */
+  /* combien de sites jugés « à refaire » (score < 50). */
   sitesARefaire?: number;
   avertissement?: string;
   error?: string;
 };
 
-const OUTILS: { cle: Outil; libelle: string; description: string }[] = [
-  {
-    cle: "google-maps",
-    libelle: "Google Maps",
-    description:
-      "Fiches d'entreprises par lieu et par niche : nom, catégorie, adresse, ville, pays, téléphone, email et site web des entreprises.",
-  },
-  {
-    cle: "instagram",
-    libelle: "Instagram",
-    description:
-      "Pages d'entreprises Instagram : nom, bio (ce qu'elles font), catégorie, localisation, email, téléphone, site web et abonnés.",
-  },
-  {
-    cle: "linkedin",
-    libelle: "LinkedIn",
-    description:
-      "Pages d'entreprises LinkedIn : nom, description, industrie (niche), siège (localisation), nombre d'employés, site web et type.",
-  },
+const OUTILS: { cle: Outil; libelle: string }[] = [
+  { cle: "google-maps", libelle: "Google Maps" },
+  { cle: "instagram", libelle: "Instagram" },
+  { cle: "linkedin", libelle: "LinkedIn" },
 ];
 
 /* ------------------------------------------------------------------
  * POSITION DES MENUS DÉROULANTS : le panneau mesure
  * l'espace disponible SOUS son déclencheur ; si cet espace est
- * insuffisant (le bas de l'écran admin est proche), le panneau
- * s'ouvre VERS LE HAUT et sa hauteur s'ajuste à la place réelle —
- * le dropdown est donc ENTIÈREMENT VISIBLE quelle que soit sa
- * position dans l'écran (demande de l'éditeur : « le dropdown doit
- * entièrement s'ouvrir et tous les dropdowns doivent être
- * entièrement [visibles] »).
+ * insuffisant, le panneau s'ouvre VERS LE HAUT et sa hauteur
+ * s'ajuste à la place réelle.
  * ------------------------------------------------------------------ */
 function usePositionMenu(ouvert: boolean, racine: React.RefObject<HTMLDivElement | null>) {
   const [versLeHaut, setVersLeHaut] = useState(false);
@@ -165,8 +135,7 @@ function usePositionMenu(ouvert: boolean, racine: React.RefObject<HTMLDivElement
   return { versLeHaut, hauteurMax };
 }
 
-/** Menu déroulant générique en BOUTON ICÔNE : le contenu
- * est rendu par une fonction qui reçoit « fermer ». */
+/** Menu déroulant générique en BOUTON ICÔNE. */
 function MenuIcone({
   titre,
   icone,
@@ -178,10 +147,7 @@ function MenuIcone({
   titre: string;
   icone: React.ReactNode;
   largeur?: string;
-  /** Pastille de compteur (sélection active, filtres actifs). */
   compte?: number;
-  /** Côté d'ancrage du panneau (« gauche » quand le bouton est
-   * à gauche de l'écran, pour ne pas déborder sur la barre latérale). */
   aligne?: "gauche" | "droite";
   children: (fermer: () => void) => React.ReactNode;
 }) {
@@ -261,14 +227,10 @@ function LigneMenu({
 }
 
 /* ------------------------------------------------------------------
- * SÉLECTEUR DE SOURCE : le badge de l'angle supérieur droit
- * devient un BOUTON DROPDOWN (demande de l'éditeur : « je veux que
- * tu remplaces ce badge par un bouton sous forme de dropdown ;
- * quand on clique ça s'ouvre et on sélectionne entre Google Maps,
- * LinkedIn et Instagram ; ce qu'on sélectionne sera le nom du
- * bouton ; par défaut ce sera Google Maps ; et ça affiche l'espace
- * de l'outil correspondant — c'est ces trois boutons qu'on
- * transforme en ça, et on supprime ça du dessous du sous-titre »).
+ * SÉLECTEUR DE SOURCE — SEULEMENT LE NOM DES OUTILS (demande de
+ * l'éditeur : « je veux juste le nom des outils Google Maps,
+ * Instagram, LinkedIn et on sélectionne c'est tout — pas de
+ * détails affichés sous les noms »).
  * ------------------------------------------------------------------ */
 function MenuChoixOutil({ outil, choisir }: { outil: Outil; choisir: (o: Outil) => void }) {
   const [ouvert, setOuvert] = useState(false);
@@ -303,7 +265,7 @@ function MenuChoixOutil({ outil, choisir }: { outil: Outil; choisir: (o: Outil) 
       {ouvert ? (
         <div
           role="menu"
-          className={`scroll-slim absolute right-0 z-50 ${versLeHaut ? "bottom-full mb-2" : "mt-2"} w-72 overflow-y-auto rounded-xl border border-[#e4e4e4]/15 bg-[#1c1c1c] p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)]`}
+          className={`scroll-slim absolute right-0 z-50 ${versLeHaut ? "bottom-full mb-2" : "mt-2"} w-52 overflow-y-auto rounded-xl border border-[#e4e4e4]/15 bg-[#1c1c1c] p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)]`}
           style={{ maxHeight: hauteurMax }}
         >
           {OUTILS.map((o) => (
@@ -316,18 +278,17 @@ function MenuChoixOutil({ outil, choisir }: { outil: Outil; choisir: (o: Outil) 
                 choisir(o.cle);
                 setOuvert(false);
               }}
-              className={`flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-[#e4e4e4]/8 ${
+              className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left transition-colors hover:bg-[#e4e4e4]/8 ${
                 outil === o.cle ? "bg-[#e4e4e4]/8" : ""
               }`}
             >
-              <span className="min-w-0 flex-1">
-                <span className={`block text-sm ${outil === o.cle ? "font-medium text-white" : "text-[#c8c8c8]"}`}>
-                  {o.libelle}
-                </span>
-                <span className="mt-0.5 block text-[11px] leading-snug text-[#c8c8c8]/60">{o.description}</span>
+              <span
+                className={`min-w-0 flex-1 text-sm ${outil === o.cle ? "font-medium text-white" : "text-[#c8c8c8]"}`}
+              >
+                {o.libelle}
               </span>
               {outil === o.cle ? (
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#e4e4e4]" aria-hidden="true" />
+                <Check className="h-4 w-4 shrink-0 text-[#e4e4e4]" aria-hidden="true" />
               ) : null}
             </button>
           ))}
@@ -338,9 +299,7 @@ function MenuChoixOutil({ outil, choisir }: { outil: Outil; choisir: (o: Outil) 
 }
 
 /* DRAPEAU DU PAYS EN IMAGE (flagcdn) : les emojis drapeaux ne
- * s'affichent pas sous Windows — des codes en lettres à la place
- * (demande de l'éditeur : « les drapeaux ne s'affichent toujours
- * pas, ça affiche des codes en lettres ; corrige ça »). */
+ * s'affichent pas sous Windows. */
 function DrapeauPays({ code }: { code: string }) {
   if (!/^[A-Za-z]{2}$/.test(code)) return null;
   return (
@@ -491,13 +450,11 @@ function BoutonFiltreSite({
   const options: { cle: FiltreSite; libelle: string; titre?: string }[] = [
     { cle: "tous", libelle: "Tous" },
     { cle: "sans", libelle: "Sans site web" },
-    /* « avec site web » ne cible plus que les sites
-     * CASSÉS ou DÉSUETS. */
     {
       cle: "avec",
       libelle: "Avec site web",
       titre:
-        "Seules les entreprises dont le site est cassé ou désuet (non optimisé, non référencé, qui ne répond pas) sont scrapées",
+        "Seules les entreprises dont le site a de vrais problèmes détectés sont scrapées",
     },
   ];
   return (
@@ -518,11 +475,10 @@ function BoutonFiltreSite({
           {o.libelle}
         </button>
       ))}
-      {/* précision du ciblage sous le filtre. */}
       {filtre === "avec" ? (
         <p className="w-full text-[11px] leading-relaxed text-[#c8c8c8]/80">
-          Seuls les sites cassés ou désuets — non optimisés, non référencés, qui ne répondent pas
-          ou non mis à jour — sont scrapés. Les sites sains sont écartés.
+          Seuls les sites avec de vrais problèmes détectés (lents, non responsives, sans contact
+          visible, SEO absent…) sont retenus. Les sites sains sont écartés.
         </p>
       ) : null}
     </div>
@@ -530,11 +486,7 @@ function BoutonFiltreSite({
 }
 
 /* ------------------------------------------------------------------
- * COMBO DES PAYS — le champ PAYS devient un
- * dropdown RECHERCHABLE, exactement comme le dropdown des villes
- * (demande de l'éditeur : « au lieu d'être obligé de défiler pour
- * voir le pays qu'on cherche, on peut aussi saisir le pays
- * rapidement pour que ça se retrouve dans le dropdown »).
+ * COMBO DES PAYS — dropdown RECHERCHABLE.
  * ------------------------------------------------------------------ */
 function ComboPays({
   valeur,
@@ -572,8 +524,6 @@ function ComboPays({
         aria-expanded={ouvert}
         aria-label="Pays des entreprises"
       >
-        {/* DRAPEAU + INDICATIF : « 🇫🇷 France (+33) » au
-            lieu du code en lettres (demande de l'éditeur). */}
         <span className="flex min-w-0 flex-1 items-center gap-2">
           {valeur ? (
             <>
@@ -684,36 +634,114 @@ function Donnee({
   );
 }
 
-/** Cache des captures par URL (partagé entre les prospectus
- * dépliés — une URL n'est capturée qu'une fois par session). */
-const cacheCaptures = new Map<string, CapturesSite>();
-type CapturesSite = { bureau: string; mobile: string };
+/* ------------------------------------------------------------------
+ * L'ANALYSE DU SITE « VUE COMME UN CLIENT » — chaque ligne montre
+ * ce qui a été MESURÉ (la preuve), pas une opinion.
+ * ------------------------------------------------------------------ */
+type LigneAnalyse = { libelle: string; etat: "ok" | "moyen" | "ko"; preuve: string };
 
-/** APERÇU DU SITE D'UN PROSPECT : quand les
- * DÉTAILS d'une entreprise qui possède un site web sont dépliés,
- * son site est capturé en vue BUREAU et en vue MOBILE, présenté en
- * mockups côte à côte, même hauteur, taille moyenne (« pas trop
- * large pour exploser l'écran » — demande de l'éditeur). */
-function ApercuSite({ url, sessionExpiree }: { url: string; sessionExpiree: () => void }) {
-  const [captures, setCaptures] = useState<CapturesSite | null>(cacheCaptures.get(url) ?? null);
-  const [chargement, setChargement] = useState(!cacheCaptures.has(url));
-  const [erreur, setErreur] = useState<string | null>(null);
+function lignesAnalyse(q: QualiteSite): LigneAnalyse[] {
+  const lignes: LigneAnalyse[] = [];
+  lignes.push({
+    libelle: "Bouton de contact visible sans scroller",
+    etat: q.ctaContact?.present ? "ok" : "ko",
+    preuve:
+      q.ctaContact?.preuve ??
+      "Aucun bouton de contact (devis, appel, email, WhatsApp) dans l'en-tête ni le haut de page",
+  });
+  const nbConf = q.confiance?.length ?? 0;
+  lignes.push({
+    libelle: "Éléments de confiance (avis, expérience, clients)",
+    etat: nbConf >= 2 ? "ok" : nbConf === 1 ? "moyen" : "ko",
+    preuve: nbConf
+      ? (q.confiance ?? []).map((c) => `${c.libelle} — ${c.preuve}`).join(" · ")
+      : "Aucun avis client, témoignage, année d'expérience ou nombre de clients affiché",
+  });
+  const clair = q.clarte?.clair ?? false;
+  const h1Present = Boolean(q.clarte?.h1);
+  lignes.push({
+    libelle: "Clarté : qui ils sont, ce qu'ils font",
+    etat: clair ? "ok" : h1Present ? "moyen" : "ko",
+    preuve: [
+      q.clarte?.titre ? `Titre : « ${q.clarte.titre} »` : "Titre absent",
+      q.clarte?.h1 ? `H1 : « ${q.clarte.h1} »` : "H1 absent",
+      q.clarte?.description ? `Description : « ${q.clarte.description.slice(0, 120)} »` : "Description absente",
+    ].join(" · "),
+  });
+  lignes.push({
+    libelle: "Localisation visible (où ils sont)",
+    etat: q.localisationSite?.presente ? "ok" : "ko",
+    preuve: q.localisationSite?.preuve ?? "Aucune adresse ni ville visible sur la page d'accueil",
+  });
+  const resp = q.responsive;
+  lignes.push({
+    libelle: "Responsive (mobile, tablette, ordinateur)",
+    etat: resp?.verdict === "oui" ? "ok" : resp?.verdict === "partiel" ? "moyen" : "ko",
+    preuve: resp
+      ? `Viewport ${resp.viewport ? "déclaré" : "absent"} · ${resp.mediaQueries} règle(s) @media dans les CSS${resp.largeurFixe ? " · largeur fixe détectée" : ""}`
+      : "Non mesuré",
+  });
+  const perf: string[] = [];
+  if (typeof q.ttfbMs === "number") perf.push(`réponse du serveur : ${q.ttfbMs} ms`);
+  perf.push(`${q.poidsKo} Ko de HTML`);
+  if (typeof q.nbScripts === "number") perf.push(`${q.nbScripts} scripts`);
+  lignes.push({
+    libelle: "Performance mesurée",
+    etat:
+      (q.ttfbMs ?? 0) < 800 && q.poidsKo <= 250
+        ? "ok"
+        : (q.ttfbMs ?? 9999) < 2000 && q.poidsKo <= 800
+          ? "moyen"
+          : "ko",
+    preuve: perf.join(" · "),
+  });
+  const seoFaits = [q.titre, q.metaDescription, q.h1, q.https];
+  lignes.push({
+    libelle: "SEO de base (titre, description, H1, HTTPS)",
+    etat: seoFaits.every(Boolean) ? "ok" : seoFaits.filter(Boolean).length >= 2 ? "moyen" : "ko",
+    preuve: `${seoFaits.filter(Boolean).length}/4 présents`,
+  });
+  return lignes;
+}
+
+function IcôneEtat({ etat }: { etat: "ok" | "moyen" | "ko" }) {
+  if (etat === "ok") return <CheckCircle2 className="h-4 w-4 shrink-0 text-[#22c55e]" aria-hidden="true" />;
+  if (etat === "moyen") return <AlertTriangle className="h-4 w-4 shrink-0 text-[#f5b700]" aria-hidden="true" />;
+  return <XCircle className="h-4 w-4 shrink-0 text-[#ea384c]" aria-hidden="true" />;
+}
+
+/* ------------------------------------------------------------------
+ * LES DÉTAILS D'UN PROSPECT EN MODALE : TOUTES les données, le
+ * diagnostic réel du site avec ses PREUVES, les mockups LIVE du
+ * site (bureau + mobile), la visionneuse de responsivité, ce qui
+ * ne va pas et les axes d'amélioration copiables.
+ * ------------------------------------------------------------------ */
+function ModaleDetailsEntreprise({
+  entreprise,
+  onClose,
+  sessionExpiree,
+  toast,
+}: {
+  entreprise: EntrepriseScraped | null;
+  onClose: () => void;
+  sessionExpiree: () => void;
+  toast: TypeToast;
+}) {
+  /* L'analyse différée : si le lot de scraping n'avait pas eu le
+   * temps d'analyser ce site, elle se lance à l'ouverture (la
+   * modale est REMONTÉE à chaque prospect — aucun état hérité). */
+  const [analyseDifferee, setAnalyseDifferee] = useState<QualiteSite | null>(null);
+  const [etatDiffere, setEtatDiffere] = useState<"muet" | "protege" | null>(null);
 
   useEffect(() => {
-    if (cacheCaptures.has(url)) {
-      setCaptures(cacheCaptures.get(url) ?? null);
-      setChargement(false);
-      return;
-    }
+    if (!entreprise?.siteWeb || entreprise.qualiteSite || entreprise.siteMuet || entreprise.siteProtege) return;
     let annule = false;
-    setChargement(true);
-    setErreur(null);
     (async () => {
       try {
-        const res = await fetch("/api/admin/audit/capture", {
+        const res = await fetch("/api/admin/scraping/analyser", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url }),
+          body: JSON.stringify({ url: entreprise.siteWeb }),
         });
         if (res.status === 401) {
           sessionExpiree();
@@ -721,82 +749,54 @@ function ApercuSite({ url, sessionExpiree }: { url: string; sessionExpiree: () =
         }
         const data = (await res.json().catch(() => null)) as {
           ok?: boolean;
-          captures?: CapturesSite;
-          error?: string;
+          etat?: "lue" | "muet" | "protege";
+          qualiteSite?: QualiteSite;
         } | null;
-        if (annule) return;
-        if (!res.ok || !data?.ok || !data.captures) {
-          setErreur(data?.error ?? "Le site n'a pas pu être capturé.");
-          return;
-        }
-        cacheCaptures.set(url, data.captures);
-        setCaptures(data.captures);
+        if (annule || !res.ok || !data?.ok) return;
+        if (data.etat === "muet") setEtatDiffere("muet");
+        else if (data.etat === "protege") setEtatDiffere("protege");
+        else if (data.qualiteSite) setAnalyseDifferee(data.qualiteSite);
       } catch {
-        if (!annule) setErreur("Le site n'a pas pu être capturé.");
-      } finally {
-        if (!annule) setChargement(false);
+        /* l'analyse différée est un complément, jamais bloquante */
       }
     })();
     return () => {
       annule = true;
     };
-  }, [url, sessionExpiree]);
+  }, [entreprise, sessionExpiree]);
 
-  return (
-    <div className="mt-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
-      <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
-        <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
-        Le site du prospect — vue bureau et vue mobile
-      </p>
-      <div className="mt-3">
-        {chargement ? (
-          <div className="flex items-center justify-center gap-3 py-8">
-            <Loader2 className="h-4 w-4 animate-spin text-[#e4e4e4]" aria-hidden="true" />
-            <p className="text-xs text-[#c8c8c8]">
-              Capture du site en cours (vue bureau et vue mobile)…
-            </p>
-          </div>
-        ) : erreur ? (
-          <p className="py-4 text-center text-xs text-[#ff8080]">{erreur}</p>
-        ) : captures ? (
-          <MockupsCapture
-            bureau={captures.bureau}
-            mobile={captures.mobile}
-            alt={`Site de ${url.replace(/^https?:\/\//, "")}`}
-            hauteur={210}
-          />
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------
- * LES DÉTAILS D'UN PROSPECT EN MODALE (demande de
- * l'éditeur : « lorsqu'on clique dessus que ce soit un modal qui
- * s'affiche, que ce soit dans un modal que les détails vont
- * s'afficher au lieu d'un dépliement ») : TOUTES les données de la
- * fiche, celles qui manquent marquées « Non trouvé », le diagnostic
- * du site, ses captures en mockups et la fiche source.
- * ------------------------------------------------------------------ */
-function ModaleDetailsEntreprise({
-  entreprise,
-  onClose,
-  sessionExpiree,
-}: {
-  entreprise: EntrepriseScraped | null;
-  onClose: () => void;
-  sessionExpiree: () => void;
-}) {
   if (!entreprise) return null;
+
+  /* Sous-titre sans doublon : le pays ne se répète pas quand la
+   * localisation le contient déjà (« Lyon, France · France »). */
+  const sousTitreParts = [
+    entreprise.niche,
+    entreprise.localisation,
+    entreprise.pays && !(entreprise.localisation ?? "").includes(entreprise.pays) ? entreprise.pays : undefined,
+  ].filter(Boolean);
+
+  const qualite = entreprise.qualiteSite ?? analyseDifferee ?? undefined;
+  const siteMuet = entreprise.siteMuet || etatDiffere === "muet";
+  const siteProtege = entreprise.siteProtege || etatDiffere === "protege";
+  const lignes = qualite ? lignesAnalyse(qualite) : [];
+  const axes = qualite?.axes ?? [];
+  const texteAxes = [
+    `AXES D'AMÉLIORATION — ${entreprise.nom} (${(entreprise.siteWeb ?? "").replace(/^https?:\/\//, "")})`,
+    "",
+    ...axes.map((a, i) => `${i + 1}. ${a}`),
+    "",
+    "Généré par l'analyse automatique du site — back-office Stevens Akpovi.",
+  ].join("\n");
+
   return (
     <ModaleContenu
       ouvert={Boolean(entreprise)}
       titre={entreprise.nom}
-      sousTitre={[entreprise.niche, entreprise.localisation, entreprise.pays].filter(Boolean).join(" · ")}
+      sousTitre={sousTitreParts.join(" · ")}
       onClose={onClose}
-      large="max-w-3xl"
+      large="max-w-4xl"
     >
+      {/* ---------- Les données du prospect ---------- */}
       <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
         <Donnee
           icone={<Building2 className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -861,41 +861,19 @@ function ModaleDetailsEntreprise({
           lien={entreprise.reseauxSociaux?.facebook ?? entreprise.reseauxSociaux?.instagram ?? entreprise.reseauxSociaux?.linkedin ?? entreprise.reseauxSociaux?.x ?? entreprise.reseauxSociaux?.tiktok ?? entreprise.reseauxSociaux?.youtube}
         />
         <Donnee
-          icone={<Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Priorité de prospection"
-          valeur={
-            typeof entreprise.scoreProspect === "number"
-              ? `${entreprise.scoreProspect}/100${entreprise.scoreProspect >= 60 ? " — prioritaire" : ""}`
-              : null
-          }
-        />
-        <Donnee
           icone={<CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />}
           libelle="Heures de travail"
           valeur={entreprise.horaires}
         />
         <Donnee
-          icone={<Gauge className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Qualité du site web"
-          valeur={
-            entreprise.qualiteSite
-              ? `${entreprise.qualiteSite.score}/100 — ${VERDICTS_LIBELLES[entreprise.qualiteSite.verdict].replace(/^Site /, "")}`
-              : entreprise.siteMuet
-                ? "Site muet — il ne répond pas (site cassé)"
-                : entreprise.siteWebPresent
-                  ? "Diagnostic indisponible"
-                  : null
-          }
-        />
-        <Donnee
-          icone={<Layers className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Plateforme du site"
-          valeur={entreprise.qualiteSite?.plateforme}
+          icone={<Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
+          libelle="Technologie du site"
+          valeur={qualite?.plateforme ?? (siteMuet ? null : siteProtege ? null : entreprise.qualiteSite?.plateforme)}
         />
         <Donnee
           icone={<CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />}
           libelle="Dernière mise à jour du site"
-          valeur={entreprise.qualiteSite?.anneeMiseAJour ? String(entreprise.qualiteSite.anneeMiseAJour) : null}
+          valeur={qualite?.anneeMiseAJour ? String(qualite.anneeMiseAJour) : null}
         />
         <Donnee
           icone={<Building2 className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -904,39 +882,150 @@ function ModaleDetailsEntreprise({
         />
       </div>
 
-      {/* Diagnostic du site — les problèmes trouvés, ce que VOUS
-          pouvez résoudre pour ce prospect. */}
-      {entreprise.qualiteSite ? (
+      {/* ---------- La priorité de prospection, EXPLIQUÉE ---------- */}
+      {typeof entreprise.scoreProspect === "number" ? (
         <div className="mt-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
           <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
-            <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-            Diagnostic du site web — ce que vous pouvez résoudre
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            Priorité de prospection : {entreprise.scoreProspect}/100 — comment elle est calculée
           </p>
-          {entreprise.qualiteSite.problemes.length > 0 ? (
-            <ul className="mt-2 space-y-1.5">
-              {entreprise.qualiteSite.problemes.map((p) => (
-                <li key={p} className="flex items-start gap-2 text-xs leading-relaxed text-[#d9d9d9]">
-                  <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#ff8080]" aria-hidden="true" />
-                  {p}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-2 text-xs leading-relaxed text-[#86efac]">
-              Aucun problème détecté sur la page d'accueil — un site déjà bien tenu.
-            </p>
-          )}
-          <p className="mt-2.5 text-[10px] leading-relaxed text-[#c8c8c8]/50">
-            Page d'accueil uniquement : {entreprise.qualiteSite.poidsKo} Ko de HTML
-            {entreprise.qualiteSite.plateforme ? ` · construit avec ${entreprise.qualiteSite.plateforme}` : ""}
-            {entreprise.qualiteSite.anneeMiseAJour ? ` · dernière mise à jour visible : ${entreprise.qualiteSite.anneeMiseAJour}` : ""}.
-          </p>
+          <ul className="mt-2 space-y-1">
+            {detailsScoreProspect(entreprise).map((ligne) => (
+              <li key={ligne} className="flex items-start gap-2 text-xs leading-relaxed text-[#d9d9d9]">
+                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#e4e4e4]/60" aria-hidden="true" />
+                {ligne}
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
 
-      {/* Le site du prospect en mockups : vue bureau et vue mobile. */}
+      {/* ---------- Le site vu comme un client ---------- */}
       {entreprise.siteWeb ? (
-        <ApercuSite url={entreprise.siteWeb} sessionExpiree={sessionExpiree} />
+        <div className="mt-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
+              <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
+              Le site, vu comme un client — analyse automatique
+            </p>
+            {qualite ? (
+              <Pastille ton={VERDICTS_TONS[qualite.verdict]}>
+                {VERDICTS_LIBELLES[qualite.verdict]} · {qualite.score}/100
+              </Pastille>
+            ) : siteMuet ? (
+              <Pastille ton="alerte">Site muet — il ne répond pas</Pastille>
+            ) : siteProtege ? (
+              <Pastille ton="neutre">Site protégé</Pastille>
+            ) : (
+              <span className="inline-flex items-center gap-2 text-xs text-[#c8c8c8]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                Analyse du site en cours…
+              </span>
+            )}
+          </div>
+
+          {siteProtege ? (
+            <p className="mt-2 text-xs leading-relaxed text-[#c8c8c8]">
+              Ce site est vivant mais protégé contre la lecture automatique (pare-feu anti-robots). Il
+              s&apos;ouvre normalement dans un navigateur — son contenu n&apos;a pas pu être analysé
+              automatiquement. Ouvrez-le ci-dessous pour le juger vous-même.
+            </p>
+          ) : null}
+
+          {qualite ? (
+            <>
+              <div className="mt-3 space-y-2">
+                {lignes.map((l) => (
+                  <div
+                    key={l.libelle}
+                    className="flex items-start gap-2.5 rounded-lg border border-[#e4e4e4]/8 bg-[#232323] px-3 py-2"
+                  >
+                    <span className="mt-0.5">
+                      <IcôneEtat etat={l.etat} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-white">{l.libelle}</p>
+                      <p className="mt-0.5 break-words text-[11px] leading-relaxed text-[#c8c8c8]">{l.preuve}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Ce qui ne va pas */}
+              {qualite.problemes.length > 0 ? (
+                <div className="mt-3">
+                  <p className="text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
+                    Ce qui ne va pas
+                  </p>
+                  <ul className="mt-1.5 space-y-1.5">
+                    {qualite.problemes.map((p) => (
+                      <li key={p} className="flex items-start gap-2 text-xs leading-relaxed text-[#d9d9d9]">
+                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#ff8080]" aria-hidden="true" />
+                        {p}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="mt-3 text-xs leading-relaxed text-[#86efac]">
+                  Aucun problème détecté sur la page d&apos;accueil — un site déjà bien tenu.
+                </p>
+              )}
+
+              {/* Axes d'amélioration — copiables pour un développeur */}
+              {axes.length > 0 ? (
+                <div className="mt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
+                      Axes d&apos;amélioration
+                    </p>
+                    <BoutonCopier texte={texteAxes} titre="Copier tous les axes d'amélioration" />
+                  </div>
+                  <ul className="mt-1.5 space-y-1.5">
+                    {axes.map((a, i) => (
+                      <li key={a} className="flex items-start gap-2 text-xs leading-relaxed text-[#d9d9d9]">
+                        <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[#e4e4e4]/25 text-[9px] font-semibold text-[#c8c8c8]">
+                          {i + 1}
+                        </span>
+                        {a}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              <p className="mt-2.5 text-[10px] leading-relaxed text-[#c8c8c8]/50">
+                Analyse de la page d&apos;accueil : {qualite.poidsKo} Ko de HTML
+                {typeof qualite.ttfbMs === "number" ? ` · réponse du serveur ${qualite.ttfbMs} ms` : ""}
+                {qualite.plateforme ? ` · technologie : ${qualite.plateforme}` : ""}.
+              </p>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* ---------- Le site en mockups LIVE (bureau + mobile) ---------- */}
+      {entreprise.siteWeb ? (
+        <div className="mt-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
+          <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
+            <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
+            Le site du prospect — vue bureau et vue mobile (en direct)
+          </p>
+          <div className="mt-3">
+            <MockupsLive
+              key={entreprise.siteWeb}
+              url={entreprise.siteWeb}
+              alt={`Site de ${entreprise.nom}`}
+              hauteur={210}
+              sessionExpiree={sessionExpiree}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {/* ---------- La responsivité, écran par écran ---------- */}
+      {entreprise.siteWeb ? (
+        <ResponsiviteExpander url={entreprise.siteWeb} sessionExpiree={sessionExpiree} />
       ) : null}
 
       {entreprise.urlSource ? (
@@ -956,275 +1045,61 @@ function ModaleDetailsEntreprise({
   );
 }
 
-/* ------------------------------------------------------------------
- * MODALE « ANALYSER LE SITE » : l'audit complet du site d'un
- * prospect (performance + SEO + captures) lancé DEPUIS les
- * résultats du scraping — tout se passe DANS LA MODALE (demande
- * de l'éditeur : « ça ne doit pas rediriger dans l'espace des
- * outils, ça doit ouvrir un modal et c'est dans le modal que
- * l'outil va tout analyser et présenter ; si on veut garder le
- * résultat on sauvegarde dans l'outil à partir du modal »).
- * ------------------------------------------------------------------ */
-function ModaleAnalyseSite({
-  entreprise,
-  onClose,
-  toast,
-  sessionExpiree,
-}: {
-  entreprise: EntrepriseScraped | null;
-  onClose: () => void;
-  toast: TypeToast;
-  sessionExpiree: () => void;
-}) {
-  const [audit, setAudit] = useState<AuditComplet | null>(null);
-  const [etape, setEtape] = useState<string | null>(null);
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [sauvegardeEnCours, setSauvegardeEnCours] = useState(false);
-  const [dejaSauvegarde, setDejaSauvegarde] = useState(false);
-
-  /* L'analyse démarre dès l'ouverture de la modale : performance et
-   * SEO en parallèle, puis les captures de la page. */
-  useEffect(() => {
-    const url = entreprise?.siteWeb;
-    if (!url) return;
-    let annule = false;
-    setAudit(null);
-    setErreur(null);
-    setDejaSauvegarde(false);
-    (async () => {
-      try {
-        const appeler = async (outil: "performance" | "seo") => {
-          const res = await fetch(`/api/admin/audit/${outil}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url }),
-          });
-          if (res.status === 401) throw new Error("session");
-          const data = await res.json();
-          if (!res.ok || !data?.ok) throw new Error(data?.error ?? `Analyse ${outil} impossible.`);
-          return data;
-        };
-        setEtape("Analyse de la performance et du référencement du site…");
-        const [performance, seo] = await Promise.all([appeler("performance"), appeler("seo")]);
-        if (annule) return;
-        setEtape("Capture de la page (vue bureau et vue mobile)…");
-        let captures: CapturesPage | undefined;
-        try {
-          const res = await fetch("/api/admin/audit/capture", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url }),
-          });
-          if (res.status === 401) throw new Error("session");
-          const data = await res.json();
-          if (res.ok && data?.ok) captures = data.captures as CapturesPage;
-        } catch (e) {
-          if (e instanceof Error && e.message === "session") throw e;
-          /* capture impossible : l'audit est livré sans captures */
-        }
-        if (annule) return;
-        setAudit(
-          construireAudit(
-            url,
-            performance as RelevePerformance,
-            seo as ReleveSeo,
-            {
-              nom: entreprise.nom,
-              email: entreprise.email,
-              dirigeant: entreprise.dirigeant,
-              nicheProspection: entreprise.nicheProspection,
-              niche: entreprise.niche,
-            },
-            captures,
-          ),
-        );
-      } catch (e) {
-        if (annule) return;
-        if (e instanceof Error && e.message === "session") {
-          sessionExpiree();
-          return;
-        }
-        setErreur(e instanceof Error ? e.message : "Analyse impossible.");
-      } finally {
-        if (!annule) setEtape(null);
-      }
-    })();
-    return () => {
-      annule = true;
-    };
-  }, [entreprise, sessionExpiree]);
-
-  /** Sauvegarde l'analyse dans l'outil Audit (historique). */
-  async function sauvegarder() {
-    if (!audit || sauvegardeEnCours || dejaSauvegarde) return;
-    setSauvegardeEnCours(true);
-    try {
-      const res = await fetch("/api/admin/audits", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ audit }),
-      });
-      if (res.status === 401) {
-        sessionExpiree();
-        return;
-      }
-      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
-      if (!res.ok || !data?.ok) {
-        toast({
-          title: "Sauvegarde impossible",
-          description: data?.error ?? "Réessayez dans un instant.",
-          variant: "destructive",
-        });
-        return;
-      }
-      setDejaSauvegarde(true);
-      toast({
-        title: "Analyse sauvegardée",
-        description: "Retrouvez-la dans l'espace Audit (historique des audits).",
-      });
-    } catch {
-      toast({
-        title: "Sauvegarde indisponible",
-        description: "Le serveur n'a pas répondu — réessayez dans un instant.",
-        variant: "destructive",
-      });
-    } finally {
-      setSauvegardeEnCours(false);
-    }
-  }
-
-  if (!entreprise) return null;
+/** La responsivité du site, écran par écran (dépliable). */
+function ResponsiviteExpander({ url, sessionExpiree }: { url: string; sessionExpiree: () => void }) {
+  const [ouvert, setOuvert] = useState(false);
   return (
-    <ModaleContenu
-      ouvert={Boolean(entreprise)}
-      titre={`Analyse du site — ${entreprise.nom}`}
-      sousTitre={entreprise.siteWeb?.replace(/^https?:\/\//, "")}
-      onClose={onClose}
-      large="max-w-3xl"
-      pied={
-        <>
-          <BoutonAction onClick={onClose}>Fermer</BoutonAction>
-          {audit ? (
-            <BoutonAction
-              variant="principal"
-              onClick={() => void sauvegarder()}
-              disabled={sauvegardeEnCours || dejaSauvegarde}
-            >
-              {sauvegardeEnCours ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-              {dejaSauvegarde ? "Sauvegardé dans l'outil Audit" : "Sauvegarder dans l'outil Audit"}
-            </BoutonAction>
-          ) : null}
-        </>
-      }
-    >
-      {erreur ? (
-        <p className="py-6 text-center text-sm text-[#ff8080]">{erreur}</p>
-      ) : audit ? (
-        <>
-          <div className="grid gap-2.5 sm:grid-cols-3">
-            <div className="rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] px-3.5 py-3 text-center">
-              <p className="text-[10px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">Note globale</p>
-              <p className="mt-1 font-display text-2xl font-semibold text-white">
-                {audit.scoreGlobal}
-                <span className="text-sm text-[#c8c8c8]">/100</span>
-              </p>
-              <p className="text-xs text-[#c8c8c8]">note {audit.note}</p>
-            </div>
-            <div className="rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] px-3.5 py-3 text-center">
-              <p className="text-[10px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">Performance</p>
-              <p className="mt-1 font-display text-2xl font-semibold text-white">
-                {scorePerformanceComposite(audit.performance)}
-                <span className="text-sm text-[#c8c8c8]">/100</span>
-              </p>
-              <p className="text-xs text-[#c8c8c8]">vitesse et structure</p>
-            </div>
-            <div className="rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] px-3.5 py-3 text-center">
-              <p className="text-[10px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">Référencement</p>
-              <p className="mt-1 font-display text-2xl font-semibold text-white">
-                {audit.seo.score}
-                <span className="text-sm text-[#c8c8c8]">/100</span>
-              </p>
-              <p className="text-xs text-[#c8c8c8]">optimisation SEO on-page</p>
-            </div>
-          </div>
-          {(() => {
-            const axes = compilerAxes(audit).slice(0, 6);
-            if (axes.length === 0) {
-              return (
-                <p className="mt-3 text-xs leading-relaxed text-[#86efac]">
-                  Aucun problème détecté — un site déjà bien tenu.
-                </p>
-              );
-            }
-            return (
-              <div className="mt-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
-                <p className="text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
-                  Ce qui pèse sur le site — par priorité
-                </p>
-                <ul className="mt-2 space-y-2">
-                  {axes.map((axe) => (
-                    <li key={`${axe.bloc}-${axe.titre}`} className="flex items-start gap-2.5">
-                      <span className="mt-0.5 inline-flex shrink-0 items-center rounded-full border border-[#e4e4e4]/20 px-2 py-0.5 text-[10px] font-medium text-[#c8c8c8]">
-                        {axe.bloc === "Performance" ? "Perf." : "SEO"} · {axe.priorite}
-                      </span>
-                      <span className="min-w-0 text-xs leading-relaxed text-[#d9d9d9]">
-                        <span className="font-medium text-white">{axe.titre}</span>
-                        {axe.detail ? ` — ${axe.detail}` : ""}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-2.5 text-[10px] leading-relaxed text-[#c8c8c8]/50">
-                  Sauvegardez l'analyse pour retrouver dans l'espace Audit le rapport complet et ses axes détaillés.
-                </p>
-              </div>
-            );
-          })()}
-          {audit.captures ? (
-            <div className="mt-3">
-              <MockupsCapture
-                bureau={audit.captures.bureau}
-                mobile={audit.captures.mobile}
-                alt={`Site de ${entreprise.nom}`}
-                hauteur={210}
-              />
-            </div>
-          ) : null}
-        </>
-      ) : (
-        <div className="flex items-center justify-center gap-3 py-10">
-          <Loader2 className="h-5 w-5 animate-spin text-[#e4e4e4]" aria-hidden="true" />
-          <p className="text-sm text-[#c8c8c8]">{etape ?? "Analyse du site…"}</p>
+    <div className="mt-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
+      <button
+        type="button"
+        onClick={() => setOuvert((v) => !v)}
+        className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
+        aria-expanded={ouvert}
+      >
+        <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
+          <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+          Tester la responsivité — écran par écran
+        </p>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-[#c8c8c8] transition-transform ${ouvert ? "rotate-180" : ""}`}
+          aria-hidden="true"
+        />
+      </button>
+      {ouvert ? (
+        <div className="mt-3">
+          <VisionneuseResponsive
+            key={url}
+            url={url}
+            defaut={["m375", "t768", "o1280"]}
+            compact
+            sessionExpiree={sessionExpiree}
+          />
         </div>
-      )}
-    </ModaleContenu>
+      ) : null}
+    </div>
   );
 }
 
-/** une ligne de résultat : RANGÉE SEULE (plus de bloc
- * déplié) ; les cases de sélection n'apparaissent qu'en MODE
- * SÉLECTION (menu du bouton sélection) ; « Voir les détails »
- * ouvre la MODALE. */
+/** une ligne de résultat : les cases de sélection n'apparaissent
+ * qu'en MODE SÉLECTION ; « Voir détails » ouvre la MODALE. */
 function CarteEntreprise({
   entreprise,
   selectionnee,
   onSelection,
   modeSelection,
   onVoirDetails,
-  onAnalyser,
 }: {
   entreprise: EntrepriseScraped;
   selectionnee: boolean;
   onSelection: (v: boolean) => void;
   modeSelection: boolean;
   onVoirDetails: () => void;
-  onAnalyser: () => void;
 }) {
   return (
     <Carte className="overflow-hidden">
       <div className="flex flex-wrap items-center gap-3 p-4 sm:p-5">
         {/* Case de sélection : UNIQUEMENT en mode sélection — simple
-            case à COCHER (pas de double bordure, pas de gros trait). */}
+            case à COCHER (pas de double bordure). */}
         {modeSelection ? (
           <button
             type="button"
@@ -1260,9 +1135,14 @@ function CarteEntreprise({
               <Pastille ton={VERDICTS_TONS[entreprise.qualiteSite.verdict]}>
                 {VERDICTS_LIBELLES[entreprise.qualiteSite.verdict]} · {entreprise.qualiteSite.score}/100
               </Pastille>
+            ) : entreprise.siteProtege ? (
+              <Pastille ton="neutre">Site protégé</Pastille>
             ) : null}
             {typeof entreprise.scoreProspect === "number" ? (
-              <Pastille ton={entreprise.scoreProspect >= 60 ? "alerte" : "neutre"}>
+              <Pastille
+                ton={entreprise.scoreProspect >= 60 ? "alerte" : "neutre"}
+                title="Priorité calculée : site absent ou à refaire, joignabilité (email, téléphone), réseaux sociaux, dirigeant"
+              >
                 <Sparkles className="mr-1 inline h-3 w-3" aria-hidden="true" />
                 Priorité {entreprise.scoreProspect}/100
               </Pastille>
@@ -1281,28 +1161,16 @@ function CarteEntreprise({
             </p>
           ) : null}
         </div>
-        {/* « Analyser le site » : l'AUDIT du site du prospect
-            (performance, SEO, captures) s'ouvre DANS UNE MODALE —
-            sans quitter l'espace scraping ; « Voir les détails »
-            (sans icône de flèche : c'est une modale désormais). */}
+        {/* « Voir détails » (sans icône de flèche : c'est une
+            modale) — l'analyse du site est déjà faite pendant le
+            scraping : tout est dedans. */}
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {entreprise.siteWeb ? (
-            <button
-              type="button"
-              onClick={onAnalyser}
-              title="Analyser la performance et l'optimisation du site avec l'outil d'audit"
-              className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-full border border-[#e4e4e4]/25 px-4 py-1.5 text-sm text-white transition-colors hover:border-[#e4e4e4]"
-            >
-              <Gauge className="h-4 w-4" aria-hidden="true" />
-              Analyser le site
-            </button>
-          ) : null}
           <button
             type="button"
             onClick={onVoirDetails}
             className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-full border border-[#e4e4e4]/25 px-4 py-1.5 text-sm text-white transition-colors hover:border-[#e4e4e4]"
           >
-            Voir les détails
+            Voir détails
           </button>
         </div>
       </div>
@@ -1314,29 +1182,33 @@ export function EspaceScraping({
   toast,
   sessionExpiree,
   ouvrirProspects,
+  enregistrerGarde,
 }: {
-  stockageConfigure: boolean;
   toast: TypeToast;
   sessionExpiree: () => void;
   /** Ramène dans l'espace Prospects après l'import d'un lot. */
   ouvrirProspects: () => void;
+  /** Le panneau d'administration s'enregistre pour être prévenu
+   * avant qu'on ne quitte des résultats non importés. */
+  enregistrerGarde?: (garde: GardeScraping) => void;
 }) {
   const [outil, setOutil] = useState<Outil>("google-maps");
   const [chargement, setChargement] = useState(false);
   const [resultats, setResultats] = useState<ReponseScraping | null>(null);
   const [vueResultats, setVueResultats] = useState(false);
+  /* Les résultats ont-ils été IMPORTÉS (ou la page quittée) :
+   * le garde-fou ne s'applique qu'aux résultats non importés. */
+  const [resultatsImportes, setResultatsImportes] = useState(false);
+  /* L'action mise en attente par le garde-fou de sortie. */
+  const [sortiePendante, setSortiePendante] = useState<(() => void) | null>(null);
 
-  /* Ciblage par le fichier de prospection : catégorie puis niche —
-   * drop-downs triés par ÉTOILES (du mieux noté au moins bien
-   * noté). Plus de champ « précisez la niche » qui apparaissait :
-   * sans niche, une MODALE s'ouvre au lancement du scraping. */
+  /* Ciblage par le fichier de prospection : catégorie puis niche. */
   const [categorie, setCategorie] = useState("");
   const [nicheCle, setNicheCle] = useState("");
   const [modaleNicheOuverte, setModaleNicheOuverte] = useState(false);
   const [nicheModale, setNicheModale] = useState("");
 
-  /* Le lieu : PAYS puis VILLE — la ville ne s'active qu'après le
-   * pays (tous les pays du monde dans le drop-down). */
+  /* Le lieu : PAYS puis VILLE. */
   const [pays, setPays] = useState("");
   const [ville, setVille] = useState("");
   const [villes, setVilles] = useState<[string, number][]>([]);
@@ -1348,16 +1220,12 @@ export function EspaceScraping({
   const [minEmployes, setMinEmployes] = useState(0);
 
   /* SÉLECTION À LA DEMANDE : les cases n'apparaissent QUE
-   * quand le menu du bouton sélection l'active (tout sélectionner /
-   * sélectionner un par un) ; les FILTRES vivent dans le menu * bouton filtre (cases à cocher : rien de coché = tout) ; le
-   * « tri » et le bouton CSV disparaissent. */
+   * quand le menu du bouton sélection l'active. */
   const [modeSelection, setModeSelection] = useState(false);
   const [selection, setSelection] = useState<Set<number>>(new Set());
   const [filtresActifs, setFiltresActifs] = useState<Set<CritereFiltre>>(new Set());
   /* Prospect dont les DÉTAILS sont ouverts en MODALE. */
   const [detailEntreprise, setDetailEntreprise] = useState<EntrepriseScraped | null>(null);
-  /* Prospect dont le SITE est analysé en MODALE (outil d'audit). */
-  const [analyseEntreprise, setAnalyseEntreprise] = useState<EntrepriseScraped | null>(null);
   /* Doublons détectés au dernier import (liste affichable). */
   const [doublonsImport, setDoublonsImport] = useState<{ nom: string; localisation?: string; siteWeb?: string }[] | null>(null);
   const [importEnCours, setImportEnCours] = useState(false);
@@ -1365,26 +1233,20 @@ export function EspaceScraping({
   const outilActif = OUTILS.find((o) => o.cle === outil) ?? OUTILS[0];
   const nicheObjet: NicheProspection | null = NICHES_PROSPECTION.find((n) => n.cle === nicheCle) ?? null;
   const categorieObjet = CATEGORIES_PROSPECTION.find((c) => c.nom === categorie) ?? null;
-  /* Le mot-clé réel envoyé aux outils : celui de la niche choisie ;
-   * sans niche, le terme par défaut de la catégorie (ou une
-   * recherche générique) — le système scrape « par défaut ». */
   const motCleNiche = nicheObjet
     ? nicheObjet.motsCles
     : categorieObjet
       ? categorieObjet.motCleDefaut
       : "entreprise";
 
-  /* Charge les villes du monde dès que l'outil Google Maps (le seul
-   * qui cible un lieu) est actif. */
+  /* Charge les villes du monde dès que l'outil Google Maps est actif. */
   useEffect(() => {
     if (outil === "google-maps" && !villesChargees) {
       void chargerVilles().then(() => setVillesChargees(true));
     }
   }, [outil, villesChargees]);
 
-  /* Les villes du pays choisi (les plus peuplées d'abord) — le
-   * fichier est indéxé par CODE pays (FR, BJ…), le formulaire
-   * présente les NOMS français. */
+  /* Les villes du pays choisi (les plus peuplées d'abord). */
   useEffect(() => {
     if (!pays) {
       setVilles([]);
@@ -1397,22 +1259,49 @@ export function EspaceScraping({
     setVille("");
   }, [pays]);
 
+  /* Le garde-fou est (ré)enregistré à chaque changement : le
+   * panneau d'administration l'interroge AVANT de changer
+   * d'espace, et active le mode sélection si l'éditeur choisit
+   * d'importer avant de partir. */
+  useEffect(() => {
+    enregistrerGarde?.({
+      bloque: () => Boolean(resultats) && !resultatsImportes,
+      importer: () => setModeSelection(true),
+      abandonner: () => setResultatsImportes(true),
+    });
+  }, [enregistrerGarde, resultats, resultatsImportes]);
+
   function choisirCategorie(nom: string) {
     setCategorie(nom);
     setNicheCle("");
   }
 
-  function choisirOutil(o: Outil) {
-    setOutil(o);
-    setResultats(null);
-    setVueResultats(false);
-    setSelection(new Set());
-    setDetailEntreprise(null);
-    setAnalyseEntreprise(null);
+  /** GARDE-FOU DE SORTIE : quitter les résultats sans importer
+   * demande confirmation (demande de l'éditeur : « toute option
+   * qui va nous faire sortir de cet espace de résultats — un
+   * modal doit s'ouvrir »). */
+  function tenterSortie(action: () => void) {
+    if (!resultats || resultatsImportes) {
+      action();
+      return;
+    }
+    setSortiePendante(() => action);
   }
 
-  /** Lancement du scraping — la niche est optionnelle : sans niche,
-   * la modale propose de la préciser ou de scraper sans. */
+  /** Changer d'outil = quitter les résultats : garde-fou. */
+  function choisirOutil(o: Outil) {
+    if (o === outil) return;
+    tenterSortie(() => {
+      setOutil(o);
+      setResultats(null);
+      setVueResultats(false);
+      setResultatsImportes(false);
+      setSelection(new Set());
+      setDetailEntreprise(null);
+    });
+  }
+
+  /** Lancement du scraping — la niche est optionnelle. */
   function lancer() {
     if (chargement) return;
     if (!nicheCle) {
@@ -1432,16 +1321,14 @@ export function EspaceScraping({
         : "entreprise";
     const cible = outil;
     const lieuComplet = ville ? `${ville}, ${pays}` : pays;
-    /* PAYS et VILLE envoyés pour les TROIS outils : le
-     * serveur VÉRIFIE le pays (et la ville) sur chaque entreprise —
-     * cibler un pays ne renvoie QUE ses entreprises. */
-    const ciblage = { pays: pays.trim(), ville: ville.trim() };
+    const ciblage = pays ? { pays, ville: ville || undefined } : {};
+
     let corps: Record<string, unknown>;
     if (cible === "google-maps") {
-      if (!lieuComplet.trim()) {
+      if (!pays) {
         toast({
-          title: "Lieu manquant",
-          description: "Choisissez le pays (et éventuellement la ville) des entreprises à scraper.",
+          title: "Pays manquant",
+          description: "Choisissez le pays des entreprises à scraper.",
           variant: "destructive",
         });
         return;
@@ -1482,12 +1369,10 @@ export function EspaceScraping({
       }
       setResultats(data);
       setVueResultats(true);
+      setResultatsImportes(false);
       setSelection(new Set());
       setDetailEntreprise(null);
-      setAnalyseEntreprise(null);
       setDoublonsImport(null);
-      /* les cases de sélection et les filtres repartent
-       * de zéro à chaque nouvelle recherche. */
       setModeSelection(false);
       setFiltresActifs(new Set());
       const nb = data.entreprises.length;
@@ -1495,7 +1380,7 @@ export function EspaceScraping({
         title: nb > 0 ? `${nb} entreprise${nb > 1 ? "s" : ""} trouvée${nb > 1 ? "s" : ""}` : "Aucune entreprise",
         description:
           nb > 0
-            ? `${data.sansSiteWeb} sans site web — sélectionnez les prospects à importer.`
+            ? "Les sites web sont analysés automatiquement — ouvrez « Voir détails »."
             : data.avertissement ?? "Essayez d'autres mots-clés ou un autre lieu.",
       });
     } catch {
@@ -1519,9 +1404,7 @@ export function EspaceScraping({
     });
   }
 
-  /** FILTRE DU MENU (cases à cocher) : RIEN de coché →
-   * TOUS les résultats ; des critères cochés → les entreprises qui
-   * correspondent à AU MOINS un critère coché (union). */
+  /** FILTRE DU MENU : RIEN de coché → TOUS les résultats. */
   function passeFiltreResultat(e: EntrepriseScraped): boolean {
     if (filtresActifs.size === 0) return true;
     for (const critere of filtresActifs) {
@@ -1544,8 +1427,6 @@ export function EspaceScraping({
   }
 
   function toutSelectionner() {
-    /* « Tout sélectionner » porte sur la liste AFFICHÉE
-     * (après filtres) : ce qu'on voit, c'est ce qu'on sélectionne. */
     const toutes = resultats?.entreprises ?? [];
     const affichees = toutes
       .map((e, i) => ({ e, i }))
@@ -1563,10 +1444,7 @@ export function EspaceScraping({
     }
   }
 
-  /** IMPORT DÉDOUBLONNÉ : ce qui existe déjà dans
-   * l'espace Prospects n'est PAS réimporté ; le toast dit combien
-   * ont été importés et combien existaient déjà, et une modale
-   * LISTE les doublons (fermable) — demande de l'éditeur. */
+  /** IMPORT DÉDOUBLONNÉ. */
   async function importer() {
     if (chargement || importEnCours || selection.size === 0) return;
     const liste = resultats?.entreprises ?? [];
@@ -1619,13 +1497,15 @@ export function EspaceScraping({
             ? `Espace Prospects : ${data.total ?? "?"} prospects enregistrés au total.`
             : "Ces prospects sont déjà enregistrés — la liste complète s'affiche à l'écran.",
       });
+      /* Les résultats sont maintenant importés : le garde-fou de
+       * sortie se désactive. */
+      setResultatsImportes(true);
       if (importes > 0) {
         setSelection(new Set());
         setModeSelection(false);
       }
       /* Sans doublon : retour à l'espace Prospects comme avant ;
-       * avec doublons : on RESTE ici, la modale liste les existants
-       * (fermable) — l'éditeur voit exactement ce qui a été écarté. */
+       * avec doublons : on RESTE ici, la modale liste les existants. */
       if (!data.doublons || data.doublons.length === 0) {
         setResultats(null);
         setVueResultats(false);
@@ -1642,12 +1522,7 @@ export function EspaceScraping({
     }
   }
 
-  /* ============ LA VUE RÉSULTATS —, RÉORGANISÉE ============
-   * Ligne 1 : TITRE + SOUS-TITRE à gauche, « Nouvelle recherche »
-   * TOTALEMENT à droite sur la même ligne. Ligne 2 : bouton ICÔNE
-   * de sélection + bouton IMPORTER sous le titre ; bouton ICÔNE de
-   * FILTRE sous « Nouvelle recherche » (aligné à droite). Plus de
-   * ribambelle de boutons de filtre, plus de tri, plus de CSV. */
+  /* ============ LA VUE RÉSULTATS ============ */
   if (vueResultats && resultats) {
     const nb = resultats.entreprises.length;
     const listeAffichee = resultats.entreprises
@@ -1663,7 +1538,7 @@ export function EspaceScraping({
     return (
       <div>
         {/* LIGNE 1 — titre + sous-titre à gauche ; « Nouvelle
-            recherche » totalement à droite, même ligne. */}
+            recherche » à droite, même ligne. */}
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="font-display text-xl font-semibold text-white sm:text-2xl">Résultats du scraping</h2>
@@ -1673,15 +1548,14 @@ export function EspaceScraping({
               {outil === "google-maps" ? ` · ${ville || pays}` : pays ? ` · ${pays}` : ""}
             </p>
           </div>
-          <BoutonAction onClick={() => setVueResultats(false)}>
+          <BoutonAction onClick={() => tenterSortie(() => setVueResultats(false))}>
             <ChevronDown className="h-4 w-4 rotate-90" aria-hidden="true" />
             Nouvelle recherche
           </BoutonAction>
         </div>
 
         {/* LIGNE 2 — sélection (icône + menu) et import à gauche ;
-            filtre (icône + menu) à droite sous « Nouvelle
-            recherche ». */}
+            filtre (icône + menu) à droite. */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <MenuIcone
@@ -1766,14 +1640,15 @@ export function EspaceScraping({
                   );
                 })}
                 <p className="border-t border-[#e4e4e4]/10 px-3 py-2 text-[11px] leading-relaxed text-[#c8c8c8]/60">
-                  Rien de coché : tous les résultats s'affichent.
+                  Rien de coché : tous les résultats s&apos;affichent.
                 </p>
               </>
             )}
           </MenuIcone>
         </div>
 
-        {/* Compteurs de la recherche. */}
+        {/* Compteurs de la recherche — « sélectionnées » ne s'affiche
+            QUE pendant une sélection (demande de l'éditeur). */}
         <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[#c8c8c8]">
           <span>
             <strong className="text-white">{listeAffichee.length}</strong> affichée{listeAffichee.length > 1 ? "s" : ""}
@@ -1785,9 +1660,11 @@ export function EspaceScraping({
           <span>
             <strong className="text-white">{nbARefaire}</strong> site{nbARefaire > 1 ? "s" : ""} à refaire
           </span>
-          <span>
-            <strong className="text-white">{selection.size}</strong> sélectionnée{selection.size > 1 ? "s" : ""}
-          </span>
+          {selection.size > 0 ? (
+            <span>
+              <strong className="text-white">{selection.size}</strong> sélectionnée{selection.size > 1 ? "s" : ""}
+            </span>
+          ) : null}
         </div>
 
         {resultats.avertissement ? (
@@ -1817,27 +1694,64 @@ export function EspaceScraping({
                 }
                 modeSelection={modeSelection}
                 onVoirDetails={() => setDetailEntreprise(e)}
-                onAnalyser={() => setAnalyseEntreprise(e)}
               />
             ))
           )}
         </div>
 
-        {/* Détails d'un prospect — EN MODALE. */}
+        {/* Détails d'un prospect — EN MODALE (remontée à chaque
+            prospect : les analyses différées et vues repartent
+            propres). */}
         <ModaleDetailsEntreprise
+          key={detailEntreprise?.nom ?? "fermee"}
           entreprise={detailEntreprise}
           onClose={() => setDetailEntreprise(null)}
           sessionExpiree={sessionExpiree}
+          toast={toast}
         />
 
-        {/* Analyse du site d'un prospect — dans une modale,
-            sans quitter l'espace scraping. */}
-        <ModaleAnalyseSite
-          entreprise={analyseEntreprise}
-          onClose={() => setAnalyseEntreprise(null)}
-          toast={toast}
-          sessionExpiree={sessionExpiree}
-        />
+        {/* GARDE-FOU — quitter les résultats sans importer. */}
+        <ModaleContenu
+          ouvert={sortiePendante !== null}
+          titre="Prospects non importés"
+          sousTitre="Les résultats de ce scraping ne sont pas encore importés — ils seront perdus si vous quittez maintenant."
+          onClose={() => setSortiePendante(null)}
+          pied={
+            <>
+              <BoutonAction onClick={() => setSortiePendante(null)}>Annuler</BoutonAction>
+              <BoutonAction
+                onClick={() => {
+                  const action = sortiePendante;
+                  setSortiePendante(null);
+                  setResultatsImportes(true);
+                  action?.();
+                }}
+              >
+                Continuer sans importer
+              </BoutonAction>
+              <BoutonAction
+                variant="principal"
+                onClick={() => {
+                  setSortiePendante(null);
+                  setModeSelection(true);
+                }}
+              >
+                <CheckSquare className="h-4 w-4" aria-hidden="true" />
+                Importer
+              </BoutonAction>
+            </>
+          }
+        >
+          <p className="text-sm leading-relaxed text-[#c8c8c8]">
+            Pour garder ces prospects, cliquez sur <strong className="text-white">Importer</strong> : les
+            cases de sélection s&apos;affichent alors — sélectionnez les prospects à enregistrer puis
+            cliquez sur le bouton <strong className="text-white">Importer</strong> avant de continuer.
+          </p>
+          <p className="mt-2 text-xs leading-relaxed text-[#c8c8c8]/70">
+            Vous pouvez aussi continuer sans importer : les résultats de cette recherche seront
+            définitivement perdus.
+          </p>
+        </ModaleContenu>
 
         {/* Doublons détectés au dernier import — liste fermable. */}
         <ModaleContenu
@@ -1878,7 +1792,8 @@ export function EspaceScraping({
           <p className="mt-1 max-w-2xl text-sm text-[#c8c8c8]">
             Prospection d&apos;entreprises pour vos services de web design : coordonnées
             (nom, niche, localisation, email, téléphone, site web, employés) et filtre
-            « avec / sans site web » — les entreprises sans site web sont vos prospects.
+            « avec / sans site web » — les sites web sont analysés automatiquement pendant
+            le scraping.
           </p>
         </div>
         <MenuChoixOutil outil={outil} choisir={choisirOutil} />
@@ -1886,10 +1801,8 @@ export function EspaceScraping({
 
       <Carte className="mb-2 p-5 sm:p-6">
         <TitreSection>{outilActif.libelle}</TitreSection>
-        <p className="mb-4 text-sm leading-relaxed text-[#c8c8c8]">{outilActif.description}</p>
 
-        {/* Catégorie puis niche — les deux drop-downs du ciblage,
-            triés par ÉTOILES (du mieux noté au moins bien noté). */}
+        {/* Catégorie puis niche — les deux drop-downs du ciblage. */}
         <div className="grid gap-4 sm:grid-cols-2">
           <Champ label="Catégorie" indicatif="le secteur des entreprises">
             <select
@@ -1926,8 +1839,7 @@ export function EspaceScraping({
           </Champ>
         </div>
 
-        {/* La niche choisie : cible idéale, prix recommandé et
-            upsells — les recommandations du fichier de prospection. */}
+        {/* La niche choisie : cible idéale, prix recommandé et upsells. */}
         {nicheObjet ? (
           <div className="mt-4 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] px-4 py-3">
             <p className="text-xs leading-relaxed text-[#c8c8c8]">
@@ -1942,11 +1854,7 @@ export function EspaceScraping({
           </div>
         ) : null}
 
-        {/* PAYS et VILLE pour LES TROIS OUTILS : le pays
-            (drapeau + indicatif) et la ville sont VÉRIFIÉS côté
-            serveur sur chaque entreprise scrapée — Google Maps exige
-            le lieu de toute façon ; Instagram et LinkedIn ciblent
-            désormais eux aussi le pays choisi. */}
+        {/* PAYS et VILLE pour LES TROIS OUTILS. */}
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Champ
             label="Pays"
@@ -2027,14 +1935,12 @@ export function EspaceScraping({
         <Carte className="flex items-center justify-center gap-3 px-6 py-14">
           <Loader2 className="h-5 w-5 animate-spin text-[#e4e4e4]" aria-hidden="true" />
           <p className="text-sm text-[#c8c8c8]">
-            Le scraping collecte les fiches d&apos;entreprises (y compris le dirigeant, quand il est trouvable)…
+            Le scraping collecte les fiches d&apos;entreprises et analyse leurs sites web…
           </p>
         </Carte>
       ) : null}
 
-      {/* MODALE DE NICHE — le scraping est lancé sans niche précisée :
-          on choisit la niche ici, ou on scrape sans la préciser ; le
-          système en tient compte et la modale se referme. */}
+      {/* MODALE DE NICHE — le scraping est lancé sans niche précisée. */}
       <ModaleContenu
         ouvert={modaleNicheOuverte}
         titre="Préciser la niche ?"

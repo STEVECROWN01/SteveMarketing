@@ -130,3 +130,44 @@ export function verifySessionToken(token: string | undefined | null): boolean {
 
 export const SESSION_COOKIE = COOKIE_NAME;
 export const SESSION_MAX_AGE = SESSION_TTL_MS / 1000;
+
+/* ------------------------------------------------------------------
+ * TICKETS D'APERÇU — les iframes du back-office.
+ *
+ * La visionneuse de responsivité et les mockups live chargent le
+ * site d'un prospect dans des IFRAMES pointant vers notre proxy
+ * /api/apercu-site. Une iframe sandboxée n'émet pas forcément le
+ * cookie de session : le parent demande donc un TICKET signé
+ * (HMAC de l'URL, valable 10 minutes) et le transmet dans l'URL.
+ * Le proxy accepte le ticket OU la session — jamais autre chose.
+ * ------------------------------------------------------------------ */
+
+const TTL_TICKET_APERCU_MS = 1000 * 60 * 10;
+
+/** Signe un ticket d'aperçu pour UNE URL précise (10 minutes). */
+export function signerTicketApercu(url: string): string {
+  const secret = getSessionSecret();
+  if (!secret) {
+    throw new Error("ADMIN_SESSION_SECRET absent ou trop court (< 16 caractères) — voir DEPLOIEMENT.md.");
+  }
+  const exp = Date.now() + TTL_TICKET_APERCU_MS;
+  const payload = `apercu.${exp}.${url}`;
+  const sig = crypto.createHmac("sha256", secret).update(payload).digest("base64url");
+  return `${exp}.${sig}`;
+}
+
+/** Vérifie un ticket d'aperçu (signature + expiration + URL). */
+export function verifierTicketApercu(url: string, ticket: string | null | undefined): boolean {
+  const secret = getSessionSecret();
+  if (!secret || !ticket) return false;
+  const parts = ticket.split(".");
+  if (parts.length !== 2) return false;
+  const [exp, sig] = parts;
+  const payload = `apercu.${exp}.${url}`;
+  const expected = crypto.createHmac("sha256", secret).update(payload).digest("base64url");
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  const expNum = Number(exp);
+  return Number.isFinite(expNum) && expNum > Date.now();
+}

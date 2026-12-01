@@ -82,23 +82,18 @@ export function normaliserSiteWeb(lien: string | undefined | null): string | und
  * pour un service de création de sites), « tous » = tout.
  *
  * « avec » = uniquement les entreprises
- * dont le site a DE VRAIS PROBLÈMES (demande de l'éditeur : «
- * concernant les entreprises qui ont des sites web, ça doit être
- * des sites web qui sont broken ou bien outdated […] des sites qui
- * ne sont pas référencés, pas optimisés, pas performants, pas
- * optimisés SEO, qui ne répondent pas ») :
+ * dont le site a DE VRAIS PROBLÈMES (demande de l'éditeur) :
  * - site MUET (il ne répond pas) : CASSÉ → retenu ;
- * - verdict « à refaire » ou « moyen » (score < 75, problèmes
- * détectés : pas de HTTPS, pas de mobile, SEO absent, site
- * daté…) → retenu ;
- * - verdict « correct » (site sain, moderne, optimisé) → ÉCARTÉ :
- * ce n'est pas un prospect.
- * Nécessite que le diagnostic de qualité ait été fait (le filtre
- * « avec » passe par enrichirSites complet — voir les routes). */
+ * - verdict « à refaire » ou « moyen » → retenu ;
+ * - verdict « correct » (site sain) → ÉCARTÉ ;
+ * - site PROTÉGÉ contre les robots : il s'ouvre dans un navigateur
+ * mais ne peut pas être jugé automatiquement → ÉCARTÉ (aucun
+ * problème prouvé) — il reste visible avec le filtre « tous ». */
 export function appliquerFiltreSite<
   T extends {
     siteWebPresent: boolean;
     siteMuet?: boolean;
+    siteProtege?: boolean;
     qualiteSite?: import("./qualite-site").QualiteSite;
   },
 >(entreprises: T[], filtre: "tous" | "avec" | "sans"): T[] {
@@ -107,6 +102,7 @@ export function appliquerFiltreSite<
   return entreprises.filter(
     (e) =>
       e.siteWebPresent &&
+      !e.siteProtege &&
       (e.siteMuet === true || (Boolean(e.qualiteSite) && e.qualiteSite?.verdict !== "correct")),
   );
 }

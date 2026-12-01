@@ -17,12 +17,15 @@ import {
   Search,
   SearchCheck,
   Send,
+  Smartphone,
   Sparkles,
   XCircle,
 } from "lucide-react";
-import { BoutonAction, Carte, Champ, ModaleContenu, Pastille, TitreSection, styleInput } from "./elements";
+import { BoutonAction, BoutonCopier, Carte, Champ, ModaleContenu, Pastille, TitreSection, styleInput } from "./elements";
 import { MockupsCapture } from "./MockupsCapture";
+import { VisionneuseResponsive } from "./VisionneuseResponsive";
 import type { CritereSeo, RelevePerformance, ReleveSeo } from "@/lib/audit/types";
+import type { ReleveResponsivite } from "@/lib/audit/responsivite";
 import type { AuditComplet, AxeAmelioration, AuditResume, ProspectAudit } from "@/lib/audit/complet";
 import { compilerAxes, construireAudit, scorePerformanceComposite } from "@/lib/audit/complet";
 import type { CapturesPage } from "@/lib/audit/capture";
@@ -119,6 +122,75 @@ function octets(octets: number): string {
   if (octets >= 1024 * 1024) return `${(octets / (1024 * 1024)).toFixed(1)} Mo`;
   if (octets >= 1024) return `${Math.round(octets / 1024)} Ko`;
   return `${octets} o`;
+}
+
+/** Met en forme des recommandations en TEXTE prêt à envoyer à un
+ * développeur (demande de l'éditeur : « un bouton copier pour
+ * copier la recommandation qu'on peut directement envoyer à son
+ * développeur »). */
+function recommandationsEnTexte(
+  titreRapport: string,
+  hote: string,
+  items: { titre: string; detail: string; conseil: string }[],
+): string {
+  const lignes = [`RECOMMANDATIONS ${titreRapport.toUpperCase()} — ${hote}`, `(${new Date().toLocaleDateString("fr-FR")})`, ""];
+  items.forEach((item, i) => {
+    lignes.push(`${i + 1}. ${item.titre}`);
+    if (item.detail) lignes.push(`   Mesuré : ${item.detail}`);
+    if (item.conseil) lignes.push(`   À faire : ${item.conseil}`);
+    lignes.push("");
+  });
+  lignes.push("— Généré par l'outil d'audit Stevens Akpovi");
+  return lignes.join("\n");
+}
+
+/** Toutes les recommandations d'un audit en texte — le format
+ * « Copier toutes les recommandations » de la modale des axes. */
+function axesEnTexte(
+  axes: { bloc: string; titre: string; priorite: string; detail: string; conseil: string }[],
+  hote: string,
+): string {
+  const lignes = [`AXES D'AMÉLIORATION — ${hote}`, `(${new Date().toLocaleDateString("fr-FR")})`, ""];
+  for (const a of axes) {
+    lignes.push(`[${a.bloc} · priorité ${a.priorite}] ${a.titre}`);
+    if (a.detail) lignes.push(`   Mesuré : ${a.detail}`);
+    if (a.conseil) lignes.push(`   À faire : ${a.conseil}`);
+    lignes.push("");
+  }
+  lignes.push("— Généré par l'outil d'audit Stevens Akpovi");
+  return lignes.join("\n");
+}
+
+/** Un bloc « recommandation » avec son bouton copier. */
+function RecommandationCopiable({
+  titre,
+  detail,
+  conseil,
+  pastille,
+  hote,
+  rapport,
+}: {
+  titre: string;
+  detail: string;
+  conseil: string;
+  pastille?: React.ReactNode;
+  hote: string;
+  rapport: string;
+}) {
+  const texte = recommandationsEnTexte(rapport, hote, [{ titre, detail, conseil }]);
+  return (
+    <div className="rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 flex-1 text-sm font-medium text-white">{titre}</p>
+        <div className="flex shrink-0 items-center gap-2">
+          {pastille}
+          <BoutonCopier texte={texte} titre="Copier cette recommandation" />
+        </div>
+      </div>
+      <p className="mt-1.5 text-xs leading-relaxed text-[#c8c8c8]">{detail}</p>
+      {conseil ? <p className="mt-1 text-xs leading-relaxed text-[#e4e4e4]">→ {conseil}</p> : null}
+    </div>
+  );
 }
 
 function secondes(ms: number): string {
@@ -221,11 +293,27 @@ function ResultatPerformance({ r }: { r: RelevePerformance }) {
         </div>
       </Carte>
 
-      {/* Recommandations */}
+      {/* Recommandations — chaque bloc est COPIABLE pour l'envoyer
+          au développeur (demande de l'éditeur), et le bouton à
+          droite du titre copie TOUTES les recommandations du
+          rapport d'un coup. */}
       <Carte className="p-5 sm:p-6">
-        <TitreSection note={`${r.audits.length} recommandation${r.audits.length > 1 ? "s" : ""}`}>
-          Recommandations
-        </TitreSection>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <TitreSection note={`${r.audits.length} recommandation${r.audits.length > 1 ? "s" : ""}`}>
+            Recommandations
+          </TitreSection>
+          {r.audits.length > 0 ? (
+            <BoutonCopier
+              texte={recommandationsEnTexte(
+                "performance",
+                r.url.replace(/^https?:\/\//, "").split("/")[0],
+                r.audits.map((a) => ({ titre: a.titre, detail: a.detail, conseil: a.conseil })),
+              )}
+              titre="Copier toutes les recommandations performance"
+              reussite="Recommandations copiées"
+            />
+          ) : null}
+        </div>
         {r.audits.length === 0 ? (
           <p className="text-sm text-[#c8c8c8]">
             Aucun problème de structure détecté — la page suit les bonnes pratiques de performance.
@@ -233,16 +321,19 @@ function ResultatPerformance({ r }: { r: RelevePerformance }) {
         ) : (
           <div className="space-y-3">
             {r.audits.map((a) => (
-              <div key={a.titre} className="rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-white">{a.titre}</p>
+              <RecommandationCopiable
+                key={a.titre}
+                titre={a.titre}
+                detail={a.detail}
+                conseil={a.conseil}
+                pastille={
                   <Pastille ton={a.impact === "élevé" ? "alerte" : "neutre"}>
                     Impact {a.impact} · −{a.points} pts
                   </Pastille>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#c8c8c8]">{a.detail}</p>
-                <p className="mt-1 text-xs leading-relaxed text-[#e4e4e4]">→ {a.conseil}</p>
-              </div>
+                }
+                hote={r.url.replace(/^https?:\/\//, "").split("/")[0]}
+                rapport="performance"
+              />
             ))}
           </div>
         )}
@@ -347,10 +438,22 @@ function ResultatSeo({ r }: { r: ReleveSeo }) {
         </div>
       </Carte>
 
-      {/* Plan d'action */}
+      {/* Plan d'action — chaque critère est COPIABLE, et le bouton
+          à droite du titre copie TOUT le plan d'un coup. */}
       {r.plan.length > 0 ? (
         <Carte className="p-5 sm:p-6">
-          <TitreSection note="par points gagnables">Plan d&apos;action</TitreSection>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <TitreSection note="par points gagnables">Plan d&apos;action</TitreSection>
+            <BoutonCopier
+              texte={recommandationsEnTexte(
+                "SEO",
+                r.url.replace(/^https?:\/\//, "").split("/")[0],
+                r.plan.map((c) => ({ titre: `${c.libelle} (${c.obtenu}/${c.points})`, detail: c.detail, conseil: c.conseil })),
+              )}
+              titre="Copier tout le plan d'action SEO"
+              reussite="Plan d'action copié"
+            />
+          </div>
           <div className="space-y-2.5">
             {r.plan.map((c) => (
               <div key={c.libelle} className="flex items-start gap-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
@@ -362,6 +465,14 @@ function ResultatSeo({ r }: { r: ReleveSeo }) {
                   <p className="mt-1 text-xs leading-relaxed text-[#c8c8c8]">{c.detail}</p>
                   {c.conseil ? <p className="mt-1 text-xs leading-relaxed text-[#e4e4e4]">→ {c.conseil}</p> : null}
                 </div>
+                <BoutonCopier
+                  texte={recommandationsEnTexte(
+                    "SEO",
+                    r.url.replace(/^https?:\/\//, "").split("/")[0],
+                    [{ titre: `${c.libelle} (${c.obtenu}/${c.points})`, detail: c.detail, conseil: c.conseil }],
+                  )}
+                  titre="Copier cette recommandation"
+                />
               </div>
             ))}
           </div>
@@ -426,6 +537,107 @@ function BlocCaptures({ audit }: { audit: AuditComplet }) {
 }
 
 /* ------------------------------------------------------------------
+ * RAPPORT RESPONSIVITÉ — les mesures réelles aux quatre largeurs
+ * + la VISIONNEUSE D'ÉCRANS (reproduction de l'extension
+ * Responsive Viewer : le site s'affiche en vrai à chaque taille,
+ * on peut y scroller et naviguer).
+ * ------------------------------------------------------------------ */
+function ResultatResponsivite({ r, sessionExpiree }: { r: ReleveResponsivite; sessionExpiree: () => void }) {
+  const itemsCopiables = r.criteres
+    .filter((c) => c.etat !== "ok" && c.conseil)
+    .map((c) => ({ titre: `${c.libelle} (${c.obtenu}/${c.points})`, detail: c.detail, conseil: c.conseil }));
+  return (
+    <div className="space-y-6">
+      <Carte className="flex flex-wrap items-center gap-6 p-5 sm:p-6">
+        <div className="flex items-center gap-5">
+          <NoteRonde note={r.note} score={r.score} />
+          <div>
+            <p className="font-display text-lg font-semibold text-white">
+              {r.score}/100 — {r.verdict}
+            </p>
+            <p className="mt-1 text-sm text-[#c8c8c8]">
+              Adaptation réelle mesurée dans Chrome à 360, 375, 768 et 1280 px
+            </p>
+            <p className="mt-2 max-w-[260px] truncate text-xs text-[#c8c8c8]/70">{r.url}</p>
+          </div>
+        </div>
+        {/* Les mesures par écran */}
+        <div className="grid min-w-[280px] flex-1 grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {r.mesures.map((m) => (
+            <div key={m.largeur} className="rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3 text-center">
+              <p className="text-[10px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
+                {m.appareil.split(" · ")[0]}
+              </p>
+              <p className="mt-1 font-mono text-sm text-white">{m.largeur} px</p>
+              <p
+                className="mt-1 text-[11px] font-medium"
+                style={{ color: m.debordementPx === 0 ? "#86efac" : m.debordementPx <= 25 ? "#f5b700" : "#ff8080" }}
+              >
+                {m.debordementPx === 0 ? "aucun débordement" : `+${m.debordementPx} px de débordement`}
+              </p>
+            </div>
+          ))}
+        </div>
+      </Carte>
+
+      {/* Critères mesurés — copiables */}
+      <Carte className="p-5 sm:p-6">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <TitreSection note={`${r.criteres.filter((c) => c.etat !== "ok").length} à corriger`}>
+            Critères mesurés
+          </TitreSection>
+          {itemsCopiables.length > 0 ? (
+            <BoutonCopier
+              texte={recommandationsEnTexte(
+                "responsivité",
+                r.url.replace(/^https?:\/\//, "").split("/")[0],
+                itemsCopiables,
+              )}
+              titre="Copier toutes les recommandations responsivité"
+              reussite="Recommandations copiées"
+            />
+          ) : null}
+        </div>
+        <div className="space-y-2.5">
+          {r.criteres.map((c) => (
+            <div key={c.libelle} className="flex items-start gap-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
+              <IcôneCritère etat={c.etat} />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-white">
+                  {c.libelle} <span className="text-[#c8c8c8]/70">({c.obtenu}/{c.points})</span>
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[#c8c8c8]">{c.detail}</p>
+                {c.conseil ? <p className="mt-1 text-xs leading-relaxed text-[#e4e4e4]">→ {c.conseil}</p> : null}
+              </div>
+              {c.etat !== "ok" && c.conseil ? (
+                <BoutonCopier
+                  texte={recommandationsEnTexte(
+                    "responsivité",
+                    r.url.replace(/^https?:\/\//, "").split("/")[0],
+                    [{ titre: `${c.libelle} (${c.obtenu}/${c.points})`, detail: c.detail, conseil: c.conseil }],
+                  )}
+                  titre="Copier cette recommandation"
+                />
+              ) : null}
+            </div>
+          ))}
+        </div>
+        {r.avertissement ? (
+          <p className="mt-3 text-xs leading-relaxed text-[#f5b700]">{r.avertissement}</p>
+        ) : null}
+      </Carte>
+
+      {/* LA VISIONNEUSE D'ÉCRANS — le site en vrai, à chaque taille
+          (remontée à chaque URL auditée). */}
+      <Carte className="p-5 sm:p-6">
+        <TitreSection note="le site en vrai, écran par écran">Tester la responsivité</TitreSection>
+        <VisionneuseResponsive key={r.url} url={r.url} sessionExpiree={sessionExpiree} />
+      </Carte>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------
  * L'ESPACE AUDIT — un seul outil
  * ------------------------------------------------------------------ */
 
@@ -451,6 +663,14 @@ export function EspaceAudit({
   const [dejaSauvegarde, setDejaSauvegarde] = useState(false);
   const [axesOuverts, setAxesOuverts] = useState(false);
   const [pdfEnCours, setPdfEnCours] = useState(false);
+
+  /* L'EMAIL DE L'ENTREPRISE cherché SUR LE SITE analysé (demande de
+   * l'éditeur : « le champ email de l'entreprise doit être
+   * auto-pré-rempli — ça doit chercher l'email de l'entreprise
+   * dans le site ») : il préremplit le champ « À » du modal
+   * « Email proposé » quand le prospect n'en avait pas. */
+  const [emailSite, setEmailSite] = useState<string | undefined>(undefined);
+  const [emailSiteRecherche, setEmailSiteRecherche] = useState(false);
 
   /* L'EMAIL proposé : prérempli à partir du rapport et du prospect,
      modifiable au besoin — puis « copier et envoyer ». */
@@ -496,9 +716,10 @@ export function EspaceAudit({
       setChargement(true);
       setAudit(null);
       setDejaSauvegarde(false);
-      setEtape("Analyse de la performance…");
+      setEmailSite(undefined);
+      setEtape("Analyse de la performance, du SEO et de la responsivité…");
       try {
-        const appeler = async (outil: "performance" | "seo") => {
+        const appeler = async (outil: "performance" | "seo" | "responsivite") => {
           const res = await fetch(`/api/admin/audit/${outil}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -509,17 +730,19 @@ export function EspaceAudit({
           if (!res.ok || !data?.ok) throw new Error(data?.error ?? `Analyse ${outil} impossible.`);
           return data;
         };
-        /* La performance est la plus longue (vrai navigateur) : on
-         * la lance, on présente le SEO pendant qu'elle tourne, puis
-         * les captures de la page (vue bureau et vue mobile). */
+        /* Les trois analyses en parallèle, puis les captures. La
+         * responsivité peut échouer sur un site capricieux : elle
+         * est NON BLOQUANTE (l'audit est livré sans elle). */
         const promessePerformance = appeler("performance").finally(() =>
           setEtape((e) => (e ? "Capture de la page (bureau et mobile)…" : e)),
         );
-        setEtape("Analyse du SEO on-page…");
-        const [performance, seo] = await Promise.all([
+        setEtape("Analyse du SEO on-page et de la responsivité…");
+        const [performance, seo, responsiviteBrut] = await Promise.all([
           promessePerformance,
-          appeler("seo").finally(() => setEtape("Capture de la page (bureau et mobile)…")),
+          appeler("seo").finally(() => setEtape((e) => (e ? "Capture de la page (bureau et mobile)…" : e))),
+          appeler("responsivite").catch(() => null),
         ]);
+        const responsivite = (responsiviteBrut as ReleveResponsivite | null) ?? undefined;
         /* les captures (vue bureau + vue mobile)
          * remplacent l'analyse design : elles habillent le rapport
          * en mockups côte à côte. Si la capture échoue, l'audit
@@ -544,12 +767,36 @@ export function EspaceAudit({
           seo as ReleveSeo,
           prospectAnalyse,
           captures,
+          responsivite,
         );
         setAudit(complet);
         toast({
           title: `Audit complet terminé — note ${complet.note} (${complet.scoreGlobal}/100)`,
           description: cible.replace(/^https?:\/\//, ""),
         });
+        /* L'EMAIL DE L'ENTREPRISE cherché sur le site analysé — pour
+         * préremplir le champ « À » du modal « Email proposé ». */
+        if (!prospectAnalyse?.email) {
+          setEmailSiteRecherche(true);
+          try {
+            const res = await fetch("/api/admin/audit/email-site", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ url: cible }),
+            });
+            if (res.status === 401) throw new Error("session");
+            const data = (await res.json().catch(() => null)) as { ok?: boolean; email?: string } | null;
+            if (res.ok && data?.ok) setEmailSite(data.email);
+          } catch (e) {
+            if (e instanceof Error && e.message === "session") {
+              sessionExpiree();
+              return;
+            }
+            /* recherche non bloquante */
+          } finally {
+            setEmailSiteRecherche(false);
+          }
+        }
       } catch (e) {
         if (e instanceof Error && e.message === "session") {
           sessionExpiree();
@@ -686,14 +933,15 @@ export function EspaceAudit({
 
   const axes = audit ? compilerAxes(audit) : [];
 
-  /** Ouvre la proposition d'EMAIL : le message est PRÉREMPLI à partir
-   * du rapport d'audit (les axes d'amélioration deviennent les
-   * puces) et du prospect (entreprise, dirigeant, email, niche) —
-   * l'éditeur n'a plus qu'à copier et envoyer. */
+  /** Ouvre la proposition d'EMAIL : le message est PRÉREMPLI à
+   * partir du rapport d'audit (les axes d'amélioration deviennent
+   * les puces) et du prospect (entreprise, dirigeant, email,
+   * niche) — le champ « À » est aussi prérempli par l'email
+   * TROUVÉ SUR LE SITE analysé (demande de l'éditeur). */
   function ouvrirEmail() {
     if (!audit) return;
     const message = genererEmailAudit(audit);
-    setEmailA(message.a);
+    setEmailA(message.a || emailSite || "");
     setEmailObjet(message.objet);
     setEmailCorps(message.corps);
     setEmailOuvert(true);
@@ -710,8 +958,14 @@ export function EspaceAudit({
     }
   }
 
-  /** Ouvre la messagerie avec l'email prérempli (mailto). */
-  function envoyerEmail() {
+  /** ENVOIE l'email — par le SERVEUR (Resend). L'ancien bouton ne
+   * faisait qu'ouvrir un mailto: silencieux : ça « ne marchait
+   * pas » (demande de l'éditeur). En cas d'échec serveur, l'email
+   * est COPIÉ dans le presse-papiers ET la messagerie s'ouvre en
+   * repli — avec un message clair dans tous les cas. */
+  const [envoiEnCours, setEnvoiEnCours] = useState(false);
+  async function envoyerEmail() {
+    if (envoiEnCours) return;
     if (!emailA.trim()) {
       toast({
         title: "Destinataire manquant",
@@ -720,6 +974,56 @@ export function EspaceAudit({
       });
       return;
     }
+    if (!emailObjet.trim() || !emailCorps.trim()) {
+      toast({
+        title: "Message incomplet",
+        description: "L'objet et le message doivent être remplis avant l'envoi.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setEnvoiEnCours(true);
+    let reussi = false;
+    let erreur: string | null = null;
+    try {
+      const res = await fetch("/api/admin/audit/envoyer-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ a: emailA.trim(), objet: emailObjet.trim(), corps: emailCorps }),
+      });
+      if (res.status === 401) {
+        sessionExpiree();
+        return;
+      }
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      reussi = res.ok && Boolean(data?.ok);
+      erreur = data?.error ?? null;
+    } catch {
+      erreur = "Le serveur n'a pas répondu.";
+    } finally {
+      setEnvoiEnCours(false);
+    }
+    if (reussi) {
+      setEmailOuvert(false);
+      toast({
+        title: "Email envoyé",
+        description: `Le message est parti vers ${emailA.trim()}.`,
+      });
+      return;
+    }
+    /* Échec : on COPIE l'email complet et on ouvre la messagerie
+     * en repli — l'éditeur n'a rien à perdre. */
+    const texte = emailEnTexte({ a: emailA, objet: emailObjet, de: EMAIL_DE, corps: emailCorps });
+    try {
+      await navigator.clipboard.writeText(texte);
+    } catch {
+      /* presse-papiers indisponible */
+    }
+    toast({
+      title: "Envoi direct impossible",
+      description: `${erreur ?? ""} Votre messagerie s'ouvre avec le message — l'email copié est aussi dans le presse-papiers.`.trim(),
+      variant: "destructive",
+    });
     window.location.href = `mailto:${emailA.trim()}?subject=${encodeURIComponent(emailObjet)}&body=${encodeURIComponent(emailCorps)}`;
   }
 
@@ -788,6 +1092,9 @@ export function EspaceAudit({
           <div className="min-w-[230px] flex-1 space-y-3">
             <BarreScore libelle="Performance" score={scorePerformanceComposite(audit.performance)} />
             <BarreScore libelle="SEO" score={audit.seo.score} />
+            {audit.responsivite ? (
+              <BarreScore libelle="Responsivité" score={audit.responsivite.score} />
+            ) : null}
           </div>
           <div className="flex w-full flex-wrap gap-3 sm:w-auto sm:flex-col">
             <BoutonAction variant="principal" onClick={() => void telechargerPdf("complet")} disabled={pdfEnCours}>
@@ -831,6 +1138,12 @@ export function EspaceAudit({
           <ResultatPerformance r={audit.performance} />
           <TitreBloc libelle="Rapport SEO" note={`${audit.seo.score}/100`} />
           <ResultatSeo r={audit.seo} />
+          {audit.responsivite ? (
+            <>
+              <TitreBloc libelle="Rapport responsivité" note={`${audit.responsivite.score}/100`} />
+              <ResultatResponsivite r={audit.responsivite} sessionExpiree={sessionExpiree} />
+            </>
+          ) : null}
           {/* la capture de la page remplace le rapport
               structure / design / copywriting / conversion. */}
           <TitreBloc libelle="Capture de la page" note="bureau · mobile" />
@@ -898,16 +1211,36 @@ export function EspaceAudit({
         onClose={() => setAxesOuverts(false)}
         large="max-w-3xl"
         pied={
-          <BoutonAction variant="principal" onClick={() => void telechargerPdf("axes")} disabled={pdfEnCours || !audit}>
-            {pdfEnCours ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
-            Télécharger les axes d&apos;amélioration (PDF)
-          </BoutonAction>
+          <>
+            <BoutonAction
+              onClick={() => {
+                void navigator.clipboard
+                  .writeText(axesEnTexte(axes, audit?.hote ?? ""))
+                  .then(() =>
+                    toast({
+                      title: "Toutes les recommandations copiées",
+                      description: "Collez-les dans un message à votre développeur.",
+                    }),
+                  )
+                  .catch(() =>
+                    toast({ title: "Copie impossible", description: "Sélectionnez le texte à la main.", variant: "destructive" }),
+                  );
+              }}
+            >
+              <Copy className="h-4 w-4" aria-hidden="true" />
+              Copier toutes les recommandations
+            </BoutonAction>
+            <BoutonAction variant="principal" onClick={() => void telechargerPdf("axes")} disabled={pdfEnCours || !audit}>
+              {pdfEnCours ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
+              Télécharger les axes (PDF)
+            </BoutonAction>
+          </>
         }
       >
         {audit && axes.length === 0 ? (
           <p className="text-sm text-[#c8c8c8]">Aucun axe d&apos;amélioration : le site est déjà en très bonne forme.</p>
         ) : null}
-        {(["Performance", "SEO", "Structure / Design"] as const).map((bloc) => {
+        {(["Performance", "SEO", "Responsivité"] as const).map((bloc) => {
           const axesBloc = axes.filter((a) => a.bloc === bloc);
           if (axesBloc.length === 0) return null;
           return (
@@ -918,7 +1251,7 @@ export function EspaceAudit({
                 ) : bloc === "SEO" ? (
                   <SearchCheck className="h-4 w-4 text-[#c8c8c8]" aria-hidden="true" />
                 ) : (
-                  <Sparkles className="h-4 w-4 text-[#c8c8c8]" aria-hidden="true" />
+                  <Smartphone className="h-4 w-4 text-[#c8c8c8]" aria-hidden="true" />
                 )}
                 <h4 className="font-display text-sm font-semibold text-white">{bloc}</h4>
               </div>
@@ -926,10 +1259,20 @@ export function EspaceAudit({
                 {axesBloc.map((a: AxeAmelioration, i) => (
                   <div key={`${a.titre}-${i}`} className="rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-sm font-medium text-white">{a.titre}</p>
-                      <Pastille ton={a.priorite === "élevée" ? "alerte" : a.priorite === "faible" ? "valide" : "neutre"}>
-                        Priorité {a.priorite}
-                      </Pastille>
+                      <p className="min-w-0 flex-1 text-sm font-medium text-white">{a.titre}</p>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Pastille ton={a.priorite === "élevée" ? "alerte" : a.priorite === "faible" ? "valide" : "neutre"}>
+                          Priorité {a.priorite}
+                        </Pastille>
+                        <BoutonCopier
+                          texte={recommandationsEnTexte(
+                            a.bloc.toLowerCase(),
+                            audit?.hote ?? "",
+                            [{ titre: a.titre, detail: a.detail, conseil: a.conseil }],
+                          )}
+                          titre="Copier cette recommandation"
+                        />
+                      </div>
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-[#c8c8c8]">{a.detail}</p>
                     <p className="mt-1 text-xs leading-relaxed text-[#e4e4e4]">→ {a.conseil}</p>
@@ -959,21 +1302,30 @@ export function EspaceAudit({
               <Copy className="h-4 w-4" aria-hidden="true" />
               Copier l&apos;email
             </BoutonAction>
-            <BoutonAction variant="principal" onClick={envoyerEmail}>
-              <Send className="h-4 w-4" aria-hidden="true" />
-              Envoyer
+            <BoutonAction variant="principal" onClick={() => void envoyerEmail()} disabled={envoiEnCours}>
+              {envoiEnCours ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
+              {envoiEnCours ? "Envoi…" : "Envoyer"}
             </BoutonAction>
           </>
         }
       >
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Champ label="À" indicatif="email de l'entreprise">
+            <Champ
+              label="À"
+              indicatif={
+                emailSiteRecherche
+                  ? "recherche de l'email sur le site en cours…"
+                  : emailSite
+                    ? "trouvé sur le site analysé"
+                    : "email de l'entreprise"
+              }
+            >
               <input
                 className={styleInput}
                 value={emailA}
                 onChange={(e) => setEmailA(e.target.value)}
-                placeholder="email de l'entreprise (non trouvé)"
+                placeholder={emailSiteRecherche ? "recherche sur le site…" : "email de l'entreprise (non trouvé)"}
                 type="email"
               />
             </Champ>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   Briefcase,
@@ -36,7 +36,7 @@ import { ListeDocuments } from "@/components/admin/ListeDocuments";
 import { ApercuDocument } from "@/components/admin/ApercuDocument";
 import { EspaceFacture } from "@/components/admin/EspaceFacture";
 import { GestionPortfolio } from "@/components/admin/GestionPortfolio";
-import { EspaceScraping } from "@/components/admin/EspaceScraping";
+import { EspaceScraping, type GardeScraping } from "@/components/admin/EspaceScraping";
 import { EspaceProspects, type ProspectAmorce } from "@/components/admin/EspaceProspects";
 import { EspaceAudit } from "@/components/admin/EspaceAudit";
 import type { ProspectAudit } from "@/lib/audit/complet";
@@ -844,6 +844,22 @@ function SelectionDevis({
 export function AdminPage() {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [section, setSection] = useState<Section>("tableau");
+
+  /* GARDE-FOU DE SORTIE DU SCRAPING : quand des résultats de
+   * scraping NON IMPORTÉS existent, quitter l'espace (option du
+   * panneau vertical, autre espace…) demande confirmation par une
+   * modale — Annuler / Continuer sans importer / Importer
+   * (demande de l'éditeur : « lorsqu'on clique sur une option qui
+   * va nous faire sortir de cet espace de résultats, un modal
+   * doit s'ouvrir nous disant qu'on n'a pas importé les
+   * prospects »). */
+  const gardeScrapingRef = useRef<GardeScraping | null>(null);
+  const [sortieScraping, setSortieScraping] = useState<Section | null>(null);
+  /* Drapeau de contournement : « Continuer sans importer » a déjà
+   * confirmé — la navigation demandée ne doit pas re-déclencher le
+   * garde-fou (l'état React de l'espace Scanning se met à jour de
+   * façon ASYNCHRONE après abandonner()). */
+  const sortieConfirmee = useRef(false);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(false);
   const [documents, setDocuments] = useState<ToutDocument[]>([]);
@@ -1059,6 +1075,19 @@ export function AdminPage() {
 
   /** Changement de rubrique : les listes reprennent la main. */
   function allerA(s: Section) {
+    /* Garde-fou : quitter le scraping avec des résultats non
+     * importés demande confirmation — sauf si la sortie vient
+     * d'être CONFIRMÉE par la modale. */
+    if (
+      !sortieConfirmee.current &&
+      section === "scraping" &&
+      s !== "scraping" &&
+      gardeScrapingRef.current?.bloque()
+    ) {
+      setSortieScraping(s);
+      return;
+    }
+    sortieConfirmee.current = false;
     setSection(s);
     setVueDocs("liste");
     setDocEnEdition(null);
@@ -1833,10 +1862,12 @@ export function AdminPage() {
             les filtres avec / sans site web. */}
         {section === "scraping" && (
           <EspaceScraping
-            stockageConfigure={stockageConfigure}
             toast={toast}
             sessionExpiree={sessionExpiree}
             ouvrirProspects={() => allerA("prospects")}
+            enregistrerGarde={(garde) => {
+              gardeScrapingRef.current = garde;
+            }}
           />
         )}
 
@@ -1900,6 +1931,70 @@ export function AdminPage() {
           toast={toast}
           sessionExpiree={sessionExpiree}
         />
+      ) : null}
+
+      {/* ---------- GARDE-FOU DE SORTIE DU SCRAPING ----------
+          Des résultats de scraping non importés existent et
+          l'éditeur a cliqué une autre rubrique du panneau : la
+          modale propose d'annuler, de continuer sans importer, ou
+          d'importer (les cases de sélection s'affichent dans
+          l'espace Scraping). */}
+      {sortieScraping !== null ? (
+        <div
+          className="fixed inset-0 z-[95] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Prospects non importés"
+        >
+          <div className="flex max-h-[86vh] w-full max-w-lg flex-col rounded-2xl border border-[#e4e4e4]/15 bg-[#232323] shadow-[0_24px_80px_rgba(0,0,0,0.6)]">
+            <div className="border-b border-[#e4e4e4]/10 px-6 py-5">
+              <h3 className="font-display text-lg font-semibold text-white">Prospects non importés</h3>
+              <p className="mt-0.5 text-sm text-[#c8c8c8]">
+                Les résultats de ce scraping ne sont pas encore importés — ils seront perdus si
+                vous changez d&apos;espace.
+              </p>
+            </div>
+            <div className="px-6 py-5">
+              <p className="text-sm leading-relaxed text-[#c8c8c8]">
+                Pour garder ces prospects, cliquez sur <strong className="text-white">Importer</strong> :
+                les cases de sélection s&apos;affichent dans l&apos;espace Scraping — sélectionnez les
+                prospects à enregistrer puis cliquez sur le bouton{" "}
+                <strong className="text-white">Importer</strong> avant de continuer.
+              </p>
+              <p className="mt-2 text-xs leading-relaxed text-[#c8c8c8]/70">
+                Vous pouvez aussi continuer sans importer : les résultats de cette recherche seront
+                définitivement perdus.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#e4e4e4]/10 px-6 py-4">
+              <BoutonAction onClick={() => setSortieScraping(null)}>Annuler</BoutonAction>
+              <BoutonAction
+                onClick={() => {
+                  const destination = sortieScraping;
+                  setSortieScraping(null);
+                  /* désarme le garde-fou AVANT de naviguer : le drapeau
+                   * évite que la modale ne se rouvre (l'état de
+                   * l'espace Scanning se met à jour de façon
+                   * asynchrone après abandonner()). */
+                  sortieConfirmee.current = true;
+                  gardeScrapingRef.current?.abandonner();
+                  if (destination) allerA(destination);
+                }}
+              >
+                Continuer sans importer
+              </BoutonAction>
+              <BoutonAction
+                variant="principal"
+                onClick={() => {
+                  setSortieScraping(null);
+                  gardeScrapingRef.current?.importer();
+                }}
+              >
+                Importer
+              </BoutonAction>
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );

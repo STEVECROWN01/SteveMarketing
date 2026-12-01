@@ -219,10 +219,12 @@ export const ABOUT_APPROACH = {
 
 /* Résumé « trois cartes » de la section DES SOLUTIONS ADAPTÉES À VOS
    OBJECTIFS (page d'accueil) — la page Services conserve le détail
-   complet des six offres. */
+   complet des six offres. Titre porteur des mots-clés de recherche
+   (SEO : « création de site web » / « refonte de site web », les
+   deux intentions principales des clients). */
 export const SERVICES_SUMMARY = {
   eyebrow: "DES SOLUTIONS ADAPTÉES À VOS OBJECTIFS",
-  title: "Le bon site web pour le bon objectif commercial.",
+  title: "Création et refonte de site web : le bon site pour le bon objectif commercial.",
   items: [
     {
       title: "Site Web Professionnel",
@@ -244,7 +246,7 @@ export const SERVICES_SUMMARY = {
 
 export const SERVICES = {
   eyebrow: "DES SOLUTIONS ADAPTÉES À VOS OBJECTIFS",
-  title: "Le bon site web pour le bon objectif commercial.",
+  title: "Création et refonte de site web : le bon site pour le bon objectif commercial.",
   items: [
     {
       title: "Site vitrine professionnel",

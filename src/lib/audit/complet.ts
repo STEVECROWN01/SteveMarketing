@@ -13,6 +13,7 @@
 import type { ReleveDesign, RelevePerformance, ReleveSeo } from "./types";
 import { noteDepuisScore } from "./types";
 import type { CapturesPage } from "./capture";
+import type { ReleveResponsivite } from "./responsivite";
 
 /** Le prospect à l'origine d'un audit (transmis par l'espace
  * Prospects, bouton « Analyser ») : il personnalise l'EMAIL proposé
@@ -45,6 +46,9 @@ export type AuditComplet = {
   performance: RelevePerformance;
   /** Rapport SEO. */
   seo: ReleveSeo;
+  /** Rapport de responsivité (mesuré à 360/375/768/1280 px
+   * dans un vrai Chrome + visionneuse d'écrans). */
+  responsivite?: ReleveResponsivite;
   /** captures de la page : vue bureau (1280 × 800) et
    * vue mobile (390 × 844), présentées en mockups côte à côte. */
   captures?: CapturesPage;
@@ -62,7 +66,7 @@ export type AuditComplet = {
 };
 
 /** Le bloc d'un axe d'amélioration. */
-export type BlocAudit = "Performance" | "SEO";
+export type BlocAudit = "Performance" | "SEO" | "Responsivité";
 
 /** Un axe d'amélioration priorisé (ce qu'il faut corriger pour
  * amener le site à 100 %). */
@@ -85,17 +89,21 @@ export function scorePerformanceComposite(r: RelevePerformance): number {
   return Math.round(0.6 * r.scorePerformance + 0.4 * r.scoreStructure);
 }
 
-/** Construit un audit complet : performance + SEO + captures. */
+/** Construit un audit complet : performance + SEO +
+ * responsivité + captures. */
 export function construireAudit(
   url: string,
   performance: RelevePerformance,
   seo: ReleveSeo,
   prospect?: ProspectAudit,
   captures?: CapturesPage,
+  responsivite?: ReleveResponsivite,
 ): AuditComplet {
-  /* la note globale est la moyenne des DEUX blocs
-   * conservés (performance et SEO). */
-  const scoreGlobal = Math.round((scorePerformanceComposite(performance) + seo.score) / 2);
+  /* la note globale est la moyenne des blocs présents
+   * (performance, SEO, responsivité). */
+  const blocs = [scorePerformanceComposite(performance), seo.score];
+  if (responsivite) blocs.push(responsivite.score);
+  const scoreGlobal = Math.round(blocs.reduce((s, v) => s + v, 0) / blocs.length);
   const maintenant = new Date();
   const horodate = [
     maintenant.getFullYear(),
@@ -119,6 +127,7 @@ export function construireAudit(
     date: maintenant.toISOString(),
     performance,
     seo,
+    responsivite,
     captures,
     scoreGlobal,
     note: noteDepuisScore(scoreGlobal),
@@ -163,6 +172,21 @@ export function compilerAxes(a: AuditComplet): AxeAmelioration[] {
     });
   }
 
+  /* Responsivité : chaque critère non à 100 % est un axe. */
+  if (a.responsivite) {
+    for (const critere of a.responsivite.criteres) {
+      if (critere.etat === "ok" || !critere.conseil) continue;
+      const restants = critere.points - critere.obtenu;
+      axes.push({
+        bloc: "Responsivité",
+        titre: critere.libelle,
+        priorite: restants >= 10 ? "élevée" : restants >= 5 ? "moyenne" : "faible",
+        detail: critere.detail,
+        conseil: critere.conseil,
+      });
+    }
+  }
+
   return axes.sort(
     (x, y) =>
       ORDRE_PRIORITE[x.priorite] - ORDRE_PRIORITE[y.priorite] || x.bloc.localeCompare(y.bloc),
@@ -178,7 +202,7 @@ export type AuditResume = {
   date: string;
   scoreGlobal: number;
   note: string;
-  scores: { performance: number; seo: number };
+  scores: { performance: number; seo: number; responsivite?: number };
   nbAxes: number;
 };
 
@@ -194,6 +218,7 @@ export function resumerAudit(a: AuditComplet): AuditResume {
     scores: {
       performance: scorePerformanceComposite(a.performance),
       seo: a.seo.score,
+      responsivite: a.responsivite?.score,
     },
     nbAxes: compilerAxes(a).length,
   };

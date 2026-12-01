@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, Copy, Loader2 } from "lucide-react";
 
 /**
  * Éléments d'interface partagés du back-office —
@@ -127,14 +127,26 @@ export function BoutonAction({
   );
 }
 
-export function Pastille({ children, ton = "neutre" }: { children: React.ReactNode; ton?: "neutre" | "valide" | "alerte" }) {
+export function Pastille({
+  children,
+  ton = "neutre",
+  title,
+}: {
+  children: React.ReactNode;
+  ton?: "neutre" | "valide" | "alerte";
+  /** Info-bulle explicative (survol). */
+  title?: string;
+}) {
   const tons: Record<string, string> = {
     neutre: "bg-[#e4e4e4]/12 text-[#e4e4e4]",
     valide: "bg-[#22c55e]/15 text-[#86efac] border border-[#22c55e]/30",
     alerte: "bg-[#ea384c]/10 text-[#ffdede] border border-[#ea384c]/30",
   };
   return (
-    <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${tons[ton]}`}>
+    <span
+      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${tons[ton]}`}
+      title={title}
+    >
       {children}
     </span>
   );
@@ -405,5 +417,47 @@ export function AnneauProgression({
         {pct}&nbsp;%
       </span>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------
+ * BOUTON ICOÔNE « COPIER » — partagé par tous les rapports
+ * (performance, SEO, responsivité) et les axes d'amélioration :
+ * copier une recommandation pour l'envoyer au développeur qui
+ * travaillera sur le site (demande de l'éditeur : « un bouton
+ * icône copier pour copier la recommandation qu'on peut
+ * directement envoyer à son développeur »).
+ * ------------------------------------------------------------------ */
+export function BoutonCopier({
+  texte,
+  reussite = "Recommandation copiée",
+  titre = "Copier",
+}: {
+  /** Le texte placé dans le presse-papiers. */
+  texte: string;
+  /** Message de confirmation. */
+  reussite?: string;
+  /** Info-bulle du bouton. */
+  titre?: string;
+}) {
+  const [copie, setCopie] = React.useState(false);
+  return (
+    <button
+      type="button"
+      title={titre}
+      aria-label={titre}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(texte);
+          setCopie(true);
+          setTimeout(() => setCopie(false), 1600);
+        } catch {
+          /* le presse-papiers n'est pas accessible : rien */
+        }
+      }}
+      className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#e4e4e4]/20 text-[#c8c8c8] transition-colors hover:border-[#e4e4e4] hover:text-white"
+    >
+      {copie ? <Check className="h-3.5 w-3.5 text-[#86efac]" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+    </button>
   );
 }

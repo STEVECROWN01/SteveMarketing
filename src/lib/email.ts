@@ -144,3 +144,48 @@ export async function sendReceipt(lead: LeadPayload): Promise<boolean> {
   </div>`;
   return sendEmail(lead.email, subject, html);
 }
+
+/* ------------------------------------------------------------------
+ * ENVOI DE L'EMAIL DE PROSPECTION (modal « Email proposé » de
+ * l'espace Audit).
+ *
+ * Demande de l'éditeur : « lorsqu'on clique sur le bouton envoyer
+ * du modal email proposé, ça ne marche pas » — l'ancien bouton ne
+ * faisait qu'ouvrir un lien mailto: (longueur limitée, silencieux
+ * quand aucune messagerie n'est associée). L'envoi passe
+ * désormais par le SERVEUR (Resend) ; en cas d'échec, l'appelant
+ * replie sur le mailto et le presse-papiers.
+ * ------------------------------------------------------------------ */
+
+/** Résultat d'un envoi de prospection. */
+export type ResultatEnvoiProspection =
+  | { ok: true }
+  | { ok: false; raison: "non-configure" | "destinataire-refuse" | "echec" };
+
+/** Envoie l'email de prospection proposé depuis l'espace Audit. */
+export async function envoyerEmailProspection(
+  destinataire: string,
+  objet: string,
+  corps: string,
+): Promise<ResultatEnvoiProspection> {
+  if (!isEmailServiceConfigured()) return { ok: false, raison: "non-configure" };
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.7;color:#1c1c1c;white-space:pre-wrap">${escapeHtml(corps)}</div>`;
+  const apiKey = process.env.RESEND_API_KEY as string;
+  try {
+    const res = await fetch(RESEND_ENDPOINT, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ from: FROM_LABEL, to: [destinataire], subject: objet, html }),
+    });
+    if (res.ok) return { ok: true };
+    /* Resend refuse l'envoi vers ce destinataire (domaine non
+     * vérifié) : l'expéditeur de test n'écrit qu'au propriétaire
+     * du compte. */
+    return { ok: false, raison: "destinataire-refuse" };
+  } catch {
+    return { ok: false, raison: "echec" };
+  }
+}

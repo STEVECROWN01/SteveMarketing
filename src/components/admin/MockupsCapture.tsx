@@ -5,17 +5,21 @@ import React from "react";
 /**
  * MOCKUPS DE CAPTURE (bureau + mobile).
  *
- * Demande de l'éditeur : la capture de la page (audit, détails d'un
- * prospect du scraping) doit être présentée « en mockup desktop et
- * mobile, même hauteurs, côte à côte », en taille moyenne (pas trop
- * large pour exploser l'écran).
+ * Présentation alignée sur les MOCKUPS DES PROJETS DU SITE PUBLIC
+ * (demande de l'éditeur : « je veux que le mockup ressemble et
+ * soit vraiment présentable, comme les mockups de nos projets qui
+ * sont sur le site, avec même hauteur, belle présentation. Les
+ * bordures épaisses, c'est pas bien, c'est vulgaire ») : bordures
+ * FINES (1 px), grands arrondis, ombre profonde et douce — plus de
+ * coque épaisse.
  *
- * Deux cadres simples et lisibles (pas de perspective 3D : la
- * capture doit rester lisible) :
- * - le MOCKUP BUREAU : fenêtre de navigateur (barre à trois points) ;
- * - le MOCKUP MOBILE : coque sombre à bords arrondis avec encoche.
- * Les deux ÉCRANS ont EXACTEMENT la même hauteur (l'image garde son
- * ratio : 1280 × 800 pour le bureau, 390 × 844 pour le mobile).
+ * - le MOCKUP BUREAU : fenêtre de navigateur épurée (trois points
+ *   discrets, barre d'adresse) ;
+ * - le MOCKUP MOBILE : écran arrondi à fine bordure, sans encoche
+ *   ni coque surdimensionnée.
+ * Les deux ÉCRANS gardent EXACTEMENT la même hauteur (l'image
+ * garde son ratio : 1280 × 800 pour le bureau, 390 × 844 pour le
+ * mobile).
  */
 
 export function MockupsCapture({
@@ -39,41 +43,37 @@ export function MockupsCapture({
       className="flex flex-wrap items-start justify-center gap-5 sm:gap-7"
       style={{ ["--h-capture" as string]: `${hauteur}px` }}
     >
-      {/* ---- MOCKUP BUREAU : fenêtre de navigateur ---- */}
+      {/* ---- MOCKUP BUREAU : fenêtre de navigateur épurée ---- */}
       {bureau ? (
         <figure
-          className="rounded-xl border border-[#e4e4e4]/25 bg-[#1c1c1c] p-2 pb-2.5 shadow-[0_14px_40px_rgba(0,0,0,0.45)]"
-          style={{ width: `calc(${hauteur} * 1.6 + 16px)` }}
+          className="rounded-[1.25rem] border border-[#e4e4e4]/18 bg-[#232323] p-1.5 shadow-[0_30px_70px_-24px_rgba(0,0,0,0.65)]"
+          style={{ width: `calc(${hauteur} * 1.6 + 12px)` }}
         >
-          <div className="mb-1.5 flex items-center gap-1.5 px-1" aria-hidden="true">
-            <span className="h-2 w-2 rounded-full bg-[#ff5f57]/80" />
-            <span className="h-2 w-2 rounded-full bg-[#febc2e]/80" />
-            <span className="h-2 w-2 rounded-full bg-[#28c840]/80" />
-            <span className="ml-2 h-2 flex-1 rounded-full bg-[#e4e4e4]/10" />
+          <div className="mb-1 flex items-center gap-1.5 px-1.5 py-0.5" aria-hidden="true">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#ff5f57]/70" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#febc2e]/70" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#28c840]/70" />
+            <span className="ml-2 h-3 flex-1 rounded-full bg-[#e4e4e4]/8" />
           </div>
           <img
             src={bureau}
             alt={`${alt} — vue bureau`}
-            className="block w-full rounded-md border border-[#e4e4e4]/12 object-cover"
+            className="block w-full rounded-[0.9rem] border border-[#e4e4e4]/10 object-cover"
             style={{ height: `${hauteur}px`, aspectRatio: "1280 / 800" }}
           />
         </figure>
       ) : null}
 
-      {/* ---- MOCKUP MOBILE : coque sombre à encoche ---- */}
+      {/* ---- MOCKUP MOBILE : écran à fine bordure ---- */}
       {mobile ? (
         <figure
-          className="rounded-[22px] border-[5px] border-[#1a1a1c] bg-[#1a1a1c] p-1 pt-1.5 shadow-[0_14px_40px_rgba(0,0,0,0.45)]"
-          style={{ width: `calc(${hauteur} * 0.462 + 10px)` }}
+          className="rounded-[1.6rem] border border-[#e4e4e4]/18 bg-[#232323] p-1.5 shadow-[0_30px_70px_-24px_rgba(0,0,0,0.65)]"
+          style={{ width: `calc(${hauteur} * 0.462 + 12px)` }}
         >
-          <div
-            className="mx-auto mb-1 h-[5px] w-9 rounded-full bg-[#3a3a3d]"
-            aria-hidden="true"
-          />
           <img
             src={mobile}
             alt={`${alt} — vue mobile`}
-            className="block w-full rounded-[14px] object-cover"
+            className="block w-full rounded-[1.25rem] border border-[#e4e4e4]/10 object-cover"
             style={{ height: `${hauteur}px`, aspectRatio: "390 / 844" }}
           />
         </figure>

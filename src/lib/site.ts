@@ -80,9 +80,9 @@ export const PAGES = {
   processus: {
     hash: "#/methode",
     label: "Méthode",
-    title: "Méthode — Comment je travaille | Stevens Akpovi",
+    title: "Méthode de création de site web — Stevens Akpovi",
     description:
-      "La méthode de Stevens Akpovi : compréhension de votre activité, parcours de vos visiteurs, conception, rédaction, développement et mise en ligne.",
+      "La méthode de création de site web de Stevens Akpovi : compréhension de votre activité, parcours de vos visiteurs, conception, rédaction, développement et mise en ligne.",
   },
   referencement: {
     hash: "#/referencement-seo",
@@ -101,16 +101,16 @@ export const PAGES = {
   realisations: {
     hash: "#/realisations",
     label: "Réalisations",
-    title: "Réalisations — Projets web | Stevens Akpovi",
+    title: "Réalisations — Création de site web | Stevens Akpovi",
     description:
-      "Découvrez les projets conçus par Stevens Akpovi : MR STEVE ENGLISH, PRÉ-LAUNCH MR STEVE ENGLISH et AFRIBAYIT.",
+      "Réalisations de création et refonte de sites web : découvrez les projets conçus par Stevens Akpovi — design moderne, rapide et pensé pour convertir.",
   },
   aPropos: {
     hash: "#/a-propos",
     label: "À propos",
     title: "À propos — Stevens Akpovi, concepteur de sites web",
     description:
-      "Je conçois des sites web professionnels qui servent le business qu'ils représentent. Collaboration à distance, au-delà des frontières.",
+      "Stevens Akpovi conçoit des sites web professionnels qui servent le business qu'ils représentent : création, refonte, web design orienté conversion — au-delà des frontières.",
   },
   contact: {
     hash: "#/contact",
