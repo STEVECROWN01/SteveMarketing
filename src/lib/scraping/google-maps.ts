@@ -25,7 +25,7 @@
  * racine, pas une page interne), horaires d'ouverture en français,
  * lien de la fiche Google Maps et lien de localisation cliquable.
  */
-import { telechargerTexte, nettoyerTexte } from "./http";
+import { telechargerTexte, telechargerAvecUrlFinale, nettoyerTexte } from "./http";
 import { normaliserSiteWeb } from "./extraction";
 import { INDICATIFS } from "./drapeaux";
 import type { EntrepriseScraped } from "./types";
@@ -204,22 +204,46 @@ function versEntreprise(
 
 /* ---------- Lecture d'une page de résultats ---------- */
 
+/** Cookie de consentement Google (refus des cookies non
+ * essentiels — identité anonyme) : sans lui, Google redirige les
+ * serveurs européens vers consent.google.com et la page de
+ * résultats ne contient plus le lien tbm=map (mesuré sur les
+ * serveurs distants — cause des « Google Maps n'a pas répondu
+ * depuis ce serveur »). */
+const COOKIE_CONSENT =
+  "SOCS=CAISHAgBEhJnd3NfMjAyMzA4MTAtMF9SQzIaAmRlIAEaBgiAo_CmBg; CONSENT=YES+cb.20210328-17-p0.en+FX+417";
+
 /** Le lien de préchargement « /search?tbm=map… » de la page de
- * recherche Google Maps — le JSON que la page charge elle-même. */
+ * recherche Google Maps — le JSON que la page charge elle-même.
+ * La redirection vers la page de consentement (serveurs distants)
+ * est DÉTECTÉE et la lecture est retentée avec le cookie. */
 async function lienTbmMap(requete: string): Promise<string | null> {
-  const html = await telechargerTexte(
-    `https://www.google.com/maps/search/${encodeURIComponent(requete)}?hl=fr`,
-    { timeoutMs: 20000 },
-  );
-  if (!html) return null;
-  const m = html.match(/href="(\/search\?tbm=map[^"]+)"/);
-  return m ? `https://www.google.com${m[1].replace(/&amp;/g, "&")}` : null;
+  const url = `https://www.google.com/maps/search/${encodeURIComponent(requete)}?hl=fr`;
+  const lire = async (avecCookie: boolean) => {
+    const page = await telechargerAvecUrlFinale(url, {
+      timeoutMs: 12000,
+      entetes: avecCookie ? { Cookie: COOKIE_CONSENT } : {},
+    });
+    if (!page) return null;
+    if (/consent\.google/i.test(page.urlFinale)) return "consentement";
+    const m = page.texte.match(/href="(\/search\?tbm=map[^"]+)"/);
+    return m ? `https://www.google.com${m[1].replace(/&amp;/g, "&")}` : null;
+  };
+  const direct = await lire(false);
+  if (direct && direct !== "consentement") return direct;
+  /* page de consentement (ou page sans lien) : retentative avec
+   * le cookie de refus — la page de résultats revient. */
+  const avecCookie = await lire(true);
+  return avecCookie && avecCookie !== "consentement" ? avecCookie : null;
 }
 
 /** Une page du JSON tbm=map : la liste des fiches (20 par page,
  * parfois des doublons des pages précédentes — dédoublonnés). */
 async function lirePage(url: string): Promise<unknown[]> {
-  const brut = await telechargerTexte(url, { timeoutMs: 20000 });
+  const brut = await telechargerTexte(url, {
+    timeoutMs: 12000,
+    entetes: { Cookie: COOKIE_CONSENT },
+  });
   if (!brut) return [];
   try {
     const json = JSON.parse(brut.slice(brut.indexOf("\n") + 1)) as unknown;
@@ -242,61 +266,77 @@ function attendre(ms: number): Promise<void> {
  * demandé — ce qui est scrapé est ce qui est affiché, rien d'autre
  * (demande de l'éditeur : « ce n'est pas normal qu'un système
  * scrape ce qu'on ne lui demande pas »). */
-export async function scraperGoogleMaps(params: {
-  niche: string;
-  lieu: string;
-  limite?: number;
-  codePays?: string;
-}): Promise<{ entreprises: EntrepriseScraped[]; avertissement?: string }> {
+export async function scraperGoogleMaps(
+  params: {
+    niche: string;
+    lieu: string;
+    limite?: number;
+    codePays?: string;
+    /** Échéance absolue (Date.now()) : la pagination s'arrête à
+     * l'échéance pour que la réponse parte toujours à temps (le
+     * serveur distant plafonne la requête à 60 s). */
+    echeanceMs?: number;
+  },
+): Promise<{ entreprises: EntrepriseScraped[]; avertissement?: string }> {
   const limite = Math.min(60, Math.max(5, params.limite ?? 40));
+  const echeance = params.echeanceMs ?? Date.now() + 20_000;
   const requete = `${params.niche.trim()} ${params.lieu.trim()}`.trim();
-  const base = await lienTbmMap(requete);
-  if (!base) {
-    return {
-      entreprises: [],
-      avertissement:
-        "Google Maps n'a pas répondu depuis ce serveur (page de connexion ou refus passager) — réessayez dans un instant.",
-    };
-  }
-  /* pagination : le jeton de taille de page (!7i20, servi encodé
-   * %217i20) reçoit le décalage !8i<offset> juste après lui. */
-  const taille = base.includes("%217i20") ? "%217i20" : base.includes("!7i20") ? "!7i20" : "";
-  const bang = taille.startsWith("%") ? "%21" : "!";
   const entreprises: EntrepriseScraped[] = [];
   const vus = new Set<string>();
-  let pagesSansNouveau = 0;
-  const maxPages = Math.ceil(limite / 20);
-  for (let page = 0; page < maxPages; page += 1) {
-    if (page > 0) await attendre(1500);
-    const url =
-      page === 0 || !taille
-        ? base
-        : base.replace(taille, `${taille}${bang}8i${page * 20}`);
-    const lignes = await lirePage(url);
-    if (lignes.length === 0) break;
-    const avant = entreprises.length;
-    for (const ligne of lignes) {
-      const entreprise = versEntreprise(at(ligne, 1), {
-        pays: params.lieu.split(",").pop()?.trim() ?? "",
-        codePays: params.codePays ?? "",
-      });
-      if (!entreprise) continue;
-      const cle = entreprise.urlSource ?? entreprise.nom;
-      if (vus.has(cle)) continue;
-      vus.add(cle);
-      entreprises.push(entreprise);
+  let googleMuette = true;
+  /* Deux tentatives : Google sert PARFOIS une première page vide à
+   * un serveur distant (mesuré) — la retentative la récupère. */
+  for (let tentative = 0; tentative < 2 && entreprises.length === 0; tentative += 1) {
+    if (tentative > 0) {
+      if (Date.now() > echeance) break;
+      await attendre(800);
+    }
+    const base = await lienTbmMap(requete);
+    if (!base) continue;
+    googleMuette = false;
+    /* pagination : le jeton de taille de page (!7i20, servi encodé
+     * %217i20) reçoit le décalage !8i<offset> juste après lui. */
+    const taille = base.includes("%217i20") ? "%217i20" : base.includes("!7i20") ? "!7i20" : "";
+    const bang = taille.startsWith("%") ? "%21" : "!";
+    let pagesSansNouveau = 0;
+    const maxPages = Math.ceil(limite / 20);
+    for (let page = 0; page < maxPages; page += 1) {
+      if (page > 0) {
+        if (Date.now() > echeance) break;
+        await attendre(1200);
+      }
+      const url =
+        page === 0 || !taille
+          ? base
+          : base.replace(taille, `${taille}${bang}8i${page * 20}`);
+      const lignes = await lirePage(url);
+      if (lignes.length === 0) break;
+      const avant = entreprises.length;
+      for (const ligne of lignes) {
+        const entreprise = versEntreprise(at(ligne, 1), {
+          pays: params.lieu.split(",").pop()?.trim() ?? "",
+          codePays: params.codePays ?? "",
+        });
+        if (!entreprise) continue;
+        const cle = entreprise.urlSource ?? entreprise.nom;
+        if (vus.has(cle)) continue;
+        vus.add(cle);
+        entreprises.push(entreprise);
+        if (entreprises.length >= limite) break;
+      }
+      if (entreprises.length === avant) {
+        pagesSansNouveau += 1;
+        if (pagesSansNouveau >= 1) break; // page sans aucune nouvelle fiche : terminé
+      }
       if (entreprises.length >= limite) break;
     }
-    if (entreprises.length === avant) {
-      pagesSansNouveau += 1;
-      if (pagesSansNouveau >= 1) break; // page sans aucune nouvelle fiche : terminé
-    }
-    if (entreprises.length >= limite) break;
   }
   if (entreprises.length === 0) {
     return {
       entreprises: [],
-      avertissement: `Aucune fiche Google Maps pour « ${requete} » — précisez la niche (ex. « pharmacie », « salon de coiffure ») ou le lieu (ville, pays).`,
+      avertissement: googleMuette
+        ? "Google Maps n'a pas répondu depuis ce serveur (page de connexion ou refus passager) — réessayez dans un instant."
+        : `Aucune fiche Google Maps pour « ${requete} » — précisez la niche (ex. « pharmacie », « salon de coiffure ») ou le lieu (ville, pays).`,
     };
   }
   return { entreprises };

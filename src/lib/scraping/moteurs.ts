@@ -93,14 +93,21 @@ const MOTEURS: ((q: string) => string)[] = [
   (q) => `https://www.google.com/search?q=${encodeURIComponent(q)}&num=30&hl=fr`,
 ];
 
-/** Recherche : renvoie les résultats du premier moteur qui répond. */
+/** Recherche : renvoie les résultats du premier moteur qui
+ * répond — dans un BUDGET DE TEMPS borné (les moteurs bloquent
+ * parfois les serveurs distants : inutile d'attendre chacun 12 s
+ * pendant que la requête du client approche son plafond). */
 export async function chercherViaMoteurs(
   requete: string,
   limite = 30,
+  options: { timeoutMs?: number; budgetMs?: number } = {},
 ): Promise<ResultatMoteur[]> {
+  const timeoutMs = Math.min(12_000, Math.max(4_000, options.timeoutMs ?? 7_000));
+  const fin = Date.now() + (options.budgetMs ?? 16_000);
   for (const construire of MOTEURS) {
+    if (Date.now() > fin) break;
     const html = await telechargerTexte(construire(requete), {
-      timeoutMs: 12000,
+      timeoutMs: Math.min(timeoutMs, Math.max(2_000, fin - Date.now())),
       entetes: { Accept: "text/html,*/*" },
     });
     if (!html) continue;

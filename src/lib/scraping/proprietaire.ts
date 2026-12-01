@@ -142,19 +142,25 @@ function chercherDansTexte(html: string): string | undefined {
  * `htmlAccueil` : le HTML de la page d'accueil DÉJÀ
  * téléchargé (le diagnostic du site le lit) — évite de la
  * télécharger deux fois ; les pages « équipe » restent
- * explorées ensuite seulement si l'accueil n'a rien donné. */
+ * explorées ensuite seulement si l'accueil n'a rien donné.
+ * `options.maxPagesEquipe` : pages « équipe / à propos » lues
+ * ensuite (0 = accueil seul) — le lot de scraping reste RAPIDE
+ * (chaque page coûte jusqu'à 4,5 s) ; l'analyse à la demande
+ * d'un prospect peut se permettre d'en lire quatre. */
 export async function chercherDirigeant(
   siteWeb: string | undefined,
   htmlAccueil?: string,
+  options: { maxPagesEquipe?: number } = {},
 ): Promise<string | undefined> {
   if (!siteWeb) return undefined;
+  const maxPagesEquipe = Math.max(0, Math.min(4, options.maxPagesEquipe ?? 4));
   let base: URL;
   try {
     base = new URL(/^https?:\/\//i.test(siteWeb) ? siteWeb : `https://${siteWeb}`);
   } catch {
     return undefined;
   }
-  /* L'accueil (fourni ou téléchargé) — puis au plus 4 pages d'équipe. */
+  /* L'accueil (fourni ou téléchargé) — puis les pages d'équipe. */
   const pages: string[] = [];
   if (htmlAccueil !== undefined) {
     const trouve = chercherDansTexte(htmlAccueil.slice(0, 400_000));
@@ -162,7 +168,7 @@ export async function chercherDirigeant(
   } else {
     pages.push(base.toString());
   }
-  for (const chemin of CHEMINS_EQUIPE) {
+  for (const chemin of CHEMINS_EQUIPE.slice(0, maxPagesEquipe)) {
     if (pages.length >= 5) break;
     pages.push(new URL(chemin, base).toString());
   }

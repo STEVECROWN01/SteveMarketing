@@ -34,6 +34,33 @@ export async function telechargerTexte(
   }
 }
 
+/** Télécharge un texte ET rend l'URL finale (détection des
+ * redirections — ex. la page de consentement de Google) ; null si
+ * indisponible. */
+export async function telechargerAvecUrlFinale(
+  url: string,
+  options: { timeoutMs?: number; entetes?: Record<string, string> } = {},
+): Promise<{ texte: string; urlFinale: string } | null> {
+  const { timeoutMs = 15000, entetes = {} } = options;
+  try {
+    const res = await fetch(url, {
+      redirect: "follow",
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: {
+        "User-Agent": UA_NAVIGATEUR,
+        "Accept-Language": "fr,fr-FR;q=0.9,en;q=0.6",
+        ...entetes,
+      },
+    });
+    if (!res.ok) return null;
+    const texte = await res.text();
+    if (!texte) return null;
+    return { texte, urlFinale: res.url || url };
+  } catch {
+    return null;
+  }
+}
+
 /** Décode les entités HTML courantes (numériques + nommées usuelles). */
 export function decoderEntites(t: string): string {
   return t

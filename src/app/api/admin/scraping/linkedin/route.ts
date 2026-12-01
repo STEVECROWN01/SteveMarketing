@@ -4,6 +4,7 @@ import { scraperLinkedIn, maximumEmployes } from "@/lib/scraping/linkedin";
 import { appliquerFiltreSite } from "@/lib/scraping/extraction";
 import { enrichirSites } from "@/lib/scraping/qualite-site";
 import { filtrerCiblagePreuve } from "@/lib/scraping/ciblage";
+import { PAYS_MONDE } from "@/lib/scraping/pays";
 import type { ResultatScraping } from "@/lib/scraping/types";
 
 export const runtime = "nodejs";
@@ -16,12 +17,18 @@ export const maxDuration = 60;
  * d'employés, site web, type — et les FILTRES :
  * - « avec site web / sans site web » (prospection) ;
  * - « employés minimum » (ex. ≥ 5 employés — les fourchettes
- * LinkedIn « 2-10 employés » sont retenues si leur maximum
- * atteint le seuil : c'est une prospection, à vérifier au contact).
+ *   LinkedIn « 2-10 employés » sont retenues si leur maximum
+ *   atteint le seuil : c'est une prospection, à vérifier au contact).
  *
- * POST { recherche, filtreSite?, minEmployes?, limite? } → ResultatScraping.
- * - recherche : mots-clés / nom d'entreprise OU URL LinkedIn
- * (linkedin.com/company/…) collées directement.
+ * DÉCOUVERTE : URL collées, PIVOT GOOGLE MAPS (fiches du lieu —
+ * le chemin fiable depuis les serveurs distants) puis moteurs de
+ * recherche — l'outil ne demande jamais de coller des URL.
+ *
+ * Les sites des prospects sont ANALYSÉS AUTOMATIQUEMENT pendant le
+ * scraping (diagnostic « vu comme un client », échéance bornée) ;
+ * le filtre « avec site web » diagnostique tout le lot.
+ *
+ * POST { recherche, pays?, ville?, filtreSite?, minEmployes?, limite? } → ResultatScraping.
  * Réservé à l'espace administrateur authentifié.
  */
 export async function POST(req: NextRequest) {
@@ -30,13 +37,14 @@ export async function POST(req: NextRequest) {
   }
   const body = await req.json().catch(() => null);
   const recherche = typeof body?.recherche === "string" ? body.recherche.trim() : "";
-  /* PAYS (et VILLE) de ciblage : ils entrent dans la
-   * RECHERCHE et toute entreprise prouvant un AUTRE pays est
-   * écartée (même correctif que Instagram — voir ciblage.ts). */
+  /* PAYS (et VILLE) de ciblage : ils activent le pivot Google Maps
+   * (fiches d'entreprises du lieu) et toute entreprise prouvant un
+   * AUTRE pays est écartée (voir ciblage.ts). */
   const paysCible = typeof body?.pays === "string" ? body.pays.trim() : "";
   const villeCible = typeof body?.ville === "string" ? body.ville.trim() : "";
-  const rechercheCiblee = [recherche, villeCible, paysCible].filter(Boolean).join(" ");
-  const filtre = body?.filtreSite === "avec" || body?.filtreSite === "sans" ? body.filtreSite : "tous";
+  const lieu = [villeCible, paysCible].filter(Boolean).join(", ");
+  const codePays = PAYS_MONDE.find((p) => p.nom === paysCible)?.code ?? "";
+  const filtre = body?.filtreSite === "avec" || body.filtreSite === "sans" ? body.filtreSite : "tous";
   const minEmployes = Math.max(0, Math.min(100000, Number(body?.minEmployes) || 0));
   const limite = Math.min(40, Math.max(3, Number(body?.limite) || 25));
   /* clé de la niche du fichier de prospection d'origine de
@@ -54,7 +62,17 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { entreprises, avertissement } = await scraperLinkedIn({ recherche: rechercheCiblee, limite });
+    /* ÉCHÉANCE : le serveur distant plafonne la requête à 60 s —
+     * la découverte (pivot + moteurs) se termine à mi-course pour
+     * laisser le temps du diagnostic des sites. */
+    const debut = Date.now();
+    const { entreprises, avertissement } = await scraperLinkedIn({
+      recherche,
+      lieu: lieu || undefined,
+      codePays: codePays || undefined,
+      limite,
+      echeanceMs: debut + 34_000,
+    });
     /* CIBLAGE PAR PREUVE : toute entreprise dont la fiche
      * montre un AUTRE pays que la cible est écartée — ce qui est
      * scrapé est ce qui est affiché (aucune bande « résultats
@@ -67,12 +85,16 @@ export async function POST(req: NextRequest) {
     if (minEmployes > 0) {
       candidates = candidates.filter((e) => maximumEmployes(e.employes) >= minEmployes);
     }
-    /* le filtre « avec site web » ne retient que les
-     * sites CASSÉS ou DÉSUETS : diagnostic de TOUS les sites avant
-     * de filtrer (voir appliquerFiltreSite). */
-    if (filtre === "avec") {
-      await enrichirSites(candidates, { max: candidates.length, parallele: 6, budgetMs: 44_000 });
-    }
+    /* ANALYSE AUTOMATIQUE des sites pendant le scraping : le filtre
+     * « avec site web » (sites cassés ou désuets) exige de
+     * diagnostiquer TOUT le lot ; sinon les premiers, dans
+     * l'échéance (la fiche « Voir détails » complète à la demande). */
+    await enrichirSites(
+      candidates,
+      filtre === "avec"
+        ? { max: candidates.length, parallele: 6, echeanceMs: debut + 50_000 }
+        : { max: 10, parallele: 5, echeanceMs: debut + 46_000 },
+    );
     const sansSiteWeb = candidates.filter((e) => !e.siteWebPresent).length;
     const resultats = appliquerFiltreSite(candidates, filtre);
     const reponse: ResultatScraping & { entreprises: typeof resultats } = {

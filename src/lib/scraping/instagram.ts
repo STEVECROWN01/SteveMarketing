@@ -3,70 +3,60 @@
  * (bio, catégorie, email, téléphone, site web, localisation,
  * abonnés) des pages d'entreprises Instagram.
  *
- * Deux modes d'entrée (comme l'outil de référence) :
- * - mots-clés / niche : découverte des comptes d'entreprises via les
- * moteurs de recherche, puis enrichissement de chaque profil ;
+ * Deux modes d'entrée :
+ * - mots-clés / niche : découverte des comptes d'entreprises ;
  * - usernames directs : @comptes ou liens instagram.com/… collés.
  *
- * L'enrichissement essaie D'ABORD les points d'entrée publics
- * d'Instagram (web_profile_info) ; si le serveur d'Instagram refuse
- * (réseau du serveur), les données disponibles (nom, abonnés, bio)
- * sont extraites des extraits de recherche — l'outil reste utilisable
- * et le dit honnêtement.
+ * L'enrichissement essaie D'ABORD le point d'entrée public
+ * d'Instagram (web_profile_info) ; si le serveur d'Instagram
+ * refuse (réseau du serveur), les données des extraits de
+ * recherche sont utilisées — et le PIVOT GOOGLE MAPS (fiches
+ * d'entreprises du lieu demandé, dont beaucoup publient leur lien
+ * Instagram) complète la découverte : l'outil ne demande JAMAIS de
+ * coller des URL à la main.
  */
 import { telechargerTexte, nettoyerTexte } from "./http";
-import { chercherViaMoteurs } from "./moteurs";
+import { chercherViaMoteurs, type ResultatMoteur } from "./moteurs";
 import { extraireEmail, extraireTelephone, extraireSiteWeb, normaliserSiteWeb } from "./extraction";
+import { entreprisesViaGoogleMaps, usernameInstagram, cleEntreprise } from "./pivot-maps";
+import { diagnostiquerEntreprise } from "./qualite-site";
 import type { EntrepriseScraped } from "./types";
-
-const EXCLUSIONS_IG = new Set([
-  "p",
-  "reel",
-  "reels",
-  "explore",
-  "stories",
-  "tv",
-  "accounts",
-  "about",
-  "legal",
-  "directory",
-  "developer",
-  "invites",
-  "sessions",
-  "login",
-  "challenge",
-]);
 
 /** Extrait les usernames d'un texte libre (@comptes, liens, liste). */
 export function extraireUsernames(texte: string): string[] {
   const trouves = new Set<string>();
   for (const m of texte.matchAll(/instagram\.com\/([A-Za-z0-9._]{2,30})/gi)) {
-    const u = m[1].toLowerCase().replace(/\.$/, "");
-    if (!EXCLUSIONS_IG.has(u)) trouves.add(u);
+    const u = usernameInstagram(`https://www.instagram.com/${m[1]}/`);
+    if (u) trouves.add(u);
   }
   for (const m of texte.matchAll(/@([A-Za-z0-9._]{2,30})/g)) {
-    const u = m[1].toLowerCase().replace(/\.$/, "");
-    if (!EXCLUSIONS_IG.has(u)) trouves.add(u);
+    const u = usernameInstagram(`https://www.instagram.com/${m[1]}/`);
+    if (u) trouves.add(u);
   }
   return [...trouves].slice(0, 40);
 }
 
-/** Découvre des comptes d'entreprises depuis des mots-clés. */
-async function decouvrirComptes(recherche: string, limite: number): Promise<string[]> {
+/** Découvre des comptes d'entreprises depuis des mots-clés — les
+ * extraits de chaque résultat sont CONSERVÉS (nom, abonnés, bio) :
+ * ils servent de repli si Instagram refuse le serveur, sans
+ * interroger le moteur une seconde fois par compte. */
+async function decouvrirComptes(
+  recherche: string,
+  limite: number,
+): Promise<Map<string, ResultatMoteur>> {
   const resultats = await chercherViaMoteurs(
     `site:instagram.com ${recherche}`,
     Math.max(20, limite * 2),
+    { timeoutMs: 7_000, budgetMs: 12_000 },
   );
-  const usernames = new Set<string>();
+  const comptes = new Map<string, ResultatMoteur>();
   for (const r of resultats) {
-    const m = r.url.match(/instagram\.com\/([A-Za-z0-9._]{2,30})/i);
-    if (!m) continue;
-    const u = m[1].toLowerCase();
-    if (EXCLUSIONS_IG.has(u)) continue;
-    usernames.add(u);
-    if (usernames.size >= limite) break;
+    const u = usernameInstagram(r.url);
+    if (!u || comptes.has(u)) continue;
+    comptes.set(u, r);
+    if (comptes.size >= limite) break;
   }
-  return [...usernames];
+  return comptes;
 }
 
 type ProfilInstagram = {
@@ -130,8 +120,27 @@ function parserWebProfile(json: string, username: string): ProfilInstagram | nul
   }
 }
 
-/** Profil public complet : point d'entrée Instagram, puis moteur. */
-async function profilPublic(username: string): Promise<ProfilInstagram | null> {
+/** Un extrait de recherche « X Followers, Y Following — Instagram
+ * photos and videos from NAME (@username) » → profil partiel. */
+function profilDepuisExtrait(username: string, r: ResultatMoteur): ProfilInstagram {
+  const abonnes = r.titre.match(/([\d.,\s]{1,12})[KkMm]?[,\s]+Followers/i)?.[1];
+  let nombre: number | undefined;
+  if (abonnes) {
+    const brut = Number(abonnes.replace(/[\s,]/g, ""));
+    if (Number.isFinite(brut) && brut > 0) nombre = brut;
+  }
+  return {
+    username,
+    nomComplet: nettoyerTexte(r.titre.split("(")[0], 90) || undefined,
+    bio: nettoyerTexte(r.extrait, 300) || undefined,
+    abonnes: nombre,
+    bloque: true,
+  };
+}
+
+/** Profil public complet : point d'entrée Instagram, puis extrait
+ * de recherche (fourni par la découverte ou cherché une fois). */
+async function profilPublic(username: string, extrait?: ResultatMoteur): Promise<ProfilInstagram | null> {
   const entetes = {
     Accept: "application/json",
     "x-ig-app-id": "936619743392459",
@@ -141,31 +150,21 @@ async function profilPublic(username: string): Promise<ProfilInstagram | null> {
   for (const hote of ["https://www.instagram.com", "https://i.instagram.com"]) {
     const corps = await telechargerTexte(
       `${hote}/api/v1/users/web_profile_info/?username=${encodeURIComponent(username)}`,
-      { timeoutMs: 12000, entetes },
+      { timeoutMs: 6_000, entetes },
     );
     if (corps && corps.trimStart().startsWith("{")) {
       const profil = parserWebProfile(corps, username);
       if (profil) return profil;
     }
   }
-  /* Repli moteur : extraits « X Followers, Y Following, Z Posts —
-     Instagram photos and videos from NAME (@username) » + bios. */
-  const resultats = await chercherViaMoteurs(`"${username}" instagram followers`, 5);
+  /* Repli : l'extrait conservé à la découverte, ou UNE recherche. */
+  if (extrait) return profilDepuisExtrait(username, extrait);
+  const resultats = await chercherViaMoteurs(`"${username}" instagram followers`, 5, {
+    timeoutMs: 6_000,
+    budgetMs: 7_000,
+  });
   for (const r of resultats) {
-    if (!r.url.toLowerCase().includes(`instagram.com/${username.toLowerCase()}`)) continue;
-    const abonnes = r.titre.match(/([\d.,\s]{1,12})[KkMm]?[,\s]+Followers/i)?.[1];
-    let nombre: number | undefined;
-    if (abonnes) {
-      const brut = Number(abonnes.replace(/[\s,]/g, ""));
-      if (Number.isFinite(brut) && brut > 0) nombre = brut;
-    }
-    return {
-      username,
-      nomComplet: nettoyerTexte(r.titre.split("(")[0], 90) || undefined,
-      bio: nettoyerTexte(r.extrait, 300) || undefined,
-      abonnes: nombre,
-      bloque: true,
-    };
+    if (usernameInstagram(r.url) === username) return profilDepuisExtrait(username, r);
   }
   return null;
 }
@@ -194,51 +193,156 @@ function versEntreprise(profil: ProfilInstagram): EntrepriseScraped {
   };
 }
 
-/** POINT D'ENTRÉE : pages d'entreprises Instagram. */
+/** Fusionne un profil Instagram dans une entreprise trouvée par le
+ * pivot Google Maps : la bio, l'email et les abonnés d'Instagram
+ * complètent la fiche SANS écraser ses coordonnées réelles
+ * (téléphone, adresse — la fiche Google Maps les publie). */
+function fusionnerProfilInstagram(e: EntrepriseScraped, p: ProfilInstagram): void {
+  if (p.bio && p.bio.length > (e.bio?.length ?? 0)) e.bio = p.bio;
+  if (p.categorie) e.niche = p.categorie;
+  if (p.email) e.email = p.email;
+  if (p.telephone && !e.telephone) e.telephone = p.telephone;
+  if (p.siteWeb && !e.siteWeb) {
+    e.siteWeb = p.siteWeb;
+    e.siteWebPresent = true;
+  }
+  if (p.localisation && !e.localisation) e.localisation = p.localisation;
+  if (p.abonnes) e.employes = `${p.abonnes.toLocaleString("fr-FR")} abonnés`;
+  e.contact = p.username;
+  e.urlSource = `https://www.instagram.com/${p.username}/`;
+  e.reseauxSociaux = { ...e.reseauxSociaux, instagram: `https://www.instagram.com/${p.username}/` };
+}
+
+/** POINT D'ENTRÉE : pages d'entreprises Instagram.
+ * `lieu` (ville, pays) active le pivot Google Maps — les fiches des
+ * commerçants du lieu publient souvent leur lien Instagram. */
 export async function scraperInstagram(params: {
   recherche: string;
   limite?: number;
+  lieu?: string;
+  codePays?: string;
+  echeanceMs?: number;
 }): Promise<{
   entreprises: EntrepriseScraped[];
   avertissement?: string;
 }> {
   const limite = params.limite ?? 25;
+  const echeance = params.echeanceMs ?? Date.now() + 32_000;
+  const restant = () => echeance - Date.now();
   const recherche = params.recherche.trim();
   if (!recherche) return { entreprises: [], avertissement: "Recherche vide." };
 
-  /* usernames directs (@comptes / liens) OU découverte par mots-clés */
-  const directs = extraireUsernames(recherche);
-  const usernames = directs.length > 0 ? directs : await decouvrirComptes(recherche, limite);
-  if (usernames.length === 0) {
-    return {
-      entreprises: [],
-      avertissement:
-        "Aucun compte trouvé — les moteurs de recherche ne répondent pas depuis ce serveur. Collez directement des comptes (@entreprise ou liens instagram.com) et relancez.",
-    };
-  }
-
-  /* enrichissement en parallèle (concurrence limitée) */
-  const morceaux: string[][] = [];
-  for (let i = 0; i < usernames.length; i += 4) morceaux.push(usernames.slice(i, i + 4));
   const entreprises: EntrepriseScraped[] = [];
-  let bloques = 0;
-  for (const morceau of morceaux) {
-    const profils = await Promise.all(morceau.map((u) => profilPublic(u)));
-    for (const profil of profils) {
-      if (!profil) continue;
-      if (profil.bloque) bloques++;
-      entreprises.push(versEntreprise(profil));
+  const vues = new Set<string>();
+  let profilsComplets = 0;
+  let profilsPartiels = 0;
+  const ajouter = (e: EntrepriseScraped) => {
+    const cle = cleEntreprise(e, "instagram");
+    if (vues.has(cle)) return;
+    vues.add(cle);
+    entreprises.push(e);
+  };
+  const lireProfils = async (comptes: Map<string, ResultatMoteur>) => {
+    const usernames = [...comptes.keys()];
+    for (let i = 0; i < usernames.length; i += 4) {
+      if (restant() <= 6_000 || entreprises.length >= limite) break;
+      const morceau = usernames.slice(i, i + 4);
+      const profils = await Promise.all(
+        morceau.map((u) => profilPublic(u, comptes.get(u))),
+      );
+      for (const profil of profils) {
+        if (!profil) continue;
+        if (profil.bloque) profilsPartiels += 1;
+        else profilsComplets += 1;
+        ajouter(versEntreprise(profil));
+      }
+    }
+  };
+
+  /* 1. usernames directs (@comptes / liens) collés. */
+  const directs = extraireUsernames(recherche);
+  if (directs.length > 0) {
+    const comptes = new Map<string, ResultatMoteur>();
+    for (const u of directs) comptes.set(u, { url: `https://www.instagram.com/${u}/`, titre: "", extrait: "" });
+    await lireProfils(comptes);
+    if (entreprises.length === 0) {
+      return {
+        entreprises: [],
+        avertissement:
+          "Instagram n'a répondu à aucune requête depuis ce serveur (limitations d'accès) — réessayez dans un instant.",
+      };
+    }
+  } else {
+    /* 2. Découverte par moteurs (extraits conservés — repli sans
+     * nouvelle requête par compte). */
+    if (restant() > 8_000) {
+      const comptes = await decouvrirComptes(
+        [recherche, params.lieu ?? ""].filter(Boolean).join(" "),
+        limite,
+      );
+      await lireProfils(comptes);
+    }
+
+    /* 3. PIVOT GOOGLE MAPS : commerçants du lieu qui publient leur
+     *    lien Instagram (sur la fiche ou sur leur site) — y compris
+     *    les vendeurs SANS site web. */
+    if (entreprises.length < limite && params.lieu && restant() > 14_000) {
+      const fiches = await entreprisesViaGoogleMaps({
+        recherche,
+        lieu: params.lieu,
+        limite: Math.max(10, limite),
+        codePays: params.codePays,
+        echeanceMs: Math.min(echeance - 10_000, Date.now() + 16_000),
+      });
+      for (let i = 0; i < fiches.length; i += 4) {
+        if (restant() <= 8_000 || entreprises.length >= limite) break;
+        const morceau = fiches.slice(i, i + 4);
+        await Promise.all(
+          morceau.map(async (f) => {
+            let username = usernameInstagram(f.reseauxSociaux?.instagram);
+            /* Pas de lien sur la fiche : lire le SITE de l'entreprise
+             * (diagnostic économe — il remplit aussi reseauxSociaux,
+             * email, dirigeant… réutilisés par le lot). */
+            if (!username && f.siteWebPresent && restant() > 11_000) {
+              await diagnostiquerEntreprise(f, {
+                echeanceMs: Math.min(echeance - 7_000, Date.now() + 14_000),
+                complet: false,
+              });
+              username = usernameInstagram(f.reseauxSociaux?.instagram);
+            }
+            if (!username) return; /* l'outil Instagram ne garde que
+             * les entreprises QUI ONT un compte Instagram */
+            f.source = "instagram";
+            const profil = restant() > 8_000 ? await profilPublic(username) : null;
+            if (profil && !profil.bloque) profilsComplets += 1;
+            else profilsPartiels += 1;
+            if (profil) fusionnerProfilInstagram(f, profil);
+            else {
+              f.contact = username;
+              f.urlSource = `https://www.instagram.com/${username}/`;
+              f.reseauxSociaux = { ...f.reseauxSociaux, instagram: f.urlSource };
+            }
+            ajouter(f);
+          }),
+        );
+      }
     }
   }
-  let avertissement: string | undefined;
+
   if (entreprises.length === 0) {
+    return {
+      entreprises: [],
+      avertissement: params.lieu
+        ? `Aucun compte Instagram trouvé pour « ${recherche} » à ${params.lieu} — essayez une autre niche ou un autre lieu.`
+        : "Aucun compte trouvé — choisissez le pays (et la ville) de la recherche, ou collez directement des comptes (@entreprise ou liens instagram.com).",
+    };
+  }
+  let avertissement: string | undefined;
+  if (profilsComplets === 0 && profilsPartiels > 0) {
     avertissement =
-      "Instagram n'a répondu à aucune requête depuis ce serveur (limitations d'accès). Depuis votre site en ligne, les profils publics répondent généralement — réessayez plus tard ou depuis la production.";
-  } else if (bloques > 0) {
-    avertissement =
-      bloques === entreprises.length
-        ? "Instagram a refusé la réponse complète depuis ce serveur — noms et données des extraits de recherche affichés. Depuis votre site en ligne (Vercel), les profils publics répondent généralement ; sinon réessayez plus tard."
-        : `${bloques} profil(s) sur ${entreprises.length} n'ont répondu qu'en partie (limites d'Instagram) — coordonnées complètes pour les autres.`;
+      "Instagram a refusé la réponse complète depuis ce serveur — coordonnées des fiches et extraits de recherche affichés ; réessayez plus tard pour les bios complètes.";
+  } else if (profilsPartiels > 0) {
+    avertissement = `${profilsPartiels} profil${profilsPartiels > 1 ? "s" : ""} sur ${entreprises.length} n'ont répondu qu'en partie (limites d'Instagram) — coordonnées complètes pour les autres.`;
   }
   return { entreprises, avertissement };
 }

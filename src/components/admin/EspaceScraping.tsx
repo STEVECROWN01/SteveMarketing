@@ -1262,10 +1262,14 @@ export function EspaceScraping({
   /* Le garde-fou est (ré)enregistré à chaque changement : le
    * panneau d'administration l'interroge AVANT de changer
    * d'espace, et active le mode sélection si l'éditeur choisit
-   * d'importer avant de partir. */
+   * d'importer avant de partir. Il ne se déclenche QUE s'il y a
+   * des résultats à perdre (demande de l'éditeur : « même lorsque
+   * le scraping ne trouve rien et on veut sortir, pourquoi
+   * est-ce que ça va encore demander de sauvegarder ?
+   * Sauvegarder quoi ? »). */
   useEffect(() => {
     enregistrerGarde?.({
-      bloque: () => Boolean(resultats) && !resultatsImportes,
+      bloque: () => (resultats?.entreprises?.length ?? 0) > 0 && !resultatsImportes,
       importer: () => setModeSelection(true),
       abandonner: () => setResultatsImportes(true),
     });
@@ -1279,9 +1283,13 @@ export function EspaceScraping({
   /** GARDE-FOU DE SORTIE : quitter les résultats sans importer
    * demande confirmation (demande de l'éditeur : « toute option
    * qui va nous faire sortir de cet espace de résultats — un
-   * modal doit s'ouvrir »). */
+   * modal doit s'ouvrir ») — SAUF quand la recherche n'a RIEN
+   * trouvé : il n'y a alors rien à importer, aucune modale
+   * (demande de l'éditeur : « le scraping n'a rien trouvé et on
+   * veut sortir, pourquoi ça va encore demander de sauvegarder ?
+   * Sauvegarder quoi ? »). */
   function tenterSortie(action: () => void) {
-    if (!resultats || resultatsImportes) {
+    if (!resultats || resultatsImportes || resultats.entreprises.length === 0) {
       action();
       return;
     }
@@ -1342,9 +1350,29 @@ export function EspaceScraping({
       };
     } else if (cible === "instagram") {
       const recherche = [motCle, complementIg.trim()].filter(Boolean).join(" ");
+      /* Le PAYS active le pivot Google Maps (le chemin de découverte
+       * fiable) : sans pays, seuls des comptes collés peuvent être lus. */
+      if (!pays && !/instagram\.com|@/.test(recherche)) {
+        toast({
+          title: "Pays manquant",
+          description: "Choisissez le pays des entreprises à scraper — ou collez des comptes Instagram (@entreprise).",
+          variant: "destructive",
+        });
+        return;
+      }
       corps = { recherche: recherche || "entreprise", filtreSite, nicheProspection: nicheChoisie?.cle, ...ciblage };
     } else {
       const recherche = [motCle, complementLi.trim()].filter(Boolean).join(" ");
+      /* Le PAYS active le pivot Google Maps (le chemin de découverte
+       * fiable) : sans pays, seules des URL collées peuvent être lues. */
+      if (!pays && !/linkedin\.com\/company/.test(recherche)) {
+        toast({
+          title: "Pays manquant",
+          description: "Choisissez le pays des entreprises à scraper — ou collez des URL LinkedIn (linkedin.com/company/…).",
+          variant: "destructive",
+        });
+        return;
+      }
       corps = { recherche: recherche || "entreprise", filtreSite, minEmployes, nicheProspection: nicheChoisie?.cle, ...ciblage };
     }
     setChargement(true);

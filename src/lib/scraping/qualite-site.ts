@@ -424,7 +424,7 @@ function chercherConfiance(html: string): ElementConfiance[] {
   if ((m = texte.match(reNote))) {
     ajouter("Avis clients", `« ${m[1].replace(".", ",")}/5 » et ${m[2].trim()} mentionnés sur le site`);
   }
-  const reAvis = /(\d[\d\u00A0 .,]{0,6})\s*\+?\s*(?:avis|clients satisfaits|clients heureux)/i;
+  const reAvis = /(\d[\d\u00A0 .,]{0,6})\s*\+?\s*(avis|clients satisfaits|clients heureux)/i;
   if ((m = texte.match(reAvis))) {
     ajouter("Clients", `${m[1].trim()} ${m[2].toLowerCase()} — affichés sur le site`);
   }
@@ -509,20 +509,28 @@ function chercherLocalisation(html: string): { presente: boolean; preuve?: strin
 }
 
 /** RESPONSIVITÉ mesurée sur le code réel : viewport, @media des
- * CSS liées (téléchargées et comptées), largeur fixe. */
-async function analyserResponsive(html: string, urlBase: string) {
+ * CSS liées (téléchargées et comptées), largeur fixe. Dans un lot
+ * de scraping, `maxCss` et `timeoutCssMs` sont réduits (le budget
+ * de temps est partagé entre tous les prospects). */
+async function analyserResponsive(
+  html: string,
+  urlBase: string,
+  options: { maxCss?: number; timeoutCssMs?: number } = {},
+) {
+  const maxCss = options.maxCss ?? 3;
+  const timeoutCssMs = options.timeoutCssMs ?? 6000;
   const viewport = /<meta[^>]+name=["']viewport["'][^>]+content=["'][^"']*(?:width\s*=\s*device-width|initial-scale)/i.test(html);
-  /* Les CSS liées : jusqu'à 3 feuilles, 60 Ko chacune. */
+  /* Les CSS liées : jusqu'à `maxCss` feuilles, 60 Ko chacune. */
   const feuilles = [...html.matchAll(/<link\b[^>]*rel=["'][^"']*stylesheet[^"']*["'][^>]*>/gi)]
     .map((m) => m[0].match(/href=["']([^"']+)["']/i)?.[1])
     .filter((v): v is string => Boolean(v))
-    .slice(0, 3);
+    .slice(0, maxCss);
   let mediaQueries = (html.match(/@media\b/g) ?? []).length;
   for (const feuille of feuilles) {
     try {
       const u = new URL(feuille, urlBase).toString();
       const res = await fetch(u, {
-        signal: AbortSignal.timeout(6000),
+        signal: AbortSignal.timeout(timeoutCssMs),
         headers: { "User-Agent": UA_CHROME, Accept: "text/css,*/*;q=0.1" },
       }).catch(() => null);
       if (!res || !res.ok) continue;
@@ -551,6 +559,7 @@ async function analyserResponsive(html: string, urlBase: string) {
 export async function analyserPageSite(
   html: string,
   infos: { https: boolean; tailleOctets: number; url: string; ttfbMs?: number },
+  options: { maxCss?: number; timeoutCssMs?: number } = {},
 ): Promise<QualiteSite> {
   const problemes: string[] = [];
   const axes: string[] = [];
@@ -595,7 +604,10 @@ export async function analyserPageSite(
   }
 
   /* ---------- 5. Responsivité (15) ---------- */
-  const responsive = await analyserResponsive(html, infos.url);
+  const responsive = await analyserResponsive(html, infos.url, {
+    maxCss: options.maxCss ?? 3,
+    timeoutCssMs: options.timeoutCssMs ?? 6000,
+  });
   if (responsive.verdict === "oui") score += 15;
   else if (responsive.verdict === "partiel") {
     score += 7;
@@ -746,19 +758,25 @@ export function calculerScoreProspect(e: EntrepriseScraped): number {
  * Lecture d'une page d'accueil — ACCESSIBILITÉ RÉELLE.
  * ------------------------------------------------------------------ */
 
-/** Lit la page d'accueil avec un VRAI agent Chrome, trois
- * tentatives (https → variante www → http) et des délais
- * progressifs. Un refus 401/403/429 avec du HTML n'est PAS un
+/** Lit la page d'accueil avec un VRAI agent Chrome, jusqu'à quatre
+ * tentatives (https → variante www → délai élargi → http) et des
+ * délais progressifs. Un refus 401/403/429 avec du HTML n'est PAS un
  * site cassé : c'est un site VIVANT protégé contre les robots
  * (demande de l'éditeur : « ça dit que le site ne répond pas
- * mais quand je clique sur l'URL il s'ouvre »). */
-export async function lireSite(siteWeb: string): Promise<{ html: string; https: boolean; taille: number; ttfbMs: number } | { protege: true } | null> {
+ * mais quand je clique sur l'URL il s'ouvre »).
+ * `options.tentatives` : 2 dans un LOT de scraping (rapide),
+ * 4 pour l'analyse à la demande d'un prospect (complète). */
+export async function lireSite(
+  siteWeb: string,
+  options: { tentatives?: number } = {},
+): Promise<{ html: string; https: boolean; taille: number; ttfbMs: number } | { protege: true } | null> {
   let base: URL;
   try {
     base = new URL(/^https?:\/\//i.test(siteWeb) ? siteWeb : `https://${siteWeb}`);
   } catch {
     return null;
   }
+  const economie = (options.tentatives ?? 4) <= 2;
   const lire = async (cible: string, timeoutMs: number) => {
     const debut = Date.now();
     try {
@@ -795,15 +813,17 @@ export async function lireSite(siteWeb: string): Promise<{ html: string; https: 
     }
   };
   /* Tentative 1 : l'URL telle quelle. */
-  const premiere = await lire(base.toString(), 9000);
+  const premiere = await lire(base.toString(), economie ? 7000 : 9000);
   if (premiere) return premiere;
   /* Tentative 2 : variante www (ou sans www). */
   const variante =
     base.hostname.startsWith("www.")
       ? new URL(base.toString().replace("://www.", "://"))
       : new URL(base.toString().replace("://", "://www."));
-  const seconde = await lire(variante.toString(), 7000);
+  const seconde = await lire(variante.toString(), economie ? 6000 : 7000);
   if (seconde) return seconde;
+  if (economie) return null; /* un LOT n'insiste pas : le site
+   * sera re-diagnostiqué à l'ouverture de sa fiche. */
   /* Tentative 3 : délai élargi, puis repli HTTP. */
   const troisieme = await lire(base.toString(), 12000);
   if (troisieme) return troisieme;
@@ -821,14 +841,14 @@ export async function lireSite(siteWeb: string): Promise<{ html: string; https: 
 /** Pages de contact classiques où chercher l'email. */
 const PAGES_CONTACT = ["/contact", "/contact-us", "/contact.html", "/nous-contacter", "/mentions-legales"];
 
-async function lirePageContact(siteWeb: string): Promise<string | null> {
+async function lirePageContact(siteWeb: string, nbPages = 2): Promise<string | null> {
   let base: URL;
   try {
     base = new URL(/^https?:\/\//i.test(siteWeb) ? siteWeb : `https://${siteWeb}`);
   } catch {
     return null;
   }
-  for (const chemin of PAGES_CONTACT.slice(0, 2)) {
+  for (const chemin of PAGES_CONTACT.slice(0, Math.max(1, nbPages))) {
     try {
       const res = await fetch(new URL(chemin, base).toString(), {
         redirect: "follow",
@@ -845,58 +865,92 @@ async function lirePageContact(siteWeb: string): Promise<string | null> {
   return null;
 }
 
+/** DIAGNOSTIC COMPLET D'UN SEUL PROSPECT — la brique partagée du
+ * lot de scraping, du pivot LinkedIn/Instagram et de l'analyse à
+ * la demande : lecture de l'accueil, analyse « vue comme un
+ * client », réseaux sociaux, email, dirigeant, pages contact —
+ * le tout dans une ÉCHÉANCE (Date.now()) pour ne jamais faire
+ * attendre la requête au-delà du plafond du serveur.
+ * `complet` : vrai pour l'analyse d'UN prospect (4 tentatives,
+ * 3 CSS, 4 pages d'équipe) ; faux dans un LOT (2 tentatives,
+ * 2 CSS, 1 page d'équipe) — la fiche « Voir détails » complète
+ * ensuite ce qui a manqué de budget. */
+export async function diagnostiquerEntreprise(
+  e: EntrepriseScraped,
+  options: { echeanceMs?: number; complet?: boolean } = {},
+): Promise<void> {
+  if (!e.siteWeb || !e.siteWebPresent) return;
+  const complet = options.complet ?? true;
+  const echeance = options.echeanceMs ?? Date.now() + 30_000;
+  const restant = () => echeance - Date.now();
+  if (restant() <= 0) return;
+  const page = await lireSite(e.siteWeb, { tentatives: complet ? 4 : 2 });
+  if (!page) {
+    /* Seul un serveur réellement injoignable (délai, DNS,
+     * erreur 5xx persistante) est déclaré muet. */
+    e.siteMuet = true;
+    return;
+  }
+  if ("protege" in page) {
+    /* Site vivant mais protégé : PAS un site cassé — on le
+     * marque pour l'affichage honnête, sans diagnostic. */
+    e.siteProtege = true;
+    return;
+  }
+  e.qualiteSite = await analyserPageSite(
+    page.html,
+    { https: page.https, tailleOctets: page.taille, url: e.siteWeb, ttfbMs: page.ttfbMs },
+    { maxCss: complet ? 3 : 2, timeoutCssMs: complet ? 6000 : 4000 },
+  );
+  /* les réseaux trouvés sur le site COMPLÈTENT ceux de la fiche
+   * d'origine (Google Maps) sans les écraser. */
+  const surSite = extraireReseauxSociaux(page.html);
+  if (surSite) e.reseauxSociaux = { ...surSite, ...(e.reseauxSociaux ?? {}) };
+  if (!e.email) {
+    const email = chercherEmailDansHtml(page.html);
+    if (email) e.email = email;
+  }
+  if (restant() > 3_000) {
+    e.dirigeant = await chercherDirigeant(e.siteWeb, page.html, {
+      maxPagesEquipe: complet ? 4 : 1,
+    });
+  }
+  if (!e.email && restant() > 4_000) {
+    const htmlContact = await lirePageContact(e.siteWeb, complet ? 2 : 1);
+    if (htmlContact) {
+      const email = chercherEmailDansHtml(htmlContact);
+      if (email) e.email = email;
+      if (!e.reseauxSociaux) e.reseauxSociaux = extraireReseauxSociaux(htmlContact) ?? undefined;
+    }
+  }
+}
+
 /** Enrichit les entreprises QUI ONT UN SITE WEB : diagnostic
  * complet « vu comme un client » + email + dirigeant + réseaux —
- * par vagues parallèles dans un budget de temps borné. */
+ * par vagues parallèles dans une ÉCHÉANCE absolue (le lot ne
+ * dépasse jamais son budget, même quand des sites ne répondent
+ * pas : chaque site du lot est diagnostiqué en mode économe et
+ * la fiche « Voir détails » complète l'analyse à la demande).
+ * Les entreprises DÉJÀ diagnostiquées (pivot, relance) sont
+ * sautées. */
 export async function enrichirSites(
   entreprises: EntrepriseScraped[],
-  options: { max?: number; parallele?: number; budgetMs?: number } = {},
+  options: { max?: number; parallele?: number; budgetMs?: number; echeanceMs?: number; complet?: boolean } = {},
 ): Promise<void> {
   const max = options.max ?? 12;
   const parallele = options.parallele ?? 4;
-  const budgetMs = options.budgetMs ?? 26_000;
-  const cibles = entreprises.filter((e) => e.siteWeb && e.siteWebPresent).slice(0, max);
-  const debut = Date.now();
+  const echeance = options.echeanceMs ?? Date.now() + (options.budgetMs ?? 26_000);
+  const complet = options.complet ?? false;
+  const cibles = entreprises
+    .filter(
+      (e) =>
+        e.siteWeb && e.siteWebPresent && !e.qualiteSite && !e.siteMuet && !e.siteProtege,
+    )
+    .slice(0, max);
   for (let i = 0; i < cibles.length; i += parallele) {
-    if (Date.now() - debut > budgetMs) break;
+    if (Date.now() > echeance) break;
     const lot = cibles.slice(i, i + parallele);
-    await Promise.all(
-      lot.map(async (e) => {
-        const page = await lireSite(e.siteWeb as string);
-        if (!page) {
-          /* Seul un serveur réellement injoignable (délai, DNS,
-           * erreur 5xx persistante) est déclaré muet. */
-          e.siteMuet = true;
-          return;
-        }
-        if ("protege" in page) {
-          /* Site vivant mais protégé : PAS un site cassé — on le
-           * marque pour l'affichage honnête, sans diagnostic. */
-          e.siteProtege = true;
-          return;
-        }
-        e.qualiteSite = await analyserPageSite(page.html, {
-          https: page.https,
-          tailleOctets: page.taille,
-          url: e.siteWeb as string,
-          ttfbMs: page.ttfbMs,
-        });
-        e.reseauxSociaux = extraireReseauxSociaux(page.html) ?? undefined;
-        if (!e.email) {
-          const email = chercherEmailDansHtml(page.html);
-          if (email) e.email = email;
-        }
-        e.dirigeant = await chercherDirigeant(e.siteWeb, page.html);
-        if (!e.email && Date.now() - debut < budgetMs) {
-          const htmlContact = await lirePageContact(e.siteWeb as string);
-          if (htmlContact) {
-            const email = chercherEmailDansHtml(htmlContact);
-            if (email) e.email = email;
-            if (!e.reseauxSociaux) e.reseauxSociaux = extraireReseauxSociaux(htmlContact) ?? undefined;
-          }
-        }
-      }),
-    );
+    await Promise.all(lot.map((e) => diagnostiquerEntreprise(e, { echeanceMs: echeance, complet })));
   }
   /* SCORE PROSPECT pour TOUTES les entreprises. */
   for (const e of entreprises) e.scoreProspect = calculerScoreProspect(e);

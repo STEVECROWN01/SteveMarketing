@@ -60,6 +60,11 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    /* ÉCHÉANCE : le serveur distant plafonne la requête à 60 s —
+     * la collecte des fiches puis le diagnostic des sites se
+     * partagent le temps ; ce qui manque de budget est complété à
+     * l'ouverture de la fiche « Voir détails ». */
+    const debut = Date.now();
     /* Le PAYS de la recherche : la requête Google Maps porte le
      * lieu (« pharmacie Cotonou, Bénin ») et le CODE du pays sert
      * à formater les téléphones en international (+229…). */
@@ -69,19 +74,21 @@ export async function POST(req: NextRequest) {
       lieu,
       limite,
       codePays,
+      echeanceMs: debut + (filtre === "avec" ? 26_000 : 20_000),
     });
     for (const e of entreprises) e.nicheProspection = nicheProspection;
-    /* UNE SEULE lecture de la page d'accueil de chaque entreprise
-     * qui a un site : diagnostic complet (plateforme, année, HTTPS,
-     * mobile, score, verdict, problèmes) + email de la page + nom
-     * du dirigeant — le filtre « avec site web » (sites cassés ou
-     * désuets) exige de diagnostiquer TOUS les sites ; sinon les
-     * premiers du lot, dans un budget de temps. */
-    const optionsEnrichissement =
+    /* ANALYSE AUTOMATIQUE de chaque entreprise qui a un site :
+     * diagnostic complet (plateforme, année, HTTPS, mobile, score,
+     * verdict, problèmes) + email de la page + nom du dirigeant —
+     * le filtre « avec site web » (sites cassés ou désuets) exige
+     * de diagnostiquer TOUS les sites ; sinon les premiers du lot,
+     * dans l'échéance. */
+    await enrichirSites(
+      entreprises,
       filtre === "avec"
-        ? { max: entreprises.length, parallele: 6, budgetMs: 40_000 }
-        : { max: 14, parallele: 5, budgetMs: 26_000 };
-    await enrichirSites(entreprises, optionsEnrichissement);
+        ? { max: entreprises.length, parallele: 6, echeanceMs: debut + 50_000 }
+        : { max: 10, parallele: 5, echeanceMs: debut + 42_000 },
+    );
     const sansSiteWeb = entreprises.filter((e) => !e.siteWebPresent).length;
     const sitesARefaire = entreprises.filter((e) => e.qualiteSite?.verdict === "a-refaire").length;
     const resultats = appliquerFiltreSite(entreprises, filtre);

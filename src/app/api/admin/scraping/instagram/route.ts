@@ -4,6 +4,7 @@ import { scraperInstagram } from "@/lib/scraping/instagram";
 import { appliquerFiltreSite } from "@/lib/scraping/extraction";
 import { enrichirSites } from "@/lib/scraping/qualite-site";
 import { filtrerCiblagePreuve } from "@/lib/scraping/ciblage";
+import { PAYS_MONDE } from "@/lib/scraping/pays";
 import type { ResultatScraping } from "@/lib/scraping/types";
 
 export const runtime = "nodejs";
@@ -15,9 +16,16 @@ export const maxDuration = 60;
  * catégorie/niche, localisation, email, téléphone, site web et
  * abonnés — et le FILTRE « avec site web / sans site web ».
  *
- * POST { recherche, filtreSite?, limite? } → ResultatScraping.
- * - recherche : mots-clés / niche (découverte) OU @comptes / liens
- * instagram.com collés directement ;
+ * DÉCOUVERTE : @comptes collés, moteurs de recherche (extraits
+ * conservés en repli) et PIVOT GOOGLE MAPS (fiches du lieu qui
+ * publient leur lien Instagram — y compris les vendeurs sans site
+ * web) — l'outil ne demande jamais de coller des URL.
+ *
+ * Les sites des prospects sont ANALYSÉS AUTOMATIQUEMENT pendant le
+ * scraping (diagnostic « vu comme un client », échéance bornée) ;
+ * le filtre « avec site web » diagnostique tout le lot.
+ *
+ * POST { recherche, pays?, ville?, filtreSite?, limite? } → ResultatScraping.
  * Réservé à l'espace administrateur authentifié.
  */
 export async function POST(req: NextRequest) {
@@ -26,15 +34,14 @@ export async function POST(req: NextRequest) {
   }
   const body = await req.json().catch(() => null);
   const recherche = typeof body?.recherche === "string" ? body.recherche.trim() : "";
-  /* PAYS (et VILLE) de ciblage : ils entrent dans la
-   * RECHERCHE, pour que les comptes du pays ciblé remontent
-   * en priorité ; toute entreprise prouvant un AUTRE pays est
-   * ensuite exclue des résultats en silence (aucune bande
-   * « résultats écartés »). */
+  /* PAYS (et VILLE) de ciblage : ils activent le pivot Google Maps
+   * et toute entreprise prouvant un AUTRE pays est ensuite exclue
+   * des résultats en silence (aucune bande « résultats écartés »). */
   const paysCible = typeof body?.pays === "string" ? body.pays.trim() : "";
   const villeCible = typeof body?.ville === "string" ? body.ville.trim() : "";
-  const rechercheCiblee = [recherche, villeCible, paysCible].filter(Boolean).join(" ");
-  const filtre = body?.filtreSite === "avec" || body?.filtreSite === "sans" ? body.filtreSite : "tous";
+  const lieu = [villeCible, paysCible].filter(Boolean).join(", ");
+  const codePays = PAYS_MONDE.find((p) => p.nom === paysCible)?.code ?? "";
+  const filtre = body?.filtreSite === "avec" || body.filtreSite === "sans" ? body.filtreSite : "tous";
   const limite = Math.min(40, Math.max(3, Number(body?.limite) || 25));
   /* clé de la niche du fichier de prospection d'origine de
    * la recherche (ex. « #11 ») : suit chaque entreprise scrapée
@@ -51,21 +58,31 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { entreprises, avertissement } = await scraperInstagram({ recherche: rechercheCiblee, limite });
-    /* CIBLAGE PAR PREUVE : la recherche porte déjà le
-     * pays ; toute entreprise dont la fiche montre un AUTRE
-     * pays que la cible est écartée — ce qui est scrapé est ce
-     * qui est affiché (aucune bande « résultats écartés »). */
+    /* ÉCHÉANCE : le serveur distant plafonne la requête à 60 s. */
+    const debut = Date.now();
+    const { entreprises, avertissement } = await scraperInstagram({
+      recherche,
+      lieu: lieu || undefined,
+      codePays: codePays || undefined,
+      limite,
+      echeanceMs: debut + 34_000,
+    });
+    /* CIBLAGE PAR PREUVE : toute entreprise dont la fiche montre un
+     * AUTRE pays que la cible est écartée. */
     const gardees = filtrerCiblagePreuve(entreprises, {
       pays: paysCible || undefined,
     }).gardees;
     for (const e of gardees) e.nicheProspection = nicheProspection;
-    /* le filtre « avec site web » ne retient que les
-     * sites CASSÉS ou DÉSUETS : diagnostic de TOUS les sites avant
-     * de filtrer (voir appliquerFiltreSite). */
-    if (filtre === "avec") {
-      await enrichirSites(gardees, { max: gardees.length, parallele: 6, budgetMs: 44_000 });
-    }
+    /* ANALYSE AUTOMATIQUE des sites pendant le scraping : le filtre
+     * « avec site web » (sites cassés ou désuets) exige de
+     * diagnostiquer TOUT le lot ; sinon les premiers, dans
+     * l'échéance (la fiche « Voir détails » complète à la demande). */
+    await enrichirSites(
+      gardees,
+      filtre === "avec"
+        ? { max: gardees.length, parallele: 6, echeanceMs: debut + 50_000 }
+        : { max: 10, parallele: 5, echeanceMs: debut + 46_000 },
+    );
     const sansSiteWeb = gardees.filter((e) => !e.siteWebPresent).length;
     const resultats = appliquerFiltreSite(gardees, filtre);
     const reponse: ResultatScraping & { entreprises: typeof resultats } = {
