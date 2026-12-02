@@ -272,7 +272,9 @@ export async function enregistrerFichier(
   const url = `/repos/${repo}/contents/${chemin}`;
 
   for (let essai = 0; essai < 3; essai++) {
-    const existant = await gh(`${url}?ref=${encodeURIComponent(branch)}`);
+    /* &t= : anti-cache CDN — la lecture du SHA doit être FRAÎCHE
+     * (une réponse CDN périmée provoquerait un faux conflit 409). */
+    const existant = await gh(`${url}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`);
     const sha = existant.ok ? ((await existant.json()) as { sha?: string }).sha : undefined;
 
     const res = await gh(url, {
@@ -300,8 +302,11 @@ export async function enregistrerFichier(
 export async function lireFichier(chemin: string): Promise<Buffer | null> {
   if (!isStorageConfigured()) throw new Error(messageStockageNonConfigure());
   const { repo, branch } = getConfig();
+  /* &t= : anti-cache CDN (comme toutes les lectures de listes du
+   * dépôt) — une lecture juste après une écriture doit voir la
+   * DERNIÈRE version du fichier, jamais une réponse CDN périmée. */
   const res = await gh(
-    `/repos/${repo}/contents/${chemin}?ref=${encodeURIComponent(branch)}`,
+    `/repos/${repo}/contents/${chemin}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
   );
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`GitHub (lecture fichier) : ${res.status} ${res.statusText}`);
@@ -316,7 +321,8 @@ export async function supprimerFichier(chemin: string, message: string): Promise
   const { repo, branch } = getConfig();
   const url = `/repos/${repo}/contents/${chemin}`;
 
-  const existant = await gh(`${url}?ref=${encodeURIComponent(branch)}`);
+  /* &t= : anti-cache CDN — le SHA lu doit être frais (sinon 409). */
+  const existant = await gh(`${url}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`);
   if (existant.status === 404) return;
   if (!existant.ok) throw new Error(`GitHub (lecture pour suppression) : ${existant.status}`);
   const sha = ((await existant.json()) as { sha?: string }).sha;

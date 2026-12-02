@@ -929,7 +929,11 @@ html[data-boot="deep"] body::before {
   animation: hero-throw-browser 1s cubic-bezier(0.34, 1.56, 0.64, 1) 2s both;
 }
 .hero-anim-phone {
-  animation: hero-throw-phone 1s cubic-bezier(0.34, 1.56, 0.64, 1) 3s both;
+  /* LE SMARTPHONE ARRIVE 0,5 s APRÈS L'ORDINATEUR (demande de
+   * l'éditeur : « au chargement, le mockup mobile devrait apparaître
+   * 0,5 s après le mockup desktop, et non 1 s après ») — le
+   * navigateur démarre à 2 s, le téléphone à 2,5 s. */
+  animation: hero-throw-phone 1s cubic-bezier(0.34, 1.56, 0.64, 1) 2.5s both;
 }
 .mockup-sway {
   transform-origin: top center;

@@ -231,6 +231,18 @@ export function MenuIcone({
     return () => document.removeEventListener("mousedown", clicDehors);
   }, []);
 
+  /* ÉCHAP ferme le menu (comportement standard des menus
+   * déroulants — chaque instance ouverte réagit, les fermées
+   * restent silencieuses). */
+  useEffect(() => {
+    if (!ouvert) return;
+    function touche(e: KeyboardEvent) {
+      if (e.key === "Escape") setOuvert(false);
+    }
+    document.addEventListener("keydown", touche);
+    return () => document.removeEventListener("keydown", touche);
+  }, [ouvert]);
+
   return (
     <div className="relative" ref={racine}>
       <button

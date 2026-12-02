@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Check, Loader2, MessageSquareQuote, RefreshCw, Star, Trash2, X } from "lucide-react";
-import { BoutonAction, BoutonActualiser, BoutonIcone, Carte, ModaleConfirmation, Pastille } from "./elements";
+import { Check, Filter, Loader2, MessageSquareQuote, RefreshCw, Star, Trash2, X } from "lucide-react";
+import { BoutonAction, BoutonActualiser, BoutonIcone, Carte, LigneMenu, MenuIcone, ModaleConfirmation, Pastille } from "./elements";
 import type { AvisClient } from "@/lib/avis/types";
 
 /**
@@ -10,20 +10,35 @@ import type { AvisClient } from "@/lib/avis/types";
  *
  * La gestion des AVIS CLIENTS du site public : les témoignages
  * déposés depuis la page « Laisser un avis » naissent EN ATTENTE —
- * rien ne paraît sur le site tant qu&apos;ils ne sont pas PUBLIÉS
- * d&apos;ici (pas de témoignage non validé, pas de spam).
+ * rien ne paraît sur le site tant qu'ils ne sont pas PUBLIÉS
+ * d'ici (pas de témoignage non validé, pas de spam).
  *
- * - PUBLIER : l&apos;avis apparaît immédiatement sur le site (note
- *   moyenne dans le hero + section témoignages) ;
- * - RETIRER DU SITE : l&apos;avis quitte le site mais reste
- *   consultable ici, republiable à tout moment ;
- * - SUPPRIMER : retrait définitif du stockage.
+ * - PUBLIER : l'avis apparaît immédiatement sur le site (preuve
+ *   sociale du hero + section témoignages) ;
+ * - RETIRER : l'avis quitte le site mais reste consultable ici,
+ *   republiable à tout moment ;
+ * - SUPPRIMER (demande de l'éditeur) : une MODALE DE CONFIRMATION
+ *   prévient que l'action est DÉFINITIVE ET IRRÉVERSIBLE — l'avis
+ *   quitte le site et l'espace actif, il ne reste consultable que
+ *   via le FILTRE « Supprimés ».
  *
- * Le COMPTEUR du panneau vertical compte les avis EN ATTENTE —
- * ceux qui demandent une action.
+ * LE FILTRE (demande de l'éditeur : « il doit y avoir un bouton
+ * icône de filtre à côté du bouton d'actualisation ») : tous les
+ * avis, ou uniquement les en attente / publiés / retirés /
+ * supprimés.
+ *
+ * LE PREMIER BLOC affiche le TOTAL D'AVIS de l'espace (« tel nombre
+ * d'avis, simplement » — demande de l'éditeur) : en attente +
+ * publiés + retirés ; les supprimés ne comptent plus.
+ *
+ * Le COMPTEUR du panneau vertical (prop `onAvisChangent`) suit le
+ * NOMBRE TOTAL d'avis actifs — il se met à jour en temps réel.
  */
 
 type TypeToast = (t: { title: string; description?: string; variant?: "default" | "destructive" }) => void;
+
+/** Les valeurs du FILTRE des avis. */
+type FiltreAvis = "tous" | "en-attente" | "publie" | "rejete" | "supprime";
 
 /** Les étoiles d'une note. */
 function Etoiles({ note }: { note: number }) {
@@ -40,6 +55,44 @@ function Etoiles({ note }: { note: number }) {
   );
 }
 
+/** Les initiales d'un nom (« Marie D. » → « MD »). */
+function initiales(nom: string): string {
+  const parties = nom
+    .trim()
+    .split(/\s+/)
+    .filter((p) => /[a-zA-ZÀ-ÿ0-9]/.test(p))
+    .slice(0, 2);
+  if (parties.length === 0) return "?";
+  return parties.map((p) => p[0]?.toUpperCase() ?? "").join("") || "?";
+}
+
+/** La photo de profil d'un avis (ou ses initiales), dans les cartes —
+ * repli propre si la photo ne charge pas. */
+function PhotoAvis({ avis }: { avis: AvisClient }) {
+  const [photoOk, setPhotoOk] = useState(true);
+  if (avis.photo && photoOk) {
+    return (
+      <img
+        src={avis.photo}
+        alt={avis.nom}
+        width={72}
+        height={72}
+        loading="lazy"
+        onError={() => setPhotoOk(false)}
+        className="h-9 w-9 shrink-0 rounded-full border border-[#e4e4e4]/20 object-cover"
+      />
+    );
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-9 w-9 shrink-0 select-none items-center justify-center rounded-full border border-[#e4e4e4]/20 bg-[#2f2f2f] text-[11px] font-medium text-[#e4e4e4]"
+    >
+      {initiales(avis.nom)}
+    </span>
+  );
+}
+
 export function EspaceAvis({
   toast,
   sessionExpiree,
@@ -47,14 +100,28 @@ export function EspaceAvis({
 }: {
   toast: TypeToast;
   sessionExpiree: () => void;
-  /** Le compteur du panneau vertical (avis EN ATTENTE). */
-  onAvisChangent?: (attente: number) => void;
+  /** Le compteur du panneau vertical : le NOMBRE TOTAL d'avis
+   * actifs de l'espace (et les en attente pour le tableau de bord). */
+  onAvisChangent?: (compte: { total: number; attente: number }) => void;
 }) {
   const [avis, setAvis] = useState<AvisClient[]>([]);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
   const [actionEnCours, setActionEnCours] = useState<string | null>(null);
   const [suppression, setSuppression] = useState<AvisClient | null>(null);
+  const [filtre, setFiltre] = useState<FiltreAvis>("tous");
+
+  /** Annonce le compte courant au panneau vertical. */
+  const annoncer = useCallback(
+    (liste: AvisClient[]) => {
+      const actifs = liste.filter((a) => a.statut !== "supprime");
+      onAvisChangent?.({
+        total: actifs.length,
+        attente: actifs.filter((a) => a.statut === "en-attente").length,
+      });
+    },
+    [onAvisChangent],
+  );
 
   const charger = useCallback(async () => {
     setChargement(true);
@@ -72,13 +139,13 @@ export function EspaceAvis({
       }
       const liste = data.avis ?? [];
       setAvis(liste);
-      onAvisChangent?.(liste.filter((a) => a.statut === "en-attente").length);
+      annoncer(liste);
     } catch {
       setErreur("Le serveur n'a pas répondu — réessayez dans un instant.");
     } finally {
       setChargement(false);
     }
-  }, [sessionExpiree, onAvisChangent]);
+  }, [sessionExpiree, annoncer]);
 
   useEffect(() => {
     void charger();
@@ -102,17 +169,14 @@ export function EspaceAvis({
         toast({ title: "Action impossible", description: data?.error ?? "Réessayez dans un instant.", variant: "destructive" });
         return;
       }
-      setAvis((anciens) => anciens.map((x) => (x.id === a.id ? { ...x, statut } : x)));
-      onAvisChangent?.(
-        avis
-          .map((x) => (x.id === a.id ? { ...x, statut } : x))
-          .filter((x) => x.statut === "en-attente").length,
-      );
+      const nouveaux = avis.map((x) => (x.id === a.id ? { ...x, statut } : x));
+      setAvis(nouveaux);
+      annoncer(nouveaux);
       toast({
-        title: statut === "publie" ? "Avis publié sur le site" : "Avis retiré du site",
+        title: statut === "publie" ? "Avis en ligne" : "Avis retiré du site",
         description:
           statut === "publie"
-            ? "La note du hero et la section témoignages se mettent à jour."
+            ? "La preuve sociale du hero et la section témoignages se mettent à jour."
             : "L'avis reste consultable ici, republiable à tout moment.",
       });
     } catch {
@@ -122,7 +186,7 @@ export function EspaceAvis({
     }
   }
 
-  /** SUPPRIMER définitivement un avis. */
+  /** SUPPRIMER définitivement un avis (après confirmation). */
   async function supprimerAvis() {
     if (!suppression || actionEnCours) return;
     setActionEnCours(suppression.id);
@@ -141,10 +205,13 @@ export function EspaceAvis({
         toast({ title: "Suppression impossible", description: data?.error ?? "Réessayez dans un instant.", variant: "destructive" });
         return;
       }
-      const restants = avis.filter((x) => x.id !== suppression.id);
-      setAvis(restants);
-      onAvisChangent?.(restants.filter((x) => x.statut === "en-attente").length);
-      toast({ title: "Avis supprimé", description: "Il a été définitivement retiré." });
+      const nouveaux = avis.map((x) => (x.id === suppression.id ? { ...x, statut: "supprime" as const } : x));
+      setAvis(nouveaux);
+      annoncer(nouveaux);
+      toast({
+        title: "Avis supprimé définitivement",
+        description: "Il a quitté le site et l'espace actif — cette action est irréversible.",
+      });
       setSuppression(null);
     } catch {
       toast({ title: "Suppression indisponible", description: "Le serveur n'a pas répondu.", variant: "destructive" });
@@ -153,10 +220,38 @@ export function EspaceAvis({
     }
   }
 
+  /* Les comptes par statut (les supprimés sont hors espace actif). */
   const enAttente = avis.filter((a) => a.statut === "en-attente");
   const publies = avis.filter((a) => a.statut === "publie");
   const retires = avis.filter((a) => a.statut === "rejete");
+  const supprimes = avis.filter((a) => a.statut === "supprime");
+  const actifs = avis.filter((a) => a.statut !== "supprime");
   const noteMoyenne = publies.length > 0 ? Math.round((publies.reduce((s, a) => s + a.note, 0) / publies.length) * 10) / 10 : null;
+
+  /* Les groupes affichés selon le FILTRE choisi. */
+  const groupes: { titre: string; liste: AvisClient[]; vide: string }[] =
+    filtre === "tous"
+      ? [
+          { titre: "En attente", liste: enAttente, vide: "Aucun avis en attente." },
+          { titre: "Publiés", liste: publies, vide: "Aucun avis publié pour l'heure." },
+          { titre: "Retirés", liste: retires, vide: "Aucun avis retiré." },
+        ]
+      : filtre === "en-attente"
+        ? [{ titre: "En attente", liste: enAttente, vide: "Aucun avis en attente." }]
+        : filtre === "publie"
+          ? [{ titre: "Publiés", liste: publies, vide: "Aucun avis publié pour l'heure." }]
+          : filtre === "rejete"
+            ? [{ titre: "Retirés", liste: retires, vide: "Aucun avis retiré." }]
+            : [{ titre: "Supprimés", liste: supprimes, vide: "Aucun avis supprimé." }];
+
+  /* Le libellé du filtre courant (info-bulle du bouton). */
+  const libelleFiltre: Record<FiltreAvis, string> = {
+    tous: "Tous les avis",
+    "en-attente": "En attente",
+    publie: "Publiés",
+    rejete: "Retirés",
+    supprime: "Supprimés",
+  };
 
   return (
     <div>
@@ -164,31 +259,76 @@ export function EspaceAvis({
         <div>
           <h2 className="font-display text-xl font-semibold text-white sm:text-2xl">
             Avis clients
-            <span className="ml-2 align-middle text-sm font-normal text-[#c8c8c8]">({avis.length})</span>
+            <span className="ml-2 align-middle text-sm font-normal text-[#c8c8c8]">({actifs.length})</span>
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-[#c8c8c8]">
             Les témoignages déposés depuis la page « Laisser un avis » du site — publiés ici, ils
-            font vivre la note du hero et la section témoignages.
+            font vivre la preuve sociale du hero et la section témoignages.
           </p>
         </div>
-        <BoutonActualiser onClick={() => void charger()} enCours={chargement} />
+        {/* LE FILTRE (bouton icône) À CÔTÉ DU BOUTON D'ACTUALISATION
+            (demande de l'éditeur) — mêmes menus déroulants que le
+            reste du back-office : jamais hors de l'écran. */}
+        <div className="flex items-center gap-2">
+          <MenuIcone
+            titre={`Filtrer les avis (${libelleFiltre[filtre].toLowerCase()})`}
+            icone={<Filter className="h-4 w-4" aria-hidden="true" />}
+            largeur="w-64"
+            compte={filtre === "tous" ? 0 : groupes[0]?.liste.length ?? 0}
+          >
+            {(fermer) => (
+              <>
+                {(
+                  [
+                    { cle: "tous" as FiltreAvis, libelle: "Tous les avis", note: `${actifs.length} avis actifs` },
+                    { cle: "en-attente" as FiltreAvis, libelle: "En attente", note: `${enAttente.length} à valider` },
+                    { cle: "publie" as FiltreAvis, libelle: "Publiés", note: `${publies.length} en ligne` },
+                    { cle: "rejete" as FiltreAvis, libelle: "Retirés", note: `${retires.length} hors ligne` },
+                    { cle: "supprime" as FiltreAvis, libelle: "Supprimés", note: `${supprimes.length} définitivement supprimés` },
+                  ] as { cle: FiltreAvis; libelle: string; note: string }[]
+                ).map((option) => (
+                  <LigneMenu
+                    key={option.cle}
+                    icone={filtre === option.cle ? <Check className="h-4 w-4 text-[#e4e4e4]" aria-hidden="true" /> : <span className="inline-block h-4 w-4" aria-hidden="true" />}
+                    libelle={option.libelle}
+                    note={option.note}
+                    onClick={() => {
+                      setFiltre(option.cle);
+                      fermer();
+                    }}
+                  />
+                ))}
+              </>
+            )}
+          </MenuIcone>
+          <BoutonActualiser onClick={() => void charger()} enCours={chargement} />
+        </div>
       </div>
 
-      {/* Le résumé */}
-      {noteMoyenne !== null ? (
+      {/* Le résumé : LE NOMBRE TOTAL D'AVIS de l'espace (demande de
+          l'éditeur : « il faut simplement mettre tel nombre d'avis » —
+          en attente + publiés + retirés, tout) à droite, la moyenne
+          réelle des avis EN LIGNE à gauche. */}
+      {avis.length > 0 ? (
         <Carte className="mb-6 flex flex-wrap items-center justify-between gap-4 p-5">
           <div className="flex items-center gap-3">
-            <Etoiles note={noteMoyenne} />
-            <p className="font-display text-2xl font-semibold text-white">{noteMoyenne.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/5</p>
+            {noteMoyenne !== null ? (
+              <>
+                <Etoiles note={noteMoyenne} />
+                <p className="font-display text-2xl font-semibold text-white">{noteMoyenne.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/5</p>
+              </>
+            ) : (
+              <p className="text-sm text-[#c8c8c8]">Aucun avis en ligne pour l&apos;instant.</p>
+            )}
           </div>
           <p className="text-sm text-[#c8c8c8]">
-            {publies.length} avis publié{publies.length > 1 ? "s" : ""} sur le site
+            <span className="font-semibold text-white">
+              {actifs.length} avis
+            </span>
             {enAttente.length > 0 ? (
               <>
                 {" — "}
-                <span className="font-semibold text-[#ffe9a3]">
-                  {enAttente.length} en attente
-                </span>
+                <span className="font-semibold text-[#ffe9a3]">{enAttente.length} en attente</span>
               </>
             ) : null}
           </p>
@@ -219,11 +359,7 @@ export function EspaceAvis({
         </Carte>
       ) : (
         <div className="space-y-6">
-          {[
-            { titre: "En attente de publication", liste: enAttente, vide: "Aucun avis en attente." },
-            { titre: "Publiés sur le site", liste: publies, vide: "Aucun avis publié pour l'heure." },
-            { titre: "Retirés du site", liste: retires, vide: "Aucun avis retiré." },
-          ].map((groupe) => (
+          {groupes.map((groupe) => (
             <div key={groupe.titre}>
               <p className="mb-2.5 text-xs font-semibold tracking-[0.16em] text-[#8a8a8a] uppercase">
                 {groupe.titre} ({groupe.liste.length})
@@ -235,14 +371,19 @@ export function EspaceAvis({
               ) : (
                 <div className="space-y-2.5">
                   {groupe.liste.map((a) => (
-                    <Carte key={a.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
+                    <Carte key={a.id} className={`flex flex-wrap items-start justify-between gap-3 p-4 ${a.statut === "supprime" ? "opacity-70" : ""}`}>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2.5">
+                          {/* la photo de profil du client, à gauche du nom */}
+                          <PhotoAvis avis={a} />
                           <Etoiles note={a.note} />
                           <p className="text-sm font-medium text-white">{a.nom}</p>
                           {a.entreprise ? <p className="text-xs text-[#c8c8c8]">— {a.entreprise}</p> : null}
-                          <Pastille ton={a.statut === "en-attente" ? "alerte" : a.statut === "publie" ? "valide" : "neutre"}>
-                            {a.statut === "en-attente" ? "En attente" : a.statut === "publie" ? "Sur le site" : "Retiré"}
+                          <Pastille
+                            ton={a.statut === "en-attente" ? "alerte" : a.statut === "publie" ? "valide" : "neutre"}
+                            title={a.statut === "publie" ? "Cet avis est visible sur le site" : a.statut === "en-attente" ? "Cet avis attend votre validation" : a.statut === "rejete" ? "Cet avis a été retiré du site" : "Cet avis a été définitivement supprimé"}
+                          >
+                            {a.statut === "en-attente" ? "En attente" : a.statut === "publie" ? "En ligne" : a.statut === "rejete" ? "Retiré" : "Supprimé"}
                           </Pastille>
                         </div>
                         <p className="mt-2 text-sm leading-relaxed text-[#d9d9d9]">{a.commentaire}</p>
@@ -258,37 +399,42 @@ export function EspaceAvis({
                           ) : null}
                         </p>
                       </div>
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        {a.statut !== "publie" ? (
-                          <BoutonIcone
-                            titre={a.statut === "en-attente" ? "Publier sur le site" : "Republier sur le site"}
-                            ton="valide"
-                            onClick={() => void changerStatut(a, "publie")}
-                            disabled={actionEnCours === a.id}
-                          >
-                            {actionEnCours === a.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                            ) : (
-                              <Check className="h-4 w-4" aria-hidden="true" />
-                            )}
+                      {/* Un avis SUPPRIMÉ n'a plus AUCUNE action :
+                          la suppression est irréversible (demande de
+                          l'éditeur) — il reste consultable ici. */}
+                      {a.statut !== "supprime" ? (
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {a.statut !== "publie" ? (
+                            <BoutonIcone
+                              titre={a.statut === "en-attente" ? "Publier sur le site" : "Republier sur le site"}
+                              ton="valide"
+                              onClick={() => void changerStatut(a, "publie")}
+                              disabled={actionEnCours === a.id}
+                            >
+                              {actionEnCours === a.id ? (
+                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                              ) : (
+                                <Check className="h-4 w-4" aria-hidden="true" />
+                              )}
+                            </BoutonIcone>
+                          ) : (
+                            <BoutonIcone
+                              titre="Retirer du site"
+                              onClick={() => void changerStatut(a, "rejete")}
+                              disabled={actionEnCours === a.id}
+                            >
+                              {actionEnCours === a.id ? (
+                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                              ) : (
+                                <X className="h-4 w-4" aria-hidden="true" />
+                              )}
+                            </BoutonIcone>
+                          )}
+                          <BoutonIcone titre="Supprimer définitivement" ton="danger" onClick={() => setSuppression(a)}>
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </BoutonIcone>
-                        ) : (
-                          <BoutonIcone
-                            titre="Retirer du site"
-                            onClick={() => void changerStatut(a, "rejete")}
-                            disabled={actionEnCours === a.id}
-                          >
-                            {actionEnCours === a.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                            ) : (
-                              <X className="h-4 w-4" aria-hidden="true" />
-                            )}
-                          </BoutonIcone>
-                        )}
-                        <BoutonIcone titre="Supprimer définitivement" ton="danger" onClick={() => setSuppression(a)}>
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </BoutonIcone>
-                      </div>
+                        </div>
+                      ) : null}
                     </Carte>
                   ))}
                 </div>
@@ -304,8 +450,10 @@ export function EspaceAvis({
         message={
           suppression ? (
             <p className="leading-relaxed">
-              L&apos;avis de <strong className="text-white">{suppression.nom}</strong> sera
-              définitivement supprimé (il ne pourra plus être republié). Cette action est définitive.
+              Voulez-vous vraiment supprimer l&apos;avis de{" "}
+              <strong className="text-white">{suppression.nom}</strong> ? Cet avis sera
+              définitivement supprimé — il quittera le site et l&apos;espace actif, et ne pourra
+              plus être republié. <strong className="text-[#ffdede]">Cette action est irréversible.</strong>
             </p>
           ) : null
         }

@@ -323,6 +323,11 @@ export const TRAD_SITE: Record<string, string> = {
   "Vous avez déjà travaillé avec moi ?": "Already worked with me?",
   "Laisser un avis": "Leave a review",
   "Laisser un avis Google": "Leave a Google review",
+  /* la preuve sociale du hero et de la section témoignages (avatars
+   * des clients + note réelle + nombre de clients). */
+  "Note moyenne de {note} sur 5 — {total} clients": "Average rating of {note} out of 5 — {total} clients",
+  "{total} clients": "{total} clients",
+  "1 client": "1 client",
   "Portrait professionnel de Stevens Akpovi, concepteur de sites web": "Professional portrait of Stevens Akpovi, website designer",
   "Espace de travail de Stevens Akpovi — conception web en situation réelle": "Stevens Akpovi's workspace — web design in real conditions",
   "Illustration : croissance de l'activité grâce à une présence professionnelle en ligne": "Illustration: business growth through a professional online presence",

@@ -1,14 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
-import { CheckCircle2, Loader2, Send, Star } from "lucide-react";
+import React, { useRef, useState } from "react";
+import { CheckCircle2, Camera, Loader2, Send, Star, X } from "lucide-react";
 import { PageHero } from "@/components/marketing/Marketing";
 import { Reveal } from "@/components/motion/Reveal";
 import { useResumeAvis } from "@/lib/avis/client";
 
 /**
- * PAGE « LAISSER UN AVIS » — le client qui a travaillé avec Stevens
- * dépose son témoignage (note de 1 à 5 étoiles + commentaire).
+ * PAGE « LAISSER UN AVIS » — le client qui a travaillé avec l'éditeur
+ * dépose son témoignage (note de 1 à 5 étoiles + commentaire + SA
+ * PHOTO DE PROFIL, affichée dans la carte du témoignage À GAUCHE de
+ * son nom — demande de l'éditeur : « on ne peut pas avoir des
+ * témoignages sans photos de profil de la personne, du client »).
  *
  * L'avis naît « EN ATTENTE » : il n'apparaît sur le site (note du
  * hero + section témoignages) qu'une fois PUBLIÉ depuis le
@@ -19,6 +22,31 @@ import { useResumeAvis } from "@/lib/avis/client";
  * deux se complètent, le témoignage ici est relu immédiatement.
  */
 
+/** Compresse la photo choisie en CARRÉ 256 px JPEG (~15-25 Ko) —
+ * recadrage centré, lisible en avatar comme en carte de
+ * témoignage ; la photo voyage en data URL avec le dépôt. */
+async function compresserPhoto(fichier: File): Promise<string | null> {
+  if (!fichier.type.startsWith("image/")) return null;
+  const bitmap = await createImageBitmap(fichier).catch(() => null);
+  if (!bitmap) return null;
+  const cote = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = cote;
+  canvas.height = cote;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  const coteSource = Math.min(bitmap.width, bitmap.height);
+  const sx = (bitmap.width - coteSource) / 2;
+  const sy = (bitmap.height - coteSource) / 2;
+  ctx.drawImage(bitmap, sx, sy, coteSource, coteSource, 0, 0, cote, cote);
+  bitmap.close();
+  try {
+    return canvas.toDataURL("image/jpeg", 0.82);
+  } catch {
+    return null;
+  }
+}
+
 export function AvisPage() {
   const { resume } = useResumeAvis();
   const [nom, setNom] = useState("");
@@ -26,9 +54,25 @@ export function AvisPage() {
   const [site, setSite] = useState("");
   const [note, setNote] = useState(5);
   const [commentaire, setCommentaire] = useState("");
+  /* la photo de profil du client (data URL compressée). */
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [photoErreur, setPhotoErreur] = useState<string | null>(null);
+  const champPhoto = useRef<HTMLInputElement>(null);
   const [envoi, setEnvoi] = useState(false);
   const [envoye, setEnvoye] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+
+  /** Choisit et compresse une photo de profil. */
+  async function choisirPhoto(fichier: File | undefined) {
+    setPhotoErreur(null);
+    if (!fichier) return;
+    const compressee = await compresserPhoto(fichier);
+    if (!compressee) {
+      setPhotoErreur("Cette image n'a pas pu être lue — essayez une autre photo.");
+      return;
+    }
+    setPhoto(compressee);
+  }
 
   async function deposer(e: React.FormEvent) {
     e.preventDefault();
@@ -49,6 +93,7 @@ export function AvisPage() {
           site: site.trim() || undefined,
           note,
           commentaire: commentaire.trim(),
+          photo: photo ?? undefined,
         }),
       });
       const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
@@ -72,7 +117,7 @@ export function AvisPage() {
         intro={
           resume.total > 0
             ? `Vous rejoindrez les ${resume.total} clients qui ont déjà partagé leur expérience — merci !`
-            : "Vous avez travaillé avec Stevens ? Quelques lignes suffisent pour aider les prochains clients."
+            : "Vous avez travaillé avec moi ? Quelques lignes suffisent pour aider les prochains clients."
         }
       />
       <section aria-label="Déposer un avis" className="section-dark py-14 sm:py-16 lg:py-20">
@@ -88,8 +133,7 @@ export function AvisPage() {
                   </h2>
                   <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#c8c8c8]">
                     Votre témoignage est bien reçu. Il paraîtra sur le site après une courte
-                    validation — la note du site et la section témoignages se mettront à jour
-                    toutes seules.
+                    validation.
                   </p>
                 </div>
               ) : (
@@ -110,7 +154,7 @@ export function AvisPage() {
                           <Star
                             className={
                               i <= note
-                                ? "h-7 w-7 fill-[#e4e4e4] text-[#e4e4e4]"
+                                ? "h-7 w-7 fill-[#FACC15] text-[#FACC15]"
                                 : "h-7 w-7 text-[#525252] transition-colors hover:text-[#c8c8c8]"
                             }
                             aria-hidden="true"
@@ -121,7 +165,73 @@ export function AvisPage() {
                     </div>
                   </fieldset>
 
-                  <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                  {/* La photo de profil — affichée avec le témoignage,
+                      à gauche du nom du client. */}
+                  <div className="mt-5">
+                    <p className="mb-1.5 text-xs font-medium text-white">
+                      Votre photo <span className="font-normal text-[#c8c8c8]/70">(affichée avec votre témoignage)</span>
+                    </p>
+                    <div className="flex flex-wrap items-center gap-4 rounded-lg border border-[#e4e4e4]/18 bg-[#1c1c1c] px-3.5 py-3">
+                      {photo ? (
+                        <>
+                          <img
+                            src={photo}
+                            alt="Aperçu de votre photo de profil"
+                            width={56}
+                            height={56}
+                            className="h-14 w-14 rounded-full border border-[#e4e4e4]/25 object-cover"
+                          />
+                          <p className="flex-1 text-xs text-[#c8c8c8]">
+                            Photo ajoutée — elle apparaîtra à côté de votre nom.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPhoto(null);
+                              if (champPhoto.current) champPhoto.current.value = "";
+                            }}
+                            aria-label="Retirer la photo"
+                            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#e4e4e4]/25 text-[#c8c8c8] transition-colors hover:border-[#e4e4e4] hover:text-white"
+                          >
+                            <X className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="flex h-14 w-14 items-center justify-center rounded-full border border-dashed border-[#e4e4e4]/30 text-[#c8c8c8]/60"
+                          >
+                            <Camera className="h-5 w-5" />
+                          </span>
+                          <p className="flex-1 text-xs leading-relaxed text-[#c8c8c8]">
+                            Ajoutez votre photo de profil — elle s'affichera dans votre
+                            témoignage, juste à côté de votre nom.
+                          </p>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => champPhoto.current?.click()}
+                        className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-[#e4e4e4]/25 px-4 py-2 text-xs font-medium text-white transition-colors hover:border-[#e4e4e4]"
+                      >
+                        <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                        {photo ? "Changer" : "Choisir une photo"}
+                      </button>
+                      <input
+                        ref={champPhoto}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => void choisirPhoto(e.target.files?.[0])}
+                      />
+                    </div>
+                    {photoErreur ? (
+                      <p className="mt-1.5 text-xs text-[#ffdede]">{photoErreur}</p>
+                    ) : null}
+                  </div>
+
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
                     <label className="block">
                       <span className="mb-1.5 block text-xs font-medium text-white">Votre nom *</span>
                       <input
@@ -203,7 +313,7 @@ export function AvisPage() {
                           key={i}
                           className={
                             i <= Math.round(resume.moyenne as number)
-                              ? "h-4 w-4 fill-[#e4e4e4] text-[#e4e4e4]"
+                              ? "h-4 w-4 fill-[#FACC15] text-[#FACC15]"
                               : "h-4 w-4 text-[#525252]"
                           }
                         />

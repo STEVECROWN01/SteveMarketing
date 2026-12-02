@@ -21,7 +21,7 @@
  * onglet — les deux se complètent.
  */
 
-export type StatutAvis = "en-attente" | "publie" | "rejete";
+export type StatutAvis = "en-attente" | "publie" | "rejete" | "supprime";
 
 /** Un avis client. */
 export type AvisClient = {
@@ -36,6 +36,13 @@ export type AvisClient = {
   commentaire: string;
   /** URL du site réalisé (optionnel). */
   site?: string;
+  /** PHOTO DE PROFIL du client (demande de l'éditeur : « on ne peut
+   * pas avoir des témoignages sans photos de profil de la personne,
+   * du client ») — image compressée côté navigateur puis embarquée
+   * en data URL (data:image/jpeg;base64,…), affichée dans la carte
+   * du témoignage À GAUCHE du nom et dans les avatars empilés de la
+   * preuve sociale (hero + section témoignages). */
+  photo?: string;
   statut: StatutAvis;
   date: string;
 };

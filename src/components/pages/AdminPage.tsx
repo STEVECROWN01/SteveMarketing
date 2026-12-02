@@ -52,7 +52,7 @@ import { BoutonAction, Carte, Pastille } from "@/components/admin/elements";
 import type { DocumentRecord } from "@/lib/documents/types";
 import { estPropositionV2, type PropositionRecord } from "@/lib/documents/proposition";
 import type { ToutDocument } from "@/lib/documents/github";
-import { formatCurrency, totalDocument, formatDate } from "@/lib/documents/format";
+import { formatCurrency, totalDocument, formatDate, convertirDevise } from "@/lib/documents/format";
 /* pré-remplissage expert d'un devis depuis une
    proposition commerciale (bouton « générer le devis »). */
 import { preRemplissageDevisDepuisProposition } from "@/lib/documents/devis-depuis-proposition";
@@ -881,11 +881,15 @@ export function AdminPage() {
   /* COMPTEURS DU PANNEAU VERTICAL — demandés comme les autres
    * rubriques : le nombre de PROSPECTS et de CLIENTS s'affiche en
    * badge et se met à jour EN TEMPS RÉEL (chaque espace annonce ses
-   * changements au fur et à mesure) ; le badge AVIS compte les avis
-   * EN ATTENTE (ceux qui demandent une action). */
+   * changements au fur et à mesure) ; le badge AVIS CLIENTS compte
+   * le NOMBRE TOTAL d'avis actifs de l'espace (demande de l'éditeur
+   * : « ça devait se mettre à jour automatiquement en temps réel en
+   * fonction du nombre d'avis clients actuellement présents dans
+   * son espace ») — `attente` sert à la note du bloc du tableau de
+   * bord. */
   const [compteProspects, setCompteProspects] = useState(0);
   const [compteClients, setCompteClients] = useState(0);
-  const [compteAvisAttente, setCompteAvisAttente] = useState(0);
+  const [compteAvis, setCompteAvis] = useState({ total: 0, attente: 0 });
   const { toast } = useToast();
 
   /* vues des rubriques documents. */
@@ -1014,7 +1018,8 @@ export function AdminPage() {
   /* Les compteurs PROSPECTS / CLIENTS / AVIS : chargés à la
    * connexion (réponses ultra-légères servies depuis la mémoire
    * serveur), puis maintenus à jour PAR LES ESPACES EUX-MÊMES à
-   * chaque changement — le badge bouge à l'instant de l'action. */
+   * chaque changement — le badge bouge à l'instant de l'action.
+   * L'API avis porte le TOTAL ACTIF et les EN ATTENTE. */
   const chargerComptes = useCallback(async () => {
     const lire = async (url: string, cle: "total" | "attente"): Promise<number | null> => {
       try {
@@ -1031,8 +1036,20 @@ export function AdminPage() {
     if (prospects !== null) setCompteProspects(prospects);
     const clients = await lire("/api/admin/clients?compte=1", "total");
     if (clients !== null) setCompteClients(clients);
-    const avis = await lire("/api/admin/avis?compte=1", "attente");
-    if (avis !== null) setCompteAvisAttente(avis);
+    /* avis : le badge du panneau vertical compte le NOMBRE TOTAL
+     * d'avis actifs (demande de l'éditeur) — la réponse courte porte
+     * les deux compteurs d'un seul appel. */
+    try {
+      const res = await fetch("/api/admin/avis?compte=1", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json().catch(() => null)) as { total?: number; attente?: number } | null;
+        if (typeof data?.total === "number") {
+          setCompteAvis({ total: data.total, attente: typeof data.attente === "number" ? data.attente : 0 });
+        }
+      }
+    } catch {
+      /* silencieux : le compteur garde sa dernière valeur */
+    }
   }, []);
 
   const chargerDemandes = useCallback(async () => {
@@ -1071,6 +1088,28 @@ export function AdminPage() {
       }
     })();
   }, [chargerDocuments, chargerProjets, chargerComptes]);
+
+  /* COMPTEURS EN TEMPS RÉEL (demande de l'éditeur : « le nombre
+   * affiché sur l'option avis clients ne se met pas à jour
+   * automatiquement. Ça devait se mettre à jour automatiquement en
+   * temps réel en fonction du nombre d'avis clients actuellement
+   * présents dans son espace ») : au-delà des mises à jour faites
+   * par les espaces eux-mêmes, les compteurs se rafraîchissent
+   * toutes les 30 secondes et dès que l'onglet redevient visible —
+   * un avis déposé depuis le site public (autre onglet) fait bouger
+   * le badge « Avis clients » du panneau SANS recharger la page. */
+  useEffect(() => {
+    if (!authed) return;
+    const rafraichir = () => {
+      if (document.visibilityState === "visible") void chargerComptes();
+    };
+    const minuteur = window.setInterval(rafraichir, 30_000);
+    document.addEventListener("visibilitychange", rafraichir);
+    return () => {
+      window.clearInterval(minuteur);
+      document.removeEventListener("visibilitychange", rafraichir);
+    };
+  }, [authed, chargerComptes]);
 
   async function majStatut(id: string, status: string) {
     const prev = leads;
@@ -1394,7 +1433,7 @@ export function AdminPage() {
       titre: "Clients",
       items: [
         { key: "clients", label: "Clients", icone: <Users className="h-4 w-4" aria-hidden="true" />, compteur: compteClients },
-        { key: "avis", label: "Avis clients", icone: <Star className="h-4 w-4" aria-hidden="true" />, compteur: compteAvisAttente },
+        { key: "avis", label: "Avis clients", icone: <Star className="h-4 w-4" aria-hidden="true" />, compteur: compteAvis.total },
       ],
     },
     {
@@ -1646,22 +1685,27 @@ export function AdminPage() {
                 resserrés. Les CHIFFRES de 1 à 9 portent TOUJOURS un
                 ZÉRO DEVANT (demande de l'éditeur : « quand il
                 s'agit de chiffre de 1 à 9, il faut toujours ajouter
-                un 0 devant le chiffre, ex. 05 »). Le bloc
+                un 0 devant le chiffre, ex. 05 ») — et le ZÉRO reste
+                UN SEUL chiffre, « 0 » (demande de l'éditeur : «
+                lorsque c'est 0, ça doit être en un seul chiffre (0)
+                et non deux chiffres (00) »). Le bloc
                 « Analytique » est renommé « Chiffre d'affaires » —
-                avec le MONTANT FACTURÉ en valeur et l'icône
-                TrendingUp, COHÉRENT avec les autres blocs (plus de
+                avec le MONTANT FACTURÉ EN EUROS en valeur
+                (l'éditeur travaille en euros ; la bascule vers les
+                francs CFA vit dans l'espace) et l'icône TrendingUp,
+                COHÉRENT avec les autres blocs (plus de
                 « Courbes des revenus »). */}
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {[
                 { label: "Demandes reçues", valeur: nb.demandes, note: `${nb.nouvelles} nouvelle${nb.nouvelles > 1 ? "s" : ""} à traiter`, section: "demandes" as Section, icone: <Inbox className="h-5 w-5" aria-hidden="true" /> },
                 { label: "Propositions commerciales", valeur: nb.propositions, note: "offres rédigées", section: "propositions" as Section, icone: <Handshake className="h-5 w-5" aria-hidden="true" /> },
                 { label: "Devis", valeur: nb.devis, note: `${nbDevisEnCirculation} en circulation · prochain n° client : ${prochainNumero}`, section: "devis" as Section, icone: <FileText className="h-5 w-5" aria-hidden="true" /> },
-                { label: "Factures", valeur: nb.factures, note: totalFacture ? `total facturé : ${formatCurrency(totalFacture, documents.find((d) => d.docType === "facture")?.devise ?? "XOF")}` : "aucune pour l'heure", section: "factures" as Section, icone: <Receipt className="h-5 w-5" aria-hidden="true" /> },
+                { label: "Factures", valeur: nb.factures, note: totalFacture ? `total facturé : ${formatCurrency(convertirDevise(totalFacture, documents.find((d) => d.docType === "facture")?.devise ?? "XOF", "EUR"), "EUR")}` : "aucune pour l'heure", section: "factures" as Section, icone: <Receipt className="h-5 w-5" aria-hidden="true" /> },
                 { label: "Prospects", valeur: compteProspects, note: "enregistrés depuis le scraping", section: "prospects" as Section, icone: <Users className="h-5 w-5" aria-hidden="true" /> },
                 { label: "Clients", valeur: compteClients, note: "prospects signés et clients ajoutés", section: "clients" as Section, icone: <Users className="h-5 w-5" aria-hidden="true" /> },
                 { label: "Portfolio du site", valeur: nb.portfolio, note: "projets présentés sur le site", section: "portfolio" as Section, icone: <Briefcase className="h-5 w-5" aria-hidden="true" /> },
-                { label: "Avis clients", valeur: compteAvisAttente, note: compteAvisAttente > 0 ? "en attente de publication" : "aucun en attente", section: "avis" as Section, icone: <Star className="h-5 w-5" aria-hidden="true" /> },
-                { label: "Chiffre d'affaires", texte: totalFacture ? formatCurrency(totalFacture, documents.find((d) => d.docType === "facture")?.devise ?? "XOF") : "—", note: "facturé — courbe sur 12 mois", section: "analytique" as Section, icone: <TrendingUp className="h-5 w-5" aria-hidden="true" /> },
+                { label: "Avis clients", valeur: compteAvis.total, note: compteAvis.attente > 0 ? `${compteAvis.attente} en attente` : "aucun en attente", section: "avis" as Section, icone: <Star className="h-5 w-5" aria-hidden="true" /> },
+                { label: "Chiffre d'affaires", texte: totalFacture ? formatCurrency(convertirDevise(totalFacture, documents.find((d) => d.docType === "facture")?.devise ?? "XOF", "EUR"), "EUR") : "—", note: "facturé — courbe sur 12 mois", section: "analytique" as Section, icone: <TrendingUp className="h-5 w-5" aria-hidden="true" /> },
               ].map((carte) => (
                 <button
                   key={carte.label}
@@ -1675,7 +1719,9 @@ export function AdminPage() {
                   </div>
                   {typeof carte.valeur === "number" ? (
                     <p className="mt-2.5 font-display text-3xl font-semibold text-white">
-                      {carte.valeur < 10 ? `0${carte.valeur}` : carte.valeur}
+                      {/* 0 → « 0 » seul ; 1 à 9 → « 01 »…« 09 »
+                          (demande de l'éditeur). */}
+                      {carte.valeur === 0 ? "0" : carte.valeur < 10 ? `0${carte.valeur}` : carte.valeur}
                     </p>
                   ) : (
                     <p className="mt-2.5 flex h-[38px] items-center font-display text-2xl font-semibold text-white">
@@ -2045,9 +2091,10 @@ export function AdminPage() {
 
         {/* ---------------- AVIS CLIENTS ----------------
             Les témoignages déposés depuis le site : publication,
-            retrait, suppression — le site se met à jour. */}
+            retrait, suppression définitive (avec confirmation) et
+            FILTRE par statut — le site se met à jour. */}
         {section === "avis" && (
-          <EspaceAvis toast={toast} sessionExpiree={sessionExpiree} onAvisChangent={setCompteAvisAttente} />
+          <EspaceAvis toast={toast} sessionExpiree={sessionExpiree} onAvisChangent={setCompteAvis} />
         )}
 
         {/* ---------------- AUDIT ----------------

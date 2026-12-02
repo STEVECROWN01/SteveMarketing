@@ -56,6 +56,14 @@ export async function POST(req: NextRequest) {
   const commentaire =
     typeof body?.commentaire === "string" ? body.commentaire.trim().slice(0, 1200) : "";
   const site = typeof body?.site === "string" ? body.site.trim().slice(0, 300) : "";
+  /* PHOTO DE PROFIL (optionnelle) : data URL image compressée côté
+   * navigateur (≈ 15-25 Ko). On valide la nature et la taille —
+   * jamais d'octets arbitraires dans le stockage. */
+  const photo = typeof body?.photo === "string" ? body.photo.trim() : "";
+  const photoValide =
+    photo.length > 0 &&
+    photo.startsWith("data:image/") &&
+    photo.length <= 400_000;
 
   if (!nom || !commentaire || commentaire.length < 10) {
     return NextResponse.json(
@@ -87,6 +95,7 @@ export async function POST(req: NextRequest) {
       note: Math.round(note),
       commentaire,
       site: site || undefined,
+      photo: photoValide ? photo : undefined,
       statut: "en-attente",
       date: new Date().toISOString(),
     };

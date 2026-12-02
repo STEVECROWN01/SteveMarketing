@@ -16,6 +16,7 @@ import {
   Search,
   Smartphone,
   Trash2,
+  Star,
   Eye,
   EyeOff,
 } from "lucide-react";
@@ -706,6 +707,39 @@ function MenuFiltreProjets({
  * (pattern « stale-while-revalidate », comme l'espace Prospects). */
 let cacheProjets: { projets: ProjetAdmin[]; siteSupprimes: string[] } | null = null;
 
+/* ------------------------------------------------------------------
+ * L'ÉTOILE DU PROJET ÉPINGLÉ DANS LE HERO (demande de l'éditeur) :
+ * « le projet dont le mockup est épinglé dans le hero doit porter
+ * une seule étoile — la FORME DE L'ÉTOILE DES AVIS — totalement à
+ * gauche, devant ; au survol, l'info-bulle informe que ceci est le
+ * projet dont le mockup est épinglé dans le hero du site. Quand on
+ * épingle un AUTRE projet, l'étoile quitte l'ancien pour venir sur
+ * le nouveau ».
+ * ------------------------------------------------------------------ */
+function EtoileHeroEpinglage() {
+  return (
+    <span
+      className="group/eh relative inline-flex shrink-0"
+      aria-label="Projet dont le mockup est épinglé dans le hero du site"
+    >
+      <Star
+        className="h-4 w-4 fill-[#f5b700] text-[#f5b700]"
+        aria-hidden="true"
+      />
+      {/* info-bulle immédiate au survol (même gabarit que les
+          boutons d'icône du back-office). */}
+      <span
+        role="tooltip"
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-full left-0 z-50 mb-2 hidden whitespace-nowrap rounded-md border border-[#e4e4e4]/15 bg-[#0f0f0f] px-2.5 py-1.5 text-[11px] font-medium text-white opacity-0 shadow-[0_6px_20px_rgba(0,0,0,0.5)] transition-opacity duration-150 group-hover/eh:opacity-100 group-focus-within/eh:opacity-100 sm:block"
+      >
+        Projet dont le mockup est épinglé dans le hero du site
+        <span className="absolute left-[10px] top-full -mt-1 h-2 w-2 rotate-45 border-b border-r border-[#e4e4e4]/15 bg-[#0f0f0f]" />
+      </span>
+    </span>
+  );
+}
+
 export function GestionPortfolio({
   stockageConfigure,
   toast,
@@ -1227,6 +1261,18 @@ export function GestionPortfolio({
    * ce qui est publié) ; « brouillons » les masque (elles sont
    * publiées d'origine). */
   const statiquesVisibles = filtreStatut !== "brouillon";
+
+  /* LES PROJETS DONT LE MOCKUP EST ÉPINGLÉ DANS LE HERO : le
+   * réglage explicite (hero.json — mockup ordinateur et/ou
+   * smartphone) ou, à défaut, le RÉGLAGE D'ORIGINE (AFRIBAYIT,
+   * celui que le hero affiche quand rien n'est configuré). Chacun
+   * de ces projets porte L'ÉTOILE (elle change de projet quand
+   * l'épinglage change — demande de l'éditeur). */
+  const idsEpinglesHero = new Set<string>(
+    hero && (hero.desktop || hero.mobile)
+      ? [hero.desktop, hero.mobile].filter((x): x is string => Boolean(x))
+      : ["afribayit"],
+  );
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -1300,14 +1346,20 @@ export function GestionPortfolio({
               </div>
               <div className="min-w-[180px] flex-1">
                 <div className="flex flex-wrap items-center gap-2">
+                  {/* L'ÉTOILE du projet dont le mockup est ÉPINGLÉ
+                      dans le hero — totalement à gauche, devant le
+                      nom (demande de l'éditeur). */}
+                  {idsEpinglesHero.has(projet.id) ? <EtoileHeroEpinglage /> : null}
                   <p className="font-medium text-white">{projet.nom || "— sans nom —"}</p>
                   {/* UN SEUL badge de
                       statut pour TOUS les projets, administrés comme
-                      réalisations du site : « Publié » quand c'est
-                      publié, « Brouillon » sinon. Plus de badge distinct «
-                      Réalisation du site ». */}
+                      réalisations du site : « En ligne » quand le
+                      projet est publié sur le site (demande de
+                      l'éditeur : « il y a le badge publié. Non, ça
+                      doit être le badge “en ligne” »), « Brouillon »
+                      sinon. */}
                   <Pastille ton={projet.statut === "publie" ? "valide" : "neutre"}>
-                    {projet.statut === "publie" ? "Publié" : "Brouillon"}
+                    {projet.statut === "publie" ? "En ligne" : "Brouillon"}
                   </Pastille>
                 </div>
                 <p className="mt-1 text-xs text-[#c8c8c8]">
@@ -1466,11 +1518,17 @@ export function GestionPortfolio({
                   </div>
               <div className="min-w-[180px] flex-1">
                 <div className="flex flex-wrap items-center gap-2">
+                  {/* L'ÉTOILE du projet dont le mockup est ÉPINGLÉ
+                      dans le hero (réglage d'origine AFRIBAYIT
+                      compris) — totalement à gauche, devant le nom. */}
+                  {idsEpinglesHero.has(projet.id) ? <EtoileHeroEpinglage /> : null}
                   <p className="font-medium text-white">{projet.name}</p>
-                  {/* le badge « En ligne sur le site »
-                      devient « Publié » : UN SEUL badge pour tous les
-                      projets, peu importe leur origine. */}
-                  <Pastille ton="valide">Publié</Pastille>
+                  {/* le badge devient « En ligne » (demande de
+                      l'éditeur : « corrige le texte du badge en
+                      ligne, en ligne simplement ») : UN SEUL badge
+                      pour tous les projets, peu importe leur
+                      origine. */}
+                  <Pastille ton="valide">En ligne</Pastille>
                 </div>
                 <p className="mt-1 text-xs text-[#c8c8c8]">{projet.category}</p>
                 {projet.url ? (

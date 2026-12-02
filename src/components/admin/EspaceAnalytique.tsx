@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { BarChart3, FileText, Receipt, TrendingUp, Wallet } from "lucide-react";
 import { Carte } from "./elements";
 import type { ToutDocument } from "@/lib/documents/github";
 import type { DocumentRecord } from "@/lib/documents/types";
-import { totalDocument } from "@/lib/documents/format";
+import { totalDocument, convertirDevise, TAUX_EUR_XOF } from "@/lib/documents/format";
 
 /**
  * ESPACE « CHIFFRE D'AFFAIRES » DU BACK-OFFICE (ex-« Analytique » :
@@ -17,6 +17,15 @@ import { totalDocument } from "@/lib/documents/format";
  * attente, pas encore facturés), le panier moyen et le détail des
  * factures d'ACOMPTES (chaque acompte facturé porte son échéancier
  * — démarrage, mi-parcours, mise en ligne).
+ *
+ * DEVISES (demande de l'éditeur : « il faut que les montants soient
+ * en euros parce que nous travaillons en euros. Mais au niveau des
+ * montants affichés, ils doivent avoir un bouton sur lequel on peut
+ * cliquer et voir sa valeur en francs CFA ») : tous les montants
+ * sont affichés EN EUROS par défaut ; le BOUTON DE BASCULE € / FCFA
+ * de l'en-tête les fait passer en francs CFA d'un clic (et
+ * inversement) — taux FIXE officiel 1 € = 655,957 FCFA, la
+ * conversion est toujours exacte.
  *
  * Aucune donnée saisie à la main : TOUT se lit dans les devis et
  * les factures du back-office.
@@ -35,15 +44,23 @@ type FactureAnalysee = {
 
 const MOIS_COURTS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 
-/** Formate un montant « à la française » (sans décimales si entier). */
+/** Formate un montant « à la française » dans la devise affichée
+ * (sans décimales si entier — les euros gardent leurs centimes
+ * quand ils en ont, le franc CFA n'en a jamais). */
 function montantFr(n: number, devise: string): string {
   const arrondi = Number.isInteger(n) ? n.toLocaleString("fr-FR") : n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return devise === "EUR" ? `${arrondi} €` : `${arrondi} ${devise}`;
+  if (devise === "XOF") return `${Math.round(n).toLocaleString("fr-FR")} FCFA`;
+  return `${arrondi} €`;
 }
 
 export function EspaceAnalytique({ documents }: { documents: ToutDocument[] }) {
-  /* Les factures et devis, analysés une seule fois. */
-  const { factures, devis, caTotal, deviseRepere, facturesAcomptes } = useMemo(() => {
+  /* La devise d'affichage : EUROS par défaut (l'éditeur travaille
+   * en euros), basculable en francs CFA par le bouton de l'en-tête. */
+  const [deviseAffichee, setDeviseAffichee] = useState<"EUR" | "XOF">("EUR");
+
+  /* Les factures et devis, analysés une seule fois (montants dans
+   * leur devise d'ORIGINE — la conversion se fait à l'affichage). */
+  const { factures, devis, facturesAcomptes } = useMemo(() => {
     const f: FactureAnalysee[] = [];
     const d: { id: string; numero: string; client: string; montant: number; devise: string; date: Date; facture: boolean; signe: boolean; planAcomptes?: { echeances: unknown[] } }[] = [];
     for (const doc of documents) {
@@ -71,11 +88,16 @@ export function EspaceAnalytique({ documents }: { documents: ToutDocument[] }) {
         });
       }
     }
-    const deviseRepere = f[0]?.devise ?? d[0]?.devise ?? "XOF";
-    const caTotal = f.reduce((s, x) => s + x.montant, 0);
     const facturesAcomptes = f.filter((x) => x.acompte);
-    return { factures: f, devis: d, caTotal, deviseRepere, facturesAcomptes };
+    return { factures: f, devis: d, facturesAcomptes };
   }, [documents]);
+
+  /** Convertit un montant de sa devise d'origine vers la devise
+   * affichée (EUR ↔ XOF au taux fixe). */
+  const vers = useMemo(
+    () => (n: number, de: string) => convertirDevise(n, de, deviseAffichee),
+    [deviseAffichee],
+  );
 
   /* Les numéros de devis déjà facturés (au moins une facture). */
   const devisFactures = useMemo(() => {
@@ -94,7 +116,9 @@ export function EspaceAnalytique({ documents }: { documents: ToutDocument[] }) {
     return numeros;
   }, [documents]);
 
-  /* Le chiffre d'affaires MOIS PAR MOIS (12 derniers mois) + cumul. */
+  /* Le chiffre d'affaires MOIS PAR MOIS (12 derniers mois) + cumul —
+   * chaque facture est convertie vers la devise affichée AVANT
+   * l'agrégation. */
   const serie = useMemo(() => {
     const maintenant = new Date();
     const mois: { cle: string; label: string; annee: number; mois: number; montant: number; cumul: number }[] = [];
@@ -113,7 +137,7 @@ export function EspaceAnalytique({ documents }: { documents: ToutDocument[] }) {
     for (const fa of factures) {
       const cle = `${fa.date.getFullYear()}-${fa.date.getMonth()}`;
       const i = index.get(cle);
-      if (i !== undefined) mois[i].montant += fa.montant;
+      if (i !== undefined) mois[i].montant += vers(fa.montant, fa.devise);
     }
     let cumul = 0;
     for (const m of mois) {
@@ -121,14 +145,17 @@ export function EspaceAnalytique({ documents }: { documents: ToutDocument[] }) {
       m.cumul = cumul;
     }
     return mois;
-  }, [factures]);
+  }, [factures, vers]);
 
-  /* Les statistiques de tête. */
+  /* Les statistiques de tête — toutes dans la devise affichée. */
   const devisEnCirculation = devis.filter((x) => !devisFactures.has(x.numero));
-  const montantCirculation = devisEnCirculation.reduce((s, x) => s + x.montant, 0);
+  const caTotal = factures.reduce((s, x) => s + vers(x.montant, x.devise), 0);
+  const montantCirculation = devisEnCirculation.reduce((s, x) => s + vers(x.montant, x.devise), 0);
   const panierMoyen = factures.length > 0 ? caTotal / factures.length : 0;
   const anneeCourante = new Date().getFullYear();
-  const caAnnee = factures.filter((f) => f.date.getFullYear() === anneeCourante).reduce((s, f) => s + f.montant, 0);
+  const caAnnee = factures
+    .filter((f) => f.date.getFullYear() === anneeCourante)
+    .reduce((s, f) => s + vers(f.montant, f.devise), 0);
 
   /* La géométrie de la courbe (SVG). */
   const largeur = 920;
@@ -152,25 +179,63 @@ export function EspaceAnalytique({ documents }: { documents: ToutDocument[] }) {
 
   return (
     <div>
-      <div className="mb-6">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         {/* L'espace s'appelle « Chiffre d'affaires » (demande de
             l'éditeur : le nom du bloc ne doit plus être
             « Analytique ») — le panneau et la carte du tableau de
             bord suivent le même nom. */}
-        <h2 className="font-display text-xl font-semibold text-white sm:text-2xl">Chiffre d&apos;affaires</h2>
-        <p className="mt-1 max-w-2xl text-sm text-[#c8c8c8]">
-          L&apos;évolution de vos revenus, lue directement dans vos devis et vos factures — acomptes
-          compris.
-        </p>
+        <div>
+          <h2 className="font-display text-xl font-semibold text-white sm:text-2xl">Chiffre d&apos;affaires</h2>
+          <p className="mt-1 max-w-2xl text-sm text-[#c8c8c8]">
+            L&apos;évolution de vos revenus, lue directement dans vos devis et vos factures — acomptes
+            compris.
+          </p>
+        </div>
+        {/* LA BASCULE € / FCFA (demande de l'éditeur) : les montants
+            vivent en EUROS (l'éditeur travaille en euros) ; un clic
+            les fait passer en FRANCS CFA — taux fixe officiel
+            1 € = 655,957 FCFA, la conversion est toujours exacte. */}
+        <div
+          className="flex items-center gap-1 rounded-full border border-[#e4e4e4]/15 bg-[#1c1c1c] p-1"
+          role="group"
+          aria-label="Devise d'affichage des montants"
+        >
+          <button
+            type="button"
+            onClick={() => setDeviseAffichee("EUR")}
+            aria-pressed={deviseAffichee === "EUR"}
+            title="Afficher les montants en euros"
+            className={`min-h-[36px] cursor-pointer rounded-full px-4 text-sm font-medium transition-colors ${
+              deviseAffichee === "EUR"
+                ? "bg-white text-[#1c1c1c]"
+                : "text-[#c8c8c8] hover:text-white"
+            }`}
+          >
+            €
+          </button>
+          <button
+            type="button"
+            onClick={() => setDeviseAffichee("XOF")}
+            aria-pressed={deviseAffichee === "XOF"}
+            title={`Afficher les montants en francs CFA (1 € = ${TAUX_EUR_XOF.toLocaleString("fr-FR", { maximumFractionDigits: 3 })} FCFA)`}
+            className={`min-h-[36px] cursor-pointer rounded-full px-4 text-sm font-medium transition-colors ${
+              deviseAffichee === "XOF"
+                ? "bg-white text-[#1c1c1c]"
+                : "text-[#c8c8c8] hover:text-white"
+            }`}
+          >
+            FCFA
+          </button>
+        </div>
       </div>
 
       {/* Les quatre indicateurs */}
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { icone: <TrendingUp className="h-5 w-5" aria-hidden="true" />, label: "CA facturé (total)", valeur: montantFr(caTotal, deviseRepere), note: `${factures.length} facture${factures.length > 1 ? "s" : ""}` },
-          { icone: <Wallet className="h-5 w-5" aria-hidden="true" />, label: `CA ${anneeCourante}`, valeur: montantFr(caAnnee, deviseRepere), note: "factures de l'année" },
-          { icone: <FileText className="h-5 w-5" aria-hidden="true" />, label: "Devis en circulation", valeur: montantFr(montantCirculation, deviseRepere), note: `${devisEnCirculation.length} devis non facturé${devisEnCirculation.length > 1 ? "s" : ""}` },
-          { icone: <Receipt className="h-5 w-5" aria-hidden="true" />, label: "Panier moyen", valeur: factures.length > 0 ? montantFr(panierMoyen, deviseRepere) : "—", note: "par facture émise" },
+          { icone: <TrendingUp className="h-5 w-5" aria-hidden="true" />, label: "CA facturé (total)", valeur: montantFr(caTotal, deviseAffichee), note: `${factures.length} facture${factures.length > 1 ? "s" : ""}` },
+          { icone: <Wallet className="h-5 w-5" aria-hidden="true" />, label: `CA ${anneeCourante}`, valeur: montantFr(caAnnee, deviseAffichee), note: "factures de l'année" },
+          { icone: <FileText className="h-5 w-5" aria-hidden="true" />, label: "Devis en circulation", valeur: montantFr(montantCirculation, deviseAffichee), note: `${devisEnCirculation.length} devis non facturé${devisEnCirculation.length > 1 ? "s" : ""}` },
+          { icone: <Receipt className="h-5 w-5" aria-hidden="true" />, label: "Panier moyen", valeur: factures.length > 0 ? montantFr(panierMoyen, deviseAffichee) : "—", note: "par facture émise" },
         ].map((carte) => (
           <Carte key={carte.label} className="p-5">
             <div className="flex items-center gap-2.5 text-[#c8c8c8]">
@@ -217,14 +282,15 @@ export function EspaceAnalytique({ documents }: { documents: ToutDocument[] }) {
               role="img"
               aria-label="Courbe du chiffre d'affaires, mois par mois"
             >
-              {/* grille horizontale + labels de l'axe Y */}
+              {/* grille horizontale + labels de l'axe Y (unités de la
+                  devise affichée). */}
               {[0, 1, 2, 3, 4].map((i) => {
                 const v = palierY * i;
                 return (
                   <g key={i}>
                     <line x1={marge.gauche} x2={largeur - marge.droite} y1={y(v)} y2={y(v)} stroke="rgba(228,228,228,0.10)" strokeWidth={1} />
                     <text x={marge.gauche - 10} y={y(v) + 4} textAnchor="end" fontSize={11} fill="#8a8a8a">
-                      {v >= 1000 ? `${Math.round(v / 1000)}k` : v}
+                      {v >= 1000 ? `${Math.round(v / 1000)}k${deviseAffichee === "XOF" ? " F" : " €"}` : deviseAffichee === "XOF" ? Math.round(v) : v}
                     </text>
                   </g>
                 );
@@ -239,7 +305,7 @@ export function EspaceAnalytique({ documents }: { documents: ToutDocument[] }) {
               {serie.map((m, i) => (
                 <g key={m.cle}>
                   <circle cx={x(i)} cy={y(m.montant)} r={m.montant > 0 ? 4 : 2.5} fill={m.montant > 0 ? "#22c55e" : "rgba(228,228,228,0.35)"} />
-                  <title>{`${m.label} ${m.annee} — ${montantFr(m.montant, deviseRepere)} (cumul ${montantFr(m.cumul, deviseRepere)})`}</title>
+                  <title>{`${m.label} ${m.annee} — ${montantFr(m.montant, deviseAffichee)} (cumul ${montantFr(m.cumul, deviseAffichee)})`}</title>
                   <text x={x(i)} y={hauteur - marge.bas + 20} textAnchor="middle" fontSize={11} fill={i === serie.length - 1 ? "#e4e4e4" : "#8a8a8a"}>
                     {m.label}
                   </text>
@@ -250,7 +316,9 @@ export function EspaceAnalytique({ documents }: { documents: ToutDocument[] }) {
         )}
         <p className="mt-3 text-xs leading-relaxed text-[#c8c8c8]/70">
           Chaque point porte le CA facturé du mois (info-bulle au survol) ; la ligne pleine verte
-          suit le CA mensuel, la ligne pointillée le cumul depuis douze mois.
+          suit le CA mensuel, la ligne pointillée le cumul depuis douze mois. Les montants sont en{" "}
+          {deviseAffichee === "EUR" ? "euros" : "francs CFA"} — la bascule € / FCFA se fait en haut
+          de l&apos;espace (taux fixe 1 € = 655,957 FCFA).
         </p>
       </Carte>
 
@@ -281,7 +349,7 @@ export function EspaceAnalytique({ documents }: { documents: ToutDocument[] }) {
                       <td className="py-2.5 pr-4 text-xs text-[#c8c8c8]">
                         Acompte {fa.acompte?.index}/{fa.acompte?.total} — {fa.acompte?.pct} % ({fa.acompte?.libelle})
                       </td>
-                      <td className="py-2.5 pr-4 text-right font-medium text-[#e4e4e4]">{montantFr(fa.montant, fa.devise)}</td>
+                      <td className="py-2.5 pr-4 text-right font-medium text-[#e4e4e4]">{montantFr(vers(fa.montant, fa.devise), deviseAffichee)}</td>
                     </tr>
                   ))}
               </tbody>

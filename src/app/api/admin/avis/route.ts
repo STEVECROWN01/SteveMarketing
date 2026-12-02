@@ -10,15 +10,21 @@ export const maxDuration = 30;
  * GESTION DES AVIS (back-office).
  *
  * GET → TOUS les avis (en attente d'abord, puis publiés, puis
- * rejetés) — le compteur du panneau vertical compte les avis EN
- * ATTENTE (ceux qui demandent une action).
+ * retirés, puis supprimés) — le compteur du panneau vertical
+ * compte le NOMBRE TOTAL d'avis actifs de l'espace (demande de
+ * l'éditeur : il se met à jour EN TEMPS RÉEL) et le paramètre
+ * court `compte=1` sert aussi la note « en attente » du tableau de
+ * bord.
  *
  * POST { action: "publier", id } → l'avis paraît sur le site
  * (hero + section témoignages) immédiatement ;
  * POST { action: "rejeter", id } → l'avis quitte le site (il reste
  * consultable ici, rempubliable à tout moment) ;
- * POST { action: "supprimer", id } → l'avis est définitivement
- * retiré du stockage.
+ * POST { action: "supprimer", id } → SUPPRESSION DÉFINITIVE (avec
+ * confirmation dans l'interface : l'action est IRRÉVERSIBLE) : l'avis
+ * quitte le site ET l'espace actif — il reste consultable UNIQUEMENT
+ * via le filtre « Supprimés » de l'espace, sans aucune possibilité de
+ * republication.
  */
 
 export async function GET(req: NextRequest) {
@@ -27,7 +33,7 @@ export async function GET(req: NextRequest) {
   }
   if (!isStorageConfigured()) {
     if (new URL(req.url).searchParams.get("compte") === "1") {
-      return NextResponse.json({ ok: true, attente: 0 });
+      return NextResponse.json({ ok: true, attente: 0, total: 0 });
     }
     return NextResponse.json({
       ok: true,
@@ -39,10 +45,20 @@ export async function GET(req: NextRequest) {
   try {
     const avis = await lireAvis();
     if (new URL(req.url).searchParams.get("compte") === "1") {
-      return NextResponse.json({ ok: true, attente: avis.filter((a) => a.statut === "en-attente").length });
+      /* le compteur du panneau vertical = NOMBRE TOTAL d'avis actifs
+       * (en attente + publiés + retirés — les supprimés ne comptent
+       * plus, ils ont quitté l'espace actif) ; `attente` sert à la
+       * note du bloc « Avis clients » du tableau de bord. */
+      const actifs = avis.filter((a) => a.statut !== "supprime");
+      return NextResponse.json({
+        ok: true,
+        total: actifs.length,
+        attente: actifs.filter((a) => a.statut === "en-attente").length,
+      });
     }
-    /* ordre d'affichage : en attente (à traiter) → publiés → rejetés. */
-    const ordre: Record<string, number> = { "en-attente": 0, publie: 1, rejete: 2 };
+    /* ordre d'affichage : en attente (à traiter) → publiés →
+     * retirés → supprimés (consultables via le filtre). */
+    const ordre: Record<string, number> = { "en-attente": 0, publie: 1, rejete: 2, supprime: 3 };
     const tries = [...avis].sort(
       (a, b) => ordre[a.statut] - ordre[b.statut] || b.date.localeCompare(a.date),
     );
@@ -77,16 +93,38 @@ export async function POST(req: NextRequest) {
   try {
     const avis = await lireAvis(true);
     if (action === "supprimer") {
-      const apres = avis.filter((a) => a.id !== id);
-      if (apres.length === avis.length) {
+      /* SUPPRESSION DÉFINITIVE : l'avis passe au statut « supprime »
+       * — il quitte le site et l'espace actif pour toujours (aucune
+       * republication possible : l'action est IRRÉVERSIBLE) et reste
+       * consultable uniquement via le filtre « Supprimés ». */
+      const cible = avis.find((a) => a.id === id);
+      if (!cible) {
         return NextResponse.json({ ok: false, error: "Avis introuvable." }, { status: 404 });
       }
-      await sauvegarderAvis(apres);
-      return NextResponse.json({ ok: true, restants: apres.length });
+      if (cible.statut === "supprime") {
+        return NextResponse.json({ ok: false, error: "Cet avis est déjà supprimé." }, { status: 422 });
+      }
+      cible.statut = "supprime";
+      await sauvegarderAvis(avis);
+      const actifs = avis.filter((a) => a.statut !== "supprime");
+      return NextResponse.json({
+        ok: true,
+        statut: "supprime",
+        restants: actifs.length,
+        attente: actifs.filter((a) => a.statut === "en-attente").length,
+      });
     }
     const cible = avis.find((a) => a.id === id);
     if (!cible) {
       return NextResponse.json({ ok: false, error: "Avis introuvable." }, { status: 404 });
+    }
+    /* un avis SUPPRIMÉ ne peut plus être republié ni retiré
+     * (suppression = irréversible). */
+    if (cible.statut === "supprime") {
+      return NextResponse.json(
+        { ok: false, error: "Cet avis a été définitivement supprimé — il ne peut plus être modifié." },
+        { status: 422 },
+      );
     }
     cible.statut = action === "publier" ? "publie" : "rejete";
     await sauvegarderAvis(avis);

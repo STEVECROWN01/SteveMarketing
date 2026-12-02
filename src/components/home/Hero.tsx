@@ -18,6 +18,10 @@ import { useResumeAvis } from "@/lib/avis/client";
  * permanent sur le projet d'origine (AFRIBAYIT) — jamais de mockup
  * vide. */
 import { useMockupsHero } from "@/hooks/use-projets-admin";
+/* LA PREUVE SOCIALE (avatars des clients + étoiles + note + nombre
+ * de clients) remplace l'ancienne ligne « 4,9/5 — X avis clients »
+ * dès qu'un avis est publié. */
+import { PreuveSocialeAvis } from "@/components/home/PreuveSocialeAvis";
 
 /**
  * SECTION 01 — HERO
@@ -665,16 +669,18 @@ export function Hero() {
 }
 
 /* ------------------------------------------------------------------
- * LA NOTE DU HERO — les étoiles au-dessus du titre.
+ * LA NOTE DU HERO — la PREUVE SOCIALE au-dessus du titre.
  *
  * Sans avis publié : la note éditoriale historique (4,9/5, la
- * cinquième étoile à moitié remplie). Avec des avis publiés : la
- * MOYENNE RÉELLE (étoiles remplies au prorata de la note) suivie
- * du nombre d'avis — la mise à jour est AUTOMATIQUE dès qu'un avis
- * est publié depuis le back-office (demande de l'éditeur).
+ * cinquième étoile à moitié remplie). Avec des avis publiés : LE
+ * NOUVEAU BLOC SOCIAL (demande de l'éditeur, d'après le composant de
+ * référence) — les PHOTOS DE PROFIL des derniers clients publiés
+ * empilées, les cinq étoiles jaunes remplies au prorata de la
+ * MOYENNE RÉELLE, la note et « X clients » — la mise à jour est
+ * AUTOMATIQUE dès qu'un avis est publié depuis le back-office.
  * ------------------------------------------------------------------ */
 function NoteHeroAvis() {
-  const { t, tf } = useT();
+  const { t } = useT();
   const { resume } = useResumeAvis();
   const moyenne = resume.moyenne;
 
@@ -701,39 +707,6 @@ function NoteHeroAvis() {
     );
   }
 
-  /* la moyenne réelle des avis publiés : étoiles remplies au
-   * prorata (la fraction remplit la dernière étoile en largeur). */
-  const noteAffichee = moyenne.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  return (
-    <p
-      className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] font-medium leading-[1.5] tracking-[0.02em] text-[#c8c8c8] sm:text-sm"
-      aria-label={tf("Note moyenne de {note} sur 5, {total} avis", { note: noteAffichee, total: resume.total })}
-    >
-      <span className="flex items-center gap-1" aria-hidden="true">
-        {[1, 2, 3, 4, 5].map((i) => {
-          /* la part remplie de cette étoile (0 → 1). */
-          const part = Math.max(0, Math.min(1, moyenne - (i - 1)));
-          if (part >= 1) return <Star key={i} fill="#e4e4e4" strokeWidth={0} className="h-4 w-4" />;
-          if (part <= 0) return <Star key={i} className="h-4 w-4 text-[#525252]" strokeWidth={1.5} />;
-          return (
-            <span key={i} className="relative inline-flex h-4 w-4 items-center justify-center">
-              <Star className="absolute h-4 w-4 text-[#525252]" strokeWidth={1.5} />
-              <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${Math.round(part * 100)}%` }}>
-                <Star fill="#e4e4e4" strokeWidth={0} className="h-4 w-4" />
-              </span>
-            </span>
-          );
-        })}
-      </span>
-      <span>
-        {noteAffichee}/5
-        <span className="ml-1.5 font-normal text-[#c8c8c8]/80">
-          {tf(
-            resume.total > 1 ? "— {total} avis clients" : "— {total} avis client",
-            { total: resume.total },
-          )}
-        </span>
-      </span>
-    </p>
-  );
+  /* la preuve sociale réelle : avatars + étoiles + note + clients. */
+  return <PreuveSocialeAvis compact bordure="border-[#070707]" />;
 }

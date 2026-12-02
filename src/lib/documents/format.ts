@@ -92,6 +92,29 @@ export function totalDocument(items: { quantite: number; prixUnitaire: number }[
   return items.reduce((somme, it) => somme + (Number(it.quantite) || 0) * (Number(it.prixUnitaire) || 0), 0);
 }
 
+/* ------------------------------------------------------------------
+ * CONVERSION EUROS ↔ FRANCS CFA (demande de l'éditeur : « il faut que
+ * les montants soient en euros parce que nous travaillons en euros.
+ * Mais au niveau des montants affichés, ils doivent avoir un bouton
+ * sur lequel on peut cliquer et voir sa valeur en francs CFA »).
+ *
+ * L'euro et le franc CFA (XOF) sont LIÉS PAR UN TAUX FIXE garanti
+ * par le Trésor français : 1 € = 655,957 FCFA — aucune clé de
+ * change externe, le montant converti est TOUJOURS exact.
+ * ------------------------------------------------------------------ */
+
+/** Taux fixe officiel : 1 € = 655,957 FCFA. */
+export const TAUX_EUR_XOF = 655.957;
+
+/** Convertit un montant d'une devise vers une autre (EUR ↔ XOF ;
+ * toute autre devise est renvoyée telle quelle — USD, GBP…). */
+export function convertirDevise(montant: number, de: string, vers: string): number {
+  if (de === vers) return montant;
+  if (de === "XOF" && vers === "EUR") return montant / TAUX_EUR_XOF;
+  if (de === "EUR" && vers === "XOF") return montant * TAUX_EUR_XOF;
+  return montant;
+}
+
 /** Montant façon « proposition commerciale » : « 2 000 € »
  * sans décimales quand le montant est entier (template de l'éditeur). */
 export function fmtMontantSimple(montant: number, devise: string = "EUR"): string {
