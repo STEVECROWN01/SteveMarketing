@@ -1,0 +1,99 @@
+VOLET 49 (02/12/2026) — LE TABLEAU DES PROSPECTS TIENT ENFIN DANS L'ÉCRAN, LES MOCKUPS DU HERO DEVENENT CONFIGURABLES DEPUIS LE PORTFOLIO, ET LE BUG « ENREGISTREMENT IMPOSSIBLE » EST ÉRADIQUÉ
+
+L'ESPACE PROSPECTS, RESSERRÉ ET PROFESSIONNEL
+- LA COLONNE « SIGNÉ » DISPARAÎT DÉFINITIVEMENT : les deux colonnes de suivi
+  s'appellent désormais par leurs ICÔNES SEULES (contact, conversion), leurs
+  cases à cocher sont PLUS PETITES et leurs largeurs RESSERRÉES à la taille
+  des coches — le tableau est ENTIÈREMENT VISIBLE, sans défilement horizontal
+  (vérifié à 1366 px : la table tient dans l'écran).
+- « MARQUER COMME SIGNÉ » vit dans le RAPPORT DU PROSPECT (clic sur le nom) :
+  le bouton du pied de modale ouvre la confirmation (« Êtes-vous sûr… ») puis
+  le choix du devis — le prospect est TRANSFÉRÉ AUTOMATIQUEMENT vers l'espace
+  Clients.
+- BOUTON « AJOUTER UN PROSPECT » : ajout manuel avec le formulaire complet
+  (entreprise, activité, dirigeant, email, téléphone, adresse, pays
+  recherchable avec drapeau, ville liée au pays, site web) — la DATE ET
+  L'HEURE d'ajout sont reconnues par le système (lot « Ajout manuel »).
+- FILTRE ET TRI en menus déroulants à côté du badge de compte : tous /
+  contactés / convertis / ÉPINGLÉS, et plus récents / plus anciens / A→Z /
+  Z→A (vue plate triée dès qu'un filtre ou tri actif, vue par lots sinon).
+- L'ÉTOILE « ÉPINGLÉ POUR MOI » : posée dans les RÉSULTATS DE SCRAPING (elle
+  SURVIT À L'IMPORT) ou dans l'espace Prospects, elle alimente le filtre
+  « prospects épinglés » et le classeur Excel (colonne Épinglé).
+
+LE BUG « ENREGISTREMENT IMPOSSIBLE » DES COCHES — ÉRADIQUÉ
+- enregistrerFichier (GitHub) RETENTE l'aller-retour SHA → PUT en cas de 409
+  (conflit) ou 422 (SHA manquant après une micro-panne 404 intermittente de
+  l'API Contents) — jusqu'à deux fois avec pause.
+- la lecture du classeur ne confond plus « erreur réseau » et « fichier
+  absent » : une erreur réelle est PROPAGÉE (fini le faux « Prospect
+  introuvable », et l'import ne peut plus réécrire un classeur vide).
+- la coche de suivi REJOUE sa lecture une seconde fois avant d'échouer.
+
+L'ESPACE CLIENTS, DANS LE VOCABULAIRE DU MÉTIER
+- « Statut du chantier » → « STATUT DU PROJET », « Travail livré » →
+  « PROJET LIVRÉ » (colonnes, libellés de statuts, boutons, modale).
+- LE FORMULAIRE D'AJOUT suit l'ordre demandé : PAYS (dropdown exactement
+  comme le scraping : drapeau à gauche, indicatif à droite) AVANT la VILLE
+  (dropdown des villes du pays, activé par le choix du pays), EMAIL avant le
+  TÉLÉPHONE.
+- LE TÉLÉPHONE PORTE SON INDICATIF : petite case attachée à droite du champ
+  (drapeau + code du pays choisi, sans espace entre les deux) — on saisit le
+  numéro SANS le code du pays, l'indicatif est recomposé à l'enregistrement.
+- SOURCES NETTOYÉES : Google (en premier), LinkedIn, Facebook, Instagram,
+  Rencontre (vie active), Recommandation, Autre — les options « scraping »
+  disparaissent.
+- DEUX CHAMPS SITE WEB : « Site web actuel du client » et « Nouveau site web
+  créé » (vide tant que le site n'est pas livré, rempli ensuite depuis la
+  fiche du client — éditeur intégré à la fiche).
+- LA CONFIRMATION DE SUPPRESSION S'OUVRE DÉSORMAIS DEVANT LA FICHE (z-index
+  supérieur à toute modale de contenu) : on voit toujours ce qu'on confirme.
+
+TOUS LES DROPDOWNS DU BACK-OFFICE NE DÉBORDENT JAMAIS L'ÉCRAN
+- le menu du bouton de sélection (angle supérieur droit) est mesuré puis
+  DÉCALÉ automatiquement pour rester ENTIÈREMENT dans la fenêtre — bride
+  commune à tous les MenuIcone, horizontalement comme verticalement.
+
+LE DASHBOARD, PLUS NET
+- les blocs sont LÉGÈREMENT PLUS PETITS ; les chiffres de 1 à 9 portent
+  TOUJOURS UN ZÉRO DEVANT (05, 03…) ; le bloc « Analytique » devient
+  « CHIFFRE D'AFFAIRES » (carte ET groupe de navigation ET espace) avec le
+  MONTANT FACTURÉ en valeur et l'icône TrendingUp — cohérent avec les autres
+  blocs (plus de « Courbes des revenus »).
+- TOUS LES BOUTONS « ACTUALISER » du back-office perdent leur texte : ICÔNE
+  SEULE + info-bulle au survol (Demandes, Prospects, Clients, Portfolio,
+  Avis).
+
+LE HERO DU SITE PUBLIC
+- LES DEUX MOCKUPS ÉPINGLÉS SONT CONFIGURABLES DEPUIS L'ESPACE PORTFOLIO :
+  un bouton épingle sur chaque projet PUBLIÉ ouvre la modale « Épingler au
+  hero » — cocher le mockup ORDINATEUR et/ou SMARTPHONE, confirmer (le site
+  se met à jour ; annuler ne change rien). Stockage portfolio-site/hero.json,
+  repli permanent sur le réglage d'origine (AFRIBAYIT) si le projet choisi
+  disparaît.
+- L'ESPACEMENT TITRE → DESCRIPTION → BOUTON est CONSTANT sur toutes les
+  tailles d'écran de bureau : l'ajustement JavaScript (qui creusait un écart
+  « très très large » selon la hauteur de l'écran) est SUPPRIMÉ au profit
+  d'une géométrie CSS pure (bloc titre aligné en bas de rangée, bloc
+  description + boutons en haut de la suivante — les écarts valent
+  exactement les clamps fluides du hero). Vérifié à 1280, 1440, 1600 et
+  1920 px.
+- L'IMAGE ÉPINGLÉE de la section « VOTRE ACTIVITÉ MÉRITE D'ÊTRE DAVANTAGE
+  VISIBLE » ne révèle JAMAIS sa vraie couleur, NI AU SURVOL NI AU CLIC, sur
+  AUCUN appareil (verrou .mono-locked étendu à l'appui tactile).
+
+PAGE AVIS ET PIED DE PAGE
+- le texte « Votre avis sera publié après une courte validation… » disparaît
+  de sous le bouton de dépôt.
+- sous la mention du pied de page : TOUTE PETITE LIGNE de séparation à
+  l'effet de fondu du site (transparent → blanc → transparent), puis la
+  phrase « Vous avez déjà travaillé avec moi ? » et le petit bouton
+  « LAISSER UN AVIS » (étoile) vers la page dédiée — dès que le lien d'avis
+  Google sera configuré (GOOGLE_AVIS_URL), le bouton y mènera directement.
+
+VÉRIFICATIONS : tsc propre, build réussi ; E2E API AUTONETTOYANT contre le
+dépôt de stockage réel (ajout manuel horodaté, coches persistées, étoile +
+survie à l'import, signature → transfert client, deux sites web, réglage
+hero posé/lu/publié puis restauré) ; 25/25 VÉRIFICATIONS NAVIGATEUR ;
+contrôles visuels validés (étoiles visibles, colonnes entières, séparateur
+et bouton du footer, dashboard).

@@ -26,6 +26,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Star,
+  TrendingUp,
   Users,
   X,
 } from "lucide-react";
@@ -43,6 +44,7 @@ import { EspaceProspects, type ProspectAmorce } from "@/components/admin/EspaceP
 import { EspaceAudit } from "@/components/admin/EspaceAudit";
 import { EspaceClients } from "@/components/admin/EspaceClients";
 import { EspaceAnalytique } from "@/components/admin/EspaceAnalytique";
+import { BoutonActualiser } from "@/components/admin/elements";
 import { EspaceAvis } from "@/components/admin/EspaceAvis";
 import type { DevisPourSignature } from "@/components/admin/EspaceProspects";
 import type { ProspectAudit } from "@/lib/audit/complet";
@@ -455,10 +457,7 @@ function PanneauDemandes({
           <span className="ml-2 align-middle text-sm font-normal text-[#c8c8c8]">({leads.length})</span>
         </h2>
         <div className="flex flex-wrap items-center gap-3">
-          <BoutonAction onClick={onActualiser} disabled={loading}>
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
-            Actualiser
-          </BoutonAction>
+          <BoutonActualiser onClick={onActualiser} enCours={loading} />
           <BoutonAction variant="principal" onClick={exportCsv} disabled={filtered.length === 0}>
             <Download className="h-4 w-4" aria-hidden="true" />
             Exporter CSV ({filtered.length})
@@ -1372,7 +1371,7 @@ export function AdminPage() {
       items: [
         { key: "tableau", label: "Tableau de bord", icone: <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> },
         { key: "demandes", label: "Demandes", icone: <Inbox className="h-4 w-4" aria-hidden="true" />, compteur: nb.demandes },
-        { key: "analytique", label: "Analytique", icone: <BarChart3 className="h-4 w-4" aria-hidden="true" /> },
+        { key: "analytique", label: "Chiffre d'affaires", icone: <TrendingUp className="h-4 w-4" aria-hidden="true" /> },
       ],
     },
     {
@@ -1641,7 +1640,18 @@ export function AdminPage() {
                 l&apos;ouvrir.
               </p>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {/* LES BLOCS, LÉGÈREMENT PLUS PETITS (demande de
+                l'éditeur : « les blocs sont trop gros, réduis
+                légèrement leur taille ») : padding et chiffre
+                resserrés. Les CHIFFRES de 1 à 9 portent TOUJOURS un
+                ZÉRO DEVANT (demande de l'éditeur : « quand il
+                s'agit de chiffre de 1 à 9, il faut toujours ajouter
+                un 0 devant le chiffre, ex. 05 »). Le bloc
+                « Analytique » est renommé « Chiffre d'affaires » —
+                avec le MONTANT FACTURÉ en valeur et l'icône
+                TrendingUp, COHÉRENT avec les autres blocs (plus de
+                « Courbes des revenus »). */}
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {[
                 { label: "Demandes reçues", valeur: nb.demandes, note: `${nb.nouvelles} nouvelle${nb.nouvelles > 1 ? "s" : ""} à traiter`, section: "demandes" as Section, icone: <Inbox className="h-5 w-5" aria-hidden="true" /> },
                 { label: "Propositions commerciales", valeur: nb.propositions, note: "offres rédigées", section: "propositions" as Section, icone: <Handshake className="h-5 w-5" aria-hidden="true" /> },
@@ -1651,24 +1661,25 @@ export function AdminPage() {
                 { label: "Clients", valeur: compteClients, note: "prospects signés et clients ajoutés", section: "clients" as Section, icone: <Users className="h-5 w-5" aria-hidden="true" /> },
                 { label: "Portfolio du site", valeur: nb.portfolio, note: "projets présentés sur le site", section: "portfolio" as Section, icone: <Briefcase className="h-5 w-5" aria-hidden="true" /> },
                 { label: "Avis clients", valeur: compteAvisAttente, note: compteAvisAttente > 0 ? "en attente de publication" : "aucun en attente", section: "avis" as Section, icone: <Star className="h-5 w-5" aria-hidden="true" /> },
-                { label: "Analytique", note: "l'évolution du chiffre d'affaires", section: "analytique" as Section, icone: <BarChart3 className="h-5 w-5" aria-hidden="true" /> },
+                { label: "Chiffre d'affaires", texte: totalFacture ? formatCurrency(totalFacture, documents.find((d) => d.docType === "facture")?.devise ?? "XOF") : "—", note: "facturé — courbe sur 12 mois", section: "analytique" as Section, icone: <TrendingUp className="h-5 w-5" aria-hidden="true" /> },
               ].map((carte) => (
                 <button
                   key={carte.label}
                   type="button"
                   onClick={() => allerA(carte.section)}
-                  className="rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] p-5 text-left transition-colors hover:border-[#e4e4e4]/40"
+                  className="rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] p-4 text-left transition-colors hover:border-[#e4e4e4]/40"
                 >
                   <div className="flex items-center gap-2.5 text-[#c8c8c8]">
                     {carte.icone}
                     <p className="text-xs font-semibold tracking-[0.18em] uppercase">{carte.label}</p>
                   </div>
                   {typeof carte.valeur === "number" ? (
-                    <p className="mt-3 font-display text-4xl font-semibold text-white">{carte.valeur}</p>
+                    <p className="mt-2.5 font-display text-3xl font-semibold text-white">
+                      {carte.valeur < 10 ? `0${carte.valeur}` : carte.valeur}
+                    </p>
                   ) : (
-                    <p className="mt-3 flex h-[44px] items-center font-display text-lg font-semibold text-white">
-                      <BarChart3 className="mr-2 h-5 w-5 text-[#e4e4e4]" aria-hidden="true" />
-                      Courbes des revenus
+                    <p className="mt-2.5 flex h-[38px] items-center font-display text-2xl font-semibold text-white">
+                      {carte.texte}
                     </p>
                   )}
                   <p className="mt-1 text-xs text-[#c8c8c8]">{carte.note}</p>

@@ -8,6 +8,8 @@ import {
   isStorageConfigured,
   lireSupprimesSite,
   ajouterSupprimesSite,
+  lireHero,
+  enregistrerHero,
 } from "@/lib/portfolio/stockage";
 import { manquesPublication, slugifier, TAILLE_IMAGE_MAX, type ProjetAdmin } from "@/lib/portfolio/types";
 
@@ -43,6 +45,10 @@ export const maxDuration = 60;
 let memoireProjets: { projets: ProjetAdmin[]; siteSupprimes: string[]; instant: number } | null = null;
 const TTL_MEMOIRE_MS = 25_000;
 
+/* mémoire du réglage des MOCKUPS ÉPINGLÉS DU HERO (lue avec la
+ * liste, rafraîchie après chaque écriture). */
+let memoireHero: { desktop: string | null; mobile: string | null } | null = null;
+
 function memoireExpiree(): boolean {
   return !memoireProjets || Date.now() - memoireProjets.instant > TTL_MEMOIRE_MS;
 }
@@ -77,6 +83,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       projets: [],
+      hero: null,
       stockageConfigure: false,
       erreur: "Stockage GitHub non configuré (GITHUB_DOCS_TOKEN) — voir DEPLOIEMENT.md.",
     });
@@ -90,17 +97,21 @@ export async function GET(req: NextRequest) {
         ok: true,
         projets: memoireProjets!.projets,
         siteSupprimes: memoireProjets!.siteSupprimes,
+        hero: memoireHero,
         stockageConfigure: true,
       });
     }
     /* `siteSupprimes` : identifiants des projets STATIQUES
-     * supprimés définitivement (l'espace admin ne les affiche plus). */
-    const [projets, siteSupprimes] = await Promise.all([
+     * supprimés définitivement (l'espace admin ne les affiche plus).
+     * `hero` : réglage des mockups épinglés du hero de l'accueil. */
+    const [projets, siteSupprimes, hero] = await Promise.all([
       listerProjetsAdmin(),
       lireSupprimesSite().catch(() => [] as string[]),
+      lireHero().catch(() => null),
     ]);
     memoireProjets = { projets, siteSupprimes, instant: Date.now() };
-    return NextResponse.json({ ok: true, projets, siteSupprimes, stockageConfigure: true });
+    memoireHero = hero;
+    return NextResponse.json({ ok: true, projets, siteSupprimes, hero, stockageConfigure: true });
   } catch (e) {
     return NextResponse.json(
       { ok: false, error: e instanceof Error ? e.message : "Lecture impossible." },
@@ -127,6 +138,50 @@ export async function POST(req: NextRequest) {
     );
   }
   const body = await req.json().catch(() => null);
+
+  /* --- LES MOCKUPS ÉPINGLÉS DU HERO DE L'ACCUEIL (demande de
+   * l'éditeur : depuis l'espace Portfolio, un projet PUBLIÉ peut
+   * devenir le mockup ORDINATEUR et/ou SMARTHONE du hero) :
+   * POST { action: "hero", id, bureau, mobile } — cocher un appareil
+   * fait de CE projet le mockup correspondant (il remplace
+   * l'éventuel projet en place) ; décocher un appareil que CE
+   * projet occupait libère le mockup. */
+  if (body?.action === "hero") {
+    const id = typeof body.id === "string" ? body.id.trim() : "";
+    if (!id || !/^[\w-]+$/.test(id)) {
+      return NextResponse.json({ ok: false, error: "Projet invalide." }, { status: 422 });
+    }
+    try {
+      const [projets, heroActuel] = await Promise.all([
+        listerProjetsAdmin().catch(() => [] as ProjetAdmin[]),
+        lireHero().catch(() => null),
+      ]);
+      /* le projet doit être PUBLIÉ : soit un projet admin publié,
+       * soit une réalisation STATIQUE encore en ligne. */
+      const { PROJECTS } = await import("@/lib/site");
+      const statique = (PROJECTS as unknown as { id: string }[]).some((p) => p.id === id);
+      const adminPublie = projets.some((p) => p.id === id && p.statut === "publie");
+      if (!statique && !adminPublie) {
+        return NextResponse.json(
+          { ok: false, error: "Seul un projet publié peut être épinglé au hero." },
+          { status: 422 },
+        );
+      }
+      const hero = {
+        desktop: body.bureau === true ? id : heroActuel?.desktop === id ? null : heroActuel?.desktop ?? null,
+        mobile: body.mobile === true ? id : heroActuel?.mobile === id ? null : heroActuel?.mobile ?? null,
+      };
+      await enregistrerHero(hero);
+      memoireHero = hero;
+      return NextResponse.json({ ok: true, hero });
+    } catch (e) {
+      return NextResponse.json(
+        { ok: false, error: e instanceof Error ? e.message : "Enregistrement impossible." },
+        { status: 502 },
+      );
+    }
+  }
+
   const brut = body?.projet ?? body;
   const statut = body?.statut === "publie" ? "publie" : "brouillon";
   if (!brut || typeof brut !== "object") {

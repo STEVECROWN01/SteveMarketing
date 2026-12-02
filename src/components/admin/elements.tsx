@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Check, Copy, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, Copy, Loader2, RefreshCw as RefreshCwRound } from "lucide-react";
 
 /**
  * Éléments d'interface partagés du back-office —
@@ -200,7 +200,28 @@ export function MenuIcone({
 }) {
   const [ouvert, setOuvert] = useState(false);
   const racine = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const { versLeHaut, hauteurMax } = usePositionMenu(ouvert, racine);
+
+  /* JAMAIS HORS DE L'ÉCRAN, HORIZONTALEMENT NON PLUS (demande
+   * de l'éditeur : « tous les dropdown du back-office ne doivent
+   * jamais déborder l'écran ») : le menu ouvert est MESURÉ puis
+   * DÉCALÉ pour rester ENTIEREMENT dans la fenêtre — un menu aligné
+   * à gauche d'un bouton proche du bord droit glisse vers la
+   * gauche, un menu trop large se cale avec 8 px de marge. Le
+   * calcul se fait AVANT la peinture (useLayoutEffect) : aucun
+   * clignotement. */
+  const [decalageX, setDecalageX] = useState(0);
+  React.useLayoutEffect(() => {
+    if (!ouvert) return;
+    const el = menuRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    let dx = 0;
+    if (rect.right > window.innerWidth - 8) dx = window.innerWidth - 8 - rect.right;
+    if (rect.left + dx < 8) dx = 8 - rect.left;
+    setDecalageX(dx);
+  }, [ouvert]);
 
   useEffect(() => {
     function clicDehors(e: MouseEvent) {
@@ -234,9 +255,10 @@ export function MenuIcone({
       </button>
       {ouvert ? (
         <div
+          ref={menuRef}
           role="menu"
           className={`scroll-slim absolute z-50 ${aligne === "gauche" ? "left-0" : "right-0"} ${versLeHaut ? "bottom-full mb-2" : "mt-2"} ${largeur} overflow-y-auto rounded-xl border border-[#e4e4e4]/15 bg-[#1c1c1c] p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)]`}
-          style={{ maxHeight: hauteurMax }}
+          style={{ maxHeight: hauteurMax, transform: `translateX(${decalageX}px)` }}
         >
           {children(() => setOuvert(false))}
         </div>
@@ -270,6 +292,33 @@ export function LigneMenu({
         {note ? <span className="block text-[11px] text-[#c8c8c8]/60">{note}</span> : null}
       </span>
     </button>
+  );
+}
+
+/* ------------------------------------------------------------------
+ * BOUTON « ACTUALISER » — ICÔNE SEULE + INFO-BULLE.
+ *
+ * Demande de l'éditeur : « tous les boutons actualiser de tous les
+ * espaces du back-office, je veux que tu supprimes le texte
+ * actualiser des boutons. C'est en survolant que le tooltip
+ * actualiser va s'afficher. Simplement. » Même gabarit visuel que
+ * les autres boutons d'icône du back-office (pastille ronde,
+ * info-bulle CSS immédiate au-dessus) ; l'icône TOURNE pendant le
+ * rechargement.
+ * ------------------------------------------------------------------ */
+export function BoutonActualiser({
+  onClick,
+  enCours = false,
+  titre = "Actualiser",
+}: {
+  onClick: () => void;
+  enCours?: boolean;
+  titre?: string;
+}) {
+  return (
+    <BoutonIcone titre={titre} onClick={onClick}>
+      <RefreshCwRound className={`h-4 w-4 ${enCours ? "animate-spin" : ""}`} aria-hidden="true" />
+    </BoutonIcone>
   );
 }
 
@@ -382,8 +431,14 @@ export function ModaleConfirmation({
   if (!ouvert) return null;
   const jaune = ton === "jaune";
   return (
+    /* Z-INDEX AU-DESSUS DE TOUTE MODALE DE CONTENU (z-[95]) :
+     * demande de l'éditeur — la confirmation de suppression d'un
+     * client s'ouvrait DERRIÈRE la fiche (modale ouverte) : « on ne
+     * sait pas si le modal de confirmation est ouvert ». Toute
+     * confirmation passe désormais DEVANT la modale qui l'a
+     * appelée. */
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={titre}

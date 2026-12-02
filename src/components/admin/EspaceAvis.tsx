@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Check, Loader2, MessageSquareQuote, RefreshCw, Star, Trash2, X } from "lucide-react";
-import { BoutonAction, BoutonIcone, Carte, ModaleConfirmation, Pastille } from "./elements";
+import { BoutonAction, BoutonActualiser, BoutonIcone, Carte, ModaleConfirmation, Pastille } from "./elements";
 import type { AvisClient } from "@/lib/avis/types";
 
 /**
@@ -171,10 +171,7 @@ export function EspaceAvis({
             font vivre la note du hero et la section témoignages.
           </p>
         </div>
-        <BoutonAction onClick={() => void charger()} disabled={chargement}>
-          <RefreshCw className={`h-4 w-4 ${chargement ? "animate-spin" : ""}`} aria-hidden="true" />
-          Actualiser
-        </BoutonAction>
+        <BoutonActualiser onClick={() => void charger()} enCours={chargement} />
       </div>
 
       {/* Le résumé */}

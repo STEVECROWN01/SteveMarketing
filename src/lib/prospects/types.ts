@@ -92,8 +92,9 @@ export type ProspectEnregistre = {
   siteProtege?: boolean;
   /** Le suivi du prospect. */
   statut: StatutProspect;
-  /** Outil d'origine du scraping. */
-  source: EntrepriseScraped["source"];
+  /** Outil d'origine du scraping — ou « manuel » pour un prospect
+   * ajouté à la main depuis l'espace Prospects. */
+  source: EntrepriseScraped["source"] | "manuel";
   /** Fiche d'origine. */
   urlSource?: string;
   /** diagnostic de la qualité du site web au moment * scraping (plateforme, année, score, verdict, problèmes) : le
@@ -115,6 +116,13 @@ export type ProspectEnregistre = {
    * l'espace ET dans le classeur Excel GitHub. */
   contacte?: boolean;
   converti?: boolean;
+  /** ÉTOILE « ÉPINGLÉ POUR MOI » (demande de l'éditeur : « on doit
+   * pouvoir marquer un prospect avec une étoile sous forme de
+   * favori — notre façon d'épingler ») : posée dans les RÉSULTATS
+   * DE SCRAPING ou dans l'espace Prospects, elle SURVIT À
+   * L'IMPORT (marquée avant l'import, le prospect arrive épinglé)
+   * et alimente le FILTRE « prospects épinglés ». */
+  epingle?: boolean;
   /** SIGNÉ : le prospect est devenu CLIENT — la coche passe
    * par la modale de choix du devis correspondant, puis le
    * prospect QUITTE l'espace pour l'ESPACE CLIENTS. */
@@ -153,13 +161,18 @@ export type ClasseurProspects = {
  * livré (URL + captures, publication portfolio).
  * ------------------------------------------------------------------ */
 
-/** Le suivi d'un client : les étapes de la vie du chantier. */
+/** Le suivi d'un client : les étapes de la vie du PROJET.
+ *
+ * VOCABULAIRE (demande de l'éditeur) : « pourquoi utilises-tu le
+ * terme chantier ? Dans notre domaine d'activité on parle de
+ * PROJET » — les libellés affichés disent « Projet en cours »,
+ * « Projet livré »…, jamais « chantier » ni « travail ». */
 export type StatutClient = "nouveau" | "en-cours" | "livre" | "termine";
 
 export const STATUTS_CLIENT: { cle: StatutClient; libelle: string; couleur: string }[] = [
   { cle: "nouveau", libelle: "Nouveau client", couleur: "#86efac" },
-  { cle: "en-cours", libelle: "Chantier en cours", couleur: "#a3c4ff" },
-  { cle: "livre", libelle: "Travail livré", couleur: "#ffe9a3" },
+  { cle: "en-cours", libelle: "Projet en cours", couleur: "#a3c4ff" },
+  { cle: "livre", libelle: "Projet livré", couleur: "#ffe9a3" },
   { cle: "termine", libelle: "Terminé", couleur: "#e4e4e4" },
 ];
 
@@ -205,11 +218,17 @@ export type ClientEnregistre = {
   email?: string;
   /** Ce que fait le client / son domaine d'activité. */
   activite?: string;
-  /** Où le client a été trouvé : LinkedIn, Facebook, vie active,
-   * prospection scraping Google / LinkedIn / Instagram… */
+  /** Où le client a été trouvé : Google, LinkedIn, Facebook,
+   * Instagram, rencontre dans la vie active, recommandation… */
   source?: string;
-  /** Site web éventuel. */
+  /** Site web ACTUEL du client (celui qu'il a déjà, s'il en a un) —
+   * vide si le client n'a pas encore de site. */
   siteWeb?: string;
+  /** NOUVEAU SITE WEB CRÉÉ par l'éditeur pour ce client (demande
+   * de l'éditeur : deux champs distincts — le site actuel et le
+   * nouveau site réalisé) : laissé VIDE tant que le site n'est pas
+   * livré, rempli ensuite depuis l'espace Clients. */
+  nouveauSiteWeb?: string;
   /** Le numéro du devis signé correspondant. */
   devisNumero?: string;
   /** Le suivi du chantier. */

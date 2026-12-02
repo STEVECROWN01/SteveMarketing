@@ -61,6 +61,12 @@ export function InteractionCouleurs() {
          reste d'une éventuelle carte cliquable : appuyer sur le
          titre d'une carte de réalisation ne révèle rien. */
       const enveloppe = cible?.closest?.(".mono-media") as HTMLElement | null;
+      /* IMAGE VERROUILLÉE (.mono-locked — image épinglée de la
+         section « VOTRE ACTIVITÉ MÉRITE D'ÊTRE DAVANTAGE VISIBLE ») :
+         JAMAIS de couleur, au survol NI AU CLIC, sur AUCUN appareil
+         (demande de l'éditeur) — l'appui la traverse sans rien
+         révéler. */
+      if (enveloppe?.classList.contains("mono-locked")) return;
       if (enveloppe) {
         if (enveloppe.classList.contains("couleur-active")) {
           /* Déjà en couleur : l'appui suit son cours — navigation,

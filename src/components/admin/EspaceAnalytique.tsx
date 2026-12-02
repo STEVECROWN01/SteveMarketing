@@ -8,7 +8,8 @@ import type { DocumentRecord } from "@/lib/documents/types";
 import { totalDocument } from "@/lib/documents/format";
 
 /**
- * ESPACE « ANALYTIQUE » DU BACK-OFFICE.
+ * ESPACE « CHIFFRE D'AFFAIRES » DU BACK-OFFICE (ex-« Analytique » :
+ * renommé à la demande de l'éditeur).
  *
  * La vue des REVENUS à partir des documents réels : l'évolution du
  * chiffre d'affaires FACTURÉ (courbe mois par mois + cumul de
@@ -152,7 +153,11 @@ export function EspaceAnalytique({ documents }: { documents: ToutDocument[] }) {
   return (
     <div>
       <div className="mb-6">
-        <h2 className="font-display text-xl font-semibold text-white sm:text-2xl">Analytique</h2>
+        {/* L'espace s'appelle « Chiffre d'affaires » (demande de
+            l'éditeur : le nom du bloc ne doit plus être
+            « Analytique ») — le panneau et la carte du tableau de
+            bord suivent le même nom. */}
+        <h2 className="font-display text-xl font-semibold text-white sm:text-2xl">Chiffre d&apos;affaires</h2>
         <p className="mt-1 max-w-2xl text-sm text-[#c8c8c8]">
           L&apos;évolution de vos revenus, lue directement dans vos devis et vos factures — acomptes
           compris.

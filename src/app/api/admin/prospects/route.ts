@@ -110,12 +110,20 @@ const STATUTS_VALIDES: StatutProspect[] = [
 ];
 
 /** Lit le classeur enregistré (vide si aucun) — mémoire d'abord
- * (lecture instantanée), GitHub ensuite. */
+ * (lecture instantanée), GitHub ensuite.
+ *
+ * ROBUSTESSE : une ERREUR de lecture GitHub (5xx, réseau…) est
+ * PROPAGÉE — jamais avalée. Auparavant tout échec se lisait comme
+ * « aucun fichier » : la coche de suivi répondait alors « Prospect
+ * introuvable » (le message « Enregistrement impossible » vu par
+ * l'éditeur) et, pire, un IMPORT aurait pu réécrire le classeur
+ * SANS les prospects existants. Seuls le 404 (fichier jamais créé)
+ * et le JSON illisible donnent un classeur vide. */
 async function lireClasseur(force = false): Promise<ClasseurProspects> {
   if (!force && memoireLots && !expire(memoireLots.instant)) {
     return { lots: memoireLots.donnees };
   }
-  const tampon = await lireFichier(CHEMIN_JSON).catch(() => null);
+  const tampon = await lireFichier(CHEMIN_JSON);
   if (!tampon) return { lots: [] };
   try {
     const classeur = JSON.parse(tampon.toString("utf8")) as ClasseurProspects;
@@ -162,11 +170,12 @@ function construireXlsx(classeur: ClasseurProspects): Buffer {
     "Employés",
     "Ancienneté",
     /* suivi commercial en colonnes : coches Contacté /
-       Converti / Signé + le devis correspondant. */
+       Converti + l'étoile « épinglé » (favori). La colonne Signé a
+       disparu avec la colonne du tableau : un prospect signé QUITTE
+       l'espace pour devenir client — la colonne restait vide. */
     "Contacté",
     "Converti",
-    "Signé",
-    "Devis signé",
+    "Épinglé",
     "Importé le",
   ];
   const lignes: (string | number | { v: string | number; gras?: boolean; fond?: boolean })[][] = [enTete];
@@ -211,8 +220,7 @@ function construireXlsx(classeur: ClasseurProspects): Buffer {
         p.anciennete ?? "Non trouvé",
         p.contacte ? "Oui" : "",
         p.converti ? "Oui" : "",
-        p.signe ? "Oui" : "",
-        p.devisLie ?? "",
+        p.epingle ? "Oui" : "",
         dateFr(p.importeLe),
       ]);
     }
@@ -221,7 +229,7 @@ function construireXlsx(classeur: ClasseurProspects): Buffer {
     {
       nom: "Prospects",
       lignes,
-      largeurs: [28, 22, 28, 18, 34, 18, 14, 30, 30, 12, 26, 24, 16, 28, 12, 16, 18, 11, 11, 11, 14, 18],
+      largeurs: [28, 22, 28, 18, 34, 18, 14, 30, 30, 12, 26, 24, 16, 28, 12, 16, 18, 11, 11, 11, 18],
     },
   ]);
 }
@@ -284,6 +292,9 @@ function versProspectEnregistre(e: EntrepriseScraped, importeLe: string, id: str
     statut: "non-contacte",
     source: e.source,
     urlSource: e.urlSource,
+    /* l'étoile « épinglé pour moi » posée dans les résultats de
+     * scraping SURVIT À L'IMPORT (demande de l'éditeur). */
+    epingle: e.epingle || undefined,
     importeLe,
   };
 }
@@ -415,7 +426,14 @@ export async function POST(req: NextRequest) {
      * d'un prospect — chaque coche est AUTO-ENREGISTRÉE dans
      * l'espace ET dans le classeur Excel GitHub (demande de
      * l'éditeur). L'écriture est mise en FILE pour ne jamais
-     * croiser deux commits GitHub sur le même fichier. */
+     * croiser deux commits GitHub sur le même fichier.
+     *
+     * ROBUSTESSE (correctif « Enregistrement impossible ») : si la
+     * relecture GitHub ne trouve pas le prospect — micro-panne 404
+     * intermittente de l'API Contents — on REJOUE la lecture une
+     * seconde fois après une courte pause AVANT de déclarer l'échec
+     * (un prospect affiché dans le tableau EXISTE : un « introuvable
+     * » traduit une lecture ratée, pas une disparition). */
     if (action === "suivi") {
       const id = typeof body?.id === "string" ? body.id : "";
       const champ = body?.champ === "contacte" || body?.champ === "converti" ? body.champ : "";
@@ -424,18 +442,54 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: false, error: "Suivi inconnu." }, { status: 422 });
       }
       await enfile(async () => {
+        for (let essai = 0; essai < 2; essai++) {
+          const classeur = await lireClasseur(true);
+          let trouve = false;
+          for (const lot of classeur.lots) {
+            const p = lot.prospects.find((x) => x.id === id);
+            if (p) {
+              if (champ === "contacte") {
+                p.contacte = valeur;
+                if (valeur) p.statut = "contacte";
+              } else {
+                p.converti = valeur;
+                if (valeur) p.statut = "converti";
+              }
+              trouve = true;
+              break;
+            }
+          }
+          if (trouve) {
+            await sauvegarderClasseur(classeur);
+            return;
+          }
+          if (essai === 0) {
+            await new Promise((r) => setTimeout(r, 800));
+            continue;
+          }
+          throw new Error("Prospect introuvable.");
+        }
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    /* --- ÉTOILE « ÉPINGLÉ POUR MOI » : bascule du favori d'un
+     * prospect (déposée depuis l'espace Prospects — celle des
+     * résultats de scraping voyage avec l'import). Même file
+     * d'écriture que le suivi. */
+    if (action === "epingle") {
+      const id = typeof body?.id === "string" ? body.id : "";
+      const valeur = Boolean(body?.valeur);
+      if (!id) {
+        return NextResponse.json({ ok: false, error: "Prospect introuvable." }, { status: 422 });
+      }
+      await enfile(async () => {
         const classeur = await lireClasseur(true);
         let trouve = false;
         for (const lot of classeur.lots) {
           const p = lot.prospects.find((x) => x.id === id);
           if (p) {
-            if (champ === "contacte") {
-              p.contacte = valeur;
-              if (valeur) p.statut = "contacte";
-            } else {
-              p.converti = valeur;
-              if (valeur) p.statut = "converti";
-            }
+            p.epingle = valeur || undefined;
             trouve = true;
             break;
           }
@@ -444,6 +498,57 @@ export async function POST(req: NextRequest) {
         await sauvegarderClasseur(classeur);
       });
       return NextResponse.json({ ok: true });
+    }
+
+    /* --- AJOUT MANUEL D'UN PROSPECT (demande de l'éditeur : « il
+     * doit avoir un bouton ajouter un prospect pour que nous
+     * soyons capables d'ajouter un prospect manuellement ») : le
+     * formulaire complet de l'espace (entreprise, dirigeant,
+     * email, téléphone, adresse, ville, pays, site web…) crée un
+     * LOT D'AJOUT d'un prospect — la DATE ET L'HEURE d'ajout sont
+     * reconnues par le système (l'horodatage du lot). */
+    if (action === "ajouter") {
+      const p = body?.prospect ?? body;
+      const nom = typeof p?.nom === "string" ? p.nom.trim().slice(0, 160) : "";
+      if (!nom) {
+        return NextResponse.json({ ok: false, error: "Le nom de l'entreprise est indispensable." }, { status: 422 });
+      }
+      const texte = (v: unknown, max = 300): string | undefined =>
+        typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined;
+      const siteWeb = texte(p.siteWeb);
+      const maintenant = new Date().toISOString();
+      const identifiant = `lot-${maintenant.replace(/[-:TZ.]/g, "").slice(0, 14)}`;
+      const prospect: ProspectEnregistre = {
+        id: `${identifiant}-001`,
+        nom,
+        niche: texte(p.niche, 160) ?? "",
+        dirigeant: texte(p.dirigeant),
+        email: texte(p.email, 200),
+        telephone: texte(p.telephone, 60),
+        adresse: texte(p.adresse),
+        localisation: texte(p.localisation, 120),
+        pays: texte(p.pays, 80),
+        siteWeb: siteWeb && !/^https?:\/\//i.test(siteWeb) ? `https://${siteWeb}` : siteWeb,
+        statut: "non-contacte",
+        source: "manuel",
+        epingle: Boolean(p.epingle) || undefined,
+        importeLe: maintenant,
+      };
+      const classeur = await lireClasseur(true);
+      /* le prospect rejoint un LOT « Ajout manuel » : la ligne
+       * d'en-tête du lot porte la date et l'heure d'ajout. */
+      classeur.lots.push({
+        id: identifiant,
+        importeLe: maintenant,
+        intitule: "Ajout manuel",
+        prospects: [prospect],
+      });
+      await sauvegarderClasseur(classeur);
+      return NextResponse.json({
+        ok: true,
+        prospect,
+        total: classeur.lots.reduce((s, l) => s + l.prospects.length, 0),
+      });
     }
 
     /* --- SIGNATURE : le prospect DEVIENT CLIENT — la modale a
@@ -490,7 +595,12 @@ export async function POST(req: NextRequest) {
           telephone: prospect.telephone,
           email: prospect.email,
           activite: prospect.niche || prospect.bio,
-          source: prospect.source ? `Prospection scraping ${prospect.source}` : "Prospection",
+          source:
+            prospect.source === "manuel"
+              ? "Ajout manuel"
+              : prospect.source
+                ? `Prospection scraping ${prospect.source}`
+                : "Prospection",
           siteWeb: prospect.siteWeb,
           devisNumero: devisNumero || undefined,
           statut: "nouveau",

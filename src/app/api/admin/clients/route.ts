@@ -106,7 +106,11 @@ export async function POST(req: NextRequest) {
         email: texte(c.email) || undefined,
         activite: texte(c.activite, 300) || undefined,
         source: texte(c.source) || undefined,
-        siteWeb: texte(c.siteWeb) || undefined,
+        siteWeb: texte(c.siteWeb, 300) || undefined,
+        /* le NOUVEAU SITE CRÉÉ pour ce client (vide tant que le site
+         * n'est pas livré) — champ distinct du site actuel (demande
+         * de l'éditeur). */
+        nouveauSiteWeb: texte(c.nouveauSiteWeb, 300) || undefined,
         devisNumero: texte(c.devisNumero) || undefined,
         statut: "nouveau",
         notes: texte(c.notes, 2000) || undefined,
@@ -138,6 +142,8 @@ export async function POST(req: NextRequest) {
         if (typeof c.activite === "string")
           client.activite = c.activite.trim().slice(0, 300) || undefined;
         if (typeof c.siteWeb === "string") client.siteWeb = c.siteWeb.trim().slice(0, 300) || undefined;
+        if (typeof c.nouveauSiteWeb === "string")
+          client.nouveauSiteWeb = c.nouveauSiteWeb.trim().slice(0, 300) || undefined;
         await sauvegarderClients(clients);
       });
       return NextResponse.json({ ok: true });

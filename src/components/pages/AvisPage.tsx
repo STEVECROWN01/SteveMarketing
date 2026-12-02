@@ -187,10 +187,6 @@ export function AvisPage() {
                     )}
                     Déposer mon avis
                   </button>
-                  <p className="mt-3 text-[11px] leading-relaxed text-[#c8c8c8]/60">
-                    Votre avis sera publié après une courte validation — les témoignages non
-                    validés n&apos;apparaissent jamais sur le site.
-                  </p>
                 </form>
               )}
             </Reveal>

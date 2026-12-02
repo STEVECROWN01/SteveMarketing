@@ -55,6 +55,9 @@ import {
 } from "@/lib/scraping/niches";
 import { PAYS_MONDE } from "@/lib/scraping/pays";
 import { indicatif } from "@/lib/scraping/drapeaux";
+/* Combos pays / villes partagés du back-office (mêmes dropdowns
+ * dans l'ajout manuel de prospect et de client). */
+import { ComboPays, ComboVilles, DrapeauPays, chargerVillesMonde, codeDuPays } from "./pays-villes";
 
 /**
  * ESPACE « SCRAPING » DU BACK-OFFICE.
@@ -185,146 +188,11 @@ function MenuChoixOutil({ outil, choisir }: { outil: Outil; choisir: (o: Outil) 
   );
 }
 
-/* DRAPEAU DU PAYS EN IMAGE (flagcdn) : les emojis drapeaux ne
- * s'affichent pas sous Windows. */
-function DrapeauPays({ code }: { code: string }) {
-  if (!/^[A-Za-z]{2}$/.test(code)) return null;
-  return (
-    <img
-      src={`https://flagcdn.com/w40/${code.toLowerCase()}.png`}
-      alt=""
-      width={20}
-      height={15}
-      loading="lazy"
-      className="h-[15px] w-[20px] shrink-0 rounded-[2px] object-cover"
-      aria-hidden="true"
-    />
-  );
-}
-
-/* Cache du fichier des villes du monde (chargé une seule fois). */
-let cacheVilles: Record<string, [string, number][]> | null = null;
-let promesseVilles: Promise<Record<string, [string, number][]> | null> | null = null;
-
-async function chargerVilles(): Promise<Record<string, [string, number][]> | null> {
-  if (cacheVilles) return cacheVilles;
-  if (!promesseVilles) {
-    promesseVilles = fetch("/villes-monde.json")
-      .then((r) => (r.ok ? (r.json() as Promise<Record<string, [string, number][]>>) : null))
-      .catch(() => null);
-  }
-  cacheVilles = await promesseVilles;
-  return cacheVilles;
-}
-
 /* ------------------------------------------------------------------
- * COMBO DES VILLES — la ville du pays choisi (recherche instantanée).
+ * COMBOS PAYS / VILLES + DRAPEAU — déplacés dans le module PARTAGÉ
+ * pays-villes.tsx (mêmes dropdowns pour l'ajout manuel d'un prospect
+ * et le formulaire client) : voir ce fichier.
  * ------------------------------------------------------------------ */
-function ComboVilles({
-  villes,
-  valeur,
-  onChange,
-  desactive,
-}: {
-  villes: [string, number][];
-  valeur: string;
-  onChange: (ville: string) => void;
-  desactive: boolean;
-}) {
-  const [ouvert, setOuvert] = useState(false);
-  const [recherche, setRecherche] = useState("");
-  const racine = useRef<HTMLDivElement>(null);
-  const { versLeHaut, hauteurMax } = usePositionMenu(ouvert, racine);
-
-  useEffect(() => {
-    function clicDehors(e: MouseEvent) {
-      if (racine.current && !racine.current.contains(e.target as Node)) setOuvert(false);
-    }
-    document.addEventListener("mousedown", clicDehors);
-    return () => document.removeEventListener("mousedown", clicDehors);
-  }, []);
-
-  const correspondances = useMemo(() => {
-    const q = recherche.trim().toLowerCase();
-    if (!q) return villes.slice(0, 80);
-    return villes.filter((v) => v[0].toLowerCase().includes(q)).slice(0, 80);
-  }, [recherche, villes]);
-
-  if (desactive) {
-    return (
-      <select className={`${styleInput} opacity-50`} disabled value="">
-        <option value="">Choisissez d&apos;abord le pays</option>
-      </select>
-    );
-  }
-  return (
-    <div className="relative" ref={racine}>
-      <button
-        type="button"
-        onClick={() => setOuvert((v) => !v)}
-        className={`${styleInput} flex cursor-pointer items-center justify-between gap-2 text-left`}
-        aria-haspopup="listbox"
-        aria-expanded={ouvert}
-        aria-label="Ville du pays choisi"
-      >
-        <span className="truncate">{valeur ? valeur : "Toutes les villes (pays entier)"}</span>
-        <ChevronDown className={`h-4 w-4 shrink-0 text-[#c8c8c8] transition-transform ${ouvert ? "rotate-180" : ""}`} aria-hidden="true" />
-      </button>
-      {ouvert ? (
-        <div
-          className={`absolute z-40 w-full rounded-xl border border-[#e4e4e4]/15 bg-[#1c1c1c] shadow-[0_18px_50px_rgba(0,0,0,0.55)] ${versLeHaut ? "bottom-full mb-2" : "mt-2"}`}
-        >
-          <div className="border-b border-[#e4e4e4]/10 p-2">
-            <input
-              className="w-full rounded-lg border border-[#e4e4e4]/18 bg-[#232323] px-3 py-2 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:border-[#e4e4e4] focus:outline-none"
-              value={recherche}
-              onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Rechercher une ville…"
-              autoFocus
-            />
-          </div>
-          <ul role="listbox" className="scroll-slim overflow-y-auto py-1" style={{ maxHeight: hauteurMax }}>
-            <li>
-              <button
-                type="button"
-                className="w-full cursor-pointer px-3.5 py-2 text-left text-sm text-[#c8c8c8] hover:bg-[#e4e4e4]/8 hover:text-white"
-                onClick={() => {
-                  onChange("");
-                  setOuvert(false);
-                }}
-              >
-                Toutes les villes (pays entier)
-              </button>
-            </li>
-            {correspondances.map(([nom, population]) => (
-              <li key={nom}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={valeur === nom}
-                  className="flex w-full cursor-pointer items-baseline justify-between gap-2 px-3.5 py-2 text-left text-sm text-white hover:bg-[#e4e4e4]/8"
-                  onClick={() => {
-                    onChange(nom);
-                    setOuvert(false);
-                    setRecherche("");
-                  }}
-                >
-                  <span>{nom}</span>
-                  <span className="shrink-0 text-[10px] text-[#c8c8c8]/60">
-                    {population.toLocaleString("fr-FR")} hab.
-                  </span>
-                </button>
-              </li>
-            ))}
-            {correspondances.length === 0 ? (
-              <li className="px-3.5 py-3 text-sm text-[#c8c8c8]/70">Aucune ville de ce nom.</li>
-            ) : null}
-          </ul>
-        </div>
-      ) : null}
-    </div>
-  );
-}
 
 /** Bouton du filtre « site web ». */
 function BoutonFiltreSite({
@@ -372,132 +240,27 @@ function BoutonFiltreSite({
   );
 }
 
-/* ------------------------------------------------------------------
- * COMBO DES PAYS — dropdown RECHERCHABLE.
- * ------------------------------------------------------------------ */
-function ComboPays({
-  valeur,
-  onChange,
-}: {
-  valeur: string;
-  onChange: (pays: string) => void;
-}) {
-  const [ouvert, setOuvert] = useState(false);
-  const [recherche, setRecherche] = useState("");
-  const racine = useRef<HTMLDivElement>(null);
-  const { versLeHaut, hauteurMax } = usePositionMenu(ouvert, racine);
-
-  useEffect(() => {
-    function clicDehors(e: MouseEvent) {
-      if (racine.current && !racine.current.contains(e.target as Node)) setOuvert(false);
-    }
-    document.addEventListener("mousedown", clicDehors);
-    return () => document.removeEventListener("mousedown", clicDehors);
-  }, []);
-
-  const correspondances = useMemo(() => {
-    const q = recherche.trim().toLowerCase();
-    if (!q) return PAYS_MONDE.slice(0, 80);
-    return PAYS_MONDE.filter((p) => p.nom.toLowerCase().includes(q)).slice(0, 80);
-  }, [recherche]);
-
-  return (
-    <div className="relative" ref={racine}>
-      <button
-        type="button"
-        onClick={() => setOuvert((v) => !v)}
-        className={`${styleInput} flex cursor-pointer items-center justify-between gap-2 text-left`}
-        aria-haspopup="listbox"
-        aria-expanded={ouvert}
-        aria-label="Pays des entreprises"
-      >
-        <span className="flex min-w-0 flex-1 items-center gap-2">
-          {valeur ? (
-            <>
-              <DrapeauPays code={PAYS_MONDE.find((p) => p.nom === valeur)?.code ?? ""} />
-              <span className="truncate">{valeur}</span>
-              <span className="shrink-0 text-[11px] text-[#c8c8c8]/70">
-                ({indicatif(PAYS_MONDE.find((p) => p.nom === valeur)?.code ?? "")})
-              </span>
-            </>
-          ) : (
-            "Choisir un pays…"
-          )}
-        </span>
-        <ChevronDown className={`h-4 w-4 shrink-0 text-[#c8c8c8] transition-transform ${ouvert ? "rotate-180" : ""}`} aria-hidden="true" />
-      </button>
-      {ouvert ? (
-        <div
-          className={`absolute z-40 w-full rounded-xl border border-[#e4e4e4]/15 bg-[#1c1c1c] shadow-[0_18px_50px_rgba(0,0,0,0.55)] ${versLeHaut ? "bottom-full mb-2" : "mt-2"}`}
-        >
-          <div className="border-b border-[#e4e4e4]/10 p-2">
-            <input
-              className="w-full rounded-lg border border-[#e4e4e4]/18 bg-[#232323] px-3 py-2 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:border-[#e4e4e4] focus:outline-none"
-              value={recherche}
-              onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Rechercher un pays…"
-              autoFocus
-            />
-          </div>
-          <ul role="listbox" className="scroll-slim overflow-y-auto py-1" style={{ maxHeight: hauteurMax }}>
-            <li>
-              <button
-                type="button"
-                className="w-full cursor-pointer px-3.5 py-2 text-left text-sm text-[#c8c8c8] hover:bg-[#e4e4e4]/8 hover:text-white"
-                onClick={() => {
-                  onChange("");
-                  setOuvert(false);
-                  setRecherche("");
-                }}
-              >
-                Choisir un pays… (effacer)
-              </button>
-            </li>
-            {correspondances.map((p) => (
-              <li key={p.code}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={valeur === p.nom}
-                  className="flex w-full cursor-pointer items-baseline justify-between gap-2 px-3.5 py-2 text-left text-sm text-white hover:bg-[#e4e4e4]/8"
-                  onClick={() => {
-                    onChange(p.nom);
-                    setOuvert(false);
-                    setRecherche("");
-                  }}
-                >
-                  <span className="flex min-w-0 flex-1 items-center gap-2">
-                    <DrapeauPays code={p.code} />
-                    <span className="truncate">{p.nom}</span>
-                  </span>
-                  <span className="shrink-0 text-[10px] text-[#c8c8c8]/60">({indicatif(p.code)})</span>
-                </button>
-              </li>
-            ))}
-            {correspondances.length === 0 ? (
-              <li className="px-3.5 py-3 text-sm text-[#c8c8c8]/70">Aucun pays de ce nom.</li>
-            ) : null}
-          </ul>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 /** une ligne de résultat : les cases de sélection n'apparaissent
- * qu'en MODE SÉLECTION ; « Voir détails » ouvre la MODALE. */
+ * qu'en MODE SÉLECTION ; « Voir détails » ouvre la MODALE ; l'ÉTOILE
+ * « épinglé pour moi » (demande de l'éditeur : « on doit pouvoir
+ * marquer un prospect avec une étoile sous forme de favori —
+ * lorsqu'on le marque et qu'on l'importe, même après importation
+ * dans l'espace de prospects, ça doit être toujours dans cet
+ * état-là ») survit à l'import. */
 function CarteEntreprise({
   entreprise,
   selectionnee,
   onSelection,
   modeSelection,
   onVoirDetails,
+  onEpingle,
 }: {
   entreprise: EntrepriseScraped;
   selectionnee: boolean;
   onSelection: (v: boolean) => void;
   modeSelection: boolean;
   onVoirDetails: () => void;
+  onEpingle: () => void;
 }) {
   return (
     <Carte className="overflow-hidden">
@@ -523,6 +286,21 @@ function CarteEntreprise({
         ) : null}
         <div className="min-w-[200px] flex-1">
           <div className="flex flex-wrap items-center gap-2">
+            {/* L'ÉTOILE « épinglé pour moi » — avant le nom ; elle
+                voyage avec le prospect à l'import. */}
+            <button
+              type="button"
+              onClick={onEpingle}
+              aria-pressed={Boolean(entreprise.epingle)}
+              aria-label={entreprise.epingle ? `Retirer l'étoile de ${entreprise.nom}` : `Épingler ${entreprise.nom} (favori)`}
+              title={entreprise.epingle ? "Épinglé — cliquer pour retirer l'étoile" : "Épingler ce prospect (favori)"}
+              className="shrink-0 cursor-pointer rounded p-0.5 transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <Star
+                className={`h-4 w-4 ${entreprise.epingle ? "fill-[#f5b700] text-[#f5b700]" : "text-[#c8c8c8]/65 hover:text-[#f5b700]"}`}
+                aria-hidden="true"
+              />
+            </button>
             <p className="font-medium text-white">{entreprise.nom}</p>
             {entreprise.siteWebPresent ? (
               <Pastille ton="valide">Site web</Pastille>
@@ -652,7 +430,7 @@ export function EspaceScraping({
   /* Charge les villes du monde dès que l'outil Google Maps est actif. */
   useEffect(() => {
     if (outil === "google-maps" && !villesChargees) {
-      void chargerVilles().then(() => setVillesChargees(true));
+      void chargerVillesMonde().then(() => setVillesChargees(true));
     }
   }, [outil, villesChargees]);
 
@@ -696,8 +474,8 @@ export function EspaceScraping({
       setVilles([]);
       return;
     }
-    const codePays = PAYS_MONDE.find((p) => p.nom === pays)?.code ?? "";
-    void chargerVilles().then((data) => {
+    const codePays = codeDuPays(pays);
+    void chargerVillesMonde().then((data) => {
       setVilles(data?.[codePays] ?? []);
     });
     setVille("");
@@ -1255,6 +1033,20 @@ async function importer() {
                 }
                 modeSelection={modeSelection}
                 onVoirDetails={() => setDetailEntreprise(e)}
+                /* L'ÉTOILE bascule DANS LES RÉSULTATS : l'état voyage
+                 * avec le prospect à l'import (demande de l'éditeur). */
+                onEpingle={() =>
+                  setResultats((r) =>
+                    r
+                      ? {
+                          ...r,
+                          entreprises: r.entreprises.map((x, j) =>
+                            j === i ? { ...x, epingle: !x.epingle } : x,
+                          ),
+                        }
+                      : r,
+                  )
+                }
               />
             ))
           )}

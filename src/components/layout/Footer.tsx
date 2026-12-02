@@ -4,6 +4,7 @@ import React from "react";
 import { useRouter } from "@/components/router-context";
 import { ASSETS, SITE } from "@/lib/site";
 import { Reveal } from "@/components/motion/Reveal";
+import { Star } from "lucide-react";
 import {
   EmailBrandIcon,
   LinkedInBrandIcon,
@@ -13,6 +14,12 @@ import {
    colonnes de liens (constantes module-level) sont enveloppés AU
    RENDU pour rester réactifs à la langue. */
 import { useT } from "@/i18n";
+/* La note et le LIEN D'AVIS GOOGLE du hero et du pied de page : si
+ * GOOGLE_AVIS_URL est configuré, le bouton du footer y mène
+ * directement (demande de l'éditeur : « quand le lien sera
+ * disponible, on va remplacer ça dans le bouton du footer ») —
+ * sinon il ouvre la page « Laisser un avis » du site. */
+import { useResumeAvis } from "@/lib/avis/client";
 
 /** Liens de la colonne « Services ». « Conception de site web » et
  * « Refonte de site web » sont présentées par la section « services »
@@ -87,6 +94,10 @@ const FOOTER_LINK_CLASS =
 export function Footer() {
   const router = useRouter();
   const { t, tf } = useT();
+  const { resume } = useResumeAvis();
+  /* Le bouton « avis » du pied de page : vers la fiche Google quand
+   * le lien est configuré, sinon vers la page « Laisser un avis ». */
+  const lienAvis = resume.lienGoogle ?? null;
 
   const go = (e: React.MouseEvent, key: string, section?: string) => {
     e.preventDefault();
@@ -179,6 +190,45 @@ export function Footer() {
               <p className="mt-5 max-w-[294px] text-sm leading-relaxed text-[#c8c8c8]">
                 {t("Votre activité mérite un site web qui travaille pour vous.")}
               </p>
+
+              {/* ---------- L'invitation à laisser un avis ----------
+                  (demande de l'éditeur : sous la phrase ci-dessus, une
+                  toute petite ligne de séparation avec NOTRE effet de
+                  fondu — la même que les séparateurs du site, fondu à
+                  gauche et à droite — puis une courte phrase suivie
+                  d'un petit bouton : le client qui a déjà travaillé
+                  avec Stevens est invité à laisser un avis sur la page
+                  dédiée ; dès que le lien d'avis Google sera configuré
+                  (GOOGLE_AVIS_URL), le bouton y mènera directement. */}
+              <div
+                aria-hidden="true"
+                className="mt-4 h-px w-[130px] bg-gradient-to-r from-transparent via-white/40 to-transparent"
+              />
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <p className="text-[13px] leading-relaxed text-[#c8c8c8]">
+                  {t("Vous avez déjà travaillé avec moi ?")}
+                </p>
+                {lienAvis ? (
+                  <a
+                    href={lienAvis}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[#e4e4e4]/30 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:border-[#e4e4e4] hover:bg-[#e4e4e4] hover:text-[#1c1c1c]"
+                  >
+                    <Star className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t("Laisser un avis Google")}
+                  </a>
+                ) : (
+                  <a
+                    href={FOOTER_LINK_PAGES.avis}
+                    onClick={(e) => go(e, "avis")}
+                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[#e4e4e4]/30 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:border-[#e4e4e4] hover:bg-[#e4e4e4] hover:text-[#1c1c1c]"
+                  >
+                    <Star className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t("Laisser un avis")}
+                  </a>
+                )}
+              </div>
             </div>
 
             {/* ---------- Colonnes de menus ---------- */}

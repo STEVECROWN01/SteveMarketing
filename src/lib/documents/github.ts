@@ -248,7 +248,20 @@ export async function deleteDocument(id: string): Promise<void> {
  * ------------------------------------------------------------------ */
 
 /** Enregistre (crée ou met à jour) un fichier du dépôt privé.
- * `contenuBase64` SANS préfixe data:. */
+ * `contenuBase64` SANS préfixe data:.
+ *
+ * ROBUSTESSE (bug « Enregistrement impossible » signalé par
+ * l'éditeur sur les coches de suivi des prospects) : l'aller-retour
+ * « lire le SHA → écrire » peut échouer de deux façons côté GitHub —
+ * - 422 « sha wasn't supplied » : le GET du SHA a raté (micro-panne
+ *   404 intermittente documentée plus haut) alors que le fichier
+ *   EXISTE, l'écriture part donc sans SHA ;
+ * - 409 « conflict » : le fichier a changé entre le GET et le PUT
+ *   (deux invocations serveur concurrentes — sur Vercel la file
+ *   d'écriture du processus ne sérialise pas forcément tout).
+ * Dans les deux cas on RECOMMENCE l'aller-retour complet (SHA NEUF
+ * puis PUT) jusqu'à DEUX fois, avec une courte pause — l'écriture
+ * finit par passer au lieu d'un échec sec devant l'éditeur. */
 export async function enregistrerFichier(
   chemin: string,
   contenuBase64: string,
@@ -258,19 +271,26 @@ export async function enregistrerFichier(
   const { repo, branch } = getConfig();
   const url = `/repos/${repo}/contents/${chemin}`;
 
-  const existant = await gh(`${url}?ref=${encodeURIComponent(branch)}`);
-  const sha = existant.ok ? ((await existant.json()) as { sha?: string }).sha : undefined;
+  for (let essai = 0; essai < 3; essai++) {
+    const existant = await gh(`${url}?ref=${encodeURIComponent(branch)}`);
+    const sha = existant.ok ? ((await existant.json()) as { sha?: string }).sha : undefined;
 
-  const res = await gh(url, {
-    method: "PUT",
-    body: JSON.stringify({
-      message,
-      content: contenuBase64,
-      branch,
-      ...(sha ? { sha } : {}),
-    }),
-  });
-  if (!res.ok) {
+    const res = await gh(url, {
+      method: "PUT",
+      body: JSON.stringify({
+        message,
+        content: contenuBase64,
+        branch,
+        ...(sha ? { sha } : {}),
+      }),
+    });
+    if (res.ok) return;
+    /* Conflit de SHA (409) ou SHA manquant (422) : on retente avec
+     * un SHA rafraîchi — les autres erreurs sont définitives. */
+    if ((res.status === 409 || res.status === 422) && essai < 2) {
+      await new Promise((r) => setTimeout(r, 650 * (essai + 1)));
+      continue;
+    }
     const texte = await res.text().catch(() => "");
     throw new Error(`GitHub (enregistrement fichier) : ${res.status} ${texte.slice(0, 200)}`);
   }

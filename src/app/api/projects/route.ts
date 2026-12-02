@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listerProjetsAdmin, versPublic, isStorageConfigured, lireSupprimesSite } from "@/lib/portfolio/stockage";
+import { listerProjetsAdmin, versPublic, isStorageConfigured, lireSupprimesSite, lireHero } from "@/lib/portfolio/stockage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,13 +14,20 @@ export const dynamic = "force-dynamic";
  * BROUILLONS sont exclus. Si le stockage n'est pas configuré ou
  * inaccessible, la réponse est une liste VIDE (le site retombe sur
  * ses quatre projets statiques — jamais de page cassée).
+ *
+ * `hero` : le réglage des DEUX MOCKUPS ÉPINGLÉS du hero de l'accueil
+ * (identifiants des projets choisis depuis l'espace Portfolio —
+ * null si jamais configuré : le hero garde son réglage d'origine).
  */
 export async function GET() {
   if (!isStorageConfigured()) {
-    return NextResponse.json({ ok: true, projets: [] });
+    return NextResponse.json({ ok: true, projets: [], hero: null });
   }
   try {
-    const projets = await listerProjetsAdmin();
+    const [projets, hero] = await Promise.all([
+      listerProjetsAdmin(),
+      lireHero().catch(() => null),
+    ]);
     /* `statiquesMasques` : identifiants des réalisations
      * STATIQUES retirées du site (supprimées définitivement, ou
      * converties en brouillon) : le site public ne les affiche plus. */
@@ -32,9 +39,10 @@ export async function GET() {
       ok: true,
       projets: projets.filter((p) => p.statut === "publie").map(versPublic),
       statiquesMasques: Array.from(new Set([...supprimes, ...convertisBrouillons])),
+      hero,
     });
   } catch (e) {
     console.warn("[projects] liste impossible :", e instanceof Error ? e.message : e);
-    return NextResponse.json({ ok: true, projets: [], statiquesMasques: [] });
+    return NextResponse.json({ ok: true, projets: [], statiquesMasques: [], hero: null });
   }
 }

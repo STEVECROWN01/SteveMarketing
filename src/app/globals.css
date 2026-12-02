@@ -381,6 +381,17 @@ html.hoverable .media-group:where(:hover, :focus-within) .mono-locked > img,
 html.hoverable .media-group:where(:hover, :focus-within) .mono-locked > .media-fill {
   filter: grayscale(1);
 }
+/* Correctif du 02/12 (demande de l'éditeur : « sur mobile, sur tous
+   les appareils, peu importe l'appareil, ça ne doit JAMAIS révéler
+   sa vraie couleur, au survol ni au clic ») : l'appui tactile posait
+   .couleur-active sur l'enveloppe — règle PLUS SPÉCIFIQUE que les
+   verrous ci-dessus, la couleur passait donc AU TAP. Ce sélecteur
+   (3 classes) gagne à coup sûr : l'image verrouillée reste en noir
+   et blanc MÊME après un appui. */
+.mono-media.mono-locked.couleur-active > img,
+.mono-media.mono-locked.couleur-active > .media-fill {
+  filter: grayscale(1);
+}
 
 /* ---------- Variante .mono-pin : noir et blanc PERMANENT,
    couleur révélée au survol ----------

@@ -8,15 +8,18 @@ import {
   ExternalLink,
   Image as ImageIcon,
   Loader2,
+  Monitor,
   Pencil,
+  Pin,
   Plus,
   RefreshCw,
-  Trash2,
   Search,
+  Smartphone,
+  Trash2,
   Eye,
   EyeOff,
 } from "lucide-react";
-import { AnneauProgression, BoutonAction, BoutonIcone, Carte, Champ, ModaleConfirmation, Pastille, styleInput, TitreSection } from "./elements";
+import { AnneauProgression, BoutonAction, BoutonActualiser, BoutonIcone, Carte, Champ, ModaleConfirmation, ModaleContenu, Pastille, styleInput, TitreSection } from "./elements";
 import type { ProjetAdmin, ImageProjet } from "@/lib/portfolio/types";
 /* l'espace portfolio ne doit JAMAIS être
    vide : les projets STATIQUES du site (ceux en ligne actuellement)
@@ -772,6 +775,17 @@ export function GestionPortfolio({
    * menu est ce que la liste affiche. */
   const [filtreStatut, setFiltreStatut] = useState<"tous" | "publie" | "brouillon">("tous");
 
+  /* LES MOCKUPS ÉPINGLÉS DU HERO DE L'ACCUEIL : réglage lu avec la
+   * liste (portfolio-site/hero.json) et modifié par la modale
+   * « Épingler au hero » de chaque projet PUBLIÉ (demande de
+   * l'éditeur : choisir le projet du mockup ORDINATEUR et/ou
+   * SMARTPHONE du hero). `null` = réglage d'origine (AFRIBAYIT). */
+  const [hero, setHero] = useState<{ desktop: string | null; mobile: string | null } | null>(null);
+  const [epingleHero, setEpingleHero] = useState<
+    { id: string; nom: string; bureau: boolean; mobile: boolean; avecMobile: boolean } | null
+  >(null);
+  const [epingleHeroEnCours, setEpingleHeroEnCours] = useState(false);
+
   const charger = useCallback(
     async (silencieux = false) => {
       /* silencieux : la liste reste AFFICHÉE pendant le
@@ -790,8 +804,13 @@ export function GestionPortfolio({
         if (res.ok && data?.ok) {
           const liste = (data.projets ?? []) as ProjetAdmin[];
           const supprimes = Array.isArray(data.siteSupprimes) ? (data.siteSupprimes as string[]) : [];
+          const heroLu =
+            data.hero && typeof data.hero === "object"
+              ? (data.hero as { desktop: string | null; mobile: string | null })
+              : null;
           setProjets(liste);
           setSiteSupprimes(supprimes);
+          setHero(heroLu);
           /* la mémoire du module suit : l'espace se rouvrira
            * instantanément. */
           cacheProjets = { projets: liste, siteSupprimes: supprimes };
@@ -862,6 +881,45 @@ export function GestionPortfolio({
     },
     [onSupprimeProjet],
   );
+
+  /** CONFIRME L'ÉPINGLAGE AU HERO : ce projet devient le mockup
+   * ORDINATEUR et/ou SMARTPHONE de l'accueil — le site public se met
+   * à jour dès la confirmation (annuler ne change rien). */
+  async function confirmerEpingleHero() {
+    if (!epingleHero || epingleHeroEnCours) return;
+    setEpingleHeroEnCours(true);
+    try {
+      const res = await fetch("/api/admin/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "hero",
+          id: epingleHero.id,
+          bureau: epingleHero.bureau,
+          mobile: epingleHero.mobile,
+        }),
+      });
+      if (res.status === 401) {
+        sessionExpiree();
+        return;
+      }
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        toast({ title: "Épinglage impossible", description: data?.error ?? "Réessayez.", variant: "destructive" });
+        return;
+      }
+      setHero(data.hero as { desktop: string | null; mobile: string | null });
+      toast({
+        title: "Mockups du hero mis à jour",
+        description: `« ${epingleHero.nom} » est épinglé${epingleHero.bureau && epingleHero.mobile ? " aux deux appareils" : epingleHero.bureau ? " au mockup ordinateur" : " au mockup smartphone"} du hero du site.`,
+      });
+      setEpingleHero(null);
+    } catch {
+      toast({ title: "Épinglage indisponible", description: "Le serveur n'a pas répondu.", variant: "destructive" });
+    } finally {
+      setEpingleHeroEnCours(false);
+    }
+  }
 
   async function enregistrer(projet: ProjetAdmin, statut: "brouillon" | "publie") {
     const corps = {
@@ -1192,10 +1250,7 @@ export function GestionPortfolio({
           />
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <BoutonAction onClick={() => void charger(false)} disabled={chargement} titre="Actualiser la liste">
-            <RefreshCw className={`h-4 w-4 ${chargement ? "animate-spin" : ""}`} aria-hidden="true" />
-            Actualiser
-          </BoutonAction>
+          <BoutonActualiser onClick={() => void charger(false)} enCours={chargement} titre="Actualiser la liste" />
           <BoutonAction
             variant="principal"
             onClick={() => setEnCreation(true)}
@@ -1286,6 +1341,27 @@ export function GestionPortfolio({
                     onClick={() => router.navigate("projet", projet.id)}
                   >
                     <Eye className="h-4 w-4" />
+                  </BoutonIcone>
+                ) : null}
+                {projet.statut === "publie" ? (
+                  /* ÉPINGLER AU HERO : ce projet devient le mockup
+                     ordinateur et/ou smartphone de l'accueil (demande
+                     de l'éditeur) — le bouton est mis en avant quand
+                     le projet est déjà épinglé. */
+                  <BoutonIcone
+                    titre="Épingler dans le hero du site (mockups de l'accueil)"
+                    ton={hero && (hero.desktop === projet.id || hero.mobile === projet.id) ? "valide" : "neutre"}
+                    onClick={() =>
+                      setEpingleHero({
+                        id: projet.id,
+                        nom: projet.nom,
+                        bureau: hero?.desktop === projet.id,
+                        mobile: hero?.mobile === projet.id,
+                        avecMobile: Boolean(projet.mobile),
+                      })
+                    }
+                  >
+                    <Pin className="h-4 w-4" />
                   </BoutonIcone>
                 ) : null}
                 <BoutonIcone
@@ -1419,6 +1495,21 @@ export function GestionPortfolio({
                   <Eye className="h-4 w-4" />
                 </BoutonIcone>
                 <BoutonIcone
+                  titre="Épingler dans le hero du site (mockups de l'accueil)"
+                  ton={hero && (hero.desktop === projet.id || hero.mobile === projet.id) ? "valide" : "neutre"}
+                  onClick={() =>
+                    setEpingleHero({
+                      id: projet.id,
+                      nom: projet.name,
+                      bureau: (hero ?? { desktop: "afribayit", mobile: null }).desktop === projet.id,
+                      mobile: (hero ?? { desktop: null, mobile: "afribayit" }).mobile === projet.id,
+                      avecMobile: true,
+                    })
+                  }
+                >
+                  <Pin className="h-4 w-4" />
+                </BoutonIcone>
+                <BoutonIcone
                   titre="Modifier cette réalisation (elle devient administrée)"
                   onClick={() => void modifierRealisationSite(projet)}
                   disabled={conversionEnCours === projet.id}
@@ -1458,6 +1549,117 @@ export function GestionPortfolio({
             : null}
         </div>
       )}
+
+      {/* ---------- MODALE : ÉPINGLER AU HERO DU SITE ----------
+          (demande de l'éditeur : « un bouton sous forme d'icône sur
+          les projets publiés ; lorsqu'on clique, un modal va
+          s'ouvrir et c'est dans ce modal qu'on pourra configurer si
+          on veut choisir ce projet comme le mockup du hero —
+          ordinateur, smartphone, ou les deux. On peut cocher et puis
+          confirmer, et ce sera changé sur le site ; ou annuler »). */}
+      <ModaleContenu
+        ouvert={epingleHero !== null}
+        titre="Épingler au hero du site"
+        sousTitre={
+          epingleHero
+            ? `« ${epingleHero.nom} » — les mockups épinglés sur le portrait de la page d'accueil.`
+            : undefined
+        }
+        onClose={() => setEpingleHero(null)}
+        large="max-w-lg"
+        pied={
+          <>
+            <BoutonAction onClick={() => setEpingleHero(null)} disabled={epingleHeroEnCours}>
+              Annuler
+            </BoutonAction>
+            <BoutonAction
+              variant="principal"
+              onClick={() => void confirmerEpingleHero()}
+              disabled={epingleHeroEnCours || (!epingleHero?.bureau && !epingleHero?.mobile)}
+            >
+              {epingleHeroEnCours ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Pin className="h-4 w-4" aria-hidden="true" />}
+              Confirmer
+            </BoutonAction>
+          </>
+        }
+      >
+        <p className="text-sm leading-relaxed text-[#c8c8c8]">
+          Cochez le(s) appareil(s) dont ce projet deviendra le mockup épinglé du hero : il remplacera
+          le projet actuel sur chacun. La confirmation modifie le site immédiatement — annuler ne
+          change rien.
+        </p>
+        <div className="mt-4 grid gap-2.5">
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={epingleHero?.bureau ?? false}
+            onClick={() => setEpingleHero((e) => (e ? { ...e, bureau: !e.bureau } : e))}
+            className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors ${
+              epingleHero?.bureau
+                ? "border-[#22c55e]/60 bg-[#22c55e]/10"
+                : "border-[#e4e4e4]/12 bg-[#1c1c1c] hover:border-[#e4e4e4]/35"
+            }`}
+          >
+            <Monitor className="h-5 w-5 shrink-0 text-[#e4e4e4]" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium text-white">Mockup ORDINATEUR du hero</span>
+              <span className="block text-xs text-[#c8c8c8]">le navigateur épinglé en bas à gauche du portrait</span>
+            </span>
+            <span
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border"
+              style={{
+                borderColor: epingleHero?.bureau ? "#22c55e" : "rgba(228,228,228,0.35)",
+                backgroundColor: epingleHero?.bureau ? "#22c55e" : "transparent",
+              }}
+            >
+              {epingleHero?.bureau ? <Check className="h-3.5 w-3.5 text-[#0b2b17]" strokeWidth={3} aria-hidden="true" /> : null}
+            </span>
+          </button>
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={epingleHero?.mobile ?? false}
+            disabled={!epingleHero?.avecMobile}
+            onClick={() => setEpingleHero((e) => (e ? { ...e, mobile: !e.mobile } : e))}
+            className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors ${
+              !epingleHero?.avecMobile
+                ? "cursor-not-allowed border-[#e4e4e4]/8 bg-[#1c1c1c] opacity-50"
+                : epingleHero?.mobile
+                  ? "cursor-pointer border-[#22c55e]/60 bg-[#22c55e]/10"
+                  : "cursor-pointer border-[#e4e4e4]/12 bg-[#1c1c1c] hover:border-[#e4e4e4]/35"
+            }`}
+            title={epingleHero?.avecMobile ? undefined : "Ce projet n'a pas de capture mobile"}
+          >
+            <Smartphone className="h-5 w-5 shrink-0 text-[#e4e4e4]" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium text-white">Mockup SMARTPHONE du hero</span>
+              <span className="block text-xs text-[#c8c8c8]">
+                {epingleHero?.avecMobile
+                  ? "le téléphone épinglé en haut à droite du portrait"
+                  : "aucune capture mobile pour ce projet"}
+              </span>
+            </span>
+            <span
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border"
+              style={{
+                borderColor: epingleHero?.mobile ? "#22c55e" : "rgba(228,228,228,0.35)",
+                backgroundColor: epingleHero?.mobile ? "#22c55e" : "transparent",
+              }}
+            >
+              {epingleHero?.mobile ? <Check className="h-3.5 w-3.5 text-[#0b2b17]" strokeWidth={3} aria-hidden="true" /> : null}
+            </span>
+          </button>
+        </div>
+        {hero && (hero.desktop || hero.mobile) ? (
+          <p className="mt-3 text-[11px] leading-relaxed text-[#c8c8c8]/60">
+            Réglage actuel du hero : ordinateur — {hero.desktop ?? "origine"} · smartphone — {hero.mobile ?? "origine"}.
+          </p>
+        ) : (
+          <p className="mt-3 text-[11px] leading-relaxed text-[#c8c8c8]/60">
+            Réglage actuel du hero : AFRIBAYIT aux deux appareils (réglage d'origine).
+          </p>
+        )}
+      </ModaleContenu>
 
       {/* MODALE DE CONFIRMATION PERSONNALISÉE pour la
           suppression d'un projet du portfolio. */}

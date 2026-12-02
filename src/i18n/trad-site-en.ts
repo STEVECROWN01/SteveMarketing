@@ -313,6 +313,16 @@ export const TRAD_SITE: Record<string, string> = {
   "Introduction — Stevens Akpovi, conception de sites web orientés conversion": "Introduction — Stevens Akpovi, conversion-focused website design",
   "Aperçu du site {name} — plateforme immobilière": "Preview of the {name} website — real estate platform",
   "Aperçu mobile du site {name}": "Mobile preview of the {name} website",
+  /* Le mockup ORDINATEUR épinglé du hero — même forme que la version
+   * mobile, le projet est configurable depuis le back-office. */
+  "Aperçu du site {name}": "Preview of the {name} website",
+  /* L'invitation à laisser un avis du pied de page (phrase + petit
+   * bouton sous la mention de marque, après le petit séparateur
+   * fondu) — le bouton mène à la page « Laisser un avis » tant que
+   * le lien d'avis Google n'est pas configuré. */
+  "Vous avez déjà travaillé avec moi ?": "Already worked with me?",
+  "Laisser un avis": "Leave a review",
+  "Laisser un avis Google": "Leave a Google review",
   "Portrait professionnel de Stevens Akpovi, concepteur de sites web": "Professional portrait of Stevens Akpovi, website designer",
   "Espace de travail de Stevens Akpovi — conception web en situation réelle": "Stevens Akpovi's workspace — web design in real conditions",
   "Illustration : croissance de l'activité grâce à une présence professionnelle en ligne": "Illustration: business growth through a professional online presence",

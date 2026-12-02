@@ -210,3 +210,71 @@ export function versPublic(p: ProjetAdmin): ProjetPublic {
     ajouteLe: p.createdAt,
   };
 }
+
+/* ------------------------------------------------------------------
+ * LES DEUX MOCKUPS ÉPINGLÉS DU HERO DE L'ACCUEIL — configurables
+ * depuis l'espace Portfolio du back-office (demande de l'éditeur :
+ * « à partir de l'espace portfolio du back-office je peux définir le
+ * mockup du site qui sera affiché au niveau des mockups épinglés du
+ * hero » : un projet publié peut devenir le mockup ORDINATEUR, le
+ * mockup SMARTPHONE, ou LES DEUX).
+ *
+ * Stockage : portfolio-site/hero.json — { desktop, mobile }, les
+ * identifiants des projets choisis (projets ADMIN publiés OU
+ * réalisations statiques du code du site, ex. « afribayit »). Fichier
+ * ABSENT = réglage d'origine (AFRIBAYIT aux deux appareils) — le
+ * hero public n'a jamais de trou.
+ * ------------------------------------------------------------------ */
+
+/** Le réglage des mockups épinglés du hero (null si jamais configuré). */
+export type HeroEpinglage = {
+  desktop: string | null;
+  mobile: string | null;
+};
+
+/** Lit le réglage des mockups du hero (null si jamais configuré). */
+export async function lireHero(): Promise<HeroEpinglage | null> {
+  if (!isStorageConfigured()) return null;
+  const { repo, branch } = getConfigStockage();
+  const res = await gh(
+    `/repos/${repo}/contents/${DOSSIER_SITE}/hero.json?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
+  );
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GitHub (lecture hero) : ${res.status}`);
+  const data = (await res.json()) as { content?: string; encoding?: string };
+  if (!data.content) return null;
+  try {
+    const json = JSON.parse(
+      Buffer.from(data.content, data.encoding === "base64" ? "base64" : "utf8").toString("utf8"),
+    ) as HeroEpinglage;
+    return {
+      desktop: typeof json.desktop === "string" ? json.desktop : null,
+      mobile: typeof json.mobile === "string" ? json.mobile : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Enregistre le réglage des mockups du hero. */
+export async function enregistrerHero(hero: HeroEpinglage): Promise<void> {
+  if (!isStorageConfigured()) throw new Error(messageStockageNonConfigure());
+  const { repo, branch } = getConfigStockage();
+  const chemin = `/repos/${repo}/contents/${DOSSIER_SITE}/hero.json`;
+  const existant = await gh(`${chemin}?ref=${encodeURIComponent(branch)}`);
+  const sha = existant.ok ? ((await existant.json()) as { sha?: string }).sha : undefined;
+  const contenu = Buffer.from(JSON.stringify(hero, null, 2), "utf8").toString("base64");
+  const res = await gh(chemin, {
+    method: "PUT",
+    body: JSON.stringify({
+      message: `portfolio-site : mockups épinglés du hero (ordinateur : ${hero.desktop ?? "—"}, smartphone : ${hero.mobile ?? "—"})`,
+      content: contenu,
+      branch,
+      ...(sha ? { sha } : {}),
+    }),
+  });
+  if (!res.ok) {
+    const texte = await res.text().catch(() => "");
+    throw new Error(`GitHub (enregistrement hero) : ${res.status} ${texte.slice(0, 160)}`);
+  }
+}

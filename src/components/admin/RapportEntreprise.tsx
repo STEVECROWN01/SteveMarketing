@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ChevronDown,
   CheckCircle2,
+  FileSignature,
   Globe,
   Loader2,
   Mail,
@@ -337,12 +338,19 @@ export function ModaleRapportEntreprise({
   /** Lien pied de modale : ouvrir l'audit complet de ce site dans
    * l'espace Audit (utilisé depuis l'espace Prospects). */
   surOuvrirAudit,
+  /** Lien pied de modale (espace Prospects) : MARQUER LE PROSPECT
+   * SIGNÉ — il devient client (confirmation + choix du devis).
+   * Demande de l'éditeur : « concernant de marquer signé, ce sera
+   * désormais dans le modal qui s'ouvre lorsqu'on clique sur le nom
+   * du prospect » — la colonne Signé du tableau a disparu. */
+  surMarquerSigne,
 }: {
   entreprise: FicheEntreprise | null;
   onClose: () => void;
   sessionExpiree: () => void;
   preparationContact?: boolean;
   surOuvrirAudit?: (prospect: FicheEntreprise) => void;
+  surMarquerSigne?: () => void;
 }) {
   /* L'analyse différée : si le lot de scraping n'avait pas eu le
    * temps d'analyser ce site, elle se lance à l'ouverture (la
@@ -413,12 +421,20 @@ export function ModaleRapportEntreprise({
       onClose={onClose}
       large="max-w-4xl"
       pied={
-        surOuvrirAudit && entreprise.siteWeb ? (
-          <BoutonAction onClick={() => surOuvrirAudit(entreprise)}>
-            <Globe className="h-4 w-4" aria-hidden="true" />
-            Ouvrir l&apos;audit complet de ce site
-          </BoutonAction>
-        ) : undefined
+        <>
+          {surOuvrirAudit && entreprise.siteWeb ? (
+            <BoutonAction onClick={() => surOuvrirAudit(entreprise)}>
+              <Globe className="h-4 w-4" aria-hidden="true" />
+              Ouvrir l&apos;audit complet de ce site
+            </BoutonAction>
+          ) : null}
+          {surMarquerSigne ? (
+            <BoutonAction variant="principal" onClick={surMarquerSigne}>
+              <FileSignature className="h-4 w-4" aria-hidden="true" />
+              Marquer comme signé
+            </BoutonAction>
+          ) : null}
+        </>
       }
     >
       {/* ---------- Les données de l'entreprise ---------- */}

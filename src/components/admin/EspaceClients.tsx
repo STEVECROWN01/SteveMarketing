@@ -22,6 +22,7 @@ import {
 import {
   AnneauProgression,
   BoutonAction,
+  BoutonActualiser,
   BoutonIcone,
   Carte,
   Champ,
@@ -30,6 +31,8 @@ import {
   Pastille,
   styleInput,
 } from "./elements";
+import { ComboPays, ComboVilles, DrapeauPays, codeDuPays, useVillesDuPays } from "./pays-villes";
+import { indicatif } from "@/lib/scraping/drapeaux";
 import { MockupsLive } from "./MockupsLive";
 import type { ClientEnregistre, StatutClient } from "@/lib/prospects/types";
 import { STATUTS_CLIENT, statutClientLibelle } from "@/lib/prospects/types";
@@ -64,15 +67,18 @@ type TypeToast = (t: { title: string; description?: string; variant?: "default" 
 /** mémoire des derniers clients lus (partagée entre les montages). */
 let cacheClients: ClientEnregistre[] | null = null;
 
-/** Les sources possibles d'un client ajouté à la main. */
+/** Les sources possibles d'un client ajouté à la main (demande de
+ * l'éditeur : « supprime l'option scraping Google Maps, scraping
+ * LinkedIn, scraping Instagram — puisqu'on a déjà LinkedIn,
+ * Facebook, Instagram » — ordre voulu : Google d'abord, puis
+ * LinkedIn, Facebook, Instagram, rencontre, recommandation,
+ * autre). */
 const SOURCES_CLIENT = [
+  "Google",
   "LinkedIn",
   "Facebook",
   "Instagram",
   "Rencontre (vie active)",
-  "Scraping Google Maps",
-  "Scraping LinkedIn",
-  "Scraping Instagram",
   "Recommandation",
   "Autre",
 ] as const;
@@ -87,7 +93,11 @@ type FormulaireClient = {
   email: string;
   activite: string;
   source: string;
+  /** le site web ACTUEL du client (s'il en a un). */
   siteWeb: string;
+  /** le NOUVEAU SITE CRÉÉ pour lui — laissé vide tant que le site
+   * n'est pas livré (demande de l'éditeur : deux champs distincts). */
+  nouveauSiteWeb: string;
   devisNumero: string;
   notes: string;
 };
@@ -102,6 +112,7 @@ const FORMULAIRE_VIDE: FormulaireClient = {
   activite: "",
   source: SOURCES_CLIENT[0],
   siteWeb: "",
+  nouveauSiteWeb: "",
   devisNumero: "",
   notes: "",
 };
@@ -143,6 +154,13 @@ export function EspaceClients({
   const [suppression, setSuppression] = useState<ClientEnregistre | null>(null);
   const [suppressionEnCours, setSuppressionEnCours] = useState(false);
 
+  /* NOUVEAU SITE WEB CRÉÉ : édition directe dans la fiche (demande
+   * de l'éditeur : « si on n'a pas encore réalisé le site, on laisse
+   * le champ vide — après on viendra le faire toujours dans l'espace
+   * client »). */
+  const [nouveauSite, setNouveauSite] = useState("");
+  const [nouveauSiteEnCours, setNouveauSiteEnCours] = useState(false);
+
   /* TRAVAIL LIVRÉ : saisie de l'URL, scraping, double bouton. */
   const [travail, setTravail] = useState<FormulaireTravail | null>(null);
   const [scrapeEnCours, setScrapeEnCours] = useState(false);
@@ -183,8 +201,19 @@ export function EspaceClients({
     void charger();
   }, [charger]);
 
+  /* la fiche ouverte synchronise le champ d'édition du nouveau site
+   * web créé (vide tant qu'il n'est pas renseigné). */
+  useEffect(() => {
+    setNouveauSite(fiche?.nouveauSiteWeb ?? "");
+  }, [fiche]);
+
   const maj = <K extends keyof FormulaireClient>(cle: K, valeur: FormulaireClient[K]) =>
     setF((ancien) => ({ ...ancien, [cle]: valeur }));
+
+  /* Les VILLES du pays choisi du formulaire (demande de l'éditeur :
+   * « lorsqu'on sélectionne le pays, le dropdown des villes s'active
+   * et toutes les villes du pays sélectionné s'affichent »). */
+  const villesDuPays = useVillesDuPays(codeDuPays(f.pays));
 
   /** Les numéros de devis existants (rattachement). */
   const numerosDevis = useMemo(
@@ -214,11 +243,26 @@ export function EspaceClients({
       return;
     }
     setAjoutEnCours(true);
+    /* le NUMÉRO est saisi SANS l'indicatif (la petite case du champ
+     * le porte, following le pays choisi) : l'indicatif est
+     * recomposé à l'enregistrement — "+33 6 12 34 56 78". */
+    const code = f.pays ? indicatif(codeDuPays(f.pays)) : "";
+    const telephoneComplet =
+      f.telephone.trim() && code ? `${code} ${f.telephone.trim()}` : f.telephone.trim();
     try {
       const res = await fetch("/api/admin/clients", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "creer", client: f }),
+        body: JSON.stringify({
+          action: "creer",
+          client: {
+            ...f,
+            telephone: telephoneComplet,
+            ville: f.ville,
+            pays: f.pays,
+            nouveauSiteWeb: f.nouveauSiteWeb,
+          },
+        }),
       });
       if (res.status === 401) {
         sessionExpiree();
@@ -288,6 +332,37 @@ export function EspaceClients({
     } catch {
       setClients((anciens) => anciens.map((x) => (x.id === c.id ? { ...x, statut: c.statut } : x)));
       toast({ title: "Mise à jour impossible", description: "Le serveur n'a pas répondu.", variant: "destructive" });
+    }
+  }
+
+  /** ENREGISTRE LE NOUVEAU SITE WEB CRÉÉ d'un client (champ
+   * distinct du site actuel — rempli depuis la fiche quand le site
+   * livré est prêt). */
+  async function sauvegarderNouveauSite() {
+    if (!fiche || nouveauSiteEnCours) return;
+    setNouveauSiteEnCours(true);
+    try {
+      const res = await fetch("/api/admin/clients", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "maj", id: fiche.id, client: { nouveauSiteWeb: nouveauSite } }),
+      });
+      if (res.status === 401) {
+        sessionExpiree();
+        return;
+      }
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !data?.ok) {
+        toast({ title: "Enregistrement impossible", description: data?.error ?? "Réessayez dans un instant.", variant: "destructive" });
+        return;
+      }
+      toast({ title: "Nouveau site enregistré", description: `Le site créé pour ${fiche.entreprise ?? fiche.nom} suit ce client.` });
+      const liste = await charger(true);
+      setFiche(liste.find((x) => x.id === fiche.id) ?? null);
+    } catch {
+      toast({ title: "Enregistrement indisponible", description: "Le serveur n'a pas répondu.", variant: "destructive" });
+    } finally {
+      setNouveauSiteEnCours(false);
     }
   }
 
@@ -391,10 +466,10 @@ export function EspaceClients({
         return;
       }
       toast({
-        title: publier ? "Travail enregistré et publié" : "Travail enregistré",
+        title: publier ? "Projet enregistré et publié" : "Projet enregistré",
         description: publier
           ? "Le projet paraît dans le portfolio du site public."
-          : "Le travail livré suit ce client dans l'espace Clients.",
+          : "Le projet livré suit ce client dans l'espace Clients.",
       });
       setTravail(null);
       /* la fiche est rouverte sur le client à jour */
@@ -416,8 +491,8 @@ export function EspaceClients({
             <span className="ml-2 align-middle text-sm font-normal text-[#c8c8c8]">({clients.length})</span>
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-[#c8c8c8]">
-            Les prospects signés devenus clients, suivis jusqu&apos;au travail livré — et les clients
-            ajoutés à la main. Cliquez sur un client pour sa fiche complète (documents, travail livré,
+            Les prospects signés devenus clients, suivis jusqu&apos;au projet livré — et les clients
+            ajoutés à la main. Cliquez sur un client pour sa fiche complète (documents, projet livré,
             publication portfolio).
           </p>
         </div>
@@ -426,10 +501,7 @@ export function EspaceClients({
             <UserPlus className="h-4 w-4" aria-hidden="true" />
             Ajouter un client
           </BoutonAction>
-          <BoutonAction onClick={() => void charger()} disabled={chargement}>
-            <RefreshCw className={`h-4 w-4 ${chargement ? "animate-spin" : ""}`} aria-hidden="true" />
-            Actualiser
-          </BoutonAction>
+          <BoutonActualiser onClick={() => void charger()} enCours={chargement} />
         </div>
       </div>
 
@@ -452,8 +524,8 @@ export function EspaceClients({
         <Carte className="p-10 text-center">
           <Users className="mx-auto h-8 w-8 text-[#c8c8c8]/50" aria-hidden="true" />
           <p className="mt-3 text-sm text-[#c8c8c8]">
-            Aucun client pour l&apos;heure — cochez « Signé » un prospect de l&apos;espace Prospects
-            (après choix de son devis) ou ajoutez un client à la main.
+            Aucun client pour l&apos;heure — marquez « signé » un prospect de l&apos;espace
+            Prospects (son rapport → « Marquer comme signé ») ou ajoutez un client à la main.
           </p>
         </Carte>
       ) : (
@@ -468,8 +540,8 @@ export function EspaceClients({
                   <th className="px-3 py-3">Email</th>
                   <th className="px-3 py-3">Activité</th>
                   <th className="px-3 py-3">Devis</th>
-                  <th className="px-3 py-3">Statut du chantier</th>
-                  <th className="px-3 py-3">Travail livré</th>
+                  <th className="px-3 py-3">Statut du projet</th>
+                  <th className="px-3 py-3">Projet livré</th>
                   <th className="px-3 py-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -525,7 +597,7 @@ export function EspaceClients({
                         <select
                           value={c.statut}
                           onChange={(e) => void changerStatut(c, e.target.value as StatutClient)}
-                          aria-label={`Statut du chantier de ${c.entreprise ?? c.nom}`}
+                          aria-label={`Statut du projet de ${c.entreprise ?? c.nom}`}
                           className="cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium focus:outline-none [color-scheme:dark]"
                           style={{ borderColor: `${couleur}55`, color: couleur, backgroundColor: `${couleur}12` }}
                         >
@@ -553,14 +625,14 @@ export function EspaceClients({
                             onClick={() => ouvrirTravail(c)}
                             className="cursor-pointer text-xs text-[#c8c8c8] underline decoration-[#c8c8c8]/40 underline-offset-2 hover:text-white hover:decoration-white"
                           >
-                            ajouter le travail livré
+                            ajouter le projet livré
                           </button>
                         )}
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
                           {c.travail ? (
-                            <BoutonIcone titre="Modifier le travail livré" onClick={() => ouvrirTravail(c)}>
+                            <BoutonIcone titre="Modifier le projet livré" onClick={() => ouvrirTravail(c)}>
                               <Monitor className="h-4 w-4" aria-hidden="true" />
                             </BoutonIcone>
                           ) : null}
@@ -600,6 +672,12 @@ export function EspaceClients({
           </>
         }
       >
+        {/* L'ORDRE DES CHAMPS suit la demande de l'éditeur : le PAYS
+            avant la VILLE (le dropdown des villes s'active au choix du
+            pays), l'EMAIL avant le TÉLÉPHONE — et le téléphone porte
+            son INDICATIF dans une petite case attachée à droite
+            (drapeau + code du pays choisi) : on saisit le numéro SANS
+            le code du pays. */}
         <div className="grid gap-4 sm:grid-cols-2">
           <Champ label="Nom du client *" indicatif="obligatoire">
             <input className={styleInput} value={f.nom} onChange={(e) => maj("nom", e.target.value)} placeholder="Marie Dupont" />
@@ -607,17 +685,48 @@ export function EspaceClients({
           <Champ label="Entreprise" indicatif="si client professionnel">
             <input className={styleInput} value={f.entreprise} onChange={(e) => maj("entreprise", e.target.value)} placeholder="Le Gourmet Paris" />
           </Champ>
-          <Champ label="Ville">
-            <input className={styleInput} value={f.ville} onChange={(e) => maj("ville", e.target.value)} placeholder="Lyon" />
-          </Champ>
           <Champ label="Pays">
-            <input className={styleInput} value={f.pays} onChange={(e) => maj("pays", e.target.value)} placeholder="France" />
+            <ComboPays
+              valeur={f.pays}
+              onChange={(v) => {
+                maj("pays", v);
+                /* changer de pays réinitialise la ville. */
+                maj("ville", "");
+              }}
+              ariaLabel="Pays du client"
+            />
           </Champ>
-          <Champ label="Téléphone">
-            <input className={styleInput} value={f.telephone} onChange={(e) => maj("telephone", e.target.value)} placeholder="+33 6 12 34 56 78" />
+          <Champ label="Ville">
+            <ComboVilles
+              villes={villesDuPays}
+              valeur={f.ville}
+              onChange={(v) => maj("ville", v)}
+              desactive={!f.pays}
+              libelleVide="Choisir une ville…"
+              libelleDesactive="Choisissez d'abord le pays"
+              ariaLabel="Ville du client"
+            />
           </Champ>
           <Champ label="Email">
             <input className={styleInput} type="email" value={f.email} onChange={(e) => maj("email", e.target.value)} placeholder="marie@legourmet.fr" />
+          </Champ>
+          <Champ label="Téléphone" indicatif="sans le code du pays — il suit le pays choisi">
+            <div className="flex">
+              <input
+                className={`${styleInput} min-w-0 flex-1 rounded-r-none border-r-0`}
+                value={f.telephone}
+                onChange={(e) => maj("telephone", e.target.value)}
+                placeholder="6 12 34 56 78"
+                inputMode="tel"
+              />
+              <span
+                className="flex min-h-[46px] shrink-0 items-center gap-1.5 rounded-r-lg border border-[#e4e4e4]/18 bg-[#232323] px-3 text-sm"
+                title={`Indicatif de ${f.pays || "votre pays"}`}
+              >
+                <DrapeauPays code={codeDuPays(f.pays)} />
+                <span className="font-medium text-white">{f.pays ? indicatif(codeDuPays(f.pays)) : "+…"}</span>
+              </span>
+            </div>
           </Champ>
           <Champ label="Domaine d'activité" className="sm:col-span-2">
             <input className={styleInput} value={f.activite} onChange={(e) => maj("activite", e.target.value)} placeholder="Restaurant gastronomique" />
@@ -641,8 +750,16 @@ export function EspaceClients({
               ))}
             </select>
           </Champ>
-          <Champ label="Site web du client" className="sm:col-span-2">
-            <input className={styleInput} value={f.siteWeb} onChange={(e) => maj("siteWeb", e.target.value)} placeholder="https://…" />
+          {/* DEUX champs site web (demande de l'éditeur) : le site
+              ACTUEL du client s'il en a un, et le NOUVEAU SITE CRÉÉ
+              pour lui — laissé vide tant que le site n'est pas
+              réalisé (on viendra le remplir plus tard, dans l'espace
+              Clients). */}
+          <Champ label="Site web actuel du client" indicatif="s'il en a déjà un">
+            <input className={styleInput} value={f.siteWeb} onChange={(e) => maj("siteWeb", e.target.value)} placeholder="https://son-site-actuel.fr" />
+          </Champ>
+          <Champ label="Nouveau site web créé" indicatif="le site que vous lui avez réalisé">
+            <input className={styleInput} value={f.nouveauSiteWeb} onChange={(e) => maj("nouveauSiteWeb", e.target.value)} placeholder="https://le-nouveau-site.fr" />
           </Champ>
           <Champ label="Notes" className="sm:col-span-2" blocLibre>
             <textarea className={`${styleInput} min-h-[90px]`} value={f.notes} onChange={(e) => maj("notes", e.target.value)} placeholder="Contexte, attentes, suivis…" />
@@ -666,7 +783,7 @@ export function EspaceClients({
               </BoutonAction>
               <BoutonAction variant="principal" onClick={() => fiche && ouvrirTravail(fiche)}>
                 <Monitor className="h-4 w-4" aria-hidden="true" />
-                {fiche.travail ? "Modifier le travail livré" : "Ajouter le travail livré"}
+                {fiche.travail ? "Modifier le projet livré" : "Ajouter le projet livré"}
               </BoutonAction>
             </>
           ) : undefined
@@ -683,8 +800,32 @@ export function EspaceClients({
               <MiniDonnee icone={<Mail className="h-3.5 w-3.5" aria-hidden="true" />} libelle="Email" valeur={fiche.email} lien={fiche.email ? `mailto:${fiche.email}` : undefined} />
               <MiniDonnee icone={<Sparkles className="h-3.5 w-3.5" aria-hidden="true" />} libelle="Activité" valeur={fiche.activite} />
               <MiniDonnee icone={<Users className="h-3.5 w-3.5" aria-hidden="true" />} libelle="Trouvé via" valeur={fiche.source} />
-              <MiniDonnee icone={<Globe className="h-3.5 w-3.5" aria-hidden="true" />} libelle="Site web" valeur={fiche.siteWeb?.replace(/^https?:\/\//, "")} lien={fiche.siteWeb} />
+              <MiniDonnee icone={<Globe className="h-3.5 w-3.5" aria-hidden="true" />} libelle="Site web actuel" valeur={fiche.siteWeb?.replace(/^https?:\/\//, "")} lien={fiche.siteWeb} />
+              <MiniDonnee icone={<Sparkles className="h-3.5 w-3.5" aria-hidden="true" />} libelle="Nouveau site créé" valeur={fiche.nouveauSiteWeb?.replace(/^https?:\/\//, "")} lien={fiche.nouveauSiteWeb} />
               <MiniDonnee icone={<FileText className="h-3.5 w-3.5" aria-hidden="true" />} libelle="Devis lié" valeur={fiche.devisNumero} />
+            </div>
+
+            {/* NOUVEAU SITE WEB CRÉÉ — édité ICI (demande de
+                l'éditeur) : le champ reste vide tant que le site
+                n'est pas réalisé, on revient le remplir dans la
+                fiche du client. */}
+            <div className="mt-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
+              <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                Nouveau site web créé
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <input
+                  className={`${styleInput} min-w-0 flex-1`}
+                  value={nouveauSite}
+                  onChange={(e) => setNouveauSite(e.target.value)}
+                  placeholder="https://le-site-que-vous-avez-cree.fr — laisser vide tant qu'il n'est pas livré"
+                />
+                <BoutonAction onClick={() => void sauvegarderNouveauSite()} disabled={nouveauSiteEnCours} className="shrink-0">
+                  {nouveauSiteEnCours ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+                  Enregistrer
+                </BoutonAction>
+              </div>
             </div>
 
             {/* Les documents commerciaux du client */}
@@ -719,7 +860,7 @@ export function EspaceClients({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
                     <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
-                    Le travail livré
+                    Le projet livré
                   </p>
                   {fiche.travail.publiePortfolio ? <Pastille ton="valide">publié dans le portfolio</Pastille> : null}
                 </div>
@@ -749,7 +890,7 @@ export function EspaceClients({
       {/* ---------- MODALE : LE TRAVAIL LIVRÉ (URL + captures + double bouton) ---------- */}
       <ModaleContenu
         ouvert={travail !== null}
-        titre="Le travail livré"
+        titre="Le projet livré"
         sousTitre={fiche ? `Site réalisé pour ${fiche.entreprise ?? fiche.nom}` : undefined}
         onClose={() => setTravail(null)}
         large="max-w-2xl"

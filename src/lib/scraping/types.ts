@@ -105,6 +105,10 @@ export type EntrepriseScraped = {
   siteProtege?: boolean;
   /** Le site web est-il présent ? (calculé par l'outil) */
   siteWebPresent: boolean;
+  /** ÉTOILE « ÉPINGLÉ POUR MOI » : marquée dans les résultats de
+   * scraping, elle SURVIT À L'IMPORT — le prospect arrive dans
+   * l'espace Prospects déjà épinglé (demande de l'éditeur). */
+  epingle?: boolean;
 };
 
 /** Réponse commune des trois outils. */

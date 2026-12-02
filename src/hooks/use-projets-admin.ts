@@ -52,15 +52,24 @@ export type ProjetSite = {
 
 type Etat = "vide" | "chargement" | "pret" | "erreur";
 
+/** Le réglage des DEUX MOCKUPS ÉPINGLÉS DU HERO (identifiants des
+ * projets choisis depuis l'espace Portfolio — null si jamais
+ * configuré : le hero garde son réglage d'origine, AFRIBAYIT). */
+export type HeroEpinglage = { desktop: string | null; mobile: string | null };
+
 let projets: ProjetPublic[] = [];
 /* identifiants des réalisations STATIQUES masquées
  * (supprimées définitivement ou converties en brouillon). */
 let masques: string[] = [];
+/* mockups épinglés du hero (null = jamais configuré). */
+let hero: HeroEpinglage | null = null;
 let etat: Etat = "vide";
 const abonnes = new Set<(projets: ProjetPublic[]) => void>();
+const abonnesHero = new Set<(hero: HeroEpinglage | null) => void>();
 
 function notifier() {
   for (const abonne of abonnes) abonne(projets);
+  for (const abonne of abonnesHero) abonne(hero);
 }
 
 async function charger() {
@@ -71,10 +80,12 @@ async function charger() {
     projets = res.ok && data?.ok ? ((data.projets ?? []) as ProjetPublic[]) : [];
     masques =
       res.ok && Array.isArray(data?.statiquesMasques) ? (data.statiquesMasques as string[]) : [];
+    hero = res.ok && data?.hero ? (data.hero as HeroEpinglage) : null;
     etat = "pret";
   } catch {
     projets = [];
     masques = [];
+    hero = null;
     etat = "erreur";
   }
   notifier();
@@ -107,6 +118,151 @@ export function useProjetsAdmin(): {
     };
   }, []);
   return { projets: liste, masques: masquesCourants, chargement: etat !== "pret" };
+}
+
+/* ------------------------------------------------------------------
+ * LES DEUX MOCKUPS ÉPINGLÉS DU HERO DE L'ACCUEIL.
+ *
+ * Configurables depuis l'espace Portfolio du back-office (un projet
+ * publié devient le mockup ORDINATEUR et/ou SMARTHONE du hero). Le
+ * héros de secours reste le réglage D'ORIGINE — AFRIBAYIT
+ * (PROJECTS[2]) — tant que rien n'est configuré, tant que la
+ * requête est en vol, ou si le projet choisi a été dépublié /
+ * supprimé : le hero public n'affiche JAMAIS de mockup vide.
+ * ------------------------------------------------------------------ */
+
+/** Un mockup du hero résolu : sources + dimensions de réserve. */
+export type MockupHero = {
+  src: string;
+  src2x?: string;
+  srcSmall?: string;
+  srcSmallWidth?: number;
+  url: string;
+  nom: string;
+  width: number;
+  height: number;
+};
+
+/** Le réglage du hero + les projets publiés (même magasin que le
+ * reste du site : UNE requête). */
+export function useHeroEpinglage(): {
+  hero: HeroEpinglage | null;
+  projets: ProjetPublic[];
+  masques: string[];
+} {
+  const [heroCourant, setHeroCourant] = useState<HeroEpinglage | null>(hero);
+  const { projets: liste, masques } = useProjetsAdmin();
+  useEffect(() => {
+    const abonne = (h: HeroEpinglage | null) => setHeroCourant(h);
+    abonnesHero.add(abonne);
+    if (etat === "vide") charger();
+    return () => {
+      abonnesHero.delete(abonne);
+    };
+  }, []);
+  return { hero: heroCourant, projets: liste, masques };
+}
+
+/** Les DEUX mockups épinglés du hero, résolus (projet statique ou
+ * admin publié) — avec repli permanent sur AFRIBAYIT. */
+export function useMockupsHero(): { bureau: MockupHero; mobile: MockupHero } {
+  const { PROJECTS } = useSite();
+  const { hero, projets, masques } = useHeroEpinglage();
+
+  return useMemo(() => {
+    const statiques = PROJECTS as unknown as {
+      id: string;
+      name: string;
+      url: string;
+      desktop: string;
+      desktop2x?: string;
+      desktopSmall?: string;
+      mobile?: string;
+      mobile2x?: string;
+      mobileSmall?: string;
+    }[];
+    /* réglage d'origine : AFRIBAYIT aux deux appareils. */
+    const defaut = statiques[2];
+    const defautBureau: MockupHero = {
+      src: defaut.desktop,
+      src2x: defaut.desktop2x,
+      srcSmall: defaut.desktopSmall,
+      srcSmallWidth: defaut.desktopSmall ? 640 : undefined,
+      url: defaut.url,
+      nom: defaut.name,
+      width: 640,
+      height: 400,
+    };
+    const defautMobile: MockupHero = {
+      src: defaut.mobile ?? defaut.desktop,
+      src2x: defaut.mobile2x,
+      srcSmall: defaut.mobileSmall,
+      srcSmallWidth: defaut.mobileSmall ? 290 : undefined,
+      url: defaut.url,
+      nom: defaut.name,
+      width: 290,
+      height: 628,
+    };
+
+    const resoudre = (id: string | null | undefined, appareil: "bureau" | "mobile"): MockupHero | null => {
+      if (!id) return null;
+      /* un projet statique supprimé / dépublié ne peut plus être
+       * épinglé : repli sur le réglage d'origine. */
+      if (masques.includes(id)) return null;
+      const st = statiques.find((p) => p.id === id);
+      if (st) {
+        return appareil === "bureau"
+          ? {
+              src: st.desktop,
+              src2x: st.desktop2x,
+              srcSmall: st.desktopSmall,
+              srcSmallWidth: st.desktopSmall ? 640 : undefined,
+              url: st.url,
+              nom: st.name,
+              width: 640,
+              height: 400,
+            }
+          : st.mobile
+            ? {
+                src: st.mobile,
+                src2x: st.mobile2x,
+                srcSmall: st.mobileSmall,
+                srcSmallWidth: st.mobileSmall ? 290 : undefined,
+                url: st.url,
+                nom: st.name,
+                width: 290,
+                height: 628,
+              }
+            : null;
+      }
+      /* un projet ADMIN publié : images servies par l'API, avec
+       * leurs dimensions réelles (réserve de place, zéro CLS). */
+      const ad = projets.find((p) => p.id === id);
+      if (!ad) return null;
+      if (appareil === "bureau") {
+        return {
+          src: ad.desktop,
+          url: ad.url,
+          nom: ad.nom,
+          width: ad.largeurDesktop || 1440,
+          height: ad.hauteurDesktop || 900,
+        };
+      }
+      if (!ad.mobile) return null;
+      return {
+        src: ad.mobile,
+        url: ad.url,
+        nom: ad.nom,
+        width: ad.largeurMobile || 390,
+        height: ad.hauteurMobile || 844,
+      };
+    };
+
+    return {
+      bureau: resoudre(hero?.desktop, "bureau") ?? defautBureau,
+      mobile: resoudre(hero?.mobile, "mobile") ?? defautMobile,
+    };
+  }, [PROJECTS, hero, projets, masques]);
 }
 
 /* ------------------------------------------------------------------ */
