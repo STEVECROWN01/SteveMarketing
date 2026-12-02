@@ -57,6 +57,9 @@ const AuditPage = React.lazy(() =>
 const CallBookingPage = React.lazy(() =>
   import("@/components/pages/CallBookingPage").then((m) => ({ default: m.CallBookingPage })),
 );
+const AvisPage = React.lazy(() =>
+  import("@/components/pages/AvisPage").then((m) => ({ default: m.AvisPage })),
+);
 const LegalPage = React.lazy(() =>
   import("@/components/pages/LegalPage").then((m) => ({ default: m.LegalPage })),
 );
@@ -77,6 +80,7 @@ const PREFETCH_PAGES = [
   () => import("@/components/pages/DevisPage"),
   () => import("@/components/pages/AuditPage"),
   () => import("@/components/pages/CallBookingPage"),
+  () => import("@/components/pages/AvisPage"),
   () => import("@/components/pages/LegalPage"),
 ];
 
@@ -120,6 +124,8 @@ function PageSwitch() {
         return <AuditPage />;
       case "appel":
         return <CallBookingPage />;
+      case "avis":
+        return <AvisPage />;
       case "legal":
         return <LegalPage />;
       case "admin":

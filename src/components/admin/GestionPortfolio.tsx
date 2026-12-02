@@ -695,6 +695,14 @@ function MenuFiltreProjets({
 /* Section complète (liste + formulaire) */
 /* ------------------------------------------------------------------ */
 
+/* AFFICHAGE INSTANTANÉ (demande de l'éditeur : l'ouverture de
+ * l'espace Portfolio prenait trop de temps) : les derniers projets
+ * lus restent en MÉMOIRE du module tant que la page est chargée —
+ * l'espace se ROUVRE instantanément, le tableau s'affiche dès la
+ * première image, et les données fraîches arrivent en arrière-plan
+ * (pattern « stale-while-revalidate », comme l'espace Prospects). */
+let cacheProjets: { projets: ProjetAdmin[]; siteSupprimes: string[] } | null = null;
+
 export function GestionPortfolio({
   stockageConfigure,
   toast,
@@ -729,11 +737,14 @@ export function GestionPortfolio({
   onMajProjet?: (projet: ProjetAdmin) => void;
   onSupprimeProjet?: (id: string, site?: boolean) => void;
 }) {
-  const [projets, setProjets] = useState<ProjetAdmin[]>([]);
+  /* amorcée depuis la mémoire au remontage : la liste s'affiche
+   * DÈS LA PREMIÈRE IMAGE ; « chargement » ne vaut vrai qu'au tout
+   * premier chargement (aucune donnée connue). */
+  const [projets, setProjets] = useState<ProjetAdmin[]>(() => cacheProjets?.projets ?? []);
   /* identifiants des réalisations STATIQUES du site
    * supprimées DÉFINITIVEMENT (elles ne s'affichent plus ici). */
-  const [siteSupprimes, setSiteSupprimes] = useState<string[]>([]);
-  const [chargement, setChargement] = useState(true);
+  const [siteSupprimes, setSiteSupprimes] = useState<string[]>(() => cacheProjets?.siteSupprimes ?? []);
+  const [chargement, setChargement] = useState(() => cacheProjets === null);
   /* l'action en cours porte le N° du projet
    * ET le NOM de l'action : SEUL le bouton cliqué affiche son
    * chargement ; les autres boutons du projet restent immobiles
@@ -761,36 +772,50 @@ export function GestionPortfolio({
    * menu est ce que la liste affiche. */
   const [filtreStatut, setFiltreStatut] = useState<"tous" | "publie" | "brouillon">("tous");
 
-  const charger = useCallback(async () => {
-    setChargement(true);
-    try {
-      const res = await fetch("/api/admin/projects", { cache: "no-store" });
-      /* session expirée : écran de connexion + message clair — plus de
-       * toast rouge « Portfolio — Non autorisé ». */
-      if (res.status === 401) {
-        sessionExpiree();
-        return;
+  const charger = useCallback(
+    async (silencieux = false) => {
+      /* silencieux : la liste reste AFFICHÉE pendant le
+       * rafraîchissement arrière-plan (plus de grand spinner à
+       * chaque retour dans l'espace). */
+      if (!silencieux) setChargement(true);
+      try {
+        const res = await fetch("/api/admin/projects", { cache: "no-store" });
+        /* session expirée : écran de connexion + message clair — plus de
+         toast rouge « Portfolio — Non autorisé ». */
+        if (res.status === 401) {
+          sessionExpiree();
+          return;
+        }
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.ok) {
+          const liste = (data.projets ?? []) as ProjetAdmin[];
+          const supprimes = Array.isArray(data.siteSupprimes) ? (data.siteSupprimes as string[]) : [];
+          setProjets(liste);
+          setSiteSupprimes(supprimes);
+          /* la mémoire du module suit : l'espace se rouvrira
+           * instantanément. */
+          cacheProjets = { projets: liste, siteSupprimes: supprimes };
+          /* le compteur du tableau de bord suit TOUJOURS la liste
+           * réelle : chaque chargement (entrée dans l'espace,
+           * actualisation, action) resynchronise l'option « Portfolio
+           * du site ». */
+          onProjetsChangent?.();
+        } else if (data?.error) {
+          toast({ title: "Portfolio", description: data.error, variant: "destructive" });
+        }
+      } catch {
+        toast({ title: "Portfolio", description: "Liste indisponible — réessayez.", variant: "destructive" });
+      } finally {
+        if (!silencieux) setChargement(false);
       }
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.ok) {
-        setProjets((data.projets ?? []) as ProjetAdmin[]);
-        setSiteSupprimes(Array.isArray(data.siteSupprimes) ? (data.siteSupprimes as string[]) : []);
-        /* le compteur du tableau de bord suit TOUJOURS
-         * la liste réelle : chaque chargement (entrée dans l'espace,
-         * actualisation, action) resynchronise l'option « Portfolio * site ». */
-        onProjetsChangent?.();
-      } else if (data?.error) {
-        toast({ title: "Portfolio", description: data.error, variant: "destructive" });
-      }
-    } catch {
-      toast({ title: "Portfolio", description: "Liste indisponible — réessayez.", variant: "destructive" });
-    } finally {
-      setChargement(false);
-    }
-  }, [toast, sessionExpiree, onProjetsChangent]);
+    },
+    [toast, sessionExpiree, onProjetsChangent],
+  );
 
   useEffect(() => {
-    charger();
+    /* données déjà affichées (mémoire) : le rafraîchissement reste
+     * EN ARRIÈRE-PLAN — la liste ne disparaît jamais. */
+    void charger(cacheProjets !== null);
   }, [charger]);
 
   /* application locale d'une MUTATION RÉUSSIE, à
@@ -805,6 +830,14 @@ export function GestionPortfolio({
           (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""),
         ),
       );
+      /* la mémoire suit la mutation : le compteur et la réouverture
+       * de l'espace restent JUSTES. */
+      if (cacheProjets) {
+        cacheProjets = {
+          projets: [projet, ...cacheProjets.projets.filter((p) => p.id !== projet.id)],
+          siteSupprimes: cacheProjets.siteSupprimes,
+        };
+      }
       onMajProjet?.(projet);
     },
     [onMajProjet],
@@ -815,6 +848,15 @@ export function GestionPortfolio({
       setProjets((anciens) => anciens.filter((p) => p.id !== id));
       if (site) {
         setSiteSupprimes((anciens) => (anciens.includes(id) ? anciens : [...anciens, id]));
+      }
+      if (cacheProjets) {
+        cacheProjets = {
+          projets: cacheProjets.projets.filter((p) => p.id !== id),
+          siteSupprimes:
+            site && !cacheProjets.siteSupprimes.includes(id)
+              ? [...cacheProjets.siteSupprimes, id]
+              : cacheProjets.siteSupprimes,
+        };
       }
       onSupprimeProjet?.(id, site);
     },
@@ -1150,7 +1192,7 @@ export function GestionPortfolio({
           />
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <BoutonAction onClick={charger} disabled={chargement} titre="Actualiser la liste">
+          <BoutonAction onClick={() => void charger(false)} disabled={chargement} titre="Actualiser la liste">
             <RefreshCw className={`h-4 w-4 ${chargement ? "animate-spin" : ""}`} aria-hidden="true" />
             Actualiser
           </BoutonAction>

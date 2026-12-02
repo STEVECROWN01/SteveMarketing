@@ -3,9 +3,10 @@ import { verifySessionToken, SESSION_COOKIE } from "@/lib/admin-auth";
 import { enregistrerFichier, lireFichier, isStorageConfigured } from "@/lib/documents/github";
 import { genererXlsx } from "@/lib/xlsx/minimal";
 import type { EntrepriseScraped } from "@/lib/scraping/types";
-import type { ClasseurProspects, LotProspects, ProspectEnregistre, StatutProspect } from "@/lib/prospects/types";
+import type { ClasseurProspects, ClientEnregistre, LotProspects, ProspectEnregistre, StatutProspect } from "@/lib/prospects/types";
 import { statutLibelle } from "@/lib/prospects/types";
 import { VERDICTS_LIBELLES } from "@/lib/scraping/qualite-site";
+import { lireClients, sauvegarderClients } from "@/lib/prospects/stockage-clients";
 
 /* ------------------------------------------------------------------
  * IDENTITÉ D'UN PROSPECT pour le
@@ -71,6 +72,34 @@ export const maxDuration = 60;
 const CHEMIN_JSON = "prospects/prospects.json";
 const CHEMIN_XLSX = "prospects/prospects.xlsx";
 
+/* ------------------------------------------------------------------
+ * MÉMOIRE SERVEUR (l'ouverture de l'espace était TROP LENTE :
+ * chaque affichage attendait l'aller-retour complet serveur → API
+ * GitHub, 1 à 3 secondes mesurées). Les dernières lectures restent
+ * en mémoire du processus avec un court TTL : les réouvertures de
+ * l'espace, le compteur du panneau et les coches de suivi
+ * repartent INSTANTANÉMENT ; chaque ÉCRITEUR rafraîchit la mémoire —
+ * jamais de donnée périmée après une modification.
+ * ------------------------------------------------------------------ */
+let memoireLots: { donnees: LotProspects[]; instant: number } | null = null;
+const TTL_MEMOIRE_MS = 25_000;
+
+function expire(inst: number): boolean {
+  return Date.now() - inst > TTL_MEMOIRE_MS;
+}
+
+/* File d'écritures : les coches de suivi (Contacté / Converti)
+ * peuvent être rapides et répétées — les écritures GitHub se
+ * JOUENT UNE À UNE (jamais deux commits simultanés sur le même
+ * fichier : l'API Contents rejetterait la seconde avec un conflit
+ * de SHA). */
+let chaineEcriture: Promise<unknown> = Promise.resolve();
+function enfile<T>(tache: () => Promise<T>): Promise<T> {
+  const exec = chaineEcriture.then(tache, tache);
+  chaineEcriture = exec.catch(() => undefined);
+  return exec;
+}
+
 const STATUTS_VALIDES: StatutProspect[] = [
   "non-contacte",
   "contacte",
@@ -80,13 +109,19 @@ const STATUTS_VALIDES: StatutProspect[] = [
   "perdu",
 ];
 
-/** Lit le classeur enregistré (vide si aucun). */
-async function lireClasseur(): Promise<ClasseurProspects> {
+/** Lit le classeur enregistré (vide si aucun) — mémoire d'abord
+ * (lecture instantanée), GitHub ensuite. */
+async function lireClasseur(force = false): Promise<ClasseurProspects> {
+  if (!force && memoireLots && !expire(memoireLots.instant)) {
+    return { lots: memoireLots.donnees };
+  }
   const tampon = await lireFichier(CHEMIN_JSON).catch(() => null);
   if (!tampon) return { lots: [] };
   try {
     const classeur = JSON.parse(tampon.toString("utf8")) as ClasseurProspects;
-    return { lots: Array.isArray(classeur.lots) ? classeur.lots : [] };
+    const lots = Array.isArray(classeur.lots) ? classeur.lots : [];
+    memoireLots = { donnees: lots, instant: Date.now() };
+    return { lots };
   } catch {
     return { lots: [] };
   }
@@ -126,6 +161,12 @@ function construireXlsx(classeur: ClasseurProspects): Buffer {
     "Horaires",
     "Employés",
     "Ancienneté",
+    /* suivi commercial en colonnes : coches Contacté /
+       Converti / Signé + le devis correspondant. */
+    "Contacté",
+    "Converti",
+    "Signé",
+    "Devis signé",
     "Importé le",
   ];
   const lignes: (string | number | { v: string | number; gras?: boolean; fond?: boolean })[][] = [enTete];
@@ -168,6 +209,10 @@ function construireXlsx(classeur: ClasseurProspects): Buffer {
         p.horaires ?? "",
         p.employes ?? "Non trouvé",
         p.anciennete ?? "Non trouvé",
+        p.contacte ? "Oui" : "",
+        p.converti ? "Oui" : "",
+        p.signe ? "Oui" : "",
+        p.devisLie ?? "",
         dateFr(p.importeLe),
       ]);
     }
@@ -176,25 +221,31 @@ function construireXlsx(classeur: ClasseurProspects): Buffer {
     {
       nom: "Prospects",
       lignes,
-      largeurs: [28, 22, 28, 18, 34, 18, 14, 30, 30, 12, 26, 24, 16, 28, 12, 16, 18],
+      largeurs: [28, 22, 28, 18, 34, 18, 14, 30, 30, 12, 26, 24, 16, 28, 12, 16, 18, 11, 11, 11, 14, 18],
     },
   ]);
 }
 
-/** Sauvegarde le classeur : le JSON (source de vérité) puis le XLSX,
- * les deux mis à jour — jamais un nouveau fichier. */
+/** Sauvegarde le classeur : le JSON (source de vérité) et le XLSX,
+ * les deux mis à jour — jamais un nouveau fichier. Les DEUX écritures
+ * partent EN PARALLÈLE (fichiers distincts : aucun conflit de SHA) —
+ * la sauvegarde d'une coche de suivi dure deux fois moins longtemps.
+ * La mémoire serveur est rafraîchie immédiatement. */
 async function sauvegarderClasseur(classeur: ClasseurProspects): Promise<void> {
   const nb = classeur.lots.reduce((s, l) => s + l.prospects.length, 0);
-  await enregistrerFichier(
-    CHEMIN_JSON,
-    Buffer.from(JSON.stringify(classeur, null, 2), "utf8").toString("base64"),
-    `prospects : mise à jour (${nb} prospects, ${classeur.lots.length} lots)`,
-  );
-  await enregistrerFichier(
-    CHEMIN_XLSX,
-    construireXlsx(classeur).toString("base64"),
-    `prospects : classeur Excel mis à jour (${nb} prospects)`,
-  );
+  memoireLots = { donnees: classeur.lots, instant: Date.now() };
+  await Promise.all([
+    enregistrerFichier(
+      CHEMIN_JSON,
+      Buffer.from(JSON.stringify(classeur, null, 2), "utf8").toString("base64"),
+      `prospects : mise à jour (${nb} prospects, ${classeur.lots.length} lots)`,
+    ),
+    enregistrerFichier(
+      CHEMIN_XLSX,
+      construireXlsx(classeur).toString("base64"),
+      `prospects : classeur Excel mis à jour (${nb} prospects)`,
+    ),
+  ]);
 }
 
 /** Construit le prospect enregistré : toutes les données scrapées
@@ -217,6 +268,12 @@ function versProspectEnregistre(e: EntrepriseScraped, importeLe: string, id: str
     anciennete: e.anciennete,
     employes: e.employes,
     bio: e.bio,
+    /* note + avis Google et lien Google Maps : la
+     * réputation et la localisation suivent le prospect. */
+    noteGoogle: e.noteGoogle,
+    avisGoogle: e.avisGoogle,
+    lienLocalisation: e.lienLocalisation,
+    siteProtege: e.siteProtege,
     /* le diagnostic du site suit le prospect.
      * réseaux sociaux + score prospect aussi.
      * le marqueur « site muet » (site cassé) aussi. */
@@ -242,6 +299,14 @@ export async function GET(req: NextRequest) {
     );
   }
   try {
+    /* COMPTE SEUL (compteur du panneau vertical) : réponse
+     * ultra-légère servie depuis la mémoire serveur quand elle
+     * est fraîche — l'ouverture de session ne ralentit pas. */
+    if (new URL(req.url).searchParams.get("compte") === "1") {
+      const classeur = await lireClasseur();
+      const total = classeur.lots.reduce((s, l) => s + l.prospects.length, 0);
+      return NextResponse.json({ ok: true, total });
+    }
     const classeur = await lireClasseur();
     const lots = [...classeur.lots].sort((a, b) => b.importeLe.localeCompare(a.importeLe));
     return NextResponse.json({ ok: true, lots });
@@ -344,6 +409,102 @@ export async function POST(req: NextRequest) {
       }
       await sauvegarderClasseur(classeur);
       return NextResponse.json({ ok: true });
+    }
+
+    /* --- SUIVI EN COLONNES : coche « Contacté » ou « Converti »
+     * d'un prospect — chaque coche est AUTO-ENREGISTRÉE dans
+     * l'espace ET dans le classeur Excel GitHub (demande de
+     * l'éditeur). L'écriture est mise en FILE pour ne jamais
+     * croiser deux commits GitHub sur le même fichier. */
+    if (action === "suivi") {
+      const id = typeof body?.id === "string" ? body.id : "";
+      const champ = body?.champ === "contacte" || body?.champ === "converti" ? body.champ : "";
+      const valeur = Boolean(body?.valeur);
+      if (!id || !champ) {
+        return NextResponse.json({ ok: false, error: "Suivi inconnu." }, { status: 422 });
+      }
+      await enfile(async () => {
+        const classeur = await lireClasseur(true);
+        let trouve = false;
+        for (const lot of classeur.lots) {
+          const p = lot.prospects.find((x) => x.id === id);
+          if (p) {
+            if (champ === "contacte") {
+              p.contacte = valeur;
+              if (valeur) p.statut = "contacte";
+            } else {
+              p.converti = valeur;
+              if (valeur) p.statut = "converti";
+            }
+            trouve = true;
+            break;
+          }
+        }
+        if (!trouve) throw new Error("Prospect introuvable.");
+        await sauvegarderClasseur(classeur);
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    /* --- SIGNATURE : le prospect DEVIENT CLIENT — la modale a
+     * demandé le DEVIS correspondant ; le prospect est marqué
+     * signé, retiré de l'espace Prospects et TRANSFÉRÉ vers
+     * l'espace Clients (avec tout son historique). */
+    if (action === "signer") {
+      const id = typeof body?.id === "string" ? body.id : "";
+      const devisNumero = typeof body?.devisNumero === "string" ? body.devisNumero.trim() : "";
+      if (!id) {
+        return NextResponse.json({ ok: false, error: "Prospect introuvable." }, { status: 422 });
+      }
+      const resultat = await enfile(async () => {
+        const classeur = await lireClasseur(true);
+        let prospect: ProspectEnregistre | undefined;
+        for (const lot of classeur.lots) {
+          prospect = lot.prospects.find((x) => x.id === id);
+          if (prospect) break;
+        }
+        if (!prospect) throw new Error("Prospect introuvable.");
+        prospect.signe = true;
+        prospect.converti = true;
+        prospect.contacte = prospect.contacte ?? true;
+        prospect.devisLie = devisNumero || undefined;
+        prospect.signeLe = new Date().toISOString();
+        prospect.statut = "converti";
+        /* le prospect SIGNÉ disparaît de l'espace Prospects… */
+        for (const lot of classeur.lots) {
+          lot.prospects = lot.prospects.filter((x) => x.id !== id);
+        }
+        classeur.lots = classeur.lots.filter((l) => l.prospects.length > 0);
+        /* …et renaît dans l'espace Clients, avec tout son
+         * historique (diagnostic du site, dirigeant, contacts…). */
+        const clients = await lireClients(true);
+        const client: ClientEnregistre = {
+          id: `client-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+          creeLe: prospect.signeLe,
+          origine: "prospect",
+          prospect,
+          nom: prospect.dirigeant || prospect.nom,
+          entreprise: prospect.nom,
+          ville: prospect.localisation,
+          pays: prospect.pays,
+          telephone: prospect.telephone,
+          email: prospect.email,
+          activite: prospect.niche || prospect.bio,
+          source: prospect.source ? `Prospection scraping ${prospect.source}` : "Prospection",
+          siteWeb: prospect.siteWeb,
+          devisNumero: devisNumero || undefined,
+          statut: "nouveau",
+        };
+        clients.unshift(client);
+        await sauvegarderClients(clients);
+        await sauvegarderClasseur(classeur);
+        return { client, restants: classeur.lots.reduce((s, l) => s + l.prospects.length, 0) };
+      });
+      return NextResponse.json({
+        ok: true,
+        client: resultat.client,
+        restants: resultat.restants,
+      });
     }
 
     /* --- SUPPRESSION DES PROSPECTS SÉLECTIONNÉS --- */

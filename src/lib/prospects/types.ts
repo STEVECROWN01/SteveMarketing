@@ -79,6 +79,17 @@ export type ProspectEnregistre = {
   employes?: string;
   /** Ce que fait l'entreprise (bio). */
   bio?: string;
+  /** NOTE GOOGLE de l'entreprise (étoiles sur 5) — suit le
+   * prospect depuis la fiche scrapée. */
+  noteGoogle?: number;
+  /** NOMBRE D'AVIS GOOGLE de l'entreprise. */
+  avisGoogle?: number;
+  /** LIEN GOOGLE MAPS localisant l'entreprise : l'adresse du
+   * prospect est CLIQUABLE et ouvre Google Maps sur le lieu. */
+  lienLocalisation?: string;
+  /** le site est vivant mais PROTÉGÉ contre la lecture
+   * automatique (pare-feu anti-robots). */
+  siteProtege?: boolean;
   /** Le suivi du prospect. */
   statut: StatutProspect;
   /** Outil d'origine du scraping. */
@@ -98,6 +109,20 @@ export type ProspectEnregistre = {
   /** SCORE PROSPECT composite (0-100) au moment de
    * l'import : la priorité de prospection du prospect. */
   scoreProspect?: number;
+  /** SUIVI COMMERCIAL EN COLONNES DU TABLEAU : « Contacté »
+   * (premier contact effectué) et « Converti » (le prospect a
+   * accepté le projet). Chaque coche est auto-enregistrée dans
+   * l'espace ET dans le classeur Excel GitHub. */
+  contacte?: boolean;
+  converti?: boolean;
+  /** SIGNÉ : le prospect est devenu CLIENT — la coche passe
+   * par la modale de choix du devis correspondant, puis le
+   * prospect QUITTE l'espace pour l'ESPACE CLIENTS. */
+  signe?: boolean;
+  /** Le numéro du devis correspondant à la signature. */
+  devisLie?: string;
+  /** Date de signature (ISO). */
+  signeLe?: string;
   /** Date d'import dans l'espace (ISO). */
   importeLe: string;
 };
@@ -118,4 +143,84 @@ export type LotProspects = {
  * plus ancien. */
 export type ClasseurProspects = {
   lots: LotProspects[];
+};
+
+/* ------------------------------------------------------------------
+ * L'ESPACE « CLIENTS » — les prospects SIGNÉS (devenus clients) et
+ * les clients ajoutés à la main. Même esprit que l'espace
+ * Prospects : les données vivent dans clients/clients.json (dépôt
+ * GitHub privé de stockage) et suivent le client jusqu'au travail
+ * livré (URL + captures, publication portfolio).
+ * ------------------------------------------------------------------ */
+
+/** Le suivi d'un client : les étapes de la vie du chantier. */
+export type StatutClient = "nouveau" | "en-cours" | "livre" | "termine";
+
+export const STATUTS_CLIENT: { cle: StatutClient; libelle: string; couleur: string }[] = [
+  { cle: "nouveau", libelle: "Nouveau client", couleur: "#86efac" },
+  { cle: "en-cours", libelle: "Chantier en cours", couleur: "#a3c4ff" },
+  { cle: "livre", libelle: "Travail livré", couleur: "#ffe9a3" },
+  { cle: "termine", libelle: "Terminé", couleur: "#e4e4e4" },
+];
+
+export function statutClientLibelle(cle: StatutClient): string {
+  return STATUTS_CLIENT.find((s) => s.cle === cle)?.libelle ?? cle;
+}
+
+/** Le travail livré au client (URL + captures + publication). */
+export type TravailClient = {
+  url: string;
+  titre?: string;
+  description?: string;
+  /** Capture ordinateur (base64 WebP — même forme que le portfolio). */
+  desktop?: { data: string; mime: string } | null;
+  /** Capture mobile (base64 WebP). */
+  mobile?: { data: string; mime: string } | null;
+  /** Publié dans le portfolio du site public ? */
+  publiePortfolio?: boolean;
+  ajouteLe: string;
+};
+
+/** Un client de l'espace Clients. */
+export type ClientEnregistre = {
+  /** Identifiant stable. */
+  id: string;
+  /** Date de création (ISO). */
+  creeLe: string;
+  /** « prospect » (signé depuis l'espace Prospects) ou « manuel ». */
+  origine: "prospect" | "manuel";
+  /** Le prospect d'origine, conservé pour l'historique complet. */
+  prospect?: ProspectEnregistre;
+  /** Nom du client (contact ou professionnel). */
+  nom: string;
+  /** Nom de l'entreprise si professionnel. */
+  entreprise?: string;
+  /** Ville (France si possible). */
+  ville?: string;
+  /** Pays. */
+  pays?: string;
+  /** Téléphone. */
+  telephone?: string;
+  /** Email. */
+  email?: string;
+  /** Ce que fait le client / son domaine d'activité. */
+  activite?: string;
+  /** Où le client a été trouvé : LinkedIn, Facebook, vie active,
+   * prospection scraping Google / LinkedIn / Instagram… */
+  source?: string;
+  /** Site web éventuel. */
+  siteWeb?: string;
+  /** Le numéro du devis signé correspondant. */
+  devisNumero?: string;
+  /** Le suivi du chantier. */
+  statut: StatutClient;
+  /** Notes libres. */
+  notes?: string;
+  /** Le travail livré (URL + captures). */
+  travail?: TravailClient;
+};
+
+/** Le classeur des clients. */
+export type ClasseurClients = {
+  clients: ClientEnregistre[];
 };

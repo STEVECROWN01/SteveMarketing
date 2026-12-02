@@ -19,6 +19,7 @@ import {
   MapPin,
   Monitor,
   Phone,
+  Save,
   Search,
   Share2,
   Smartphone,
@@ -29,8 +30,9 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { BoutonAction, BoutonCopier, Carte, Champ, ModaleContenu, Pastille, TitreSection, styleInput } from "./elements";
+import { BoutonAction, BoutonCopier, Carte, Champ, LigneMenu, MenuIcone, ModaleContenu, Pastille, TitreSection, usePositionMenu, styleInput } from "./elements";
 import { MockupsLive } from "./MockupsLive";
+import { ModaleRapportEntreprise } from "./RapportEntreprise";
 import { VisionneuseResponsive } from "./VisionneuseResponsive";
 import type { EntrepriseScraped } from "@/lib/scraping/types";
 import type { EcranResponsivite } from "@/lib/audit/responsivite";
@@ -110,122 +112,6 @@ const OUTILS: { cle: Outil; libelle: string }[] = [
   { cle: "instagram", libelle: "Instagram" },
   { cle: "linkedin", libelle: "LinkedIn" },
 ];
-
-/* ------------------------------------------------------------------
- * POSITION DES MENUS DÉROULANTS : le panneau mesure
- * l'espace disponible SOUS son déclencheur ; si cet espace est
- * insuffisant, le panneau s'ouvre VERS LE HAUT et sa hauteur
- * s'ajuste à la place réelle.
- * ------------------------------------------------------------------ */
-function usePositionMenu(ouvert: boolean, racine: React.RefObject<HTMLDivElement | null>) {
-  const [versLeHaut, setVersLeHaut] = useState(false);
-  const [hauteurMax, setHauteurMax] = useState(300);
-  React.useLayoutEffect(() => {
-    if (!ouvert || !racine.current) return;
-    const rect = racine.current.getBoundingClientRect();
-    const dessous = window.innerHeight - rect.bottom;
-    const dessus = rect.top;
-    if (dessous < 260 && dessus > dessous) {
-      setVersLeHaut(true);
-      setHauteurMax(Math.max(180, Math.min(320, dessus - 20)));
-    } else {
-      setVersLeHaut(false);
-      setHauteurMax(Math.max(180, Math.min(320, dessous - 20)));
-    }
-  }, [ouvert]);
-  return { versLeHaut, hauteurMax };
-}
-
-/** Menu déroulant générique en BOUTON ICÔNE. */
-function MenuIcone({
-  titre,
-  icone,
-  largeur = "w-60",
-  compte,
-  aligne = "droite",
-  children,
-}: {
-  titre: string;
-  icone: React.ReactNode;
-  largeur?: string;
-  compte?: number;
-  aligne?: "gauche" | "droite";
-  children: (fermer: () => void) => React.ReactNode;
-}) {
-  const [ouvert, setOuvert] = useState(false);
-  const racine = useRef<HTMLDivElement>(null);
-  const { versLeHaut, hauteurMax } = usePositionMenu(ouvert, racine);
-
-  useEffect(() => {
-    function clicDehors(e: MouseEvent) {
-      if (racine.current && !racine.current.contains(e.target as Node)) setOuvert(false);
-    }
-    document.addEventListener("mousedown", clicDehors);
-    return () => document.removeEventListener("mousedown", clicDehors);
-  }, []);
-
-  return (
-    <div className="relative" ref={racine}>
-      <button
-        type="button"
-        onClick={() => setOuvert((v) => !v)}
-        aria-haspopup="menu"
-        aria-expanded={ouvert}
-        aria-label={titre}
-        title={titre}
-        className={`relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
-          compte && compte > 0
-            ? "border-[#e4e4e4] bg-white text-[#1c1c1c]"
-            : "border-[#e4e4e4]/25 text-white hover:border-[#e4e4e4]"
-        }`}
-      >
-        {icone}
-        {compte && compte > 0 ? (
-          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e4e4e4] px-1 text-[10px] font-bold text-[#1c1c1c]">
-            {compte}
-          </span>
-        ) : null}
-      </button>
-      {ouvert ? (
-        <div
-          role="menu"
-          className={`scroll-slim absolute z-50 ${aligne === "gauche" ? "left-0" : "right-0"} ${versLeHaut ? "bottom-full mb-2" : "mt-2"} ${largeur} overflow-y-auto rounded-xl border border-[#e4e4e4]/15 bg-[#1c1c1c] p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)]`}
-          style={{ maxHeight: hauteurMax }}
-        >
-          {children(() => setOuvert(false))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-/** Une ligne d'option d'un MenuIcone. */
-function LigneMenu({
-  icone,
-  libelle,
-  note,
-  onClick,
-}: {
-  icone?: React.ReactNode;
-  libelle: string;
-  note?: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="menuitem"
-      onClick={onClick}
-      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-[#c8c8c8] transition-colors hover:bg-[#e4e4e4]/8 hover:text-white"
-    >
-      {icone ? <span className="shrink-0">{icone}</span> : null}
-      <span className="min-w-0 flex-1">
-        {libelle}
-        {note ? <span className="block text-[11px] text-[#c8c8c8]/60">{note}</span> : null}
-      </span>
-    </button>
-  );
-}
 
 /* ------------------------------------------------------------------
  * SÉLECTEUR DE SOURCE — SEULEMENT LE NOM DES OUTILS (demande de
@@ -598,549 +484,6 @@ function ComboPays({
   );
 }
 
-/** Une ligne de données du bloc de détails (« Non trouvé » si absente). */
-function Donnee({
-  icone,
-  libelle,
-  valeur,
-  lien,
-}: {
-  icone: React.ReactNode;
-  libelle: string;
-  valeur?: string | null;
-  lien?: string;
-}) {
-  const absent = !valeur || !valeur.trim();
-  return (
-    <div className="flex items-start gap-2.5 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] px-3.5 py-2.5">
-      <span className="mt-0.5 shrink-0 text-[#c8c8c8]">{icone}</span>
-      <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#c8c8c8]/70">{libelle}</p>
-        {absent ? (
-          <p className="text-xs italic text-[#c8c8c8]/50">Non trouvé</p>
-        ) : lien ? (
-          <a
-            href={lien}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="break-words text-xs text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]"
-          >
-            {valeur}
-          </a>
-        ) : (
-          <p className="break-words text-xs leading-relaxed text-white">{valeur}</p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------
- * L'ANALYSE DU SITE « VUE COMME UN CLIENT » — chaque ligne montre
- * ce qui a été MESURÉ (la preuve), pas une opinion.
- * ------------------------------------------------------------------ */
-type LigneAnalyse = { libelle: string; etat: "ok" | "moyen" | "ko"; preuve: string };
-
-function lignesAnalyse(q: QualiteSite): LigneAnalyse[] {
-  const lignes: LigneAnalyse[] = [];
-  lignes.push({
-    libelle: "Bouton de contact visible sans scroller",
-    etat: q.ctaContact?.present ? "ok" : "ko",
-    preuve:
-      q.ctaContact?.preuve ??
-      "Aucun bouton de contact (devis, appel, email, WhatsApp) dans l'en-tête ni le haut de page",
-  });
-  const nbConf = q.confiance?.length ?? 0;
-  lignes.push({
-    libelle: "Éléments de confiance (avis, expérience, clients)",
-    etat: nbConf >= 2 ? "ok" : nbConf === 1 ? "moyen" : "ko",
-    preuve: nbConf
-      ? (q.confiance ?? []).map((c) => `${c.libelle} — ${c.preuve}`).join(" · ")
-      : "Aucun avis client, témoignage, année d'expérience ou nombre de clients affiché",
-  });
-  const clair = q.clarte?.clair ?? false;
-  const h1Present = Boolean(q.clarte?.h1);
-  lignes.push({
-    libelle: "Clarté : qui ils sont, ce qu'ils font",
-    etat: clair ? "ok" : h1Present ? "moyen" : "ko",
-    preuve: [
-      q.clarte?.titre ? `Titre : « ${q.clarte.titre} »` : "Titre absent",
-      q.clarte?.h1 ? `H1 : « ${q.clarte.h1} »` : "H1 absent",
-      q.clarte?.description ? `Description : « ${q.clarte.description.slice(0, 120)} »` : "Description absente",
-    ].join(" · "),
-  });
-  lignes.push({
-    libelle: "Localisation visible (où ils sont)",
-    etat: q.localisationSite?.presente ? "ok" : "ko",
-    preuve: q.localisationSite?.preuve ?? "Aucune adresse ni ville visible sur la page d'accueil",
-  });
-  const resp = q.responsive;
-  lignes.push({
-    libelle: "Responsive (mobile, tablette, ordinateur)",
-    etat: resp?.verdict === "oui" ? "ok" : resp?.verdict === "partiel" ? "moyen" : "ko",
-    preuve: resp
-      ? `Viewport ${resp.viewport ? "déclaré" : "absent"} · ${resp.mediaQueries} règle(s) @media dans les CSS${resp.largeurFixe ? " · largeur fixe détectée" : ""}`
-      : "Non mesuré",
-  });
-  const perf: string[] = [];
-  if (typeof q.ttfbMs === "number") perf.push(`réponse du serveur : ${q.ttfbMs} ms`);
-  perf.push(`${q.poidsKo} Ko de HTML`);
-  if (typeof q.nbScripts === "number") perf.push(`${q.nbScripts} scripts`);
-  lignes.push({
-    libelle: "Performance mesurée",
-    etat:
-      (q.ttfbMs ?? 0) < 800 && q.poidsKo <= 250
-        ? "ok"
-        : (q.ttfbMs ?? 9999) < 2000 && q.poidsKo <= 800
-          ? "moyen"
-          : "ko",
-    preuve: perf.join(" · "),
-  });
-  const seoFaits = [q.titre, q.metaDescription, q.h1, q.https];
-  lignes.push({
-    libelle: "SEO de base (titre, description, H1, HTTPS)",
-    etat: seoFaits.every(Boolean) ? "ok" : seoFaits.filter(Boolean).length >= 2 ? "moyen" : "ko",
-    preuve: `${seoFaits.filter(Boolean).length}/4 présents`,
-  });
-  return lignes;
-}
-
-function IcôneEtat({ etat }: { etat: "ok" | "moyen" | "ko" }) {
-  if (etat === "ok") return <CheckCircle2 className="h-4 w-4 shrink-0 text-[#22c55e]" aria-hidden="true" />;
-  if (etat === "moyen") return <AlertTriangle className="h-4 w-4 shrink-0 text-[#f5b700]" aria-hidden="true" />;
-  return <XCircle className="h-4 w-4 shrink-0 text-[#ea384c]" aria-hidden="true" />;
-}
-
-/* ------------------------------------------------------------------
- * LES DÉTAILS D'UN PROSPECT EN MODALE : TOUTES les données, le
- * diagnostic réel du site avec ses PREUVES, les mockups LIVE du
- * site (bureau + mobile), la visionneuse de responsivité, ce qui
- * ne va pas et les axes d'amélioration copiables.
- * ------------------------------------------------------------------ */
-function ModaleDetailsEntreprise({
-  entreprise,
-  onClose,
-  sessionExpiree,
-  toast,
-}: {
-  entreprise: EntrepriseScraped | null;
-  onClose: () => void;
-  sessionExpiree: () => void;
-  toast: TypeToast;
-}) {
-  /* L'analyse différée : si le lot de scraping n'avait pas eu le
-   * temps d'analyser ce site, elle se lance à l'ouverture (la
-   * modale est REMONTÉE à chaque prospect — aucun état hérité). */
-  const [analyseDifferee, setAnalyseDifferee] = useState<QualiteSite | null>(null);
-  const [etatDiffere, setEtatDiffere] = useState<"muet" | "protege" | null>(null);
-
-  useEffect(() => {
-    if (!entreprise?.siteWeb || entreprise.qualiteSite || entreprise.siteMuet || entreprise.siteProtege) return;
-    let annule = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/admin/scraping/analyser", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: entreprise.siteWeb }),
-        });
-        if (res.status === 401) {
-          sessionExpiree();
-          return;
-        }
-        const data = (await res.json().catch(() => null)) as {
-          ok?: boolean;
-          etat?: "lue" | "muet" | "protege";
-          qualiteSite?: QualiteSite;
-        } | null;
-        if (annule || !res.ok || !data?.ok) return;
-        if (data.etat === "muet") setEtatDiffere("muet");
-        else if (data.etat === "protege") setEtatDiffere("protege");
-        else if (data.qualiteSite) setAnalyseDifferee(data.qualiteSite);
-      } catch {
-        /* l'analyse différée est un complément, jamais bloquante */
-      }
-    })();
-    return () => {
-      annule = true;
-    };
-  }, [entreprise, sessionExpiree]);
-
-  if (!entreprise) return null;
-
-  /* Sous-titre sans doublon : le pays ne se répète pas quand la
-   * localisation le contient déjà (« Lyon, France · France »). */
-  const sousTitreParts = [
-    entreprise.niche,
-    entreprise.localisation,
-    entreprise.pays && !(entreprise.localisation ?? "").includes(entreprise.pays) ? entreprise.pays : undefined,
-  ].filter(Boolean);
-
-  const qualite = entreprise.qualiteSite ?? analyseDifferee ?? undefined;
-  const siteMuet = entreprise.siteMuet || etatDiffere === "muet";
-  const siteProtege = entreprise.siteProtege || etatDiffere === "protege";
-  const lignes = qualite ? lignesAnalyse(qualite) : [];
-  const axes = qualite?.axes ?? [];
-  const texteAxes = [
-    `AXES D'AMÉLIORATION — ${entreprise.nom} (${(entreprise.siteWeb ?? "").replace(/^https?:\/\//, "")})`,
-    "",
-    ...axes.map((a, i) => `${i + 1}. ${a}`),
-    "",
-    "Généré par l'analyse automatique du site — back-office Stevens Akpovi.",
-  ].join("\n");
-
-  return (
-    <ModaleContenu
-      ouvert={Boolean(entreprise)}
-      titre={entreprise.nom}
-      sousTitre={sousTitreParts.join(" · ")}
-      onClose={onClose}
-      large="max-w-4xl"
-    >
-      {/* ---------- Les données du prospect ---------- */}
-      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-        <Donnee
-          icone={<Building2 className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Dirigeant / propriétaire"
-          valeur={entreprise.dirigeant}
-        />
-        <Donnee
-          icone={<Mail className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Email"
-          valeur={entreprise.email}
-          lien={entreprise.email ? `mailto:${entreprise.email}` : undefined}
-        />
-        <Donnee
-          icone={<Phone className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Téléphone"
-          valeur={entreprise.telephone}
-          lien={entreprise.telephone ? `tel:${entreprise.telephone.replace(/\s+/g, "")}` : undefined}
-        />
-        <Donnee
-          icone={<Star className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Note Google"
-          valeur={
-            typeof entreprise.noteGoogle === "number"
-              ? `${entreprise.noteGoogle.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/5${
-                  typeof entreprise.avisGoogle === "number" ? ` (${entreprise.avisGoogle.toLocaleString("fr-FR")} avis)` : ""
-                }`
-              : null
-          }
-        />
-        <Donnee
-          icone={<MapPin className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Adresse de localisation"
-          valeur={entreprise.adresse ?? entreprise.localisation}
-          lien={entreprise.lienLocalisation}
-        />
-        <Donnee
-          icone={<CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Depuis quand l'entreprise existe"
-          valeur={entreprise.anciennete ? `Depuis ${entreprise.anciennete}` : null}
-        />
-        <Donnee
-          icone={<Users className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Nombre d'employés"
-          valeur={entreprise.employes}
-        />
-        <Donnee
-          icone={<Globe className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Site web"
-          valeur={entreprise.siteWeb?.replace(/^https?:\/\//, "")}
-          lien={entreprise.siteWeb}
-        />
-        <Donnee
-          icone={<Share2 className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Réseaux sociaux"
-          valeur={
-            entreprise.reseauxSociaux
-              ? Object.entries(entreprise.reseauxSociaux)
-                  .map(([reseau]) => reseau.charAt(0).toUpperCase() + reseau.slice(1))
-                  .join(" · ")
-              : null
-          }
-          lien={entreprise.reseauxSociaux?.facebook ?? entreprise.reseauxSociaux?.instagram ?? entreprise.reseauxSociaux?.linkedin ?? entreprise.reseauxSociaux?.x ?? entreprise.reseauxSociaux?.tiktok ?? entreprise.reseauxSociaux?.youtube}
-        />
-        <Donnee
-          icone={<CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Heures de travail"
-          valeur={entreprise.horaires}
-        />
-        <Donnee
-          icone={<Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Technologie du site"
-          valeur={qualite?.plateforme ?? (siteMuet ? null : siteProtege ? null : entreprise.qualiteSite?.plateforme)}
-        />
-        <Donnee
-          icone={<CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Dernière mise à jour du site"
-          valeur={qualite?.anneeMiseAJour ? String(qualite.anneeMiseAJour) : null}
-        />
-        <Donnee
-          icone={<Building2 className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Ce qu'ils font"
-          valeur={entreprise.bio ?? entreprise.niche}
-        />
-      </div>
-
-      {/* ---------- La priorité de prospection, EXPLIQUÉE ---------- */}
-      {typeof entreprise.scoreProspect === "number" ? (
-        <div className="mt-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
-          <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            Priorité de prospection : {entreprise.scoreProspect}/100 — comment elle est calculée
-          </p>
-          <ul className="mt-2 space-y-1">
-            {detailsScoreProspect(entreprise).map((ligne) => (
-              <li key={ligne} className="flex items-start gap-2 text-xs leading-relaxed text-[#d9d9d9]">
-                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#e4e4e4]/60" aria-hidden="true" />
-                {ligne}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      {/* ---------- Le site vu comme un client ---------- */}
-      {entreprise.siteWeb ? (
-        <div className="mt-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
-              <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
-              Le site, vu comme un client — analyse automatique
-            </p>
-            {qualite ? (
-              <Pastille ton={VERDICTS_TONS[qualite.verdict]}>
-                {VERDICTS_LIBELLES[qualite.verdict]} · {qualite.score}/100
-              </Pastille>
-            ) : siteMuet ? (
-              <Pastille ton="alerte">Site muet — il ne répond pas</Pastille>
-            ) : siteProtege ? (
-              <Pastille ton="neutre">Site protégé</Pastille>
-            ) : (
-              <span className="inline-flex items-center gap-2 text-xs text-[#c8c8c8]">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                Analyse du site en cours…
-              </span>
-            )}
-          </div>
-
-          {siteProtege ? (
-            <p className="mt-2 text-xs leading-relaxed text-[#c8c8c8]">
-              Ce site est vivant mais protégé contre la lecture automatique (pare-feu anti-robots). Il
-              s&apos;ouvre normalement dans un navigateur — son contenu n&apos;a pas pu être analysé
-              automatiquement. Ouvrez-le ci-dessous pour le juger vous-même.
-            </p>
-          ) : null}
-
-          {qualite ? (
-            <>
-              <div className="mt-3 space-y-2">
-                {lignes.map((l) => (
-                  <div
-                    key={l.libelle}
-                    className="flex items-start gap-2.5 rounded-lg border border-[#e4e4e4]/8 bg-[#232323] px-3 py-2"
-                  >
-                    <span className="mt-0.5">
-                      <IcôneEtat etat={l.etat} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-white">{l.libelle}</p>
-                      <p className="mt-0.5 break-words text-[11px] leading-relaxed text-[#c8c8c8]">{l.preuve}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Ce qui ne va pas */}
-              {qualite.problemes.length > 0 ? (
-                <div className="mt-3">
-                  <p className="text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
-                    Ce qui ne va pas
-                  </p>
-                  <ul className="mt-1.5 space-y-1.5">
-                    {qualite.problemes.map((p) => (
-                      <li key={p} className="flex items-start gap-2 text-xs leading-relaxed text-[#d9d9d9]">
-                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#ff8080]" aria-hidden="true" />
-                        {p}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                <p className="mt-3 text-xs leading-relaxed text-[#86efac]">
-                  Aucun problème détecté sur la page d&apos;accueil — un site déjà bien tenu.
-                </p>
-              )}
-
-              {/* Axes d'amélioration — copiables pour un développeur */}
-              {axes.length > 0 ? (
-                <div className="mt-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
-                      Axes d&apos;amélioration
-                    </p>
-                    <BoutonCopier texte={texteAxes} titre="Copier tous les axes d'amélioration" />
-                  </div>
-                  <ul className="mt-1.5 space-y-1.5">
-                    {axes.map((a, i) => (
-                      <li key={a} className="flex items-start gap-2 text-xs leading-relaxed text-[#d9d9d9]">
-                        <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[#e4e4e4]/25 text-[9px] font-semibold text-[#c8c8c8]">
-                          {i + 1}
-                        </span>
-                        {a}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-
-              <p className="mt-2.5 text-[10px] leading-relaxed text-[#c8c8c8]/50">
-                Analyse de la page d&apos;accueil : {qualite.poidsKo} Ko de HTML
-                {typeof qualite.ttfbMs === "number" ? ` · réponse du serveur ${qualite.ttfbMs} ms` : ""}
-                {qualite.plateforme ? ` · technologie : ${qualite.plateforme}` : ""}.
-              </p>
-            </>
-          ) : null}
-        </div>
-      ) : null}
-
-      {/* ---------- Le site en mockups LIVE (bureau + mobile) ---------- */}
-      {entreprise.siteWeb ? (
-        <div className="mt-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
-          <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
-            <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
-            Le site du prospect — vue bureau et vue mobile (en direct)
-          </p>
-          <div className="mt-3">
-            <MockupsLive
-              key={entreprise.siteWeb}
-              url={entreprise.siteWeb}
-              alt={`Site de ${entreprise.nom}`}
-              hauteur={210}
-              sessionExpiree={sessionExpiree}
-            />
-          </div>
-        </div>
-      ) : null}
-
-      {/* ---------- La responsivité, écran par écran ---------- */}
-      {entreprise.siteWeb ? (
-        <ResponsiviteExpander url={entreprise.siteWeb} sessionExpiree={sessionExpiree} />
-      ) : null}
-
-      {entreprise.urlSource ? (
-        <p className="mt-3 text-[11px] text-[#c8c8c8]/60">
-          Source :{" "}
-          <a
-            href={entreprise.urlSource}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline decoration-[#c8c8c8]/40 underline-offset-2 hover:decoration-[#c8c8c8]"
-          >
-            {entreprise.urlSource.replace(/^https?:\/\//, "").slice(0, 60)}
-          </a>
-        </p>
-      ) : null}
-    </ModaleContenu>
-  );
-}
-
-/** La responsivité du site, écran par écran (dépliable) : à
- * l'ouverture, l'analyse des NEUF ÉCRANS RÉELS (mobiles, tablettes,
- * ordinateurs) se lance — la page se charge dans un vrai Chrome à
- * chaque taille et le site s'affiche ensuite dans les cadres des
- * appareils, comme l'extension Responsive Viewer. */
-function ResponsiviteExpander({ url, sessionExpiree }: { url: string; sessionExpiree: () => void }) {
-  const [ouvert, setOuvert] = useState(false);
-  const [ecrans, setEcrans] = useState<EcranResponsivite[] | null>(null);
-  const [analyseEnCours, setAnalyseEnCours] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
-  /* Le compteur de tentatives : le bouton « Réessayer » l'incrémente
-   * et relance l'analyse des écrans. */
-  const [tentative, setTentative] = useState(0);
-
-  /* L'analyse des neuf écrans : lancée UNE FOIS à la première
-   * ouverture, relancée par le bouton « Réessayer ». */
-  useEffect(() => {
-    if (!ouvert || ecrans !== null || analyseEnCours) return;
-    let annule = false;
-    setAnalyseEnCours(true);
-    setErreur(null);
-    (async () => {
-      try {
-        const res = await fetch("/api/admin/audit/responsivite", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url }),
-        });
-        if (res.status === 401) {
-          sessionExpiree();
-          return;
-        }
-        const data = (await res.json().catch(() => null)) as {
-          ok?: boolean;
-          error?: string;
-          ecrans?: EcranResponsivite[];
-        } | null;
-        if (annule) return;
-        if (!res.ok || !data?.ok || !data.ecrans) {
-          setErreur(data?.error ?? "L'analyse des écrans a échoué.");
-          return;
-        }
-        setEcrans(data.ecrans);
-      } catch {
-        if (!annule) setErreur("Le serveur n'a pas répondu — réessayez.");
-      } finally {
-        if (!annule) setAnalyseEnCours(false);
-      }
-    })();
-    return () => {
-      annule = true;
-    };
-  }, [ouvert, ecrans, analyseEnCours, tentative, url, sessionExpiree]);
-
-  return (
-    <div className="mt-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
-      <button
-        type="button"
-        onClick={() => setOuvert((v) => !v)}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
-        aria-expanded={ouvert}
-      >
-        <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
-          <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
-          Tester la responsivité — écran par écran
-        </p>
-        <ChevronDown
-          className={`h-4 w-4 shrink-0 text-[#c8c8c8] transition-transform ${ouvert ? "rotate-180" : ""}`}
-          aria-hidden="true"
-        />
-      </button>
-      {ouvert ? (
-        <div className="mt-3">
-          {analyseEnCours ? (
-            <div className="flex flex-col items-center gap-3 py-8 text-center">
-              <Loader2 className="h-5 w-5 animate-spin text-[#e4e4e4]" aria-hidden="true" />
-              <p className="max-w-md text-sm leading-relaxed text-[#c8c8c8]">
-                Analyse des neuf écrans réels (mobiles, tablettes, ordinateurs) — la page se charge
-                dans un vrai navigateur à chaque taille, patientez de 30 secondes à une minute.
-              </p>
-            </div>
-          ) : erreur ? (
-            <div className="flex flex-col items-center gap-3 py-6 text-center">
-              <p className="max-w-md text-sm text-[#ff8080]">{erreur}</p>
-              <BoutonAction onClick={() => setTentative((t) => t + 1)}>Réessayer</BoutonAction>
-            </div>
-          ) : ecrans ? (
-            <VisionneuseResponsive ecrans={ecrans} url={url} compact defautFiltre="mobile" />
-          ) : null}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 /** une ligne de résultat : les cases de sélection n'apparaissent
  * qu'en MODE SÉLECTION ; « Voir détails » ouvre la MODALE. */
 function CarteEntreprise({
@@ -1260,6 +603,12 @@ export function EspaceScraping({
   /* Les résultats ont-ils été IMPORTÉS (ou la page quittée) :
    * le garde-fou ne s'applique qu'aux résultats non importés. */
   const [resultatsImportes, setResultatsImportes] = useState(false);
+  /* SAUVEGARDE DE LA SESSION : les résultats sauvegardés restent
+   * visibles quand on quitte puis ROUVRE l'espace — le garde-fou
+   * ne bloque plus une fois la recherche enregistrée. */
+  const [resultatsSauvegardes, setResultatsSauvegardes] = useState(false);
+  const [sauvegardeEnCours, setSauvegardeEnCours] = useState(false);
+  const [sessionRestauree, setSessionRestauree] = useState(false);
   /* L'action mise en attente par le garde-fou de sortie. */
   const [sortiePendante, setSortiePendante] = useState<(() => void) | null>(null);
 
@@ -1307,6 +656,40 @@ export function EspaceScraping({
     }
   }, [outil, villesChargees]);
 
+  /* SESSION SAUVEGARDÉE : à l'ouverture de l'espace, les résultats
+   * de la dernière recherche SAUVEGARDÉE reviennent — on reprend
+   * exactement là où on s'était arrêté (filtres, détails, import). */
+  useEffect(() => {
+    let annule = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/admin/scraping/session", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          session?: { date: string; outil: string; contexte: string; entreprises: EntrepriseScraped[]; totalTrouvees: number } | null;
+        } | null;
+        if (annule || !data?.ok || !data.session) return;
+        const s = data.session;
+        setResultats({
+          ok: true,
+          entreprises: s.entreprises,
+          totalTrouvees: s.totalTrouvees || s.entreprises.length,
+          sansSiteWeb: s.entreprises.filter((e) => !e.siteWebPresent).length,
+        });
+        setResultatsImportes(false);
+        setResultatsSauvegardes(true);
+        setSessionRestauree(true);
+        setVueResultats(true);
+      } catch {
+        /* la restauration est un confort, jamais bloquante */
+      }
+    })();
+    return () => {
+      annule = true;
+    };
+  }, []);
+
   /* Les villes du pays choisi (les plus peuplées d'abord). */
   useEffect(() => {
     if (!pays) {
@@ -1330,11 +713,14 @@ export function EspaceScraping({
    * Sauvegarder quoi ? »). */
   useEffect(() => {
     enregistrerGarde?.({
-      bloque: () => (resultats?.entreprises?.length ?? 0) > 0 && !resultatsImportes,
+      /* les résultats SAUVEGARDÉS ne se perdent plus en quittant
+       * l'espace : le garde-fou ne bloque qu'un travail non
+       * importé ET non sauvegardé. */
+      bloque: () => (resultats?.entreprises?.length ?? 0) > 0 && !resultatsImportes && !resultatsSauvegardes,
       importer: () => setModeSelection(true),
       abandonner: () => setResultatsImportes(true),
     });
-  }, [enregistrerGarde, resultats, resultatsImportes]);
+  }, [enregistrerGarde, resultats, resultatsImportes, resultatsSauvegardes]);
 
   function choisirCategorie(nom: string) {
     setCategorie(nom);
@@ -1350,7 +736,7 @@ export function EspaceScraping({
    * veut sortir, pourquoi ça va encore demander de sauvegarder ?
    * Sauvegarder quoi ? »). */
   function tenterSortie(action: () => void) {
-    if (!resultats || resultatsImportes || resultats.entreprises.length === 0) {
+    if (!resultats || resultatsImportes || resultatsSauvegardes || resultats.entreprises.length === 0) {
       action();
       return;
     }
@@ -1457,6 +843,8 @@ export function EspaceScraping({
         return;
       }
       setResultats(data);
+      setResultatsSauvegardes(false);
+      setSessionRestauree(false);
       setVueResultats(true);
       setResultatsImportes(false);
       setSelection(new Set());
@@ -1534,7 +922,64 @@ export function EspaceScraping({
   }
 
   /** IMPORT DÉDOUBLONNÉ. */
-  async function importer() {
+    /** SAUVEGARDE LA SESSION : les résultats de la recherche
+   * restent enregistrés — on peut quitter l'espace, les résultats
+   * seront LÀ au retour, prêts à être importés dans l'espace
+   * Prospects (avec le classeur Excel GitHub). */
+  async function sauvegarderSession() {
+    if (!resultats || sauvegardeEnCours) return;
+    setSauvegardeEnCours(true);
+    try {
+      const res = await fetch("/api/admin/scraping/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "sauvegarder",
+          session: {
+            outil: outilActif.libelle,
+            contexte: [
+              nicheObjet ? nicheObjet.nom : undefined,
+              outil === "google-maps" ? ville || pays : pays,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+            entreprises: resultats.entreprises,
+            totalTrouvees: resultats.totalTrouvees,
+          },
+        }),
+      });
+      if (res.status === 401) {
+        sessionExpiree();
+        return;
+      }
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !data?.ok) {
+        toast({
+          title: "Sauvegarde impossible",
+          description: data?.error ?? "Réessayez dans un instant.",
+          variant: "destructive",
+        });
+        return;
+      }
+      setResultatsSauvegardes(true);
+      setSessionRestauree(false);
+      toast({
+        title: "Résultats sauvegardés",
+        description:
+          "Ils resteront ici même si vous quittez l'espace — importez-les dans Prospects quand vous voulez.",
+      });
+    } catch {
+      toast({
+        title: "Sauvegarde indisponible",
+        description: "Le serveur n'a pas répondu — réessayez dans un instant.",
+        variant: "destructive",
+      });
+    } finally {
+      setSauvegardeEnCours(false);
+    }
+  }
+
+async function importer() {
     if (chargement || importEnCours || selection.size === 0) return;
     const liste = resultats?.entreprises ?? [];
     const choisis = liste.filter((_, i) => selection.has(i));
@@ -1643,6 +1088,23 @@ export function EspaceScraping({
           </BoutonAction>
         </div>
 
+        {/* SESSION RESTAURÉE : ces résultats viennent de la dernière
+            recherche sauvegardée — rien n'a été perdu. */}
+        {sessionRestauree ? (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#22c55e]/30 bg-[#22c55e]/8 px-4 py-2.5">
+            <p className="text-sm text-[#86efac]">
+              Résultats de votre dernière recherche, restaurés — rien n&apos;a été perdu.
+            </p>
+            <button
+              type="button"
+              onClick={() => setSessionRestauree(false)}
+              className="cursor-pointer text-xs text-[#c8c8c8] underline decoration-[#c8c8c8]/40 underline-offset-2 hover:text-white"
+            >
+              masquer
+            </button>
+          </div>
+        ) : null}
+
         {/* LIGNE 2 — sélection (icône + menu) et import à gauche ;
             filtre (icône + menu) à droite. */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -1687,6 +1149,16 @@ export function EspaceScraping({
                 </>
               )}
             </MenuIcone>
+            {/* SAUVEGARDER : garde la session en mémoire — les
+                résultats restent là au retour dans l'espace. */}
+            <BoutonAction onClick={() => void sauvegarderSession()} disabled={sauvegardeEnCours}>
+              {sauvegardeEnCours ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Save className="h-4 w-4" aria-hidden="true" />
+              )}
+              {resultatsSauvegardes && !sessionRestauree ? "Sauvegardé" : "Sauvegarder"}
+            </BoutonAction>
             <BoutonAction variant="principal" onClick={() => void importer()} disabled={selection.size === 0 || importEnCours}>
               {importEnCours ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Building2 className="h-4 w-4" aria-hidden="true" />}
               Importer {selection.size > 0 ? `${selection.size} prospect${selection.size > 1 ? "s" : ""}` : "les prospects"}
@@ -1791,12 +1263,11 @@ export function EspaceScraping({
         {/* Détails d'un prospect — EN MODALE (remontée à chaque
             prospect : les analyses différées et vues repartent
             propres). */}
-        <ModaleDetailsEntreprise
+        <ModaleRapportEntreprise
           key={detailEntreprise?.nom ?? "fermee"}
           entreprise={detailEntreprise}
           onClose={() => setDetailEntreprise(null)}
           sessionExpiree={sessionExpiree}
-          toast={toast}
         />
 
         {/* GARDE-FOU — quitter les résultats sans importer. */}

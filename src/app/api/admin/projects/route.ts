@@ -30,6 +30,45 @@ export const maxDuration = 60;
  * description, CTA, URL, capture d'ordinateur) ; le brouillon
  * accepte un contenu partiel.
  */
+
+/* ------------------------------------------------------------------
+ * MÉMOIRE SERVEUR (l'ouverture de l'espace Portfolio était TROP
+ * LENTE : la liste des projets coûte UN aller-retour GitHub PAR
+ * fichier JSON). Les dernières lectures restent en mémoire du
+ * processus avec un court TTL : les réouvertures de l'espace et
+ * le compteur du panneau repartent INSTANTANÉMENT ; chaque
+ * ÉCRITURE (publication, suppression…) rafraîchit la mémoire —
+ * jamais de donnée périmée après une action.
+ * ------------------------------------------------------------------ */
+let memoireProjets: { projets: ProjetAdmin[]; siteSupprimes: string[]; instant: number } | null = null;
+const TTL_MEMOIRE_MS = 25_000;
+
+function memoireExpiree(): boolean {
+  return !memoireProjets || Date.now() - memoireProjets.instant > TTL_MEMOIRE_MS;
+}
+
+/** Rafraîchit la mémoire serveur après une écriture réussie. */
+function rafraichirMemoire(apres: "ecriture" | "suppression", projet?: ProjetAdmin, idSupprime?: string): void {
+  if (!memoireProjets) return;
+  if (apres === "ecriture" && projet) {
+    memoireProjets = {
+      projets: [projet, ...memoireProjets.projets.filter((p) => p.id !== projet.id)].sort((a, b) =>
+        (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""),
+      ),
+      siteSupprimes: memoireProjets.siteSupprimes,
+      instant: Date.now(),
+    };
+  } else if (apres === "suppression" && idSupprime) {
+    memoireProjets = {
+      projets: memoireProjets.projets.filter((p) => p.id !== idSupprime),
+      siteSupprimes: memoireProjets.siteSupprimes.includes(idSupprime)
+        ? memoireProjets.siteSupprimes
+        : [...memoireProjets.siteSupprimes, idSupprime],
+      instant: Date.now(),
+    };
+  }
+}
+
 export async function GET(req: NextRequest) {
   if (!verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value)) {
     return NextResponse.json({ ok: false, error: "Non autorisé." }, { status: 401 });
@@ -43,12 +82,24 @@ export async function GET(req: NextRequest) {
     });
   }
   try {
+    /* mémoire d'abord : réponse INSTANTANÉE tant qu'elle est
+     * fraîche (l'ouverture de l'espace n'attend plus la file des
+     * lectures GitHub, une par fichier). */
+    if (!memoireExpiree()) {
+      return NextResponse.json({
+        ok: true,
+        projets: memoireProjets!.projets,
+        siteSupprimes: memoireProjets!.siteSupprimes,
+        stockageConfigure: true,
+      });
+    }
     /* `siteSupprimes` : identifiants des projets STATIQUES
      * supprimés définitivement (l'espace admin ne les affiche plus). */
     const [projets, siteSupprimes] = await Promise.all([
       listerProjetsAdmin(),
       lireSupprimesSite().catch(() => [] as string[]),
     ]);
+    memoireProjets = { projets, siteSupprimes, instant: Date.now() };
     return NextResponse.json({ ok: true, projets, siteSupprimes, stockageConfigure: true });
   } catch (e) {
     return NextResponse.json(
@@ -153,6 +204,7 @@ export async function POST(req: NextRequest) {
       updatedAt: maintenant,
     };
     await enregistrerProjet(projet);
+    rafraichirMemoire("ecriture", projet);
     return NextResponse.json({ ok: true, projet });
   } catch (e) {
     return NextResponse.json(
@@ -187,6 +239,7 @@ export async function DELETE(req: NextRequest) {
     if (depuisSite || existant?.origine === "site") {
       await ajouterSupprimesSite([id]);
     }
+    rafraichirMemoire("suppression", undefined, id);
     return NextResponse.json({ ok: true });
   } catch (e) {
     return NextResponse.json(

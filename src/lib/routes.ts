@@ -26,6 +26,7 @@ export type AppPage =
   | "devisMetaAds"
   | "audit"
   | "appel"
+  | "avis"
   | "legal"
   | "admin";
 
@@ -45,6 +46,7 @@ export const PAGE_KEYS: Record<AppPage, keyof typeof PAGES | "admin"> = {
   devisMetaAds: "devisMetaAds",
   audit: "audit",
   appel: "appel",
+  avis: "avis",
   legal: "legal",
   admin: "admin",
 };
@@ -66,6 +68,7 @@ export const PAGE_TO_PATH: Record<AppPage, string> = {
   devisMetaAds: "devis-publicite-meta-ads",
   audit: "audit-gratuit",
   appel: "reserver-un-appel",
+  avis: "laisser-un-avis",
   legal: "mentions-legales",
   admin: "admin",
 };
@@ -89,6 +92,7 @@ export const PATH_TO_PAGE: Record<string, AppPage> = {
   "devis-publicite-meta-ads": "devisMetaAds",
   "audit-gratuit": "audit",
   "reserver-un-appel": "appel",
+  "laisser-un-avis": "avis",
   "mentions-legales": "legal",
   admin: "admin",
 };
@@ -107,6 +111,7 @@ export const CHEMINS_PUBLICS: string[] = [
   "/devis-publicite-meta-ads",
   "/audit-gratuit",
   "/reserver-un-appel",
+  "/laisser-un-avis",
   "/mentions-legales",
 ];
 

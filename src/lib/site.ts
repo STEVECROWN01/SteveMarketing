@@ -160,6 +160,13 @@ export const PAGES = {
     description:
       "Réservez votre créneau d'appel stratégique de 30 minutes avec Stevens Akpovi — gratuit et sans engagement, en visioconférence.",
   },
+  avis: {
+    hash: "#/laisser-un-avis",
+    label: "Laisser Un Avis",
+    title: "Laisser Un Avis | Stevens Akpovi",
+    description:
+      "Vous avez travaillé avec Stevens Akpovi ? Partagez votre expérience — votre avis guide les prochains clients.",
+  },
   legal: {
     hash: "#/mentions-legales",
     label: "Mentions légales",

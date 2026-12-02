@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Check, Copy, Loader2 } from "lucide-react";
 
 /**
@@ -149,6 +149,127 @@ export function Pastille({
     >
       {children}
     </span>
+  );
+}
+
+/* ------------------------------------------------------------------
+ * MENU DÉROULANT EN BOUTON ICÔNE — le gabarit partagé des menus de
+ * l'espace Scraping (sélection des prospects, filtres), désormais
+ * aussi celui des espaces Prospects, Clients et Avis : UNE SEULE
+ * implémentation, le même comportement au pixel près (position
+ * automatique au-dessus s'il manquerait de place en dessous).
+ * ------------------------------------------------------------------ */
+
+/** Positionne un menu déroulant : au-dessus s'il manque de place
+ * en dessous (hauteur max calculée selon l'espace disponible). */
+export function usePositionMenu(ouvert: boolean, racine: React.RefObject<HTMLDivElement | null>) {
+  const [versLeHaut, setVersLeHaut] = useState(false);
+  const [hauteurMax, setHauteurMax] = useState(320);
+  useEffect(() => {
+    if (!ouvert) return;
+    const rect = racine.current?.getBoundingClientRect();
+    if (!rect) return;
+    const dessous = window.innerHeight - rect.bottom;
+    const dessus = rect.top;
+    if (dessous < 260 && dessus > dessous) {
+      setVersLeHaut(true);
+      setHauteurMax(Math.max(180, Math.min(320, dessus - 20)));
+    } else {
+      setVersLeHaut(false);
+      setHauteurMax(Math.max(180, Math.min(320, dessous - 20)));
+    }
+  }, [ouvert, racine]);
+  return { versLeHaut, hauteurMax };
+}
+
+/** Menu déroulant générique en BOUTON ICÔNE. */
+export function MenuIcone({
+  titre,
+  icone,
+  largeur = "w-60",
+  compte,
+  aligne = "droite",
+  children,
+}: {
+  titre: string;
+  icone: React.ReactNode;
+  largeur?: string;
+  compte?: number;
+  aligne?: "gauche" | "droite";
+  children: (fermer: () => void) => React.ReactNode;
+}) {
+  const [ouvert, setOuvert] = useState(false);
+  const racine = useRef<HTMLDivElement>(null);
+  const { versLeHaut, hauteurMax } = usePositionMenu(ouvert, racine);
+
+  useEffect(() => {
+    function clicDehors(e: MouseEvent) {
+      if (racine.current && !racine.current.contains(e.target as Node)) setOuvert(false);
+    }
+    document.addEventListener("mousedown", clicDehors);
+    return () => document.removeEventListener("mousedown", clicDehors);
+  }, []);
+
+  return (
+    <div className="relative" ref={racine}>
+      <button
+        type="button"
+        onClick={() => setOuvert((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={ouvert}
+        aria-label={titre}
+        title={titre}
+        className={`relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
+          compte && compte > 0
+            ? "border-[#e4e4e4] bg-white text-[#1c1c1c]"
+            : "border-[#e4e4e4]/25 text-white hover:border-[#e4e4e4]"
+        }`}
+      >
+        {icone}
+        {compte && compte > 0 ? (
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e4e4e4] px-1 text-[10px] font-bold text-[#1c1c1c]">
+            {compte}
+          </span>
+        ) : null}
+      </button>
+      {ouvert ? (
+        <div
+          role="menu"
+          className={`scroll-slim absolute z-50 ${aligne === "gauche" ? "left-0" : "right-0"} ${versLeHaut ? "bottom-full mb-2" : "mt-2"} ${largeur} overflow-y-auto rounded-xl border border-[#e4e4e4]/15 bg-[#1c1c1c] p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)]`}
+          style={{ maxHeight: hauteurMax }}
+        >
+          {children(() => setOuvert(false))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Une ligne d'option d'un MenuIcone. */
+export function LigneMenu({
+  icone,
+  libelle,
+  note,
+  onClick,
+}: {
+  icone?: React.ReactNode;
+  libelle: string;
+  note?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-[#c8c8c8] transition-colors hover:bg-[#e4e4e4]/8 hover:text-white"
+    >
+      {icone ? <span className="shrink-0">{icone}</span> : null}
+      <span className="min-w-0 flex-1">
+        {libelle}
+        {note ? <span className="block text-[11px] text-[#c8c8c8]/60">{note}</span> : null}
+      </span>
+    </button>
   );
 }
 

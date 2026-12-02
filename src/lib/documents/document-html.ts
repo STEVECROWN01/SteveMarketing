@@ -145,6 +145,14 @@ const LIBELLES: Record<"fr" | "en", Record<string, string>> = {
     dateReglement: "Date de règlement",
     devisOrigine: "Devis d'origine",
     le: "le",
+    /* Échéancier d'acomptes (devis) + facture d'acompte */
+    echeancierAcomptes: "Échéancier d'acomptes",
+    acompteCourt: "Acompte",
+    acompteNote:
+      "Chaque acompte fait l'objet d'une facture distincte, émise à l'échéance correspondante.",
+    factureAcompte: "Facture d'acompte",
+    montantAcompte: "Montant de cet acompte",
+    devisTotal: "Total du devis",
     /* Proposition (déroulé — toujours affiché en français) */
     deroule: "Déroulé du projet",
     /* Pied de page */
@@ -212,6 +220,13 @@ const LIBELLES: Record<"fr" | "en", Record<string, string>> = {
     dateReglement: "Payment date",
     devisOrigine: "Original quote",
     le: "on",
+    /* Deposit schedule (quotes) + deposit invoice */
+    echeancierAcomptes: "Deposit schedule",
+    acompteCourt: "Deposit",
+    acompteNote: "Each deposit is invoiced separately, on its due milestone.",
+    factureAcompte: "Deposit invoice",
+    montantAcompte: "Amount of this deposit",
+    devisTotal: "Quote total",
     /* Proposition (roadmap — propositions stay in French) */
     deroule: "Project roadmap",
     /* Footer */
@@ -311,6 +326,50 @@ export function renderDocumentHtml(
 
   const total = d.items.reduce((s, it) => s + (Number(it.quantite) || 0) * (Number(it.prixUnitaire) || 0), 0);
 
+  /* ----------------------------------------------------------------
+   * ÉCHÉANCIER D'ACOMPTES (demande de l'éditeur) : la proposition
+   * parle de 50 % au démarrage / 50 % à la fin (voire trois
+   * acomptes) — le DEVIS porte maintenant le plan complet, et la
+   * FACTURE correspond à UN acompte précis (« Acompte 1/2 — 50 %
+   * au démarrage du projet »). Le montant attendu d'une facture
+   * d'acompte est le POURCENTAGE du total du devis.
+   * ---------------------------------------------------------------- */
+  const plan = d.planAcomptes;
+  const acompte = d.acompte;
+  const montantAcompte = acompte ? Math.round((total * acompte.pct) / 100) : null;
+  /* libellé de l'acompte courant : « Acompte 1/2 — 50 % au démarrage du projet ». */
+  const libelleAcompte = acompte
+    ? `${L.acompteCourt} ${acompte.index}/${acompte.total} — ${acompte.pct} % ${esc(acompte.libelle)}`
+    : "";
+
+  /* DEVIS : le tableau de l'échéancier (une rangée par acompte,
+   * pourcentage et montant), avec la note « chaque acompte fait
+   * l'objet d'une facture distincte ». */
+  const blocEcheancier =
+    !estFacture && plan && plan.echeances.length > 1
+      ? `
+  <div class="acomptes-block" data-bloc>
+    <div class="acp-title">${L.echeancierAcomptes}</div>
+    ${plan.echeances
+      .map(
+        (e, i) => `
+    <div class="acp-row">
+      <span class="acp-num">${L.acompteCourt} ${i + 1}/${plan.echeances.length}</span>
+      <span class="acp-libelle">${esc(e.libelle)}</span>
+      <span class="acp-pct">${e.pct} %</span>
+      <span class="acp-montant">${formatCurrency(Math.round((total * e.pct) / 100), d.devise)}</span>
+    </div>`,
+      )
+      .join("")}
+    <p class="acp-note">${L.acompteNote}</p>
+  </div>`
+      : "";
+
+  /* FACTURE D'ACOMPTE : le sous-titre sous le numéro précise
+   * l'acompte recouvert, et le bloc Total affiche le MONTANT DE
+   * L'ACOMPTE (avec le total du devis en référence). */
+  const sousTitreAcompte = estFacture && acompte ? libelleAcompte : "";
+
   /* Délai estimé : champ du document, sinon mention de la première
    * ligne (anciens documents). */
   const delaiEstime =
@@ -390,6 +449,11 @@ export function renderDocumentHtml(
     ? `
       <div class="invoice-payment-block" data-bloc>
         <div class="ipb-title">${L.paiement}</div>
+        ${acompte ? `
+        <div class="ipb-row">
+          <span class="ipb-label">${L.factureAcompte}</span>
+          <span class="ipb-value">${libelleAcompte}</span>
+        </div>` : ""}
         <div class="ipb-row">
           <span class="ipb-label">${L.statutPaiement}</span>
           <span class="ipb-value ${estPaye ? "paid" : ""}">${statutAffiche}</span>
@@ -515,6 +579,17 @@ export function renderDocumentHtml(
    * restent ENTIÈREMENT lisibles. */
   const blocTotal = `
   <div class="total-sous-tableau${estFacture ? " total-sous-tableau--facture" : ""}" data-bloc>
+    ${acompte && montantAcompte !== null ? `
+    <div class="total-ligne">
+      <span class="total-libelle">${L.montantAcompte} — ${L.acompteCourt} ${acompte.index}/${acompte.total} (${acompte.pct} %)</span>
+      <span class="total-pointilles" aria-hidden="true"></span>
+      <span class="total-valeur">${formatCurrency(montantAcompte, d.devise)}</span>
+    </div>
+    <div class="total-ligne total-ligne--tva">
+      <span class="total-libelle">${L.devisTotal}${d.devisSource ? ` (${esc(d.devisSource)})` : ""}</span>
+      <span class="total-pointilles" aria-hidden="true"></span>
+      <span class="total-valeur total-valeur--reference">${formatCurrency(total, d.devise)}</span>
+    </div>` : `
     <div class="total-ligne">
       <span class="total-libelle">${L.totalCourt}</span>
       <span class="total-pointilles" aria-hidden="true"></span>
@@ -524,7 +599,7 @@ export function renderDocumentHtml(
       <span class="total-libelle">${L.tvaCourt}</span>
       <span class="total-pointilles" aria-hidden="true"></span>
       <span class="total-valeur">${L.tvaNonApplicable}</span>
-    </div>
+    </div>`}
     ${cachet}
   </div>`;
 
@@ -734,6 +809,57 @@ export function renderDocumentHtml(
     color: #6b7280;
     font-weight: 400;
   }
+  /* ---- Facture d'acompte : sous-titre sous le numéro (« Acompte
+     1/2 — 50 % au démarrage du projet ») ---- */
+  .doc-acompte {
+    margin-top: 3px;
+    font-size: 10pt;
+    font-weight: 600;
+    color: #111827;
+  }
+
+  /* ---- Échéancier d'acomptes (devis) : même habillage que le
+     bloc Paiement (fond, filet, rangées libellé / valeur). ---- */
+  .acomptes-block {
+    margin: 6mm 0 0 0;
+    border: 0.75pt solid #e5e7eb;
+    border-radius: 3pt;
+    background: #f9fafb;
+    padding: 10pt 12pt 8pt 12pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .acp-title {
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6b7280;
+    margin-bottom: 6pt;
+  }
+  .acp-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8pt;
+    padding: 4pt 0;
+    border-top: 0.5pt solid #eceef1;
+    font-size: 9.5pt;
+    color: #111827;
+  }
+  .acp-num { font-weight: 700; white-space: nowrap; }
+  .acp-libelle { flex: 1; color: #374151; }
+  .acp-pct { color: #6b7280; white-space: nowrap; }
+  .acp-montant { font-weight: 700; white-space: nowrap; }
+  .acp-note {
+    margin: 6pt 0 0 0;
+    font-size: 7.5pt;
+    line-height: 1.45;
+    color: #9ca3af;
+    font-style: italic;
+  }
+  /* la valeur « total du devis » d'une facture d'acompte : plus
+     discrète que le montant attendu. */
+  .total-valeur--reference { font-weight: 400; color: #6b7280; }
   /* le wordmark sous le logo est SUPPRIMÉ ; la hauteur
      du logo s'aligne sur le bloc « numéro + date » (17 mm). */
   .doc-header-right { display: flex; align-items: center; }
@@ -1281,6 +1407,7 @@ export function renderDocumentHtml(
   <div class="doc-header" data-bloc>
     <div class="doc-header-left">
       <div class="doc-title ${estProposition ? "doc-title--long" : ""}">${label} <span class="doc-num">${esc(d.numero)}</span></div>
+      ${sousTitreAcompte ? `<div class="doc-acompte">${sousTitreAcompte}</div>` : ""}
       <div class="doc-date">${dateLabel}</div>
     </div>
     <div class="doc-header-right">
@@ -1324,6 +1451,7 @@ export function renderDocumentHtml(
   ${lignesTableau}
   ${piedTableau}
   ${blocTotal}
+  ${blocEcheancier}
 
   ${blocPaiement}
   ${blocConditions}

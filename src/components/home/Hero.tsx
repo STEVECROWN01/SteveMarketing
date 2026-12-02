@@ -8,6 +8,10 @@ import { BrowserMockup, PhoneMockup } from "@/components/media/Media";
 /* i18n : HERO traduit via useContenu, PROJECTS via useSite. */
 import { useContenu, useSite, useT } from "@/i18n";
 import { ASSETS } from "@/lib/site";
+/* La note du hero se met à jour TOUTE SEULE : elle suit les AVIS
+ * CLIENTS publiés (moyenne réelle) — sans avis publié, la note
+ * éditoriale 4,9/5 reste affichée. */
+import { useResumeAvis } from "@/lib/avis/client";
 
 /**
  * SECTION 01 — HERO
@@ -166,6 +170,7 @@ export function Hero() {
         p.style.top = "0px";
         return;
       }
+
       // Décalage éventuellement déjà appliqué : les mesures le
       // contiennent, on le neutralise pour obtenir le vrai écart.
       const currentShift = Math.max(0, -parseFloat(p.style.top) || 0);
@@ -319,28 +324,13 @@ export function Hero() {
                 l'espace devient plus large. Il faut que ce soit normal,
                 cohérent, responsive et vraiment adaptable » (mobile,
                 tablette ET bureau). */}
-            {/* Cinq étoiles — la cinquième à moitié remplie horizontalement —
-                suivies de « 4,9/5 » (remplace l'ancien eyebrow). aboveFold :
-                voir le commentaire d'en-tête (LCP). */}
+            {/* CINQ ÉTOILES + LA NOTE — la note suit les AVIS CLIENTS
+                publiés (moyenne réelle, mise à jour automatique) ;
+                sans avis publié, la note éditoriale 4,9/5 reste
+                affichée. aboveFold : voir le commentaire d'en-tête
+                (LCP). */}
             <Reveal direction="up" aboveFold>
-              <p
-                className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] font-medium leading-[1.5] tracking-[0.02em] text-[#c8c8c8] sm:text-sm"
-                aria-label={t("Note moyenne de 4,9 sur 5")}
-              >
-                <span className="flex items-center gap-1" aria-hidden="true">
-                  {[0, 1, 2, 3].map((i) => (
-                    <Star key={i} fill="#e4e4e4" strokeWidth={0} className="h-4 w-4" />
-                  ))}
-                  {/* Cinquième étoile : moitié gauche remplie, moitié droite vide */}
-                  <span className="relative inline-flex h-4 w-4 items-center justify-center">
-                    <Star className="absolute h-4 w-4 text-[#525252]" strokeWidth={1.5} />
-                    <span className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
-                      <Star fill="#e4e4e4" strokeWidth={0} className="h-4 w-4" />
-                    </span>
-                  </span>
-                </span>
-                <span>{t("4,9/5")}</span>
-              </p>
+              <NoteHeroAvis />
             </Reveal>
 
             {/* titre TOUJOURS en TROIS LIGNES imposées
@@ -691,5 +681,79 @@ export function Hero() {
         className="pointer-events-none absolute inset-x-0 bottom-0 h-9 bg-gradient-to-b from-transparent to-[#1c1c1c] sm:h-11"
       />
     </section>
+  );
+}
+
+/* ------------------------------------------------------------------
+ * LA NOTE DU HERO — les étoiles au-dessus du titre.
+ *
+ * Sans avis publié : la note éditoriale historique (4,9/5, la
+ * cinquième étoile à moitié remplie). Avec des avis publiés : la
+ * MOYENNE RÉELLE (étoiles remplies au prorata de la note) suivie
+ * du nombre d'avis — la mise à jour est AUTOMATIQUE dès qu'un avis
+ * est publié depuis le back-office (demande de l'éditeur).
+ * ------------------------------------------------------------------ */
+function NoteHeroAvis() {
+  const { t, tf } = useT();
+  const { resume } = useResumeAvis();
+  const moyenne = resume.moyenne;
+
+  /* note éditoriale : cinquième étoile à moitié remplie. */
+  if (moyenne === null || resume.total === 0) {
+    return (
+      <p
+        className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] font-medium leading-[1.5] tracking-[0.02em] text-[#c8c8c8] sm:text-sm"
+        aria-label={t("Note moyenne de 4,9 sur 5")}
+      >
+        <span className="flex items-center gap-1" aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => (
+            <Star key={i} fill="#e4e4e4" strokeWidth={0} className="h-4 w-4" />
+          ))}
+          <span className="relative inline-flex h-4 w-4 items-center justify-center">
+            <Star className="absolute h-4 w-4 text-[#525252]" strokeWidth={1.5} />
+            <span className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
+              <Star fill="#e4e4e4" strokeWidth={0} className="h-4 w-4" />
+            </span>
+          </span>
+        </span>
+        <span>{t("4,9/5")}</span>
+      </p>
+    );
+  }
+
+  /* la moyenne réelle des avis publiés : étoiles remplies au
+   * prorata (la fraction remplit la dernière étoile en largeur). */
+  const noteAffichee = moyenne.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return (
+    <p
+      className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] font-medium leading-[1.5] tracking-[0.02em] text-[#c8c8c8] sm:text-sm"
+      aria-label={tf("Note moyenne de {note} sur 5, {total} avis", { note: noteAffichee, total: resume.total })}
+    >
+      <span className="flex items-center gap-1" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map((i) => {
+          /* la part remplie de cette étoile (0 → 1). */
+          const part = Math.max(0, Math.min(1, moyenne - (i - 1)));
+          if (part >= 1) return <Star key={i} fill="#e4e4e4" strokeWidth={0} className="h-4 w-4" />;
+          if (part <= 0) return <Star key={i} className="h-4 w-4 text-[#525252]" strokeWidth={1.5} />;
+          return (
+            <span key={i} className="relative inline-flex h-4 w-4 items-center justify-center">
+              <Star className="absolute h-4 w-4 text-[#525252]" strokeWidth={1.5} />
+              <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${Math.round(part * 100)}%` }}>
+                <Star fill="#e4e4e4" strokeWidth={0} className="h-4 w-4" />
+              </span>
+            </span>
+          );
+        })}
+      </span>
+      <span>
+        {noteAffichee}/5
+        <span className="ml-1.5 font-normal text-[#c8c8c8]/80">
+          {tf(
+            resume.total > 1 ? "— {total} avis clients" : "— {total} avis client",
+            { total: resume.total },
+          )}
+        </span>
+      </span>
+    </p>
   );
 }

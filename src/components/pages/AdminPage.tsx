@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
+  BarChart3,
   Briefcase,
   CheckCircle2,
   ChevronRight,
@@ -24,6 +25,7 @@ import {
   Receipt,
   RefreshCw,
   ShieldCheck,
+  Star,
   Users,
   X,
 } from "lucide-react";
@@ -39,6 +41,10 @@ import { GestionPortfolio } from "@/components/admin/GestionPortfolio";
 import { EspaceScraping, type GardeScraping } from "@/components/admin/EspaceScraping";
 import { EspaceProspects, type ProspectAmorce } from "@/components/admin/EspaceProspects";
 import { EspaceAudit } from "@/components/admin/EspaceAudit";
+import { EspaceClients } from "@/components/admin/EspaceClients";
+import { EspaceAnalytique } from "@/components/admin/EspaceAnalytique";
+import { EspaceAvis } from "@/components/admin/EspaceAvis";
+import type { DevisPourSignature } from "@/components/admin/EspaceProspects";
 import type { ProspectAudit } from "@/lib/audit/complet";
 import { BoutonAction, Carte, Pastille } from "@/components/admin/elements";
 import type { DocumentRecord } from "@/lib/documents/types";
@@ -79,7 +85,7 @@ import { preRemplissageDevisDepuisProposition } from "@/lib/documents/devis-depu
  * visible au survol) ; bouton « Ouvrir L'Espace ».
  */
 
-type Section = "tableau" | "demandes" | "propositions" | "devis" | "factures" | "portfolio" | "scraping" | "prospects" | "audit";
+type Section = "tableau" | "demandes" | "propositions" | "devis" | "factures" | "portfolio" | "scraping" | "prospects" | "audit" | "clients" | "analytique" | "avis";
 /** Vue courante des rubriques documents : liste / création / édition. */
 type VueDocs = "liste" | "creation" | "edition";
 /** Vue courante de la rubrique factures : liste / sélection du devis. */
@@ -873,6 +879,14 @@ export function AdminPage() {
    * de documents affichent leur nombre »). */
   const [projetsPortfolio, setProjetsPortfolio] = useState<{ id: string; statut: string }[]>([]);
   const [portfolioSiteSupprimes, setPortfolioSiteSupprimes] = useState<string[]>([]);
+  /* COMPTEURS DU PANNEAU VERTICAL — demandés comme les autres
+   * rubriques : le nombre de PROSPECTS et de CLIENTS s'affiche en
+   * badge et se met à jour EN TEMPS RÉEL (chaque espace annonce ses
+   * changements au fur et à mesure) ; le badge AVIS compte les avis
+   * EN ATTENTE (ceux qui demandent une action). */
+  const [compteProspects, setCompteProspects] = useState(0);
+  const [compteClients, setCompteClients] = useState(0);
+  const [compteAvisAttente, setCompteAvisAttente] = useState(0);
   const { toast } = useToast();
 
   /* vues des rubriques documents. */
@@ -998,6 +1012,30 @@ export function AdminPage() {
     }
   }, []);
 
+  /* Les compteurs PROSPECTS / CLIENTS / AVIS : chargés à la
+   * connexion (réponses ultra-légères servies depuis la mémoire
+   * serveur), puis maintenus à jour PAR LES ESPACES EUX-MÊMES à
+   * chaque changement — le badge bouge à l'instant de l'action. */
+  const chargerComptes = useCallback(async () => {
+    const lire = async (url: string, cle: "total" | "attente"): Promise<number | null> => {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) return null;
+        const data = (await res.json().catch(() => null)) as Record<string, number> | null;
+        if (typeof data?.[cle] === "number") return data[cle];
+      } catch {
+        /* silencieux : le compteur garde sa dernière valeur */
+      }
+      return null;
+    };
+    const prospects = await lire("/api/admin/prospects?compte=1", "total");
+    if (prospects !== null) setCompteProspects(prospects);
+    const clients = await lire("/api/admin/clients?compte=1", "total");
+    if (clients !== null) setCompteClients(clients);
+    const avis = await lire("/api/admin/avis?compte=1", "attente");
+    if (avis !== null) setCompteAvisAttente(avis);
+  }, []);
+
   const chargerDemandes = useCallback(async () => {
     setLoading(true);
     try {
@@ -1028,11 +1066,12 @@ export function AdminPage() {
         if (data?.ok) setLeads(data.leads as Lead[]);
         chargerDocuments();
         chargerProjets();
+        chargerComptes();
       } catch {
         setAuthed(false);
       }
     })();
-  }, [chargerDocuments, chargerProjets]);
+  }, [chargerDocuments, chargerProjets, chargerComptes]);
 
   async function majStatut(id: string, status: string) {
     const prev = leads;
@@ -1223,6 +1262,36 @@ export function AdminPage() {
     [documents],
   );
 
+  /* Les devis proposés dans la MODALE DE SIGNATURE d'un prospect
+   * (coche « Signé ») : numéro, client, total, devis déjà signé. */
+  const devisPourSignature = useMemo<DevisPourSignature[]>(
+    () =>
+      documents
+        .filter((d): d is DocumentRecord => d.docType === "devis")
+        .map((d) => ({
+          numero: d.numero,
+          client: d.client?.nom ?? "—",
+          total: totalDocument(d.items),
+          devise: d.devise ?? "XOF",
+          signe: Boolean(d.devisSigne),
+        }))
+        .sort((a, b) => b.numero.localeCompare(a.numero)),
+    [documents],
+  );
+
+  /* Les totaux du TABLEAU DE BORD — vue d'ensemble de TOUT le
+   * back-office, sans dévoiler les données internes. */
+  const nbDevisEnCirculation = useMemo(() => {
+    const factures = documents.filter((d): d is DocumentRecord => d.docType === "facture");
+    const sources = new Set<string>();
+    for (const f of factures) {
+      if (f.devisSource) sources.add(f.devisSource);
+      const m = /^(F\d+)-\d+$/.exec(f.numero);
+      if (m) sources.add(`D${m[1].slice(1)}`);
+    }
+    return documents.filter((d) => d.docType === "devis" && !sources.has(d.numero)).length;
+  }, [documents]);
+
   /* ANTI-DOUBLON (demande de l'éditeur : « une fois que
    * c'est enregistré, si on clique encore sur générer, ça doit
    * REFUSER par un toast et dire que le document existe déjà —
@@ -1253,6 +1322,22 @@ export function AdminPage() {
     );
   }
 
+  /** Les factures DÉJÀ liées à un devis (échéancier d'acomptes) :
+   * celles qui citent le devis (devisSource) et les factures
+   * d'acomptes dérivées de son numéro (F2600004-2…). */
+  function facturesDuDevis(devis: DocumentRecord) {
+    return documents
+      .filter((d): d is DocumentRecord => d.docType === "facture")
+      .filter((f) => {
+        if (f.devisSource && f.devisSource === devis.numero) return true;
+        /* factures d'acomptes : F<numero sans D>-<n> → racine du devis. */
+        const m = /^(F\d+)-\d+$/.exec(f.numero);
+        if (m && devis.numero.endsWith(m[1].slice(1))) return true;
+        return false;
+      })
+      .map((f) => ({ numero: f.numero, acompte: f.acompte }));
+  }
+
   if (!authed) {
     return (
       <LoginPanel
@@ -1261,8 +1346,10 @@ export function AdminPage() {
           chargerDemandes();
           chargerDocuments();
           /* le compteur de l'option « Portfolio du site » se
-           * remplit dès la connexion (comme les documents). */
+           * remplit dès la connexion (comme les documents) — ainsi
+           * que les compteurs prospects / clients / avis. */
           chargerProjets();
+          chargerComptes();
         }}
       />
     );
@@ -1285,6 +1372,7 @@ export function AdminPage() {
       items: [
         { key: "tableau", label: "Tableau de bord", icone: <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> },
         { key: "demandes", label: "Demandes", icone: <Inbox className="h-4 w-4" aria-hidden="true" />, compteur: nb.demandes },
+        { key: "analytique", label: "Analytique", icone: <BarChart3 className="h-4 w-4" aria-hidden="true" /> },
       ],
     },
     {
@@ -1299,8 +1387,15 @@ export function AdminPage() {
       titre: "Prospection",
       items: [
         { key: "scraping", label: "Scraping", icone: <Radar className="h-4 w-4" aria-hidden="true" /> },
-        { key: "prospects", label: "Prospects", icone: <Users className="h-4 w-4" aria-hidden="true" /> },
+        { key: "prospects", label: "Prospects", icone: <Users className="h-4 w-4" aria-hidden="true" />, compteur: compteProspects },
         { key: "audit", label: "Audit", icone: <Gauge className="h-4 w-4" aria-hidden="true" /> },
+      ],
+    },
+    {
+      titre: "Clients",
+      items: [
+        { key: "clients", label: "Clients", icone: <Users className="h-4 w-4" aria-hidden="true" />, compteur: compteClients },
+        { key: "avis", label: "Avis clients", icone: <Star className="h-4 w-4" aria-hidden="true" />, compteur: compteAvisAttente },
       ],
     },
     {
@@ -1530,15 +1625,33 @@ export function AdminPage() {
 
         <main className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
 
-        {/* ---------------- TABLEAU DE BORD ---------------- */}
+        {/* ---------------- TABLEAU DE BORD ----------------
+            VUE D'ENSEMBLE DU BACK-OFFICE ENTIER (demande de
+            l'éditeur) : chaque espace y résumé par son état —
+            compteurs et une ligne de situation, SANS dévoiler les
+            données internes. */}
         {section === "tableau" && (
           <div className="space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div>
+              <h2 className="font-display text-xl font-semibold text-white sm:text-2xl">
+                Vue d&apos;ensemble
+              </h2>
+              <p className="mt-1 max-w-2xl text-sm text-[#c8c8c8]">
+                Toute l&apos;activité du back-office en un regard — cliquez sur un espace pour
+                l&apos;ouvrir.
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {[
-                { label: "Demandes reçues", valeur: nb.demandes, note: `${nb.nouvelles} nouvelle${nb.nouvelles > 1 ? "s" : ""}`, section: "demandes" as Section },
-                { label: "Propositions commerciales", valeur: nb.propositions, note: "offres prêtes à générer", section: "propositions" as Section },
-                { label: "Devis", valeur: nb.devis, note: `prochain n° client : ${prochainNumero}`, section: "devis" as Section },
-                { label: "Factures", valeur: nb.factures, note: totalFacture ? `total facturé : ${formatCurrency(totalFacture, documents.find((d) => d.docType === "facture")?.devise ?? "XOF")}` : "aucune pour l'heure", section: "factures" as Section },
+                { label: "Demandes reçues", valeur: nb.demandes, note: `${nb.nouvelles} nouvelle${nb.nouvelles > 1 ? "s" : ""} à traiter`, section: "demandes" as Section, icone: <Inbox className="h-5 w-5" aria-hidden="true" /> },
+                { label: "Propositions commerciales", valeur: nb.propositions, note: "offres rédigées", section: "propositions" as Section, icone: <Handshake className="h-5 w-5" aria-hidden="true" /> },
+                { label: "Devis", valeur: nb.devis, note: `${nbDevisEnCirculation} en circulation · prochain n° client : ${prochainNumero}`, section: "devis" as Section, icone: <FileText className="h-5 w-5" aria-hidden="true" /> },
+                { label: "Factures", valeur: nb.factures, note: totalFacture ? `total facturé : ${formatCurrency(totalFacture, documents.find((d) => d.docType === "facture")?.devise ?? "XOF")}` : "aucune pour l'heure", section: "factures" as Section, icone: <Receipt className="h-5 w-5" aria-hidden="true" /> },
+                { label: "Prospects", valeur: compteProspects, note: "enregistrés depuis le scraping", section: "prospects" as Section, icone: <Users className="h-5 w-5" aria-hidden="true" /> },
+                { label: "Clients", valeur: compteClients, note: "prospects signés et clients ajoutés", section: "clients" as Section, icone: <Users className="h-5 w-5" aria-hidden="true" /> },
+                { label: "Portfolio du site", valeur: nb.portfolio, note: "projets présentés sur le site", section: "portfolio" as Section, icone: <Briefcase className="h-5 w-5" aria-hidden="true" /> },
+                { label: "Avis clients", valeur: compteAvisAttente, note: compteAvisAttente > 0 ? "en attente de publication" : "aucun en attente", section: "avis" as Section, icone: <Star className="h-5 w-5" aria-hidden="true" /> },
+                { label: "Analytique", note: "l'évolution du chiffre d'affaires", section: "analytique" as Section, icone: <BarChart3 className="h-5 w-5" aria-hidden="true" /> },
               ].map((carte) => (
                 <button
                   key={carte.label}
@@ -1546,8 +1659,18 @@ export function AdminPage() {
                   onClick={() => allerA(carte.section)}
                   className="rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] p-5 text-left transition-colors hover:border-[#e4e4e4]/40"
                 >
-                  <p className="text-xs font-semibold tracking-[0.18em] text-[#c8c8c8] uppercase">{carte.label}</p>
-                  <p className="mt-3 font-display text-4xl font-semibold text-white">{carte.valeur}</p>
+                  <div className="flex items-center gap-2.5 text-[#c8c8c8]">
+                    {carte.icone}
+                    <p className="text-xs font-semibold tracking-[0.18em] uppercase">{carte.label}</p>
+                  </div>
+                  {typeof carte.valeur === "number" ? (
+                    <p className="mt-3 font-display text-4xl font-semibold text-white">{carte.valeur}</p>
+                  ) : (
+                    <p className="mt-3 flex h-[44px] items-center font-display text-lg font-semibold text-white">
+                      <BarChart3 className="mr-2 h-5 w-5 text-[#e4e4e4]" aria-hidden="true" />
+                      Courbes des revenus
+                    </p>
+                  )}
                   <p className="mt-1 text-xs text-[#c8c8c8]">{carte.note}</p>
                 </button>
               ))}
@@ -1569,7 +1692,7 @@ export function AdminPage() {
                   </div>
                   <p className="mt-2 text-xs leading-relaxed text-[#c8c8c8]">
                     {stockageConfigure
-                      ? "Les documents générés sont archivés dans le dépôt GitHub privé dédié et servis ici (liste, aperçu, téléchargement)."
+                      ? "Documents, prospects, clients et avis archivés dans le dépôt GitHub privé et servis ici (liste, aperçu, téléchargement)."
                       : "Définissez GITHUB_DOCS_TOKEN (jeton GitHub avec accès au dépôt privé SteveMarketing-Documents) dans les variables d'environnement du serveur — voir DEPLOIEMENT.md. La génération fonctionne déjà ; seul l'archivage attend cette variable."}
                   </p>
                 </div>
@@ -1886,7 +2009,34 @@ export function AdminPage() {
             sessionExpiree={sessionExpiree}
             onAnalyser={(url) => amenerVersAudit(url)}
             rafraichir={prospectsRafraichir}
+            devis={devisPourSignature}
+            onProspectsChangent={setCompteProspects}
           />
+        )}
+
+        {/* ---------------- CLIENTS ----------------
+            Les prospects SIGNÉS devenus clients — et les clients
+            ajoutés à la main : suivi du chantier, documents liés,
+            travail livré (URL + captures, publication portfolio). */}
+        {section === "clients" && (
+          <EspaceClients
+            toast={toast}
+            sessionExpiree={sessionExpiree}
+            documents={documents}
+            onClientsChangent={setCompteClients}
+          />
+        )}
+
+        {/* ---------------- ANALYTIQUE ----------------
+            L'évolution des revenus lue dans les devis et les
+            factures — courbe du chiffre d'affaires, acomptes. */}
+        {section === "analytique" && <EspaceAnalytique documents={documents} />}
+
+        {/* ---------------- AVIS CLIENTS ----------------
+            Les témoignages déposés depuis le site : publication,
+            retrait, suppression — le site se met à jour. */}
+        {section === "avis" && (
+          <EspaceAvis toast={toast} sessionExpiree={sessionExpiree} onAvisChangent={setCompteAvisAttente} />
         )}
 
         {/* ---------------- AUDIT ----------------
@@ -1923,6 +2073,10 @@ export function AdminPage() {
       {factureCible ? (
         <EspaceFacture
           document={factureCible}
+          /* les factures DÉJÀ liées à ce devis : les acomptes déjà
+           * facturés apparaissent grisés, le prochain est présélectionné
+           * (une facture PAR acompte du devis). */
+          facturesExistantes={facturesDuDevis(factureCible)}
           onFerme={(succes) => {
             setFactureCible(null);
             if (succes && section === "factures") setVueFactures("liste");

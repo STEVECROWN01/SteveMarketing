@@ -36,6 +36,9 @@ const FOOTER_PROFESSIONAL = [
   { label: "Portfolio", page: "realisations" },
   { label: "Contact", page: "contact" },
   { label: "À propos", page: "aPropos" },
+  /* la page où les clients déposent leur témoignage (note +
+   * commentaire — publié depuis le back-office). */
+  { label: "Laisser un avis", page: "avis" },
 ] as const;
 
 /** Liens internes du pied de page — clés du routeur applicatif.
@@ -48,6 +51,7 @@ const FOOTER_LINK_PAGES: Record<string, string> = {
   realisations: "/realisations",
   contact: "/contact",
   aPropos: "/a-propos",
+  avis: "/laisser-un-avis",
   legal: "/mentions-legales",
 };
 

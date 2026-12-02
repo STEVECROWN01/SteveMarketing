@@ -178,8 +178,14 @@ export function ListeDocuments({
     return visibles;
   }, [visibles, docType, filtre]);
 
-  const factureExistante = (numeroDevis: string) =>
-    documents.find((f) => f.docType === "facture" && f.devisSource === numeroDevis);
+  /* Les factures LIÉES à un devis — un devis à échéancier
+   * d'acomptes peut être facturé PLUSIEURS FOIS (une facture par
+   * acompte : F2600004, F2600004-2, F2600004-3). */
+  const facturesDuDevis = (numeroDevis: string) =>
+    documents.filter(
+      (f) => f.docType === "facture" && (f as DocumentRecord).devisSource === numeroDevis,
+    ) as DocumentRecord[];
+  const factureExistante = (numeroDevis: string) => facturesDuDevis(numeroDevis)[0];
 
   async function telecharger(record: ToutDocument, avecEnregistrement = false) {
     const cle = `${record.numero}-pdf`;
@@ -430,7 +436,6 @@ export function ListeDocuments({
   };
 
   const statutDoc = (d: ToutDocument) => {
-    const facture = d.docType === "devis" ? factureExistante(d.numero) : undefined;
     const doc = d as DocumentRecord;
     const stSignature = d.docType === "devis" ? statutSignature(doc) : null;
     const payee = d.docType === "facture" && doc.statutPaiement === "Payé";
@@ -441,7 +446,18 @@ export function ListeDocuments({
       /* les DEUX statuts du devis, empilés (demande de
          l'éditeur) : signature en haut, facturation en bas ;
          « Facturé » s'affiche SEUL et « Non facturé » revient dès
-         que la facture est supprimée. */
+         que la facture est supprimée. UN DEVIS À ACOMPTES peut être
+         facturé en 2 ou 3 fois : la pastille montre la PROGRESSION
+         (« Facturé 1/2 ») tant que toutes les échéances ne sont pas
+         converties. */
+      const factures = facturesDuDevis(d.numero);
+      const nbEcheances = doc.planAcomptes?.echeances.length ?? 1;
+      const libelleFacturation =
+        factures.length === 0
+          ? null
+          : nbEcheances > 1
+            ? `Facturé ${Math.min(factures.length, nbEcheances)}/${nbEcheances}`
+            : "Facturé";
       return (
         <div className="flex flex-col items-start gap-1.5">
           {stSignature?.signe ? (
@@ -451,7 +467,11 @@ export function ListeDocuments({
           ) : (
             <Pastille>Non signé</Pastille>
           )}
-          {facture ? <Pastille ton="valide">Facturé</Pastille> : <Pastille>Non facturé</Pastille>}
+          {libelleFacturation ? (
+            <Pastille ton={factures.length >= nbEcheances ? "valide" : "neutre"}>{libelleFacturation}</Pastille>
+          ) : (
+            <Pastille>Non facturé</Pastille>
+          )}
         </div>
       );
     }
@@ -747,10 +767,14 @@ export function ListeDocuments({
                   </>
                 )}
               </p>
-              {suppression.docType === "devis" && factureExistante(suppression.numero) ? (
+              {suppression.docType === "devis" && facturesDuDevis(suppression.numero).length > 0 ? (
                 <p className="mt-3 rounded-lg border border-[#ea384c]/30 bg-[#ea384c]/10 px-3.5 py-2.5 text-[13px] text-[#ffdede]">
-                  Attention : la suppression de ce devis entraîne automatiquement celle de la facture
-                  correspondante <strong>{factureExistante(suppression.numero)!.numero}</strong>.
+                  Attention : la suppression de ce devis entraîne automatiquement celle de
+                  {facturesDuDevis(suppression.numero).length > 1 ? "s" : ""} la
+                  {facturesDuDevis(suppression.numero).length > 1 ? "s" : ""} facture
+                  {facturesDuDevis(suppression.numero).length > 1 ? "s" : ""} correspondante
+                  {facturesDuDevis(suppression.numero).length > 1 ? "s" : ""}{" "}
+                  <strong>{facturesDuDevis(suppression.numero).map((f) => f.numero).join(", ")}</strong>.
                 </p>
               ) : null}
               {suppression.docType === "devis" && (suppression as DocumentRecord).devisSigne ? (

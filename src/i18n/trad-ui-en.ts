@@ -165,7 +165,13 @@ export const TRAD_UI: Record<string, string> = {
   // RECONSTITUTION: coupée sur 2 lignes, contient une espace insécable avant « ? »
   "Une question, un projet, une idée ? Laissez-moi un message — je réponds personnellement à chaque demande.": "A question, a project, an idea? Leave me a message — I personally answer every request.",
   "Note moyenne de 4,9 sur 5": "Average rating of 4.9 out of 5",
+  "Laisser un avis": "Leave a review",
+  "Note moyenne de {note} sur 5, {total} avis": "Average rating of {note} out of 5, {total} reviews",
+  "avis client": "client review",
+  "avis clients": "client reviews",
   "4,9/5": "4.9/5",
+  "— {total} avis client": "— {total} client review",
+  "— {total} avis clients": "— {total} client reviews",
   "Clients existants": "Existing clients",
   // RECONSTITUTION + INTERPOLATION: <SITE.email> dans un lien
   "Pour toute question, suivi ou précision sur un projet en cours, écrivez-moi directement à {email} — je réponds personnellement à chaque message.": "For any question, follow-up or clarification on an ongoing project, email me directly at {email} — I personally answer every message.",

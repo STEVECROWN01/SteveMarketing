@@ -911,8 +911,12 @@ export async function diagnostiquerEntreprise(
     if (email) e.email = email;
   }
   if (restant() > 3_000) {
+    /* LE NOM DU DIRIGEANT DOIT ÊTRE TROUVÉ (demande renforcée de
+     * l'éditeur) : le site ENTIER est exploré, puis les moteurs de
+     * recherche interrogés au nom de l'entreprise. */
     e.dirigeant = await chercherDirigeant(e.siteWeb, page.html, {
-      maxPagesEquipe: complet ? 4 : 1,
+      maxPagesEquipe: complet ? 8 : 2,
+      nomEntreprise: e.nom,
     });
   }
   if (!e.email && restant() > 4_000) {
