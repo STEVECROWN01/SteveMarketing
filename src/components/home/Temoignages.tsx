@@ -15,9 +15,15 @@ import { useResumeAvis } from "@/lib/avis/client";
  * apparition EN CASCADE au défilement, cartes de longueurs
  * différentes qui se répondent en colonnes décalées.
  *
- * La section n'apparaît que lorsqu'il existe des avis PUBLIÉS (elle
- * quitte l'accueil quand le dernier avis est retiré — jamais de
- * section vide).
+ * LES AVIS PAR DÉFAUT (demande de l'éditeur : « lorsqu'il n'y a
+ * pas d'avis, ça ne met aucun nombre d'avis, ça dit "devenez mon
+ * premier client" — c'est pas logique ») : le résumé servi par
+ * l'API complète toujours l'affichage — six témoignages d'exemple
+ * tant que les avis publiés sont moins de six ; chaque avis
+ * approuvé en remplace un. La section vit donc en permanence, la
+ * note et le compteur « — N clients » suivant l'ensemble affiché
+ * (le garde-fous ci-dessous ne tient plus que le temps du
+ * chargement du résumé).
  *
  * LA PREUVE SOCIALE SOUS LE TITRE (demande de l'éditeur) : les
  * photos de profil des derniers clients empilées, les cinq étoiles
@@ -190,7 +196,11 @@ export function TemoignagesSection() {
                 <EtoilesTemoignage note={avis.note} />
                 <blockquote className="mt-3.5 flex-1 text-[15px] leading-relaxed text-[#e4e4e4] sm:text-base">
                   <span aria-hidden="true" className="mr-1 font-display text-xl leading-none text-white">“</span>
-                  {avis.commentaire}
+                  {/* t() : les témoignages D'EXEMPLE sont traduits en
+                   * anglais comme le reste du site ; les vrais
+                   * témoignages, déposés par les clients, restent
+                   * tels quels (repli français automatique). */}
+                  {t(avis.commentaire)}
                 </blockquote>
                 <figcaption className="mt-5 flex items-center gap-3 border-t border-[#e4e4e4]/10 pt-4">
                   {/* LA PHOTO DE PROFIL — À GAUCHE du nom. */}

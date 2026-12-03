@@ -15,6 +15,7 @@
 
 import { useEffect, useState } from "react";
 import type { ResumeAvis } from "./types";
+import { resumeParDefaut } from "./defauts";
 
 export type ResumeAvisClient = {
   /** Le résumé (null tant qu'il n'est pas chargé). */
@@ -23,7 +24,12 @@ export type ResumeAvisClient = {
   chargement: boolean;
 };
 
-const RESUME_VIDE: ResumeAvis = { ok: true, moyenne: null, total: 0, avis: [] };
+/* LE REPLI PAR DÉFAUT (demande de l'éditeur) : si l'API ne répond
+ * pas (réseau coupé, serveur en difficulté), le site n'affiche
+ * JAMAIS une preuve sociale vide — il retombe sur les six
+ * témoignages d'exemple (moyenne 4,9), exactement comme le serveur
+ * les sert quand aucun avis réel n'est publié. */
+const RESUME_DEFAUT: ResumeAvis = resumeParDefaut();
 
 let resumePartage: ResumeAvis | null = null;
 let promessePartagee: Promise<ResumeAvis | null> | null = null;
@@ -37,9 +43,9 @@ async function charger(): Promise<ResumeAvis | null> {
   try {
     const res = await fetch("/api/avis", { cache: "default" });
     const data = (await res.json().catch(() => null)) as ResumeAvis | null;
-    resumePartage = res.ok && data?.ok ? data : RESUME_VIDE;
+    resumePartage = res.ok && data?.ok ? data : RESUME_DEFAUT;
   } catch {
-    resumePartage = RESUME_VIDE;
+    resumePartage = RESUME_DEFAUT;
   }
   notifier();
   return resumePartage;

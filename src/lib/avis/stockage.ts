@@ -24,6 +24,7 @@
 
 import { enregistrerFichier, lireFichier, isStorageConfigured } from "@/lib/documents/github";
 import type { AvisClient, ClasseurAvis, ResumeAvis } from "./types";
+import { avecDefauts } from "./defauts";
 
 const CHEMIN_AVIS = "avis/avis.json";
 const TTL_MEMOIRE_MS = 60_000;
@@ -100,17 +101,26 @@ export async function sauvegarderAvis(avis: AvisClient[]): Promise<void> {
 }
 
 /** Le résumé PUBLIC servi au site : note moyenne, total et avis
- * publiés — SANS les adresses e-mail (jamais publiées : elles ne
- * servent qu'à recontacter le client depuis le back-office). */
+ * affichés — SANS les adresses e-mail (jamais publiées : elles ne
+ * servent qu'à recontacter le client depuis le back-office).
+ *
+ * LES AVIS PAR DÉFAUT (demande de l'éditeur) : tant que les avis
+ * PUBLIÉS sont moins de six, la liste affichée est COMPLÉTÉE par
+ * les témoignages d'exemple — le premier avis réel remplace le
+ * premier témoignage d'exemple, et ainsi de suite. La moyenne et le
+ * total portent sur l'ensemble AFFICHÉ (réels + exemples
+ * restants) : hero et section témoignages lisent la MÊME note, le
+ * MÊME nombre — tout est synchronisé. */
 export async function resumePublic(): Promise<ResumeAvis> {
   const tous = await lireAvis();
   const publies = tous
     .filter((a) => a.statut === "publie")
     .sort((a, b) => b.date.localeCompare(a.date))
     .map(({ email: _email, ...sansEmail }) => sansEmail);
+  const affiches = avecDefauts(publies);
   const moyenne =
-    publies.length > 0
-      ? Math.round((publies.reduce((s, a) => s + a.note, 0) / publies.length) * 10) / 10
+    affiches.length > 0
+      ? Math.round((affiches.reduce((s, a) => s + a.note, 0) / affiches.length) * 10) / 10
       : null;
-  return { ok: true, moyenne, total: publies.length, avis: publies };
+  return { ok: true, moyenne, total: affiches.length, avis: affiches };
 }

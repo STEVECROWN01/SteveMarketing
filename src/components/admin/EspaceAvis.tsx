@@ -83,8 +83,13 @@ function EtoilesAvis({ note }: { note: number }) {
   );
 }
 
-/** Les mini-étoiles d'un critère de l'évaluation détaillée. */
+/** Les mini-étoiles d'un critère de l'évaluation détaillée — 0
+ * signifie « non évalué » (les étoiles du formulaire partent
+ * vides : un critère non touché n'est jamais inventé). */
 function MiniEtoiles({ note }: { note: number }) {
+  if (note <= 0) {
+    return <span className="text-[11px] text-[#c8c8c8]/60">non évalué</span>;
+  }
   return (
     <span className="flex items-center gap-0.5" aria-hidden="true">
       {[1, 2, 3, 4, 5].map((i) => (
@@ -329,6 +334,8 @@ export function EspaceAvis({
         <p className="mt-1 max-w-2xl text-sm text-[#c8c8c8]">
           Les témoignages déposés depuis la page « Laisser un avis » du site — approuvés, ils font vivre la
           preuve sociale du hero et la section témoignages ; désapprouvés, ils restent ici, hors du site.
+          Tant qu'ils sont moins de six, le site public complète l'affichage avec des témoignages
+          d'exemple — chaque avis approuvé en remplace un.
         </p>
       </div>
 

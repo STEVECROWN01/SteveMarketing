@@ -674,72 +674,75 @@ export function Hero() {
  * depuis le back-office (demande de l'éditeur : « j'ai cinq ou bien
  * quatre étoiles… en fonction de la réalité »).
  *
- * SANS AVIS PUBLIÉ (demande de l'éditeur : « quand il n'y a pas
- * d'avis, c'est juste une présentation comme cela — je veux que ce
- * soit définitivement et exclusivement présenté comme le vrai
- * design ») : LE MÊME DESIGN, avec des PLACEHOLDERS — cinq cercles
- * gris portant l'icône par défaut de photo de profil, à la place
- * exacte des photos, et cinq étoiles vides. Dès qu'un avis client
- * est validé dans le back-office, les données réelles prennent la
- * place des placeholders, automatiquement.
+ * LES AVIS PAR DÉFAUT (demande de l'éditeur : « lorsqu'il n'y a
+ * pas d'avis, ça ne met aucun nombre d'avis, ça dit "devenez mon
+ * premier client" — c'est pas logique. Il faut mettre 4,9 étoiles
+ * avec des images de profil par défaut ») : le résumé servi par
+ * l'API COMPLÈTE toujours l'affichage — six témoignages d'exemple
+ * (avatars par défaut, moyenne 4,9) tant que les avis publiés sont
+ * moins de six ; chaque avis approuvé en remplace un, la note et
+ * « — N clients » suivent l'ensemble affiché.
+ *
+ * TAILLE LÉGÈREMENT RÉDUITE (demande de l'éditeur : « je veux que
+ * tu réduis légèrement la taille du bloc d'avis là ») : pastilles,
+ * étoiles et textes plus compacts.
  * ------------------------------------------------------------------ */
 function NoteHeroAvis() {
-  const { t, tf } = useT();
+  const { tf } = useT();
   const { resume: resumeAvis } = useResumeAvis();
   const resume = resumeAvis ?? { ok: true as const, moyenne: null, total: 0, avis: [] };
   const moyenne = resume.moyenne;
 
-  /* PAR DÉFAUT — même design, données placeholder : cinq cercles
-   * gris avec l'icône par défaut de photo de profil (aucune
-   * invented note, aucun compteur) ; les étoiles restent VIDES
-   * jusqu'au premier avis publié. */
-  if (moyenne === null || resume.total === 0) {
+  /* PENDANT LE CHARGEMENT du résumé (un instant, le temps de la
+   * requête) : le SQUELETTE du bloc — cinq cercles gris à l'icône
+   * de profil, cinq étoiles vides — aux dimensions du bloc final
+   * (zéro saut de mise en page). Les données arrivées, le bloc
+   * affiche les avis publiés — complétés, tant qu'ils sont moins de
+   * six, par les témoignages D'EXEMPLE servis par l'API (voir
+   * lib/avis/defauts.ts : avatars par défaut, moyenne 4,9). */
+  if (moyenne === null) {
     return (
-      <div className="flex flex-wrap items-center divide-x divide-[#e4e4e4]/20">
-        <span className="flex -space-x-2.5 pr-3.5" aria-hidden="true">
+      <div className="flex items-center divide-x divide-[#e4e4e4]/20" aria-hidden="true">
+        <span className="flex -space-x-2 pr-3">
           {[0, 1, 2, 3, 4].map((i) => (
-            <span
-              key={i}
-              className="relative inline-flex"
-              style={{ zIndex: 5 - i }}
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#070707] bg-[#e4e4e4]/15">
-                <UserRound className="h-4 w-4 text-[#c8c8c8]/70" aria-hidden="true" />
+            <span key={i} className="relative inline-flex" style={{ zIndex: 5 - i }}>
+              <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#070707] bg-[#e4e4e4]/15">
+                <UserRound className="h-3.5 w-3.5 text-[#c8c8c8]/70" aria-hidden="true" />
               </span>
             </span>
           ))}
         </span>
-        <span className="pl-3.5">
-          <span className="flex items-center gap-1" aria-hidden="true">
+        <span className="pl-3">
+          <span className="flex items-center gap-0.5" aria-hidden="true">
             {[1, 2, 3, 4, 5].map((i) => (
-              <Star key={i} className="h-[18px] w-[18px] text-[#525252]" strokeWidth={1.5} />
+              <Star key={i} className="h-4 w-4 text-[#525252]" strokeWidth={1.5} />
             ))}
           </span>
-        </span>
-        <span className="pl-3.5 text-[12px] font-normal text-[#c8c8c8]/80 sm:text-[13px]">
-          {t("Devenez mon prochain client")}
         </span>
       </div>
     );
   }
 
-  /* LA MOYENNE RÉELLE des avis publiés : les photos de profil des
-   * DERNIERS clients (jusqu'à 5, de la plus récente à la plus
-   * ancienne — les suivantes seules se chevauchent en piles),
-   * puis les CINQ ÉTOILES JAUNES (#FACC15) remplies au prorata, la
-   * note et « — N clients » — séparées par de fins traits
-   * verticaux (divide-x), comme le composant de référence. */
+  /* LES AVIS AFFICHÉS — les publiés d'abord, complétés par les
+   * témoignages d'exemple tant qu'ils sont moins de six (la moyenne
+   * et le compteur portent sur l'ensemble) : les photos de profil
+   * des DERNIERS clients (jusqu'à 5, de la plus récente à la plus
+   * ancienne — les suivantes seules se chevauchent en piles), puis
+   * les CINQ ÉTOILES JAUNES (#FACC15) remplies au prorata, la note
+   * et « — N clients » — séparées par de fins traits verticaux
+   * (divide-x), comme le composant de référence. TAILLE
+   * LÉGÈREMENT RÉDUITE (demande de l'éditeur). */
   const noteAffichee = moyenne.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const derniers = resume.avis.slice(0, 5);
   return (
     <div
-      className="flex flex-wrap items-center divide-x divide-[#e4e4e4]/20 text-[13px] font-medium leading-[1.5] tracking-[0.02em] text-[#c8c8c8] sm:text-sm"
+      className="flex flex-wrap items-center divide-x divide-[#e4e4e4]/20 text-[12px] font-medium leading-[1.5] tracking-[0.02em] text-[#c8c8c8] sm:text-[13px]"
       aria-label={tf("Note moyenne de {note} sur 5, {total} avis clients", { note: noteAffichee, total: resume.total })}
     >
       {/* LES AVATARS EMPILÉS — les photos de profil des derniers
           clients publiés ; un avis sans photo retombe sur ses
           INITIALES (jamais d'image cassée). */}
-      <span className="flex -space-x-2.5 pr-3.5">
+      <span className="flex -space-x-2 pr-3">
         {derniers.map((avis, i) => {
           const initiales = avis.nom
             .split(/\s+/)
@@ -758,10 +761,10 @@ function NoteHeroAvis() {
                 <img
                   src={avis.photo}
                   alt={`Photo de profil de ${avis.nom}`}
-                  width={32}
-                  height={32}
+                  width={28}
+                  height={28}
                   loading="lazy"
-                  className="h-8 w-8 rounded-full border-2 border-[#070707] object-cover transition-transform hover:-translate-y-1"
+                  className="h-7 w-7 rounded-full border-2 border-[#070707] object-cover transition-transform hover:-translate-y-1"
                   onError={(e) => {
                     /* l'image ne charge pas : la pastille initiales
                      * la remplace (jamais d'image cassée). */
@@ -771,7 +774,7 @@ function NoteHeroAvis() {
               ) : (
                 <span
                   aria-hidden="true"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#070707] bg-[#e4e4e4]/15 text-[11px] font-semibold text-[#e4e4e4] transition-transform hover:-translate-y-1"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#070707] bg-[#e4e4e4]/15 text-[10px] font-semibold text-[#e4e4e4] transition-transform hover:-translate-y-1"
                 >
                   {initiales || "—"}
                 </span>
@@ -781,20 +784,20 @@ function NoteHeroAvis() {
         })}
       </span>
       {/* LES CINQ ÉTOILES JAUNES + LA NOTE, puis « — N clients ». */}
-      <span className="pl-3.5">
-        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <span className="pl-3">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="flex items-center gap-0.5" aria-hidden="true">
             {[1, 2, 3, 4, 5].map((i) => {
               /* la part remplie de cette étoile (0 → 1) — la
                * fraction remplit la dernière en largeur. */
               const part = Math.max(0, Math.min(1, moyenne - (i - 1)));
-              if (part >= 1) return <Star key={i} fill="#FACC15" strokeWidth={0} className="h-[18px] w-[18px]" />;
-              if (part <= 0) return <Star key={i} className="h-[18px] w-[18px] text-[#525252]" strokeWidth={1.5} />;
+              if (part >= 1) return <Star key={i} fill="#FACC15" strokeWidth={0} className="h-4 w-4" />;
+              if (part <= 0) return <Star key={i} className="h-4 w-4 text-[#525252]" strokeWidth={1.5} />;
               return (
-                <span key={i} className="relative inline-flex h-[18px] w-[18px] items-center justify-center">
-                  <Star className="absolute h-[18px] w-[18px] text-[#525252]" strokeWidth={1.5} />
+                <span key={i} className="relative inline-flex h-4 w-4 items-center justify-center">
+                  <Star className="absolute h-4 w-4 text-[#525252]" strokeWidth={1.5} />
                   <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${Math.round(part * 100)}%` }}>
-                    <Star fill="#FACC15" strokeWidth={0} className="h-[18px] w-[18px]" />
+                    <Star fill="#FACC15" strokeWidth={0} className="h-4 w-4" />
                   </span>
                 </span>
               );
@@ -802,7 +805,7 @@ function NoteHeroAvis() {
           </span>
           <span className="font-semibold text-white">{noteAffichee}</span>
         </span>
-        <span className="mt-0.5 block text-[12px] font-normal text-[#c8c8c8]/80 sm:text-[13px]">
+        <span className="mt-0.5 block text-[11px] font-normal text-[#c8c8c8]/80 sm:text-[12px]">
           {tf(
             resume.total > 1 ? "— {total} clients" : "— {total} client",
             { total: resume.total },

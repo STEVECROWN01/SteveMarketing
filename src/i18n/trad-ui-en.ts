@@ -516,7 +516,6 @@ export const TRAD_UI: Record<string, string> = {
   "Vous avez travaillé avec moi ? Laissez votre avis": "You've worked with me? Leave your review",
   "Vous avez déjà travaillé avec moi ?": "Already worked with me?",
   "Laisser un avis": "Leave a review",
-  "Devenez mon prochain client": "Become my next client",
   "Déposer mon avis": "Submit my review",
   "Votre note sur 5": "Your rating out of 5",
   "sur 5": "out of 5",
@@ -524,15 +523,19 @@ export const TRAD_UI: Record<string, string> = {
   "Jamais publié": "Never published",
   "Indiquez une adresse e-mail valide — elle ne sera jamais publiée.": "Please provide a valid e-mail address — it will never be published.",
   "Votre évaluation": "Your evaluation",
-  "Évaluez le travail réalisé, critère par critère — l'ensemble de vos évaluations complète votre note globale.":
-    "Rate the work delivered, criterion by criterion — your ratings as a whole complete your overall score.",
+  "Évaluez le travail réalisé, critère par critère. Chaque étoile choisie met la note totale à jour en direct.":
+    "Rate the work delivered, criterion by criterion. Every star you choose updates the total rating live.",
   "Communication": "Communication",
   "Professionnalisme": "Professionalism",
   "Qualité du travail livré": "Quality of the delivered work",
   "Respect des délais": "Meeting deadlines",
-  "L'ensemble de vos évaluations": "Your ratings as a whole",
-  "Votre note globale — celle publiée avec votre témoignage — se choisit en première position du formulaire.":
-    "Your overall rating — the one published with your testimonial — is chosen at the very top of the form.",
+  "La note totale de votre avis": "The total rating of your review",
+  "La moyenne de vos évaluations — la même note qu'en haut du formulaire, celle publiée avec votre témoignage.":
+    "The average of your ratings — the same rating as at the top of the form, the one published with your testimonial.",
+  "Cette note suit en direct la moyenne de votre évaluation détaillée.":
+    "This rating follows the average of your detailed evaluation live.",
+  "Attribuez une note : les étoiles en haut du formulaire ou les critères de l'évaluation.":
+    "Give a rating: the stars at the top of the form, or the evaluation criteria.",
   "Votre nom *": "Your name *",
   "Votre entreprise": "Your company",
   "Le Gourmet Paris": "Le Gourmet Paris",
@@ -551,4 +554,21 @@ export const TRAD_UI: Record<string, string> = {
     "Your testimonial will help future clients decide — it will appear on the site after a short review.",
   "Indiquez votre nom et un témoignage (au moins 10 caractères).": "Please provide your name and a testimonial (at least 10 characters).",
   "L'envoi a échoué — réessayez dans un instant.": "Sending failed — please try again shortly.",
+
+  /* ----- LES TÉMOIGNAGES D'EXEMPLE (lib/avis/defauts.ts) — la
+     preuve sociale de départ, traduite comme le reste du site ;
+     les vrais témoignages déposés par les clients restent tels
+     quels (repli français automatique). ----- */
+  "Un site magnifique, livré plus vite que prévu. Mes clientes passent commande directement depuis la page contact et l'agenda des ateliers se remplit tout seul. Le plus beau : j'arrive à le modifier moi-même sans rien casser.":
+    "A magnificent website, delivered faster than promised. My customers order straight from the contact page and the workshop calendar fills up on its own. Best part: I can update it myself without breaking anything.",
+  "Travail sérieux et vraiment professionnel. Stevens a compris mon activité en un seul rendez-vous et m'a livré un site clair, rapide, qui donne confiance dès la première seconde. Mes prospects m'appellent déjà mieux informés.":
+    "Serious, truly professional work. Stevens understood my business in a single meeting and delivered a clear, fast website that builds trust from the very first second. My prospects already call me better informed.",
+  "Ma boutique en ligne est enfin à la hauteur de mes produits : les commandes ont grimpé dès le premier mois. Un accompagnement patient, du premier croquis à la mise en ligne.":
+    "My online store finally matches my products: orders climbed from the very first month. Patient guidance, from the first sketch to the launch.",
+  "Le site est beau, le menu se met à jour en deux clics et les clients trouvent enfin l'adresse sur Google. Quelques allers-retours sur les photos, mais toujours de bonnes réponses et de vrais conseils.":
+    "The website is beautiful, the menu updates in two clicks, and customers finally find the address on Google. A few back-and-forths about the photos, but always good answers and real advice.",
+  "Je voulais un site élégant pour mes coachings : c'est bien mieux que ce que j'imaginais. Délais respectés au jour près, des explications simples à chaque étape. Je recommande sans hésiter.":
+    "I wanted an elegant website for my coaching practice: it's far better than I imagined. Deadlines met to the day, simple explanations at every step. I recommend it without hesitation.",
+  "D'un coup, ma marque a l'allure d'une vraie maison de couture. Les photos de mes créations sont mises en valeur et les demandes de devis arrivent chaque semaine. Il a fallu un peu de patience sur les détails, mais le résultat en vaut la peine.":
+    "Suddenly my brand has the look of a true fashion house. Photos of my creations are beautifully showcased and quote requests come in every week. It took a little patience on the details, but the result is worth it.",
 };

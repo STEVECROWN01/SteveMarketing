@@ -14,9 +14,16 @@ import { useT } from "@/i18n";
  * chaque critère noté de 1 à 5 étoiles, avec l'ensemble des
  * évaluations résumé en bas du panneau.
  *
- * LA NOTE GLOBALE (demande de l'éditeur) : EN PREMIÈRE POSITION du
- * formulaire, cinq étoiles cliquables — le nombre d'étoiles
- * s'affiche directement à côté (« 4/5 »), sans libellé.
+ * LA NOTE TOTALE, TOUT EN SYNCHRONISATION (demande de l'éditeur) :
+ * les étoiles partent VIDES — on les remplit d'un clic, plus jamais
+ * présélectionnées. La note publiée est LA MÊME PARTOUT : la
+ * moyenne des critères ÉVALUÉS (à une décimale), affichée en direct
+ * en première position du formulaire ET au pied de l'évaluation
+ * détaillée — c'est exactement elle qui est envoyée, puis publiée
+ * sur le site après approbation (4,8 reste 4,8). Tant qu'aucun
+ * critère n'est évalué, la note se choisit directement en haut ;
+ * dès qu'un critère est noté, la moyenne prend la main et les
+ * étoiles du haut la suivent en direct.
  *
  * L'E-MAIL (demande de l'éditeur) : OBLIGATOIRE — mais jamais
  * publié sur le site : il sert uniquement à recontacter le client
@@ -69,40 +76,69 @@ async function compresserPhoto(fichier: File): Promise<string | null> {
   }
 }
 
-/** Les cinq étoiles jaunes CLIQUABLES — un choix de note. */
+/** Une étoile remplie au prorata (part de 0 à 1) — entière,
+ * vide, ou fractionnée (la fraction remplit la dernière en largeur).
+ * Partagée par le CHOIX de note et les AFFICHAGES : la note totale
+ * calculée (ex. 4,5) se voit exactement pareil partout. */
+function EtoileProRata({ part, taille }: { part: number; taille: string }) {
+  if (part >= 1) return <Star fill="#FACC15" strokeWidth={1.6} className={taille} />;
+  if (part <= 0) return <Star fill="none" stroke="#c8c8c8" strokeWidth={1.6} className={taille} />;
+  return (
+    <span className={`relative inline-flex ${taille} items-center justify-center`}>
+      <Star className={`absolute ${taille}`} fill="none" stroke="#c8c8c8" strokeWidth={1.6} />
+      <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${Math.round(part * 100)}%` }}>
+        <Star fill="#FACC15" strokeWidth={1.6} className={taille} />
+      </span>
+    </span>
+  );
+}
+
+/** Les cinq étoiles jaunes CLIQUABLES — un choix de note. La valeur
+ * affichée peut être FRACTIONNAIRE (la note totale calculée, ex.
+ * 4,5) : les étoiles se remplissent alors au prorata. Quand
+ * `interactive` est faux — la note suit l'évaluation détaillée —
+ * les étoiles deviennent un affichage en direct, sans clics. */
 function EntreeEtoiles({
   valeur,
   surChoix,
   taille = "h-7 w-7",
   libelle,
+  interactive = true,
 }: {
   valeur: number;
   surChoix: (n: number) => void;
   taille?: string;
   libelle: string;
+  interactive?: boolean;
 }) {
   const { t } = useT();
   return (
     <span className="flex items-center gap-1" role="radiogroup" aria-label={libelle}>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <button
-          key={i}
-          type="button"
-          onClick={() => surChoix(i)}
-          role="radio"
-          aria-checked={valeur === i}
-          aria-label={`${i} ${t("sur 5")}`}
-          className="cursor-pointer rounded p-0.5 transition-transform hover:scale-110"
-        >
-          <Star
-            className={taille}
-            fill={i <= valeur ? "#FACC15" : "none"}
-            stroke={i <= valeur ? "#FACC15" : "#c8c8c8"}
-            strokeWidth={1.6}
-            aria-hidden="true"
-          />
-        </button>
-      ))}
+      {[1, 2, 3, 4, 5].map((i) => {
+        const etoile = (
+          <EtoileProRata part={Math.max(0, Math.min(1, valeur - (i - 1)))} taille={taille} />
+        );
+        if (!interactive) {
+          return (
+            <span key={i} className="rounded p-0.5" aria-hidden="true">
+              {etoile}
+            </span>
+          );
+        }
+        return (
+          <button
+            key={i}
+            type="button"
+            onClick={() => surChoix(i)}
+            role="radio"
+            aria-checked={valeur === i}
+            aria-label={`${i} ${t("sur 5")}`}
+            className="cursor-pointer rounded p-0.5 transition-transform hover:scale-110"
+          >
+            {etoile}
+          </button>
+        );
+      })}
     </span>
   );
 }
@@ -111,19 +147,9 @@ function EntreeEtoiles({
 function EtoilesAffichage({ note, taille = "h-[18px] w-[18px]" }: { note: number; taille?: string }) {
   return (
     <span className="flex items-center gap-0.5" aria-hidden="true">
-      {[1, 2, 3, 4, 5].map((i) => {
-        const part = Math.max(0, Math.min(1, note - (i - 1)));
-        if (part >= 1) return <Star key={i} fill="#FACC15" strokeWidth={0} className={taille} />;
-        if (part <= 0) return <Star key={i} className={`${taille} text-[#525252]`} strokeWidth={1.5} />;
-        return (
-          <span key={i} className="relative inline-flex h-[18px] w-[18px] items-center justify-center">
-            <Star className={`absolute ${taille} text-[#525252]`} strokeWidth={1.5} />
-            <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${Math.round(part * 100)}%` }}>
-              <Star fill="#FACC15" strokeWidth={0} className={taille} />
-            </span>
-          </span>
-        );
-      })}
+      {[1, 2, 3, 4, 5].map((i) => (
+        <EtoileProRata key={i} part={Math.max(0, Math.min(1, note - (i - 1)))} taille={taille} />
+      ))}
     </span>
   );
 }
@@ -134,18 +160,38 @@ export function AvisPage() {
   const [email, setEmail] = useState("");
   const [entreprise, setEntreprise] = useState("");
   const [site, setSite] = useState("");
-  const [note, setNote] = useState(5);
-  const [criteres, setCriteres] = useState({ communication: 5, professionnalisme: 5, qualite: 5, delais: 5 });
+  /* LES ÉTOILES PARTENT VIDES (demande de l'éditeur) : « ça devait
+   * être vide et maintenant il faut sélectionner pour noter » —
+   * plus aucune présélection, chaque note se choisit d'un clic. */
+  const [note, setNote] = useState(0);
+  const [criteres, setCriteres] = useState({ communication: 0, professionnalisme: 0, qualite: 0, delais: 0 });
   const [commentaire, setCommentaire] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState<"attente" | "envoi" | "envoye" | "erreur">("attente");
   const [messageErreur, setMessageErreur] = useState<string | null>(null);
   const champPhoto = useRef<HTMLInputElement>(null);
 
-  /* l'ensemble des évaluations — la moyenne des quatre critères. */
-  const moyenneCriteres =
-    Math.round(((criteres.communication + criteres.professionnalisme + criteres.qualite + criteres.delais) / 4) * 10) /
-    10;
+  /* LA NOTE TOTALE — TOUT EN SYNCHRONISATION (demande de l'éditeur) :
+   * la moyenne des critères ÉVALUÉS (seuls ceux réellement notés
+   * comptent, à une décimale) ; tant qu'aucun critère n'est évalué,
+   * la note choisie directement en haut du formulaire. C'est CETTE
+   * note — et elle seule — qui s'affiche en haut, au pied de
+   * l'évaluation détaillée, et qui part vers le serveur : la même
+   * partout, mise à jour en direct. */
+  const noteCriteres = [
+    criteres.communication,
+    criteres.professionnalisme,
+    criteres.qualite,
+    criteres.delais,
+  ].filter((n) => n > 0);
+  const criteresActifs = noteCriteres.length > 0;
+  const noteFinale = criteresActifs
+    ? Math.round((noteCriteres.reduce((s, n) => s + n, 0) / noteCriteres.length) * 10) / 10
+    : note;
+  const noteAffichee =
+    noteFinale > 0
+      ? noteFinale.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+      : "—";
 
   async function deposer(e: React.FormEvent) {
     e.preventDefault();
@@ -161,6 +207,15 @@ export function AvisPage() {
       setMessageErreur(t("Indiquez une adresse e-mail valide — elle ne sera jamais publiée."));
       return;
     }
+    /* UNE NOTE EST OBLIGATOIRE — les étoiles du haut ou les critères
+     * de l'évaluation détaillée (tout est synchronisé sur la même
+     * valeur). */
+    if (noteFinale < 1) {
+      setMessageErreur(
+        t("Attribuez une note : les étoiles en haut du formulaire ou les critères de l'évaluation."),
+      );
+      return;
+    }
     setEnvoi("envoi");
     try {
       const res = await fetch("/api/avis", {
@@ -171,7 +226,10 @@ export function AvisPage() {
           email: email.trim(),
           entreprise: entreprise.trim() || undefined,
           site: site.trim() || undefined,
-          note,
+          /* LA NOTE TOTALE CALCULÉE — pas la note brute du haut : la
+           * moyenne des critères évalués (ou la note directe sans
+           * critère) : le site publiera EXACTEMENT cette valeur. */
+          note: noteFinale,
           criteres,
           commentaire: commentaire.trim(),
           photo: photo ?? undefined,
@@ -245,15 +303,31 @@ export function AvisPage() {
                 noValidate
                 className="rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] p-6 sm:p-8"
               >
-                {/* LA NOTE GLOBALE — EN PREMIÈRE POSITION : cinq
-                    étoiles cliquables, le nombre d'étoiles affiché
-                    directement à côté (demande de l'éditeur). */}
-                <div className="flex items-center justify-between gap-3">
-                  <EntreeEtoiles valeur={note} surChoix={setNote} libelle={t("Votre note sur 5")} />
-                  <span className="font-display text-lg font-semibold text-white">
-                    {note}
-                    <span className="text-[#c8c8c8]">/5</span>
-                  </span>
+                {/* LA NOTE TOTALE — EN PREMIÈRE POSITION : cinq
+                    étoiles, le nombre d'étoiles affiché directement à
+                    côté. Tant qu'aucun critère n'est évalué, les
+                    étoiles se CLIQUENT ; dès qu'un critère est noté,
+                    elles deviennent le MIROIR EN DIRECT de la moyenne
+                    (demande de l'éditeur : « il faut que tout soit
+                    absolument en synchronisation »). */}
+                <div>
+                  <div className="flex items-center justify-between gap-3">
+                    <EntreeEtoiles
+                      valeur={noteFinale}
+                      surChoix={setNote}
+                      interactive={!criteresActifs}
+                      libelle={t("Votre note sur 5")}
+                    />
+                    <span className="font-display text-lg font-semibold text-white">
+                      {noteAffichee}
+                      <span className="text-[#c8c8c8]">/5</span>
+                    </span>
+                  </div>
+                  {criteresActifs ? (
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-[#c8c8c8]/70">
+                      {t("Cette note suit en direct la moyenne de votre évaluation détaillée.")}
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -410,7 +484,7 @@ export function AvisPage() {
                   {t("Votre évaluation")}
                 </p>
                 <p className="mt-2 text-[13px] leading-relaxed text-[#c8c8c8]">
-                  {t("Évaluez le travail réalisé, critère par critère — l'ensemble de vos évaluations complète votre note globale.")}
+                  {t("Évaluez le travail réalisé, critère par critère. Chaque étoile choisie met la note totale à jour en direct.")}
                 </p>
 
                 <div className="mt-5 space-y-4">
@@ -425,7 +499,9 @@ export function AvisPage() {
                     <div key={cle}>
                       <div className="flex items-center justify-between gap-3">
                         <p className="text-sm font-medium text-white">{libelle}</p>
-                        <span className="text-xs font-semibold text-[#c8c8c8]">{criteres[cle]}/5</span>
+                        <span className="text-xs font-semibold text-[#c8c8c8]">
+                          {criteres[cle] > 0 ? criteres[cle] : "—"}/5
+                        </span>
                       </div>
                       <div className="mt-1.5">
                         <EntreeEtoiles
@@ -439,21 +515,22 @@ export function AvisPage() {
                   ))}
                 </div>
 
-                {/* L'ENSEMBLE DES ÉVALUATIONS — la moyenne des
-                    critères, en direct. */}
+                {/* LA NOTE TOTALE — la même qu'en haut du formulaire,
+                    en direct (demande de l'éditeur : tout en
+                    synchronisation absolue). */}
                 <div className="mt-6 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-4">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#c8c8c8]/80">
-                    {t("L'ensemble de vos évaluations")}
+                    {t("La note totale de votre avis")}
                   </p>
                   <p className="mt-2 flex items-center gap-3">
-                    <EtoilesAffichage note={moyenneCriteres} />
+                    <EtoilesAffichage note={noteFinale} />
                     <span className="font-display text-xl font-semibold text-white">
-                      {moyenneCriteres.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                      {noteAffichee}
                       <span className="text-[#c8c8c8]">/5</span>
                     </span>
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-[#c8c8c8]/70">
-                    {t("Votre note globale — celle publiée avec votre témoignage — se choisit en première position du formulaire.")}
+                    {t("La moyenne de vos évaluations — la même note qu'en haut du formulaire, celle publiée avec votre témoignage.")}
                   </p>
                 </div>
               </aside>

@@ -44,12 +44,25 @@ export async function GET() {
 let horodatagesDepots: number[] = [];
 const MAX_DEPOTS_PAR_MINUTE = 5;
 
-/** Une photo de profil valide : data URL image, taille bornée. */
-function photoValide(photo: unknown): string | undefined {
-  if (typeof photo !== "string" || !photo.startsWith("data:image/")) return undefined;
-  /* garde-fou de taille : ~150 Ko maximum de data URL. */
-  if (photo.length > 200_000) return undefined;
-  return photo.slice(0, 200_000);
+/** Un critère noté de 1 à 5 — ou 0, « non évalué » (demande de
+ * l'éditeur : les étoiles du formulaire partent VIDES, chaque
+ * critère se note d'un clic ; un critère non touché reste 0, il
+ * n'est JAMAIS inventé à la place du client). */
+function critereValide(valeur: unknown): number {
+  const n = Number(valeur);
+  return Number.isFinite(n) && n >= 0 && n <= 5 ? Math.round(n) : 0;
+}
+
+/** L'évaluation détaillée (les QUATRE critères, 0 = non évalué). */
+function criteresValides(brut: unknown): CriteresAvis | undefined {
+  if (!brut || typeof brut !== "object") return undefined;
+  const c = brut as Record<string, unknown>;
+  return {
+    communication: critereValide(c.communication),
+    professionnalisme: critereValide(c.professionnalisme),
+    qualite: critereValide(c.qualite),
+    delais: critereValide(c.delais),
+  };
 }
 
 /** Une adresse e-mail plausible (forme minimale — elle sert à
@@ -60,23 +73,12 @@ function emailValide(email: unknown): string {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(nettoye) ? nettoye : "";
 }
 
-/** Un critère noté de 1 à 5 (repli sur la note globale si absent). */
-function critereValide(valeur: unknown, repli: number): number {
-  const n = Number(valeur);
-  return Number.isFinite(n) && n >= 1 && n <= 5 ? Math.round(n) : repli;
-}
-
-/** L'évaluation détaillée (les QUATRE critères) — chaque critère
- * absent retombe sur la note globale du client. */
-function criteresValides(brut: unknown, note: number): CriteresAvis | undefined {
-  if (!brut || typeof brut !== "object") return undefined;
-  const c = brut as Record<string, unknown>;
-  return {
-    communication: critereValide(c.communication, note),
-    professionnalisme: critereValide(c.professionnalisme, note),
-    qualite: critereValide(c.qualite, note),
-    delais: critereValide(c.delais, note),
-  };
+/** Une photo de profil valide : data URL image, taille bornée. */
+function photoValide(photo: unknown): string | undefined {
+  if (typeof photo !== "string" || !photo.startsWith("data:image/")) return undefined;
+  /* garde-fou de taille : ~150 Ko maximum de data URL. */
+  if (photo.length > 200_000) return undefined;
+  return photo.slice(0, 200_000);
 }
 
 export async function POST(req: NextRequest) {
@@ -132,17 +134,21 @@ export async function POST(req: NextRequest) {
 
   try {
     const avis = await lireAvis(true);
-    const noteArrondie = Math.round(note);
+    /* LA NOTE RÉELLE, À UNE DÉCIMALE (demande de l'éditeur) : le
+     * formulaire envoie la note TOTALE calculée — la moyenne des
+     * critères évalués. 4,8 reste 4,8 : fini l'arrondi à l'entier
+     * qui affichait « 5/5 » sur le site après approbation. */
+    const noteConservee = Math.round(note * 10) / 10;
     const nouveau: AvisClient = {
       id: `avis-${maintenant.toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
       nom,
       entreprise: entreprise || undefined,
-      note: noteArrondie,
+      note: noteConservee,
       commentaire,
       site: site || undefined,
       photo,
       email,
-      criteres: criteresValides(body?.criteres, noteArrondie),
+      criteres: criteresValides(body?.criteres),
       statut: "en-attente",
       date: new Date().toISOString(),
     };
