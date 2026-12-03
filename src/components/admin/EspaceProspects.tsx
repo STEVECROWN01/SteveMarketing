@@ -430,31 +430,9 @@ export function EspaceProspects({
     }
   }
 
-  /** LA NOTE PERSONNELLE du rapport. */
-  async function enregistrerNote(fiche: FicheEntreprise, note: string) {
-    if (!fiche.id) return;
-    majProspect(fiche.id, { note: note || undefined });
-    setRapport((r) => (r ? { ...r, note: note || undefined } : r));
-    try {
-      const res = await fetch("/api/admin/prospects", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "note", id: fiche.id, note }),
-      });
-      if (res.status === 401) {
-        sessionExpiree();
-        return;
-      }
-      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
-      if (!res.ok || !data?.ok) {
-        toast({ title: "Note impossible", description: data?.error ?? "Réessayez.", variant: "destructive" });
-        return;
-      }
-      toast({ title: "Note enregistrée", description: "Elle suit le prospect — relisez-la avant de le contacter." });
-    } catch {
-      toast({ title: "Note indisponible", variant: "destructive" });
-    }
-  }
+  /** LA NOTE PERSONNELLE (résultats de scraping, avant l'import)
+   * vit dans l'espace Scraping ; dans l'espace Prospects, elle se
+   * modifie via LE MODE ÉDITION du rapport (action « maj »). */
 
   /** SIGNATURE confirmée depuis le rapport : le prospect devient
    * CLIENT — il quitte l'espace Prospects. */
@@ -1143,7 +1121,42 @@ export function EspaceProspects({
             }).catch(() => undefined);
           }
         }}
-        surNote={(fiche, note) => void enregistrerNote(fiche, note)}
+        /* LE MODE ÉDITION du rapport : TOUTES les zones (et la note)
+         * deviennent modifiables — « Enregistrer » sauvegarde et
+         * GARDE LA MODALE OUVERTE (demande de l'éditeur). */
+        surEnregistrer={
+          rapport?.id
+            ? async (fiche, modifications) => {
+                try {
+                  const res = await fetch("/api/admin/prospects", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "maj", id: fiche.id, prospect: modifications }),
+                  });
+                  if (res.status === 401) {
+                    sessionExpiree();
+                    return;
+                  }
+                  const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+                  if (!res.ok || !data?.ok) {
+                    toast({ title: "Enregistrement impossible", description: data?.error ?? "Réessayez dans un instant.", variant: "destructive" });
+                    return;
+                  }
+                  /* la ligne du tableau et le rapport suivent À
+                   * L'INSTANT — la modale reste ouverte, ses zones
+                   * affichent les nouvelles valeurs. */
+                  majProspect(fiche.id!, modifications as Partial<ProspectEnregistre>);
+                  setRapport((r) => (r ? { ...r, ...modifications } : r));
+                  toast({
+                    title: "Modifications enregistrées",
+                    description: "Le rapport reste ouvert — les zones modifiées sont à jour.",
+                  });
+                } catch {
+                  toast({ title: "Enregistrement indisponible", description: "Le serveur n'a pas répondu.", variant: "destructive" });
+                }
+              }
+            : undefined
+        }
       />
 
       {/* ---------- MODALE : AJOUTER UN PROSPECT À LA MAIN ---------- */}

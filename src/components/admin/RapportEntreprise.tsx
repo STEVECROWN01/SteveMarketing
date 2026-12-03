@@ -22,7 +22,7 @@ import {
   Users,
   XCircle,
 } from "lucide-react";
-import { BoutonAction, BoutonCopier, BoutonIcone, ModaleConfirmation, ModaleContenu, Pastille } from "./elements";
+import { BoutonAction, BoutonCopier, BoutonIcone, Champ, ModaleConfirmation, ModaleContenu, Pastille, styleInput } from "./elements";
 import { MockupsLive } from "./MockupsLive";
 import { VisionneuseAppareils } from "./VisionneuseAppareils";
 import type { QualiteSite } from "@/lib/scraping/qualite-site";
@@ -219,6 +219,7 @@ export function ModaleRapportEntreprise({
   surSupprimer,
   surEpingle,
   surNote,
+  surEnregistrer,
 }: {
   entreprise: FicheEntreprise | null;
   onClose: () => void;
@@ -235,8 +236,14 @@ export function ModaleRapportEntreprise({
   surSupprimer?: (e: FicheEntreprise) => void;
   /** Épinglage (ligne du tableau comme entête de la modale). */
   surEpingle?: (e: FicheEntreprise, valeur: boolean) => void;
-  /** Enregistre la note personnelle. */
+  /** Enregistre la note personnelle (résultats de scraping, avant
+   * l'import — la note survit à l'import). */
   surNote?: (e: FicheEntreprise, note: string) => void;
+  /** LE MODE ÉDITION (espace Prospects) : le bouton « Éditer » rend
+   * TOUTES les zones modifiables (dirigeant, email, téléphone,
+   * adresse, ville, pays, site web… et la note personnelle) ;
+   * « Enregistrer » sauvegarde et GARDE LA MODALE OUVERTE. */
+  surEnregistrer?: (e: FicheEntreprise, modifications: Partial<FicheEntreprise>) => Promise<void>;
 }) {
   /* L'analyse différée : si le lot de scraping n'avait pas eu le
    * temps d'analyser ce site, elle se lance à l'ouverture (la modale
@@ -248,6 +255,56 @@ export function ModaleRapportEntreprise({
   const [noteBrouillon, setNoteBrouillon] = useState("");
   const [noteEnCours, setNoteEnCours] = useState(false);
   const [noteEnregistree, setNoteEnregistree] = useState(false);
+
+  /* LE MODE ÉDITION (demande de l'éditeur : « ajouter un bouton
+   * éditer sur le modal… si on clique le bouton éditer, le modal
+   * va être éditable… toutes les zones seront modifiables ainsi
+   * que la zone de notes… si on finit, on clique enregistrer, ça
+   * va s'enregistrer mais le modal sera toujours ouvert ») : le
+   * brouillon porte TOUTES les zones modifiables ;
+   * « Enregistrer » sauvegarde puis REVIENT EN LECTURE — la modale
+   * reste OUVERTE, les zones affichent leurs nouvelles valeurs. */
+  const [modeEdition, setModeEdition] = useState(false);
+  const [brouillon, setBrouillon] = useState<Partial<FicheEntreprise>>({});
+  const [enregistrementEdition, setEnregistrementEdition] = useState(false);
+
+  /** Entre en édition : le brouillon part des valeurs actuelles. */
+  function entrerEnEdition() {
+    if (!entreprise) return;
+    setBrouillon({
+      nom: entreprise.nom,
+      niche: entreprise.niche ?? "",
+      dirigeant: entreprise.dirigeant ?? "",
+      email: entreprise.email ?? "",
+      telephone: entreprise.telephone ?? "",
+      adresse: entreprise.adresse ?? "",
+      localisation: entreprise.localisation ?? "",
+      pays: entreprise.pays ?? "",
+      siteWeb: entreprise.siteWeb ?? "",
+      horaires: entreprise.horaires ?? "",
+      anciennete: entreprise.anciennete ?? "",
+      employes: entreprise.employes ?? "",
+      bio: entreprise.bio ?? "",
+      noteGoogle: entreprise.noteGoogle,
+      avisGoogle: entreprise.avisGoogle,
+      note: entreprise.note ?? "",
+    });
+    setModeEdition(true);
+  }
+
+  /** ENREGISTRE LES MODIFICATIONS : sauvegarde (note comprise)
+   * puis RETOUR EN LECTURE — LA MODALE RESTE OUVERTE, les zones
+   * affichent leurs nouvelles valeurs. */
+  async function enregistrerModifications() {
+    if (!entreprise || !surEnregistrer || enregistrementEdition) return;
+    setEnregistrementEdition(true);
+    try {
+      await surEnregistrer(entreprise, brouillon);
+      setModeEdition(false);
+    } finally {
+      setEnregistrementEdition(false);
+    }
+  }
 
   /* Les confirmations : signature et suppression — AU-DESSUS de la
    * modale (toujours visibles). */
@@ -286,11 +343,13 @@ export function ModaleRapportEntreprise({
     };
   }, [entreprise, sessionExpiree]);
 
-  /* Le brouillon de la note suit le prospect ouvert. */
+  /* Le brouillon de la note suit le prospect ouvert (et quitte le
+   * mode édition au changement de prospect). */
   useEffect(() => {
     setNoteBrouillon(entreprise?.note ?? "");
     setNoteEnregistree(false);
-  }, [entreprise?.id, entreprise?.nom, entreprise?.siteWeb, entreprise?.note]);
+    setModeEdition(false);
+  }, [entreprise?.id, entreprise?.nom, entreprise?.siteWeb]);
 
   /** Enregistre la note personnelle. */
   async function enregistrerNote() {
@@ -356,26 +415,54 @@ export function ModaleRapportEntreprise({
         ) : null
       }
       pied={
-        <>
-          {surSupprimer ? (
-            <BoutonAction variant="danger" onClick={() => setConfirmerSuppression(true)}>
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-              Supprimer ce prospect
+        modeEdition ? (
+          <>
+            {/* EN MODE ÉDITION : Annuler / Enregistrer —
+                l'enregistrement GARDE LA MODALE OUVERTE. */}
+            <BoutonAction onClick={() => setModeEdition(false)} disabled={enregistrementEdition}>
+              Annuler
             </BoutonAction>
-          ) : null}
-          {surSigner ? (
-            <BoutonAction onClick={() => setConfirmerSignature(true)}>
-              <PenLine className="h-4 w-4" aria-hidden="true" />
-              Marquer comme signé
+            <BoutonAction variant="principal" onClick={() => void enregistrerModifications()} disabled={enregistrementEdition}>
+              {enregistrementEdition ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+              )}
+              Enregistrer
             </BoutonAction>
-          ) : null}
-          {surOuvrirAudit && entreprise.siteWeb ? (
-            <BoutonAction variant="principal" onClick={() => surOuvrirAudit(entreprise)}>
-              <Gauge className="h-4 w-4" aria-hidden="true" />
-              Ouvrir l&apos;audit complet
-            </BoutonAction>
-          ) : null}
-        </>
+          </>
+        ) : (
+          <>
+            {surSupprimer ? (
+              <BoutonAction variant="danger" onClick={() => setConfirmerSuppression(true)}>
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                Supprimer ce prospect
+              </BoutonAction>
+            ) : null}
+            {/* LE BOUTON « ÉDITER » (demande de l'éditeur : « ajouter
+                un bouton éditer sur le modal… le modal va être
+                éditable, toutes les zones seront modifiables ainsi
+                que la zone de notes »). */}
+            {surEnregistrer && entreprise.id ? (
+              <BoutonAction onClick={entrerEnEdition}>
+                <PenLine className="h-4 w-4" aria-hidden="true" />
+                Éditer
+              </BoutonAction>
+            ) : null}
+            {surSigner ? (
+              <BoutonAction onClick={() => setConfirmerSignature(true)}>
+                <PenLine className="h-4 w-4" aria-hidden="true" />
+                Marquer comme signé
+              </BoutonAction>
+            ) : null}
+            {surOuvrirAudit && entreprise.siteWeb ? (
+              <BoutonAction variant="principal" onClick={() => surOuvrirAudit(entreprise)}>
+                <Gauge className="h-4 w-4" aria-hidden="true" />
+                Ouvrir l&apos;audit complet
+              </BoutonAction>
+            ) : null}
+          </>
+        )
       }
     >
       {/* ---------- La note personnelle de l'éditeur ---------- */}
@@ -384,22 +471,44 @@ export function ModaleRapportEntreprise({
           <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
           Ma note sur ce prospect
         </p>
-        <p className="mt-1 text-[11px] leading-relaxed text-[#c8c8c8]/70">
-          Les défauts constatés en visitant le site (lagunes, failles, détails à corriger) — relue au moment de
-          contacter le prospect, pour savoir quoi dire.
-        </p>
-        <textarea
-          value={noteBrouillon}
-          onChange={(e) => setNoteBrouillon(e.target.value)}
-          placeholder="Ex. : menu cassé sur mobile, page d'accueil vide, aucun bouton de contact, logo pixellisé…"
-          aria-label="Ma note sur ce prospect"
-          className="scroll-slim mt-2 min-h-[76px] w-full rounded-lg border border-[#e4e4e4]/18 bg-[#1c1c1c] px-3.5 py-2.5 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:border-[#e4e4e4] focus:outline-none"
-        />
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-          {surNote ? (
-            <>
+        {modeEdition ? (
+          /* EN MODE ÉDITION : la note fait partie des zones
+           * modifiables — le bouton « Enregistrer » du pied
+           * l'enregistre avec toutes les autres. */
+          <>
+            <p className="mt-1 text-[11px] leading-relaxed text-[#c8c8c8]/70">
+              Les défauts constatés en visitant le site (lagunes, failles, détails à corriger) — relue au moment de
+              contacter le prospect, pour savoir quoi dire.
+            </p>
+            <textarea
+              value={brouillon.note ?? ""}
+              onChange={(e) => setBrouillon((b) => ({ ...b, note: e.target.value }))}
+              placeholder="Ex. : menu cassé sur mobile, page d'accueil vide, aucun bouton de contact, logo pixellisé…"
+              aria-label="Ma note sur ce prospect"
+              className="scroll-slim mt-2 min-h-[76px] w-full rounded-lg border border-[#e4e4e4]/18 bg-[#1c1c1c] px-3.5 py-2.5 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:border-[#e4e4e4] focus:outline-none"
+            />
+            <p className="mt-2 text-[11px] text-[#c8c8c8]/60">
+              Enregistrée avec toutes les zones modifiées — via le bouton « Enregistrer » en bas du rapport.
+            </p>
+          </>
+        ) : surNote && !entreprise.id ? (
+          /* Résultats de scraping (avant l'import) : la note vit en
+           * attente ici et SURVIT À L'IMPORT. */
+          <>
+            <p className="mt-1 text-[11px] leading-relaxed text-[#c8c8c8]/70">
+              Les défauts constatés en visitant le site (lagunes, failles, détails à corriger) — relue au moment de
+              contacter le prospect, pour savoir quoi dire.
+            </p>
+            <textarea
+              value={noteBrouillon}
+              onChange={(e) => setNoteBrouillon(e.target.value)}
+              placeholder="Ex. : menu cassé sur mobile, page d'accueil vide, aucun bouton de contact, logo pixellisé…"
+              aria-label="Ma note sur ce prospect"
+              className="scroll-slim mt-2 min-h-[76px] w-full rounded-lg border border-[#e4e4e4]/18 bg-[#1c1c1c] px-3.5 py-2.5 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:border-[#e4e4e4] focus:outline-none"
+            />
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <p className="text-[11px] text-[#c8c8c8]/60">
-                {noteEnregistree ? "Note enregistrée — elle suit le prospect." : "Enregistrée avec le prospect."}
+                {noteEnregistree ? "Note enregistrée — elle suivra le prospect à l’import." : "Enregistrée avec le prospect à l’import."}
               </p>
               <BoutonAction onClick={() => void enregistrerNote()} disabled={noteEnCours} className="min-h-[38px] px-4 py-1.5 text-xs">
                 {noteEnCours ? (
@@ -409,16 +518,84 @@ export function ModaleRapportEntreprise({
                 ) : null}
                 {noteEnregistree ? "Enregistrée" : "Enregistrer la note"}
               </BoutonAction>
-            </>
-          ) : (
-            <p className="text-[11px] text-[#c8c8c8]/60">
-              Importez ce prospect dans l&apos;espace Prospects pour enregistrer la note avec lui.
+            </div>
+          </>
+        ) : surEnregistrer ? (
+          /* Espace Prospects (lecture) : la note affichée — le
+           * bouton « Éditer » la rend modifiable avec tout le
+           * reste. */
+          <>
+            {entreprise.note ? (
+              <p className="mt-2 whitespace-pre-wrap rounded-lg border border-[#e4e4e4]/10 bg-[#1c1c1c] px-3.5 py-2.5 text-sm leading-relaxed text-white">
+                {entreprise.note}
+              </p>
+            ) : (
+              <p className="mt-2 text-sm italic text-[#c8c8c8]/60">Aucune note pour l’instant.</p>
+            )}
+            <p className="mt-2 text-[11px] leading-relaxed text-[#c8c8c8]/70">
+              Cliquez sur <strong className="text-[#ffe9a3]">Éditer</strong> (en bas du rapport) pour modifier la
+              note et toutes les coordonnées.
             </p>
-          )}
-        </div>
+          </>
+        ) : (
+          <p className="mt-1 text-[11px] leading-relaxed text-[#c8c8c8]/70">
+            Importez ce prospect dans l&apos;espace Prospects pour enregistrer la note avec lui.
+          </p>
+        )}
       </div>
 
-      {/* ---------- Les données du prospect ---------- */}
+      {/* ---------- Les données du prospect : LE FORMULAIRE EN MODE
+          ÉDITION (toutes les zones modifiables — demande de
+          l'éditeur), la grille de lecture sinon ---------- */}
+      {modeEdition ? (
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <Champ label="Entreprise" indicatif="le nom de l’entreprise">
+            <input className={styleInput} value={brouillon.nom ?? ""} onChange={(e) => setBrouillon((b) => ({ ...b, nom: e.target.value }))} />
+          </Champ>
+          <Champ label="Domaine d’activité">
+            <input className={styleInput} value={brouillon.niche ?? ""} onChange={(e) => setBrouillon((b) => ({ ...b, niche: e.target.value }))} />
+          </Champ>
+          <Champ label="Dirigeant / propriétaire">
+            <input className={styleInput} value={brouillon.dirigeant ?? ""} onChange={(e) => setBrouillon((b) => ({ ...b, dirigeant: e.target.value }))} />
+          </Champ>
+          <Champ label="Email">
+            <input className={styleInput} type="email" value={brouillon.email ?? ""} onChange={(e) => setBrouillon((b) => ({ ...b, email: e.target.value }))} />
+          </Champ>
+          <Champ label="Téléphone">
+            <input className={styleInput} value={brouillon.telephone ?? ""} onChange={(e) => setBrouillon((b) => ({ ...b, telephone: e.target.value }))} />
+          </Champ>
+          <Champ label="Adresse">
+            <input className={styleInput} value={brouillon.adresse ?? ""} onChange={(e) => setBrouillon((b) => ({ ...b, adresse: e.target.value }))} />
+          </Champ>
+          <Champ label="Ville">
+            <input className={styleInput} value={brouillon.localisation ?? ""} onChange={(e) => setBrouillon((b) => ({ ...b, localisation: e.target.value }))} />
+          </Champ>
+          <Champ label="Pays">
+            <input className={styleInput} value={brouillon.pays ?? ""} onChange={(e) => setBrouillon((b) => ({ ...b, pays: e.target.value }))} />
+          </Champ>
+          <Champ label="Site web">
+            <input className={styleInput} value={brouillon.siteWeb ?? ""} onChange={(e) => setBrouillon((b) => ({ ...b, siteWeb: e.target.value }))} placeholder="https://…" />
+          </Champ>
+          <Champ label="Note Google (sur 5)" indicatif="optionnel">
+            <input className={styleInput} type="number" min={0} max={5} step={0.1} value={brouillon.noteGoogle ?? ""} onChange={(e) => setBrouillon((b) => ({ ...b, noteGoogle: e.target.value === "" ? undefined : Number(e.target.value) }))} />
+          </Champ>
+          <Champ label="Nombre d’avis Google" indicatif="optionnel">
+            <input className={styleInput} type="number" min={0} value={brouillon.avisGoogle ?? ""} onChange={(e) => setBrouillon((b) => ({ ...b, avisGoogle: e.target.value === "" ? undefined : Number(e.target.value) }))} />
+          </Champ>
+          <Champ label="Depuis quand l’entreprise existe">
+            <input className={styleInput} value={brouillon.anciennete ?? ""} onChange={(e) => setBrouillon((b) => ({ ...b, anciennete: e.target.value }))} placeholder="ex. 2015" />
+          </Champ>
+          <Champ label="Nombre d’employés">
+            <input className={styleInput} value={brouillon.employes ?? ""} onChange={(e) => setBrouillon((b) => ({ ...b, employes: e.target.value }))} />
+          </Champ>
+          <Champ label="Heures de travail">
+            <input className={styleInput} value={brouillon.horaires ?? ""} onChange={(e) => setBrouillon((b) => ({ ...b, horaires: e.target.value }))} />
+          </Champ>
+          <Champ label="Ce qu’ils font" className="sm:col-span-2">
+            <textarea className={`${styleInput} min-h-[80px]`} value={brouillon.bio ?? ""} onChange={(e) => setBrouillon((b) => ({ ...b, bio: e.target.value }))} />
+          </Champ>
+        </div>
+      ) : (
       <div className="mt-3 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
         <Donnee
           icone={<Building2 className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -503,6 +680,7 @@ export function ModaleRapportEntreprise({
           valeur={entreprise.bio ?? entreprise.niche}
         />
       </div>
+      )}
 
       {/* ---------- Sans site web : la PRÉPARATION DU CONTACT ---------- */}
       {preparationContact && !entreprise.siteWeb ? (

@@ -408,6 +408,55 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
+    /* --- MISE À JOUR DU PROSPECT (le bouton « Éditer » du rapport :
+     * TOUTES les zones deviennent modifiables — dirigeant, email,
+     * téléphone, adresse, ville, pays, site web, horaires,
+     * ancienneté, employés, ce qu'ils font, note Google, nombre
+     * d'avis — et la NOTE PERSONNELLE. L'enregistrement garde le
+     * rapport ouvert, les zones modifiées s'y affichent à jour. */
+    if (action === "maj") {
+      const id = typeof body?.id === "string" ? body.id : "";
+      const p = (body?.prospect ?? {}) as Record<string, unknown>;
+      if (!id) {
+        return NextResponse.json({ ok: false, error: "Prospect introuvable." }, { status: 422 });
+      }
+      await enfile(async () => {
+        const classeur = await lireClasseur(true);
+        let cible: ProspectEnregistre | undefined;
+        for (const lot of classeur.lots) {
+          cible = lot.prospects.find((x) => x.id === id);
+          if (cible) break;
+        }
+        if (!cible) throw new Error("Prospect introuvable.");
+        const texte = (v: unknown, max: number): string | undefined =>
+          typeof v === "string" ? (v.trim().slice(0, max) || undefined) : undefined;
+        if (typeof p.nom === "string") cible.nom = p.nom.trim().slice(0, 160) || cible.nom;
+        if (typeof p.niche === "string") cible.niche = texte(p.niche, 160) ?? "";
+        if (typeof p.dirigeant === "string") cible.dirigeant = texte(p.dirigeant, 160);
+        if (typeof p.email === "string") cible.email = texte(p.email, 160);
+        if (typeof p.telephone === "string") cible.telephone = texte(p.telephone, 60);
+        if (typeof p.adresse === "string") cible.adresse = texte(p.adresse, 300);
+        if (typeof p.localisation === "string") cible.localisation = texte(p.localisation, 160);
+        if (typeof p.pays === "string") cible.pays = texte(p.pays, 120);
+        if (typeof p.siteWeb === "string") cible.siteWeb = texte(p.siteWeb, 300);
+        if (typeof p.horaires === "string") cible.horaires = texte(p.horaires, 300);
+        if (typeof p.anciennete === "string") cible.anciennete = texte(p.anciennete, 120);
+        if (typeof p.employes === "string") cible.employes = texte(p.employes, 120);
+        if (typeof p.bio === "string") cible.bio = texte(p.bio, 2000);
+        if (typeof p.note === "string") cible.note = texte(p.note, 2000);
+        if (p.noteGoogle !== undefined) {
+          const n = Number(p.noteGoogle);
+          cible.noteGoogle = Number.isFinite(n) && n >= 0 && n <= 5 ? Math.round(n * 10) / 10 : undefined;
+        }
+        if (p.avisGoogle !== undefined) {
+          const n = Number(p.avisGoogle);
+          cible.avisGoogle = Number.isFinite(n) && n >= 0 ? Math.round(n) : undefined;
+        }
+        await sauvegarderClasseur(classeur);
+      });
+      return NextResponse.json({ ok: true });
+    }
+
     /* --- NOTE PERSONNELLE : les défauts constatés en visitant le
      * site du prospect (lagunes, failles, détails à corriger) —
      * relue au moment de le contacter. Vide : la note disparaît. */
