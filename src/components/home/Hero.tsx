@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Star } from "lucide-react";
+import { Star, UserRound } from "lucide-react";
 import { Reveal, RevealText } from "@/components/motion/Reveal";
 import { CTAButton, CTAIcons, ReassuranceBar } from "@/components/marketing/Marketing";
 import { BrowserMockup, PhoneMockup } from "@/components/media/Media";
@@ -9,8 +9,9 @@ import { BrowserMockup, PhoneMockup } from "@/components/media/Media";
 import { useContenu, useT } from "@/i18n";
 import { ASSETS } from "@/lib/site";
 /* La note du hero se met à jour TOUTE SEULE : elle suit les AVIS
- * CLIENTS publiés (moyenne réelle) — sans avis publié, la note
- * éditoriale 4,9/5 reste affichée. */
+ * CLIENTS publiés (moyenne réelle) — sans avis publié, le bloc de
+ * preuve sociale garde le MÊME design avec des PLACEHOLDERS (cercles
+ * gris à l'icône de profil, étoiles vides). */
 import { useResumeAvis } from "@/lib/avis/client";
 /* Les DEUX MOCKUPS ÉPINGLÉS sont CONFIGURABLES depuis l'espace
  * Portfolio du back-office (demande de l'éditeur) : le réglage
@@ -310,9 +311,9 @@ export function Hero() {
                 tablette ET bureau). */}
             {/* CINQ ÉTOILES + LA NOTE — la note suit les AVIS CLIENTS
                 publiés (moyenne réelle, mise à jour automatique) ;
-                sans avis publié, la note éditoriale 4,9/5 reste
-                affichée. aboveFold : voir le commentaire d'en-tête
-                (LCP). */}
+                sans avis publié, la preuve sociale reste affichée
+                avec des placeholders. aboveFold : voir le commentaire
+                d'en-tête (LCP). */}
             <Reveal direction="up" aboveFold>
               <NoteHeroAvis />
             </Reveal>
@@ -673,9 +674,14 @@ export function Hero() {
  * depuis le back-office (demande de l'éditeur : « j'ai cinq ou bien
  * quatre étoiles… en fonction de la réalité »).
  *
- * SANS AVIS PUBLIÉ : la note éditoriale historique (4,9/5, la
- * cinquième étoile à moitié remplie) reste affichée — pas d'avatars,
- * pas de mention clients.
+ * SANS AVIS PUBLIÉ (demande de l'éditeur : « quand il n'y a pas
+ * d'avis, c'est juste une présentation comme cela — je veux que ce
+ * soit définitivement et exclusivement présenté comme le vrai
+ * design ») : LE MÊME DESIGN, avec des PLACEHOLDERS — cinq cercles
+ * gris portant l'icône par défaut de photo de profil, à la place
+ * exacte des photos, et cinq étoiles vides. Dès qu'un avis client
+ * est validé dans le back-office, les données réelles prennent la
+ * place des placeholders, automatiquement.
  * ------------------------------------------------------------------ */
 function NoteHeroAvis() {
   const { t, tf } = useT();
@@ -683,29 +689,36 @@ function NoteHeroAvis() {
   const resume = resumeAvis ?? { ok: true as const, moyenne: null, total: 0, avis: [] };
   const moyenne = resume.moyenne;
 
-  /* note éditoriale : cinquième étoile à moitié remplie — le bloc
-   * vit dans le MÊME conteneur divide-x que la preuve sociale (un
-   * seul enfant : aucun trait ne se dessine). */
+  /* PAR DÉFAUT — même design, données placeholder : cinq cercles
+   * gris avec l'icône par défaut de photo de profil (aucune
+   * invented note, aucun compteur) ; les étoiles restent VIDES
+   * jusqu'au premier avis publié. */
   if (moyenne === null || resume.total === 0) {
     return (
       <div className="flex flex-wrap items-center divide-x divide-[#e4e4e4]/20">
-      <p
-        className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pr-0 text-[13px] font-medium leading-[1.5] tracking-[0.02em] text-[#c8c8c8] sm:text-sm"
-        aria-label={t("Note moyenne de 4,9 sur 5")}
-      >
-        <span className="flex items-center gap-1" aria-hidden="true">
-          {[0, 1, 2, 3].map((i) => (
-            <Star key={i} fill="#e4e4e4" strokeWidth={0} className="h-4 w-4" />
-          ))}
-          <span className="relative inline-flex h-4 w-4 items-center justify-center">
-            <Star className="absolute h-4 w-4 text-[#525252]" strokeWidth={1.5} />
-            <span className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
-              <Star fill="#e4e4e4" strokeWidth={0} className="h-4 w-4" />
+        <span className="flex -space-x-2.5 pr-3.5" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <span
+              key={i}
+              className="relative inline-flex"
+              style={{ zIndex: 5 - i }}
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#070707] bg-[#e4e4e4]/15">
+                <UserRound className="h-4 w-4 text-[#c8c8c8]/70" aria-hidden="true" />
+              </span>
             </span>
+          ))}
+        </span>
+        <span className="pl-3.5">
+          <span className="flex items-center gap-1" aria-hidden="true">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Star key={i} className="h-[18px] w-[18px] text-[#525252]" strokeWidth={1.5} />
+            ))}
           </span>
         </span>
-        <span>{t("4,9/5")}</span>
-      </p>
+        <span className="pl-3.5 text-[12px] font-normal text-[#c8c8c8]/80 sm:text-[13px]">
+          {t("Devenez mon prochain client")}
+        </span>
       </div>
     );
   }

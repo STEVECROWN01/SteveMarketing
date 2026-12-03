@@ -1479,8 +1479,16 @@ export function AdminPage() {
             entièrement : plus rien sous la navigation.
             l'espace interne HAUT et BAS de
             cette entête est RÉDUIT DE MOITIÉ (py-4 → py-2, demande
-            de l'éditeur) — l'entête passe de 76 à 60 px de haut. */}
-        <div className="flex items-center gap-3 border-b border-[#e4e4e4]/10 px-5 py-2">
+            de l'éditeur) — l'entête passe de 76 à 60 px de haut.
+            LE TEXTE « BACK-OFFICE » EST ENTIÈREMENT AFFICHÉ
+            (demande de l'éditeur : « le texte back-office a été
+            caché sous forme de pointillés. Non, non, non. Il faut
+            que ce soit entièrement affiché. Il y a des espaces à sa
+            gauche et à sa droite — exploite-les ») : plus AUCUNE
+            troncature — l'espacement des lettres et la taille se
+            resserrent, les marges, le logo et les boutons
+            s'ajustent pour lui laisser toute la place. */}
+        <div className="flex items-center gap-2 border-b border-[#e4e4e4]/10 px-4 py-2">
           <a
             href="https://stevensakpovi.vercel.app"
             aria-label="Ouvrir le site web Stevens Akpovi"
@@ -1492,10 +1500,10 @@ export function AdminPage() {
               alt="Stevens Akpovi — retour au site web"
               width={55}
               height={44}
-              className="h-11 w-auto transition-opacity group-hover/logo:opacity-85"
+              className="h-9 w-auto transition-opacity group-hover/logo:opacity-85 lg:h-11"
             />
           </a>
-          <p className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-[0.22em] text-white uppercase">
+          <p className="min-w-0 flex-1 whitespace-nowrap text-[11px] font-semibold tracking-[0.05em] text-white uppercase lg:text-[13px] lg:tracking-[0.09em]">
             Back-office
           </p>
           {/* Fermeture de l'espace (déconnexion) — icône seule, même traitement visuel que le bouton de
@@ -1506,7 +1514,7 @@ export function AdminPage() {
             onClick={deconnexion}
             aria-label="Fermer l'espace"
             title="Fermer l'espace"
-            className="shrink-0 rounded-lg p-2 text-[#c8c8c8] transition-colors hover:bg-[#e4e4e4]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="shrink-0 rounded-lg p-1.5 text-[#c8c8c8] transition-colors hover:bg-[#e4e4e4]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 lg:p-2"
           >
             <LogOut className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -1515,7 +1523,7 @@ export function AdminPage() {
             type="button"
             onClick={() => setMenuOuvert(false)}
             aria-label="Fermer le menu"
-            className="shrink-0 rounded-lg p-2 text-[#c8c8c8] transition-colors hover:bg-[#e4e4e4]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 lg:hidden"
+            className="shrink-0 rounded-lg p-1.5 text-[#c8c8c8] transition-colors hover:bg-[#e4e4e4]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 lg:hidden lg:p-2"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -1796,8 +1804,9 @@ export function AdminPage() {
 
         {/* ---------------- AVIS CLIENTS ----------------
             Les témoignages déposés depuis la page « Laisser un avis »
-            du site public — publication, retrait, suppression
-            définitive (corbeille). Le badge du panneau suit. */}
+            du site public — approbation, désapprobation (conservée
+            ici, hors du site), suppression définitive (sans
+            corbeille). Le badge du panneau suit. */}
         {section === "avis" && (
           <EspaceAvis
             toast={toast}

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isStorageConfigured } from "@/lib/documents/github";
 import { lireAvis, sauvegarderAvis, resumePublic } from "@/lib/avis/stockage";
-import type { AvisClient } from "@/lib/avis/types";
+import type { AvisClient, CriteresAvis } from "@/lib/avis/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -10,17 +10,21 @@ export const maxDuration = 30;
  * API PUBLIQUE DES AVIS CLIENTS (aucune session requise — c'est le
  * site public qui l'appelle).
  *
- * GET → le RÉSUMÉ public : note moyenne, nombre d'avis publiés,
- * témoignages publiés (avec leur photo de profil) et lien d'avis
- * Google éventuel. Sert le hero (bloc de preuve sociale au-dessus du
- * titre) et la section témoignages.
+ * GET → le RÉSUMÉ public : note moyenne, nombre d'avis publiés et
+ * témoignages publiés (avec leur photo de profil) — SANS les
+ * adresses e-mail (jamais publiques). Sert le hero (bloc de preuve
+ * sociale au-dessus du titre) et la section témoignages.
  *
- * POST { nom, entreprise?, note, commentaire, site?, photo? } →
- * dépose un NOUVEL AVIS. Il naît « EN ATTENTE » : rien n'apparaît
- * sur le site tant qu'il n'est pas PUBLIÉ depuis le back-office —
- * pas de témoignage non validé, pas de spam. La PHOTO DE PROFIL
- * (data URL JPEG carrée compressée par le navigateur) voyage avec
- * l'avis et s'affichera à gauche du nom dans la carte témoignage.
+ * POST { nom, email, entreprise?, note, criteres?, commentaire,
+ * site?, photo? } → dépose un NOUVEL AVIS. Il naît « EN ATTENTE » :
+ * rien n'apparaît sur le site tant qu'il n'est pas APPROUVÉ depuis
+ * le back-office. L'E-MAIL est OBLIGATOIRE (moyen de recontacter le
+ * client) mais reste PRIVÉ — il n'apparaît jamais sur le site,
+ * uniquement dans le back-office. L'ÉVALUATION DÉTAILLÉE (critères
+ * notés 1 à 5 : communication, professionnalisme, qualité du
+ * travail, respect des délais) voyage avec l'avis. La PHOTO DE
+ * PROFIL (data URL JPEG carrée compressée par le navigateur)
+ * s'affichera à gauche du nom dans la carte témoignage.
  */
 
 export async function GET() {
@@ -48,6 +52,33 @@ function photoValide(photo: unknown): string | undefined {
   return photo.slice(0, 200_000);
 }
 
+/** Une adresse e-mail plausible (forme minimale — elle sert à
+ * recontacter le client, pas à authentifier). */
+function emailValide(email: unknown): string {
+  if (typeof email !== "string") return "";
+  const nettoye = email.trim().toLowerCase().slice(0, 160);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(nettoye) ? nettoye : "";
+}
+
+/** Un critère noté de 1 à 5 (repli sur la note globale si absent). */
+function critereValide(valeur: unknown, repli: number): number {
+  const n = Number(valeur);
+  return Number.isFinite(n) && n >= 1 && n <= 5 ? Math.round(n) : repli;
+}
+
+/** L'évaluation détaillée (les QUATRE critères) — chaque critère
+ * absent retombe sur la note globale du client. */
+function criteresValides(brut: unknown, note: number): CriteresAvis | undefined {
+  if (!brut || typeof brut !== "object") return undefined;
+  const c = brut as Record<string, unknown>;
+  return {
+    communication: critereValide(c.communication, note),
+    professionnalisme: critereValide(c.professionnalisme, note),
+    qualite: critereValide(c.qualite, note),
+    delais: critereValide(c.delais, note),
+  };
+}
+
 export async function POST(req: NextRequest) {
   if (!isStorageConfigured()) {
     return NextResponse.json(
@@ -68,6 +99,7 @@ export async function POST(req: NextRequest) {
     typeof body?.commentaire === "string" ? body.commentaire.trim().slice(0, 1200) : "";
   const site = typeof body?.site === "string" ? body.site.trim().slice(0, 300) : "";
   const photo = photoValide(body?.photo);
+  const email = emailValide(body?.email);
 
   if (!nom || !commentaire || commentaire.length < 10) {
     return NextResponse.json(
@@ -77,6 +109,14 @@ export async function POST(req: NextRequest) {
   }
   if (!Number.isFinite(note) || note < 1 || note > 5) {
     return NextResponse.json({ ok: false, error: "La note doit être entre 1 et 5 étoiles." }, { status: 422 });
+  }
+  /* L'E-MAIL EST OBLIGATOIRE (demande de l'éditeur) : il ne sera
+   * jamais publié — il sert uniquement à recontacter le client. */
+  if (!email) {
+    return NextResponse.json(
+      { ok: false, error: "Indiquez une adresse e-mail valide — elle ne sera jamais publiée." },
+      { status: 422 },
+    );
   }
 
   /* Anti-spam : fenêtre glissante d'une minute. */
@@ -92,14 +132,17 @@ export async function POST(req: NextRequest) {
 
   try {
     const avis = await lireAvis(true);
+    const noteArrondie = Math.round(note);
     const nouveau: AvisClient = {
       id: `avis-${maintenant.toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
       nom,
       entreprise: entreprise || undefined,
-      note: Math.round(note),
+      note: noteArrondie,
       commentaire,
       site: site || undefined,
       photo,
+      email,
+      criteres: criteresValides(body?.criteres, noteArrondie),
       statut: "en-attente",
       date: new Date().toISOString(),
     };

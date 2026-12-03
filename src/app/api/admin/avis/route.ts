@@ -9,23 +9,26 @@ export const maxDuration = 30;
 /**
  * GESTION DES AVIS (back-office).
  *
- * GET → TOUS les avis actifs (en attente d'abord, puis publiés, puis
- * retirés — les avis SUPPRIMÉS partent dans la corbeille, consultés
- * via le filtre « Supprimés »).
+ * GET → TOUS les avis actifs (en attente d'abord, puis publiés,
+ * puis désapprouvés). Il n'y a PLUS DE CORBEILLE (demande de
+ * l'éditeur) : la suppression est définitive — l'avis disparaît du
+ * site ET du back-office.
  *
  * GET ?compte=1 → le COMPTEUR du panneau vertical : { total, attente }
- * — le total compte les avis ACTIFS (en attente + publiés + retirés,
- * SANS les supprimés) ; « attente » est le nombre d'avis qui
- * demandent une action.
+ * — le total compte TOUS les avis du classeur (en attente + publiés
+ * + désapprouvés) ; « attente » est le nombre d'avis qui demandent
+ * une action.
  *
+ * LE CYCLE DES AVIS (demande de l'éditeur) :
  * POST { action: "publier", id } → l'avis paraît sur le site (hero +
  * section témoignages) immédiatement ;
- * POST { action: "rejeter", id } → l'avis quitte le site (il reste
- * consultable ici, rempubliable à tout moment) ;
- * POST { action: "supprimer", id } → SUPPRESSION DÉFINITIVE : l'avis
- * passe au statut « supprime », quitte le site et l'espace actif
- * (corbeille uniquement, AUCUNE action possible, republication
- * REFUSÉE).
+ * POST { action: "desapprouver", id } → l'avis QUITTE LE SITE mais
+ * RESTE dans le back-office (section « Désapprouvés ») —
+ * réapprouvable à tout moment ;
+ * POST { action: "supprimer", id } → SUPPRESSION DÉFINITIVE ET
+ * IRRÉVERSIBLE : l'avis est retiré du classeur ENTIEREMENT — du
+ * site public ET du back-office. La confirmation par modale est
+ * obligatoire côté interface.
  */
 
 export async function GET(req: NextRequest) {
@@ -46,16 +49,15 @@ export async function GET(req: NextRequest) {
   try {
     const avis = await lireAvis();
     if (new URL(req.url).searchParams.get("compte") === "1") {
-      const actifs = avis.filter((a) => a.statut !== "supprime");
       return NextResponse.json({
         ok: true,
-        total: actifs.length,
-        attente: actifs.filter((a) => a.statut === "en-attente").length,
+        total: avis.length,
+        attente: avis.filter((a) => a.statut === "en-attente").length,
       });
     }
-    /* ordre d'affichage : en attente (à traiter) → publiés → retirés
-     * → supprimés (corbeille). */
-    const ordre: Record<string, number> = { "en-attente": 0, publie: 1, rejete: 2, supprime: 3 };
+    /* ordre d'affichage : en attente (à traiter) → publiés →
+     * désapprouvés. */
+    const ordre: Record<string, number> = { "en-attente": 0, publie: 1, desapprouve: 2 };
     const tries = [...avis].sort(
       (a, b) => ordre[a.statut] - ordre[b.statut] || b.date.localeCompare(a.date),
     );
@@ -83,7 +85,7 @@ export async function POST(req: NextRequest) {
   const action = typeof body?.action === "string" ? body.action : "";
   const id = typeof body?.id === "string" ? body.id : "";
 
-  if (!id || !["publier", "rejeter", "supprimer"].includes(action)) {
+  if (!id || !["publier", "desapprouver", "supprimer"].includes(action)) {
     return NextResponse.json({ ok: false, error: "Action inconnue." }, { status: 422 });
   }
 
@@ -95,29 +97,16 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "supprimer") {
-      /* SUPPRESSION DÉFINITIVE : statut « supprime » — l'avis quitte
-       * le site et l'espace actif, il reste consultable uniquement
-       * dans la corbeille (filtre « Supprimés », aucune action). */
-      cible.statut = "supprime";
-      await sauvegarderAvis(avis);
-      const restants = avis.filter((a) => a.statut !== "supprime").length;
-      return NextResponse.json({ ok: true, statut: "supprime", restants });
+      /* SUPPRESSION DÉFINITIVE ET IRRÉVERSIBLE (demande de
+       * l'éditeur) : l'avis est retiré du classeur ENTIÈREMENT — il
+       * disparaît du site public ET du back-office. Plus de
+       * corbeille, plus de retour possible. */
+      const restants = avis.filter((a) => a.id !== id);
+      await sauvegarderAvis(restants);
+      return NextResponse.json({ ok: true, statut: "supprime", restants: restants.length });
     }
 
-    /* La republication d'un avis SUPPRIMÉ est REFUSÉE : la
-     * suppression est définitive et irréversible. */
-    if (cible.statut === "supprime") {
-      return NextResponse.json(
-        {
-          ok: false,
-          error:
-            "Cet avis a été supprimé définitivement — la suppression est irréversible, il ne peut plus être republié.",
-        },
-        { status: 422 },
-      );
-    }
-
-    cible.statut = action === "publier" ? "publie" : "rejete";
+    cible.statut = action === "publier" ? "publie" : "desapprouve";
     await sauvegarderAvis(avis);
     return NextResponse.json({ ok: true, statut: cible.statut });
   } catch (e) {

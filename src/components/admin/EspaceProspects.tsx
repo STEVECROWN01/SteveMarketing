@@ -640,26 +640,26 @@ export function EspaceProspects({
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
+      {/* L'EN-TÊTE (demande de l'éditeur : « le bouton ajouter un
+          prospect était dans l'angle supérieur droit sur la ligne
+          horizontale du titre — ramène-le à sa place, ainsi que le
+          bouton actualiser ») : le titre à gauche, TOUS les boutons
+          dans l'angle supérieur droit SUR LA MÊME LIGNE, le
+          sous-titre en dessous — plus de bouton qui descend sous le
+          sous-titre. */}
+      <div className="mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-xl font-semibold text-white sm:text-2xl">
             Prospects
             <span className="ml-2 align-middle text-sm font-normal text-[#c8c8c8]">({tous.length})</span>
           </h2>
-          <p className="mt-1 max-w-2xl text-sm text-[#c8c8c8]">
-            Tous les prospects importés depuis le scraping, par lots d&apos;import — enregistrés en
-            toute sécurité, jamais perdus. Cliquez sur le{" "}
-            <strong className="text-white">nom d&apos;une entreprise</strong> pour ouvrir son
-            rapport complet.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* L'AJOUT MANUEL d'un prospect — modale avec le PAYS AVANT
-              LA VILLE (même ordre que la fiche client). */}
-          <BoutonAction variant="principal" onClick={() => setModaleAjout(true)}>
-            <UserPlus className="h-4 w-4" aria-hidden="true" />
-            Ajouter un prospect
-          </BoutonAction>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* L'AJOUT MANUEL d'un prospect — modale avec le PAYS AVANT
+                LA VILLE (même ordre que la fiche client). */}
+            <BoutonAction variant="principal" onClick={() => setModaleAjout(true)}>
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              Ajouter un prospect
+            </BoutonAction>
           {/* LA SÉLECTION vit dans le MENU DÉROULANT, comme dans
               l'espace Scraping : les cases n'apparaissent qu'en mode
               sélection. */}
@@ -784,11 +784,20 @@ export function EspaceProspects({
               </>
             )}
           </MenuIcone>
-          {/* L'ACTUALISATION en ICÔNE SEULE (info-bulle). */}
-          <BoutonIcone titre="Actualiser" onClick={() => void charger()} disabled={chargement}>
+          {/* L'ACTUALISATION en ICÔNE SEULE (info-bulle) — même
+              hauteur que les autres boutons (gabarit 44 px, demande
+              de l'éditeur). */}
+          <BoutonIcone grand titre="Actualiser" onClick={() => void charger()} disabled={chargement}>
             <RefreshCw className={`h-4 w-4 ${chargement ? "animate-spin" : ""}`} aria-hidden="true" />
           </BoutonIcone>
         </div>
+        </div>
+        <p className="mt-1 max-w-2xl text-sm text-[#c8c8c8]">
+          Tous les prospects importés depuis le scraping, par lots d&apos;import — enregistrés en
+          toute sécurité, jamais perdus. Cliquez sur le{" "}
+          <strong className="text-white">nom d&apos;une entreprise</strong> pour ouvrir son
+          rapport complet.
+        </p>
       </div>
 
       {/* La SUPPRESSION n'apparaît SOUS LE SOUS-TITRE qu'une fois

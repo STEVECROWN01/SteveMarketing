@@ -12,6 +12,14 @@
  * instance partagée par tout le processus — dépôt public, badge du
  * panneau et liste du back-office lisent la MÊME source, l'avis
  * déposé apparaît à l'instant même.
+ *
+ * LE CYCLE DES AVIS (demande de l'éditeur) : approuvé / désapprouvé
+ * (reste dans le back-office, hors du site) — la suppression est
+ * DÉFINITIVE (l'avis quitte le classeur entièrement). La lecture
+ * MIGRE l'ancien format au passage : les anciens « rejete »
+ * deviennent « desapprouve », les anciens « supprime » (corbeille
+ * d'avant) disparaissent définitivement — purgés du classeur dès la
+ * première écriture.
  */
 
 import { enregistrerFichier, lireFichier, isStorageConfigured } from "@/lib/documents/github";
@@ -29,6 +37,33 @@ function expire(inst: number): boolean {
   return Date.now() - inst > TTL_MEMOIRE_MS;
 }
 
+/** MIGRE une liste lue depuis le stockage vers le cycle actuel :
+ * « rejete » (l'ancien retrait) devient « desapprouve » ; les
+ * « supprime » (l'ancienne corbeille) DISPARAISSENT — la
+ * suppression est définitive, le back-office ne garde plus de
+ * corbeille. (Les comparaisons se font sur la chaîne brute : le
+ * JSON stocké peut porter les ANCIENS statuts.) */
+function migrer(avis: AvisClient[]): { propres: AvisClient[]; change: boolean } {
+  let change = false;
+  const propres: AvisClient[] = [];
+  for (const a of avis) {
+    const statut = a.statut as string;
+    if (statut === "supprime") {
+      /* ancienne corbeille : la suppression devient réellement
+       * définitive — l'avis ne revient plus nulle part. */
+      change = true;
+      continue;
+    }
+    if (statut === "rejete") {
+      propres.push({ ...a, statut: "desapprouve" });
+      change = true;
+      continue;
+    }
+    propres.push(a);
+  }
+  return { propres, change };
+}
+
 /** Lit tous les avis (mémoire d'abord). */
 export async function lireAvis(force = false): Promise<AvisClient[]> {
   const memoire = globale.__memoireAvis;
@@ -40,9 +75,15 @@ export async function lireAvis(force = false): Promise<AvisClient[]> {
   if (!tampon) return [];
   try {
     const classeur = JSON.parse(tampon.toString("utf8")) as ClasseurAvis;
-    const avis = Array.isArray(classeur.avis) ? classeur.avis : [];
-    globale.__memoireAvis = { donnees: avis, instant: Date.now() };
-    return avis;
+    const bruts = Array.isArray(classeur.avis) ? classeur.avis : [];
+    const { propres, change } = migrer(bruts);
+    globale.__memoireAvis = { donnees: propres, instant: Date.now() };
+    if (change) {
+      /* l'ancien format disparaît du dépôt au plus tôt (sans bloquer
+       * la lecture — les erreurs d'écriture sont silencieuses). */
+      void sauvegarderAvis(propres).catch(() => undefined);
+    }
+    return propres;
   } catch {
     return [];
   }
@@ -59,16 +100,17 @@ export async function sauvegarderAvis(avis: AvisClient[]): Promise<void> {
 }
 
 /** Le résumé PUBLIC servi au site : note moyenne, total et avis
- * publiés — le lien d'avis Google (GOOGLE_AVIS_URL) s'il est défini. */
+ * publiés — SANS les adresses e-mail (jamais publiées : elles ne
+ * servent qu'à recontacter le client depuis le back-office). */
 export async function resumePublic(): Promise<ResumeAvis> {
   const tous = await lireAvis();
   const publies = tous
     .filter((a) => a.statut === "publie")
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map(({ email: _email, ...sansEmail }) => sansEmail);
   const moyenne =
     publies.length > 0
       ? Math.round((publies.reduce((s, a) => s + a.note, 0) / publies.length) * 10) / 10
       : null;
-  const lienGoogle = process.env.GOOGLE_AVIS_URL?.trim() || undefined;
-  return { ok: true, moyenne, total: publies.length, avis: publies, lienGoogle };
+  return { ok: true, moyenne, total: publies.length, avis: publies };
 }

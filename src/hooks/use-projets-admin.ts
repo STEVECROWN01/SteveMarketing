@@ -270,30 +270,49 @@ function mockupOrigine(cle: "desktop" | "mobile"): MockupHero {
  * aux deux. */
 export function useMockupsHero(): { bureau: MockupHero; mobile: MockupHero } {
   const { lang } = useLang();
-  const { projets, chargement } = useProjetsAdmin();
+  const { projets } = useProjetsAdmin();
   const [reglage, setReglage] = useState<{ desktop: string; mobile: string } | null>(heroPartage);
 
-  /* Le réglage hero arrive avec la liste des projets publiés :
-   * mémorisé et partagé. */
+  /* LE RÉGLAGE HERO, EN TEMPS RÉEL (demande de l'éditeur : «
+   * lorsqu'on effectue ce changement, ça doit immédiatement et
+   * automatiquement être vu sur le site ») : le petit endpoint
+   * /api/projects/hero (le réglage SEUL — aucune liste, aucune
+   * image) est sondé au montage, toutes les 20 s, et à chaque
+   * retour sur l'onglet — un épinglage changé dans le back-office
+   * apparaît sur le hero du site OUVERT, sans rechargement. */
   useEffect(() => {
-    if (chargement) return;
     let annule = false;
-    (async () => {
+    const sonder = async () => {
       try {
-        const res = await fetch("/api/projects", { cache: "default" });
-        const data = (await res.json().catch(() => null)) as { hero?: { desktop: string; mobile: string } } | null;
-        if (!annule && data?.hero) {
+        const res = await fetch("/api/projects/hero", { cache: "no-store" });
+        const data = (await res.json().catch(() => null)) as {
+          hero?: { desktop: string; mobile: string } | null;
+        } | null;
+        if (annule || !data) return;
+        if (data.hero) {
           heroPartage = data.hero;
           setReglage(data.hero);
+        } else {
+          /* aucun réglage : le hero revient à l'origine. */
+          heroPartage = null;
+          setReglage(null);
         }
       } catch {
-        /* silencieux : le repli d'origine reste affiché */
+        /* silencieux : le repli courant reste affiché */
       }
-    })();
+    };
+    void sonder();
+    const minuteur = setInterval(() => void sonder(), 20_000);
+    const auRetour = () => {
+      if (document.visibilityState === "visible") void sonder();
+    };
+    document.addEventListener("visibilitychange", auRetour);
     return () => {
       annule = true;
+      clearInterval(minuteur);
+      document.removeEventListener("visibilitychange", auRetour);
     };
-  }, [chargement]);
+  }, []);
 
   const versMockup = useCallback(
     (cle: "desktop" | "mobile"): MockupHero => {

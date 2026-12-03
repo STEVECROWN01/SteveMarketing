@@ -10,6 +10,7 @@ import {
   Loader2,
   Pencil,
   Pin,
+  Save,
   Star,
   Plus,
   RefreshCw,
@@ -818,6 +819,17 @@ export function GestionPortfolio({
     [heroReglage],
   );
 
+  /* Le projet en cours d'épinglage est-il DÉJÀ épinglé (ordinateur
+   * OU smartphone) ? — le bouton de la modale devient « Sauvegarder »
+   * au lieu de « Épingler dans le hero » (demande de l'éditeur : le
+   * premier épinglage épingle, les changements suivants
+   * s'enregistrent). */
+  const epinglageDejaEpingle = epinglage
+    ? heroReglage
+      ? heroReglage.desktop === epinglage.id || heroReglage.mobile === epinglage.id
+      : epinglage.id === "afribayit"
+    : false;
+
   /** Ouvre la modale d'épinglage : le choix des APPAREILS du hero
    * (ordinateur, smartphone ou les deux). */
   function ouvrirEpinglage(projet: ProjetAdmin | ProjetStatique) {
@@ -827,12 +839,24 @@ export function GestionPortfolio({
     setEpinglage(projet);
   }
 
-  /** CONFIRME L'ÉPINGLAGE : le réglage des mockups du hero part au
-   * stockage (portfolio-site/hero.json) — L'ÉTOILE CHANGE DE
-   * PROJET à l'instant, et le hero du site public suit. */
+  /** CONFIRME L'ÉPINGLAGE — L'ÉTAT COMPLET des deux appareils part au
+   * stockage (portfolio-site/hero.json) : un appareil DÉCOCHÉ qui
+   * portait ce projet RETOURNE À L'ORIGINE (AFRIBAYIT), un appareil
+   * coché épingle le projet. L'ÉTOILE CHANGE DE PROJET à l'instant,
+   * et le hero du site public suit (sondage léger automatique). */
   async function confirmerEpinglage() {
     if (!epinglage || epinglageEnCours) return;
-    if (!epinglageBureau && !epinglageMobile) {
+    const id = epinglage.id;
+    /* le projet est-il DÉJÀ épinglé (ordinateur ou smartphone) ? */
+    const dejaEpingle = heroReglage
+      ? heroReglage.desktop === id || heroReglage.mobile === id
+      : id === "afribayit";
+    /* un projet JAMAIS épinglé doit choisir au moins un appareil ;
+     * un projet déjà épinglé peut tout décocher (il quitte le hero,
+     * l'origine reprend sa place) — la modification est SAUVEGARDÉE
+     * (demande de l'éditeur : « quand on désélectionne, ça devait
+     * être sauvegardé »). */
+    if (!epinglageBureau && !epinglageMobile && !dejaEpingle) {
       toast({ title: "Choisissez au moins un appareil", description: "Ordinateur, smartphone — ou les deux.", variant: "destructive" });
       return;
     }
@@ -843,7 +867,7 @@ export function GestionPortfolio({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "hero",
-          id: epinglage.id,
+          id,
           bureau: epinglageBureau,
           mobile: epinglageMobile,
         }),
@@ -858,10 +882,18 @@ export function GestionPortfolio({
         return;
       }
       setHeroReglage(data.hero as { desktop: string; mobile: string });
-      toast({
-        title: "Mockups du hero épinglés",
-        description: `« ${"nom" in epinglage ? epinglage.nom : epinglage.name} » apparaît désormais dans le hero de l'accueil.`,
-      });
+      const nomProjet = "nom" in epinglage ? epinglage.nom : epinglage.name;
+      if (!epinglageBureau && !epinglageMobile) {
+        toast({
+          title: "Projet retiré du hero",
+          description: `« ${nomProjet} » quitte les mockups de l'accueil — le réglage d'origine reprend sa place, le site suit automatiquement.`,
+        });
+      } else {
+        toast({
+          title: "Mockups du hero mis à jour",
+          description: `« ${nomProjet} » apparaît désormais dans le hero de l'accueil — le site suit automatiquement.`,
+        });
+      }
       setEpinglage(null);
     } catch {
       toast({ title: "Épinglage indisponible", description: "Le serveur n'a pas répondu.", variant: "destructive" });
@@ -1549,7 +1581,13 @@ export function GestionPortfolio({
       )}
 
       {/* L'ÉPINGLAGE DANS LE HERO — choix des APPAREILS : mockup
-          ORDINATEUR et/ou mockup SMARTPHONE de l'accueil. */}
+          ORDINATEUR et/ou mockup SMARTPHONE de l'accueil. LE BOUTON
+          S'ADAPTE (demande de l'éditeur) : « Épingler dans le hero »
+          quand le projet n'est épinglé sur AUCUN mockup, «
+          Sauvegarder » quand il est DÉJÀ épinglé (l'épinglage existe,
+          on le MODIFIE) — et la désélection d'un appareil est
+          ENREGISTRÉE : le projet le quitte, l'origine reprend sa
+          place, sur le site aussitôt. */}
       <ModaleContenu
         ouvert={epinglage !== null}
         titre={`Épingler « ${epinglage ? ("nom" in epinglage ? epinglage.nom : epinglage.name) : ""} » dans le hero`}
@@ -1562,15 +1600,22 @@ export function GestionPortfolio({
               Annuler
             </BoutonAction>
             <BoutonAction variant="principal" onClick={() => void confirmerEpinglage()} disabled={epinglageEnCours}>
-              {epinglageEnCours ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Pin className="h-4 w-4" aria-hidden="true" />}
-              Épingler dans le hero
+              {epinglageEnCours ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : epinglageDejaEpingle ? (
+                <Save className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Pin className="h-4 w-4" aria-hidden="true" />
+              )}
+              {epinglageDejaEpingle ? "Sauvegarder" : "Épingler dans le hero"}
             </BoutonAction>
           </>
         }
       >
         <p className="text-sm leading-relaxed text-[#c8c8c8]">
-          Choisissez le(s) appareil(s) du hero qui présenteront ce projet — l&apos;étoile suivra ce
-          projet dans la liste, et le hero du site public se met à jour aussitôt.
+          Choisissez le(s) appareil(s) du hero qui présenteront ce projet — décochez un appareil
+          pour l&apos;en retirer (l&apos;étoile suit ce projet dans la liste, et le hero du site
+          public se met à jour aussitôt).
         </p>
         <div className="mt-4 space-y-2">
           {[

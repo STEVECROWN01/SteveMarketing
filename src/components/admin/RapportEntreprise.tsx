@@ -458,7 +458,7 @@ export function ModaleRapportEntreprise({
             {surOuvrirAudit && entreprise.siteWeb ? (
               <BoutonAction variant="principal" onClick={() => surOuvrirAudit(entreprise)}>
                 <Gauge className="h-4 w-4" aria-hidden="true" />
-                Ouvrir l&apos;audit complet
+                Auditer
               </BoutonAction>
             ) : null}
           </>

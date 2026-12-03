@@ -299,6 +299,7 @@ export function BoutonIcone({
   onClick,
   disabled = false,
   ton = "neutre",
+  grand = false,
   className = "",
 }: {
   /** Libellé de l'info-bulle ET de l'accessibilité. */
@@ -307,6 +308,11 @@ export function BoutonIcone({
   onClick?: () => void;
   disabled?: boolean;
   ton?: "neutre" | "valide" | "danger";
+  /** Gabarit HAUT de 44 px (h-11) — pour les boutons d'EN-TÊTE
+   * d'espace, À CÔTÉ des menus déroulants et boutons d'action
+   * (demande de l'éditeur : « le bouton actualiser doit être de
+   * même hauteur que les autres boutons »). Par défaut 36 px. */
+  grand?: boolean;
   className?: string;
 }) {
   const fonds: Record<string, string> = {
@@ -321,7 +327,7 @@ export function BoutonIcone({
         onClick={onClick}
         disabled={disabled}
         aria-label={titre}
-        className={`flex h-9 w-9 items-center justify-center rounded-full border transition-colors disabled:opacity-50 ${fonds[ton]} ${className}`}
+        className={`flex ${grand ? "h-11 w-11" : "h-9 w-9"} items-center justify-center rounded-full border transition-colors disabled:opacity-50 ${fonds[ton]} ${className}`}
       >
         {children}
       </button>

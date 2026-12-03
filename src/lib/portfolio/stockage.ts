@@ -226,14 +226,31 @@ export function versPublic(p: ProjetAdmin): ProjetPublic {
 /** Le réglage des mockups épinglés du hero. */
 export type ReglageHero = { desktop: string; mobile: string };
 
-/** Lit le réglage hero (null si aucun — repli origine AFRIBAYIT). */
-export async function lireHeroSite(): Promise<ReglageHero | null> {
+/* MÉMOIRE DU RÉGLAGE HERO (globalThis, TTL court) : le site public
+ * SONDOTE le réglage (mise à jour automatique du hero à l'épinglage
+ * — demande de l'éditeur) ; la mémoire évite de relire GitHub à
+ * chaque sondage. Les écritures rafraîchissent la mémoire à
+ * l'instant même. */
+type MemoireHero = { donnees: ReglageHero | null; instant: number };
+const memoireHeroGlobale = globalThis as unknown as { __memoireHero?: MemoireHero };
+const TTL_MEMOIRE_HERO_MS = 15_000;
+
+/** Lit le réglage hero (null si aucun — repli origine AFRIBAYIT).
+ * `force` : outrepasse la mémoire (écritures du back-office). */
+export async function lireHeroSite(force = false): Promise<ReglageHero | null> {
   if (!isStorageConfigured()) return null;
+  const memoire = memoireHeroGlobale.__memoireHero;
+  if (!force && memoire && Date.now() - memoire.instant <= TTL_MEMOIRE_HERO_MS) {
+    return memoire.donnees;
+  }
   const { repo, branch } = getConfigStockage();
   const res = await gh(
     `/repos/${repo}/contents/${DOSSIER_SITE}/hero.json?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
   );
-  if (res.status === 404) return null;
+  if (res.status === 404) {
+    memoireHeroGlobale.__memoireHero = { donnees: null, instant: Date.now() };
+    return null;
+  }
   if (!res.ok) throw new Error(`GitHub (lecture réglage hero) : ${res.status}`);
   const data = (await res.json()) as { content?: string; encoding?: string };
   if (!data.content) return null;
@@ -242,13 +259,16 @@ export async function lireHeroSite(): Promise<ReglageHero | null> {
       Buffer.from(data.content, data.encoding === "base64" ? "base64" : "utf8").toString("utf8"),
     ) as { desktop?: string; mobile?: string };
     if (typeof json.desktop !== "string" || typeof json.mobile !== "string") return null;
-    return { desktop: json.desktop, mobile: json.mobile };
+    const reglage = { desktop: json.desktop, mobile: json.mobile };
+    memoireHeroGlobale.__memoireHero = { donnees: reglage, instant: Date.now() };
+    return reglage;
   } catch {
     return null;
   }
 }
 
-/** Enregistre le réglage hero (idempotent). */
+/** Enregistre le réglage hero (idempotent) — la mémoire suit à
+ * l'instant. */
 export async function enregistrerHeroSite(reglage: ReglageHero): Promise<void> {
   if (!isStorageConfigured()) throw new Error(messageStockageNonConfigure());
   const { repo, branch } = getConfigStockage();
@@ -266,6 +286,7 @@ export async function enregistrerHeroSite(reglage: ReglageHero): Promise<void> {
     }),
   });
   if (!res.ok) throw new Error(`GitHub (enregistrement réglage hero) : ${res.status}`);
+  memoireHeroGlobale.__memoireHero = { donnees: reglage, instant: Date.now() };
 }
 
 /** Supprime le réglage hero (retour au réglage d'origine). */
@@ -286,4 +307,5 @@ export async function supprimerHeroSite(): Promise<void> {
     }),
   });
   if (!res.ok) throw new Error(`GitHub (suppression réglage hero) : ${res.status}`);
+  memoireHeroGlobale.__memoireHero = { donnees: null, instant: Date.now() };
 }

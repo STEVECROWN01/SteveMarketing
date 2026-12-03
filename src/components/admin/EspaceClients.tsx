@@ -415,28 +415,34 @@ export function EspaceClients({
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
+      {/* L'EN-TÊTE — même gabarit que l'espace Prospects (demande de
+          l'éditeur) : le titre et les boutons sur la MÊME ligne
+          horizontale (boutons dans l'angle supérieur droit), le
+          sous-titre en dessous ; l'actualisation a la MÊME HAUTEUR
+          que les autres boutons (gabarit 44 px). */}
+      <div className="mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-xl font-semibold text-white sm:text-2xl">
             Clients
             <span className="ml-2 align-middle text-sm font-normal text-[#c8c8c8]">({clients.length})</span>
           </h2>
-          <p className="mt-1 max-w-2xl text-sm text-[#c8c8c8]">
-            Les prospects signés devenus clients, suivis jusqu&apos;au travail livré — et les clients
-            ajoutés à la main. Cliquez sur un client pour sa fiche complète (documents, travail livré,
-            publication portfolio).
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <BoutonAction variant="principal" onClick={() => setModaleAjout(true)}>
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              Ajouter un client
+            </BoutonAction>
+            {/* L'ACTUALISATION en ICÔNE SEULE (info-bulle) — même
+                hauteur que les autres boutons (gabarit 44 px). */}
+            <BoutonIcone grand titre="Actualiser" onClick={() => void charger()} disabled={chargement}>
+              <RefreshCw className={`h-4 w-4 ${chargement ? "animate-spin" : ""}`} aria-hidden="true" />
+            </BoutonIcone>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <BoutonAction variant="principal" onClick={() => setModaleAjout(true)}>
-            <UserPlus className="h-4 w-4" aria-hidden="true" />
-            Ajouter un client
-          </BoutonAction>
-          {/* L'ACTUALISATION en ICÔNE SEULE (info-bulle). */}
-          <BoutonIcone titre="Actualiser" onClick={() => void charger()} disabled={chargement}>
-            <RefreshCw className={`h-4 w-4 ${chargement ? "animate-spin" : ""}`} aria-hidden="true" />
-          </BoutonIcone>
-        </div>
+        <p className="mt-1 max-w-2xl text-sm text-[#c8c8c8]">
+          Les prospects signés devenus clients, suivis jusqu&apos;au travail livré — et les clients
+          ajoutés à la main. Cliquez sur un client pour sa fiche complète (documents, travail livré,
+          publication portfolio).
+        </p>
       </div>
 
       {chargement && clients.length === 0 ? (
