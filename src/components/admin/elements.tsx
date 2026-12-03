@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Check, Copy, Loader2 } from "lucide-react";
 
 /**
@@ -153,6 +153,136 @@ export function Pastille({
 }
 
 /* ------------------------------------------------------------------
+ * LES MENUS DÉROULANTS EN BOUTON ICÔNE — partagés par tous les
+ * espaces du back-office (scraping, prospects, avis…).
+ *
+ * RÈGLE ABSOLUE : JAMAIS DE DÉBORDEMENT D'ÉCRAN. Le menu mesure
+ * l'espace disponible SOUS son déclencheur ; si cet espace est
+ * insuffisant, il s'ouvre VERS LE HAUT et sa hauteur s'ajuste à la
+ * place réelle. Le clic À CÔTÉ le referme.
+ * ------------------------------------------------------------------ */
+export function usePositionMenu(ouvert: boolean, racine: React.RefObject<HTMLDivElement | null>) {
+  const [versLeHaut, setVersLeHaut] = useState(false);
+  const [hauteurMax, setHauteurMax] = useState(300);
+  React.useLayoutEffect(() => {
+    if (!ouvert || !racine.current) return;
+    const rect = racine.current.getBoundingClientRect();
+    const dessous = window.innerHeight - rect.bottom;
+    const dessus = rect.top;
+    if (dessous < 260 && dessus > dessous) {
+      setVersLeHaut(true);
+      setHauteurMax(Math.max(180, Math.min(320, dessus - 20)));
+    } else {
+      setVersLeHaut(false);
+      setHauteurMax(Math.max(180, Math.min(320, dessous - 20)));
+    }
+  }, [ouvert]);
+  return { versLeHaut, hauteurMax };
+}
+
+/** Menu déroulant générique en BOUTON ICÔNE. */
+export function MenuIcone({
+  titre,
+  icone,
+  largeur = "w-60",
+  compte,
+  aligne = "droite",
+  children,
+}: {
+  titre: string;
+  icone: React.ReactNode;
+  largeur?: string;
+  compte?: number;
+  aligne?: "gauche" | "droite";
+  children: (fermer: () => void) => React.ReactNode;
+}) {
+  const [ouvert, setOuvert] = useState(false);
+  const racine = useRef<HTMLDivElement>(null);
+  const { versLeHaut, hauteurMax } = usePositionMenu(ouvert, racine);
+
+  useEffect(() => {
+    function clicDehors(e: MouseEvent) {
+      if (racine.current && !racine.current.contains(e.target as Node)) setOuvert(false);
+    }
+    document.addEventListener("mousedown", clicDehors);
+    return () => document.removeEventListener("mousedown", clicDehors);
+  }, []);
+
+  /* FERMETURE À LA TOUCHE ÉCHAP — les menus déroulants du
+   * back-office se referment à Échap (et au clic à côté). */
+  useEffect(() => {
+    if (!ouvert) return;
+    function surTouche(e: KeyboardEvent) {
+      if (e.key === "Escape") setOuvert(false);
+    }
+    document.addEventListener("keydown", surTouche);
+    return () => document.removeEventListener("keydown", surTouche);
+  }, [ouvert]);
+
+  return (
+    <div className="relative" ref={racine}>
+      <button
+        type="button"
+        onClick={() => setOuvert((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={ouvert}
+        aria-label={titre}
+        title={titre}
+        className={`relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
+          compte && compte > 0
+            ? "border-[#e4e4e4] bg-white text-[#1c1c1c]"
+            : "border-[#e4e4e4]/25 text-white hover:border-[#e4e4e4]"
+        }`}
+      >
+        {icone}
+        {compte && compte > 0 ? (
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e4e4e4] px-1 text-[10px] font-bold text-[#1c1c1c]">
+            {compte}
+          </span>
+        ) : null}
+      </button>
+      {ouvert ? (
+        <div
+          role="menu"
+          className={`scroll-slim absolute z-50 ${aligne === "gauche" ? "left-0" : "right-0"} ${versLeHaut ? "bottom-full mb-2" : "mt-2"} ${largeur} overflow-y-auto rounded-xl border border-[#e4e4e4]/15 bg-[#1c1c1c] p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)]`}
+          style={{ maxHeight: hauteurMax }}
+        >
+          {children(() => setOuvert(false))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Une ligne d'option d'un MenuIcone. */
+export function LigneMenu({
+  icone,
+  libelle,
+  note,
+  onClick,
+}: {
+  icone?: React.ReactNode;
+  libelle: string;
+  note?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-[#c8c8c8] transition-colors hover:bg-[#e4e4e4]/8 hover:text-white"
+    >
+      {icone ? <span className="shrink-0">{icone}</span> : null}
+      <span className="min-w-0 flex-1">
+        {libelle}
+        {note ? <span className="block text-[11px] text-[#c8c8c8]/60">{note}</span> : null}
+      </span>
+    </button>
+  );
+}
+
+/* ------------------------------------------------------------------
  * BOUTON D'ICÔNE AVEC INFO-BULLE.
  *
  * Demande de l'éditeur : « au survol de chaque icône d'action des
@@ -241,6 +371,7 @@ export function ModaleConfirmation({
   libelleConfirmer = "Supprimer",
   enCours = false,
   ton = "rouge",
+  auDessus = false,
   onAnnuler,
   onConfirmer,
 }: {
@@ -255,6 +386,11 @@ export function ModaleConfirmation({
   /** Couleur d'alerte : "rouge" (suppression — défaut) ou "jaune"
    * (dépublication : rien n'est effacé). */
   ton?: "rouge" | "jaune";
+  /** La confirmation s'ouvre PAR-DESSUS UNE AUTRE MODALE (fiche
+   * client, rapport d'entreprise…) : son z-index passe DEVANT (120)
+   * — la confirmation reste toujours VISIBLE, jamais cachée derrière
+   * la modale qui l'a ouverte. */
+  auDessus?: boolean;
   onAnnuler: () => void;
   onConfirmer: () => void;
 }) {
@@ -262,7 +398,7 @@ export function ModaleConfirmation({
   const jaune = ton === "jaune";
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className={`fixed inset-0 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm ${auDessus ? "z-[120]" : "z-[90]"}`}
       role="dialog"
       aria-modal="true"
       aria-label={titre}
@@ -316,6 +452,7 @@ export function ModaleContenu({
   pied,
   onClose,
   large = "max-w-2xl",
+  enteteSupplement,
 }: {
   ouvert: boolean;
   titre: string;
@@ -326,6 +463,9 @@ export function ModaleContenu({
   onClose: () => void;
   /** Largeur max du contenu (classe Tailwind). */
   large?: string;
+  /** Élément supplémentaire dans l'ENTÊTE (à gauche du bouton
+   * Fermer) — ex. l'étoile d'épinglage du rapport d'entreprise. */
+  enteteSupplement?: React.ReactNode;
 }) {
   if (!ouvert) return null;
   return (
@@ -338,15 +478,18 @@ export function ModaleContenu({
     >
       <div className={`flex max-h-[86vh] w-full ${large} flex-col rounded-2xl border border-[#e4e4e4]/15 bg-[#232323] shadow-[0_24px_80px_rgba(0,0,0,0.6)]`}>
         <div className="flex items-start justify-between gap-3 border-b border-[#e4e4e4]/10 px-6 py-5">
-          <div>
+          <div className="min-w-0">
             <h3 className="font-display text-lg font-semibold text-white">{titre}</h3>
             {sousTitre ? <p className="mt-0.5 text-sm text-[#c8c8c8]">{sousTitre}</p> : null}
           </div>
-          <BoutonIcone titre="Fermer" onClick={onClose}>
-            <span className="text-lg leading-none" aria-hidden="true">
-              ×
-            </span>
-          </BoutonIcone>
+          <div className="flex shrink-0 items-center gap-2">
+            {enteteSupplement}
+            <BoutonIcone titre="Fermer" onClick={onClose}>
+              <span className="text-lg leading-none" aria-hidden="true">
+                ×
+              </span>
+            </BoutonIcone>
+          </div>
         </div>
         <div className="scroll-slim flex-1 overflow-y-auto px-6 py-5">{children}</div>
         {pied ? (

@@ -210,3 +210,80 @@ export function versPublic(p: ProjetAdmin): ProjetPublic {
     ajouteLe: p.createdAt,
   };
 }
+
+/* ------------------------------------------------------------------
+ * LES MOCKUPS ÉPINGLÉS DU HERO (demande de l'éditeur : « je peux
+ * définir le mockup du site qui sera affiché au niveau des mockups
+ * épinglés du hero » — ordinateur, smartphone ou les deux).
+ *
+ * Le réglage vit dans portfolio-site/hero.json du stockage privé :
+ * { desktop: "<id projet>", mobile: "<id projet>" }. Sans fichier,
+ * le hero garde son réglage d'ORIGINE : AFRIBAYIT — les DEUX
+ * appareils présentent le même projet tant que le même réglage est
+ * appliqué aux deux.
+ * ------------------------------------------------------------------ */
+
+/** Le réglage des mockups épinglés du hero. */
+export type ReglageHero = { desktop: string; mobile: string };
+
+/** Lit le réglage hero (null si aucun — repli origine AFRIBAYIT). */
+export async function lireHeroSite(): Promise<ReglageHero | null> {
+  if (!isStorageConfigured()) return null;
+  const { repo, branch } = getConfigStockage();
+  const res = await gh(
+    `/repos/${repo}/contents/${DOSSIER_SITE}/hero.json?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
+  );
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GitHub (lecture réglage hero) : ${res.status}`);
+  const data = (await res.json()) as { content?: string; encoding?: string };
+  if (!data.content) return null;
+  try {
+    const json = JSON.parse(
+      Buffer.from(data.content, data.encoding === "base64" ? "base64" : "utf8").toString("utf8"),
+    ) as { desktop?: string; mobile?: string };
+    if (typeof json.desktop !== "string" || typeof json.mobile !== "string") return null;
+    return { desktop: json.desktop, mobile: json.mobile };
+  } catch {
+    return null;
+  }
+}
+
+/** Enregistre le réglage hero (idempotent). */
+export async function enregistrerHeroSite(reglage: ReglageHero): Promise<void> {
+  if (!isStorageConfigured()) throw new Error(messageStockageNonConfigure());
+  const { repo, branch } = getConfigStockage();
+  const chemin = `/repos/${repo}/contents/${DOSSIER_SITE}/hero.json`;
+  const existant = await gh(`${chemin}?ref=${encodeURIComponent(branch)}`);
+  const sha = existant.ok ? ((await existant.json()) as { sha?: string }).sha : undefined;
+  const contenu = Buffer.from(JSON.stringify(reglage, null, 2), "utf8").toString("base64");
+  const res = await gh(chemin, {
+    method: "PUT",
+    body: JSON.stringify({
+      message: `portfolio-site : mockups épinglés du hero (${reglage.desktop} / ${reglage.mobile})`,
+      content: contenu,
+      branch,
+      ...(sha ? { sha } : {}),
+    }),
+  });
+  if (!res.ok) throw new Error(`GitHub (enregistrement réglage hero) : ${res.status}`);
+}
+
+/** Supprime le réglage hero (retour au réglage d'origine). */
+export async function supprimerHeroSite(): Promise<void> {
+  if (!isStorageConfigured()) throw new Error(messageStockageNonConfigure());
+  const { repo, branch } = getConfigStockage();
+  const chemin = `/repos/${repo}/contents/${DOSSIER_SITE}/hero.json`;
+  const existant = await gh(`${chemin}?ref=${encodeURIComponent(branch)}`);
+  if (existant.status === 404) return;
+  if (!existant.ok) throw new Error(`GitHub (lecture hero pour suppression) : ${existant.status}`);
+  const sha = ((await existant.json()) as { sha?: string }).sha;
+  const res = await gh(chemin, {
+    method: "DELETE",
+    body: JSON.stringify({
+      message: "portfolio-site : retour aux mockups d'origine du hero",
+      branch,
+      ...(sha ? { sha } : {}),
+    }),
+  });
+  if (!res.ok) throw new Error(`GitHub (suppression réglage hero) : ${res.status}`);
+}

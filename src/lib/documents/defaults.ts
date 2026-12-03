@@ -166,6 +166,16 @@ export function devisParDefaut(
     validiteJours: VALIDITE_JOURS,
     notes: t.notes,
     banque: { ...BANQUE_DEFAUT },
+    /* ÉCHÉANCIER D'ACOMPTES par défaut : comme la proposition
+     * commerciale — 50 % au démarrage, 50 % à la fin avant la mise
+     * en ligne définitive. */
+    planAcomptes: {
+      nombre: 2,
+      echeances: [
+        { pct: 50, libelle: "au démarrage du projet" },
+        { pct: 50, libelle: "à la fin du projet, avant la mise en ligne définitive" },
+      ],
+    },
   };
 }
 

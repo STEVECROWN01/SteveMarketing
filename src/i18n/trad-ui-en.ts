@@ -507,4 +507,37 @@ export const TRAD_UI: Record<string, string> = {
   "Requête refusée": "Request denied",
   "L'URL de votre site actuel est nécessaire pour l'audit": "Your current website URL is required for the audit",
   "Indiquez le type de service souhaité.": "Please indicate the type of service you need.",
+
+/* ----- AVIS CLIENTS & PREUVE SOCIALE (section témoignages, page
+   « Laisser un avis », hero) ----- */
+  "Ils ont travaillé avec moi": "They worked with me",
+  "Ce que mes clients disent": "What my clients say",
+  "clients": "clients",
+  "Vous avez travaillé avec moi ? Laissez votre avis": "You've worked with me? Leave your review",
+  "Vous avez déjà travaillé avec moi ?": "Already worked with me?",
+  "Laisser un avis": "Leave a review",
+  "Laisser un avis Google": "Leave a Google review",
+  "Vous préférez Google ?": "You'd rather use Google?",
+  "Déposer mon avis": "Submit my review",
+  "Votre note": "Your rating",
+  "Votre note sur 5": "Your rating out of 5",
+  "sur 5": "out of 5",
+  "Votre nom *": "Your name *",
+  "Votre entreprise": "Your company",
+  "Le Gourmet Paris": "Le Gourmet Paris",
+  "Le site que je vous ai livré (optionnel)": "The website I delivered to you (optional)",
+  "Votre photo de profil": "Your profile picture",
+  "Choisir une photo": "Choose a photo",
+  "Retirer la photo": "Remove the picture",
+  "Optionnel — elle paraîtra à côté de votre nom.": "Optional — it will appear next to your name.",
+  "Choisir une photo de profil": "Choose a profile picture",
+  "Votre témoignage *": "Your testimonial *",
+  "Racontez votre expérience : le résultat, le délai, l'accompagnement…": "Tell us about your experience: the result, the timeline, the support…",
+  "Merci pour votre avis !": "Thank you for your review!",
+  "Votre témoignage est bien reçu. Il paraîtra sur le site après une courte validation.":
+    "Your testimonial has been received. It will appear on the site after a short review.",
+  "Votre témoignage aidera les prochains clients à se décider — il apparaîtra sur le site après une courte validation.":
+    "Your testimonial will help future clients decide — it will appear on the site after a short review.",
+  "Indiquez votre nom et un témoignage (au moins 10 caractères).": "Please provide your name and a testimonial (at least 10 characters).",
+  "L'envoi a échoué — réessayez dans un instant.": "Sending failed — please try again shortly.",
 };

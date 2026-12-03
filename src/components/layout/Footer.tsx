@@ -230,10 +230,23 @@ export function Footer() {
           </div>
         </Reveal>
 
-        {/* ---------- Barre de séparation avant le copyright ----------
-            La même que celle des sections du site : demi-largeur,
-            centrée, fade-in à gauche et fade-out à droite. */}
+        {/* ---------- L'INVITATION À LAISSER UN AVIS ----------
+            Séparateur fondu, puis « Vous avez déjà travaillé avec
+            moi ? » et le bouton « Laisser un avis » (demande de
+            l'éditeur — la page vit à /laisser-un-avis). */}
         <div aria-hidden="true" className="separator-fade separator-fade-half" />
+        <div className="flex flex-col items-center gap-4 py-10 text-center">
+          <p className="text-sm text-[#c8c8c8] sm:text-base">{t("Vous avez déjà travaillé avec moi ?")}</p>
+          <a
+            href="/laisser-un-avis"
+            className="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#e4e4e4] bg-white px-7 py-2.5 text-sm font-medium text-[#1c1c1c] transition-colors hover:bg-[#e4e4e4]"
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="#FACC15" stroke="#FACC15" strokeWidth="1.6" aria-hidden="true">
+              <path d="M12 2l2.9 6.26 6.6.56-5 4.36 1.5 6.45L12 16.9l-6 3.73 1.5-6.45-5-4.36 6.6-.56L12 2z" />
+            </svg>
+            {t("Laisser un avis")}
+          </a>
+        </div>
 
         {/* ---------- Barre copyright (comme la référence) ----------
             « © Stevens Akpovi - {année} » à gauche, « Mentions

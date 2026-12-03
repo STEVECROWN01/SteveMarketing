@@ -131,6 +131,21 @@ export type DocumentRecord = {
   /** Facture uniquement : numéro du devis à l'origine. */
   devisSource?: string;
 
+  /* ----------------------------------------------------------------
+   * ÉCHÉANCIER D'ACOMPTES (demande de l'éditeur) : la proposition
+   * commerciale parle de 50 % au DÉMARRAGE et 50 % à la FIN avant
+   * mise en ligne définitive (voire trois acomptes). Le DEVIS porte
+   * le PLAN d'acomptes ; le devis peut donc être FACTURÉ en deux ou
+   * trois fois, et CHAQUE FACTURE précise l'acompte qu'elle recouvre
+   * (« Acompte 1/2 — 50 % au démarrage du projet »…).
+   * ---------------------------------------------------------------- */
+  /** Devis uniquement : le plan d'acomptes (absent = règlement en
+   * une seule fois, à réception — comportement historique). */
+  planAcomptes?: PlanAcomptes;
+  /** Facture uniquement : l'acompte que CETTE facture recouvre
+   * (absent = facture du montant total — comportement historique). */
+  acompte?: AcompteFacture;
+
   /** Devis uniquement : PDF signé téléversé par
    * l'éditeur (le devis est « signé » quand ce champ existe). */
   devisSigne?: FichierSigne;
@@ -138,6 +153,61 @@ export type DocumentRecord = {
   createdAt: string;
   updatedAt: string;
 };
+
+/** Une échéance du plan d'acomptes d'un devis. */
+export type EcheanceAcompte = {
+  /** Pourcentage de l'échéance (ex. 50 → 50 %). */
+  pct: number;
+  /** Libellé lu sur le document (ex. « au démarrage du projet »). */
+  libelle: string;
+};
+
+/** Le plan d'acomptes d'un devis : deux échéances (50/50), trois
+ * (40/30/30) ou une seule (100 % — règlement intégral). */
+export type PlanAcomptes = {
+  /** Le nombre d'échéances (1, 2 ou 3). */
+  nombre: 1 | 2 | 3;
+  /** Les échéances, dans l'ordre (leurs pct totalisent 100). */
+  echeances: EcheanceAcompte[];
+};
+
+/** L'acompte que recouvre UNE facture d'un devis à acomptes. */
+export type AcompteFacture = {
+  /** Numéro de l'acompte (1 = démarrage…). */
+  index: number;
+  /** Nombre total d'acomptes du devis. */
+  total: number;
+  /** Pourcentage de CET acompte. */
+  pct: number;
+  /** Libellé de l'acompte (ex. « au démarrage du projet »). */
+  libelle: string;
+};
+
+/** Les plans d'acomptes proposés par le générateur de devis. */
+export const PLANS_ACOMPTES: { nombre: 1 | 2 | 3; libelle: string; echeances: EcheanceAcompte[] }[] = [
+  {
+    nombre: 1,
+    libelle: "Une seule fois (100 %)",
+    echeances: [{ pct: 100, libelle: "règlement intégral à réception" }],
+  },
+  {
+    nombre: 2,
+    libelle: "Deux acomptes (50 % / 50 %)",
+    echeances: [
+      { pct: 50, libelle: "au démarrage du projet" },
+      { pct: 50, libelle: "à la fin du projet, avant la mise en ligne définitive" },
+    ],
+  },
+  {
+    nombre: 3,
+    libelle: "Trois acomptes (40 % / 30 % / 30 %)",
+    echeances: [
+      { pct: 40, libelle: "au démarrage du projet" },
+      { pct: 30, libelle: "à la mi-parcours du projet" },
+      { pct: 30, libelle: "à la fin du projet, avant la mise en ligne définitive" },
+    ],
+  },
+];
 
 /** Corps accepté par la route PDF (le client peut omettre id,
  * numero et horodatages — le serveur les produit). */

@@ -258,21 +258,32 @@ export async function enregistrerFichier(
   const { repo, branch } = getConfig();
   const url = `/repos/${repo}/contents/${chemin}`;
 
-  const existant = await gh(`${url}?ref=${encodeURIComponent(branch)}`);
-  const sha = existant.ok ? ((await existant.json()) as { sha?: string }).sha : undefined;
+  /* ANTI-409 (cohérence à terme de l'API Contents) : la lecture du
+   * SHA peut servir une version PÉRIMÉE juste après une écriture
+   * (mesuré : quelques secondes) — le PUT part alors avec un SHA
+   * dépassé et GitHub répond 409. Deux tentatives de suite : le SHA
+   * est RELU à chaque échec, l'écriture finit par passer. */
+  for (let tentative = 0; tentative < 3; tentative++) {
+    const existant = await gh(`${url}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`);
+    const sha = existant.ok ? ((await existant.json()) as { sha?: string }).sha : undefined;
 
-  const res = await gh(url, {
-    method: "PUT",
-    body: JSON.stringify({
-      message,
-      content: contenuBase64,
-      branch,
-      ...(sha ? { sha } : {}),
-    }),
-  });
-  if (!res.ok) {
-    const texte = await res.text().catch(() => "");
-    throw new Error(`GitHub (enregistrement fichier) : ${res.status} ${texte.slice(0, 200)}`);
+    const res = await gh(url, {
+      method: "PUT",
+      body: JSON.stringify({
+        message,
+        content: contenuBase64,
+        branch,
+        ...(sha ? { sha } : {}),
+      }),
+    });
+    if (res.ok) return;
+    if (res.status !== 409 || tentative === 2) {
+      const texte = await res.text().catch(() => "");
+      throw new Error(`GitHub (enregistrement fichier) : ${res.status} ${texte.slice(0, 200)}`);
+    }
+    /* 409 : le fichier a bougé entre la lecture du SHA et l'écriture
+     * — une courte pause puis on relit le SHA à jour. */
+    await new Promise((r) => setTimeout(r, 600 + tentative * 700));
   }
 }
 

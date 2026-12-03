@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionToken, SESSION_COOKIE } from "@/lib/admin-auth";
 import { scraperGoogleMaps } from "@/lib/scraping/google-maps";
-import { appliquerFiltreSite } from "@/lib/scraping/extraction";
 import { enrichirSites } from "@/lib/scraping/qualite-site";
 import { PAYS_MONDE } from "@/lib/scraping/pays";
 import type { ResultatScraping } from "@/lib/scraping/types";
@@ -91,10 +90,18 @@ export async function POST(req: NextRequest) {
     );
     const sansSiteWeb = entreprises.filter((e) => !e.siteWebPresent).length;
     const sitesARefaire = entreprises.filter((e) => e.qualiteSite?.verdict === "a-refaire").length;
-    const resultats = appliquerFiltreSite(entreprises, filtre);
-    const reponse: ResultatScraping & { entreprises: typeof resultats; sitesARefaire: number } = {
+    /* TOUS les résultats trouvés partent vers l'espace (demande de
+     * l'éditeur : « le scraping doit présenter les résultats du
+     * scraping, tel nombre trouvé ») : le filtre « avec / sans site
+     * web » du formulaire N'ÉLIMINE PLUS les fiches côté serveur —
+     * l'espace de résultats les affiche TOUS et le MENU DE FILTRE
+     * côté client propose « Sans site web » / « Site à refaire »
+     * (précochés selon le choix du formulaire) pour ne voir que la
+     * sélection, SANS rien perdre : le compteur affiche le nombre
+     * TROUVÉ, le menu explique ce qui est affiché. */
+    const reponse: ResultatScraping & { entreprises: typeof entreprises; sitesARefaire: number } = {
       ok: true,
-      entreprises: resultats,
+      entreprises,
       totalTrouvees: entreprises.length,
       sansSiteWeb,
       sitesARefaire,

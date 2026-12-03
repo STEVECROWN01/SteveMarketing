@@ -8,9 +8,11 @@ import { BoutonAction, Carte, Champ, Pastille, TitreSection, styleInput, styleIn
 import {
   DEVISES,
   MODES_PAIEMENT,
+  PLANS_ACOMPTES,
   type DocType,
   type DocumentRecord,
   type LigneDocument,
+  type PlanAcomptes,
 } from "@/lib/documents/types";
 import { buildNumero, totalDocument, formatCurrency } from "@/lib/documents/format";
 import {
@@ -499,6 +501,99 @@ export function GenerateurDocument({
             (demande de l'éditeur). */}
         <Carte className="p-5 sm:p-6">
           <TitreSection note="règlement toujours à réception">Paiement</TitreSection>
+
+          {/* ÉCHÉANCIER D'ACOMPTES (DEVIS uniquement) : la
+              proposition parle de 50 % au démarrage / 50 % à la fin
+              (voire trois acomptes) — le devis porte le plan, et il
+              pourra être FACTURÉ échéance par échéance (une facture
+              par acompte, chacune précisant laquelle). */}
+          {docType === "devis" ? (
+            <div className="mb-5 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-4">
+              <p className="text-xs font-semibold tracking-wider text-[#c8c8c8] uppercase">
+                Échéancier d'acomptes
+              </p>
+              <p className="mt-1 text-[11px] leading-relaxed text-[#c8c8c8]/70">
+                Le devis peut être facturé en plusieurs fois : chaque acompte donne lieu à sa propre
+                facture, qui précise l'acompte correspondant (démarrage, fin avant mise en ligne…).
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {PLANS_ACOMPTES.map((p) => {
+                  const actif = (form.planAcomptes?.nombre ?? 1) === p.nombre;
+                  return (
+                    <button
+                      key={p.nombre}
+                      type="button"
+                      onClick={() =>
+                        maj("planAcomptes", {
+                          nombre: p.nombre,
+                          echeances: p.echeances.map((e) => ({ ...e })),
+                        } as PlanAcomptes)
+                      }
+                      className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs transition-colors ${
+                        actif
+                          ? "border-[#e4e4e4] bg-white font-semibold text-[#1c1c1c]"
+                          : "border-[#e4e4e4]/25 text-[#c8c8c8] hover:border-[#e4e4e4]/60 hover:text-white"
+                      }`}
+                      aria-pressed={actif}
+                    >
+                      {p.libelle}
+                    </button>
+                  );
+                })}
+              </div>
+              {(form.planAcomptes?.echeances.length ?? 0) > 1 ? (
+                <div className="mt-4 space-y-2">
+                  {form.planAcomptes!.echeances.map((e, i) => (
+                    <div key={i} className="flex flex-wrap items-center gap-2">
+                      <span className="w-20 shrink-0 text-[11px] font-semibold text-white">
+                        Acompte {i + 1}/{form.planAcomptes!.echeances.length}
+                      </span>
+                      <input
+                        className={`${styleInput} min-w-[140px] flex-1 text-xs`}
+                        value={e.libelle}
+                        onChange={(ev) =>
+                          maj("planAcomptes", {
+                            ...form.planAcomptes!,
+                            echeances: form.planAcomptes!.echeances.map((x, k) =>
+                              k === i ? { ...x, libelle: ev.target.value } : x,
+                            ),
+                          } as PlanAcomptes)
+                        }
+                      />
+                      <input
+                        className={`${styleInput} w-20 text-xs`}
+                        type="number"
+                        min={5}
+                        max={100}
+                        step={5}
+                        value={e.pct}
+                        onChange={(ev) => {
+                          const pct = Math.max(0, Math.min(100, Number(ev.target.value) || 0));
+                          maj("planAcomptes", {
+                            ...form.planAcomptes!,
+                            echeances: form.planAcomptes!.echeances.map((x, k) =>
+                              k === i ? { ...x, pct } : x,
+                            ),
+                          } as PlanAcomptes);
+                        }}
+                        aria-label={`Pourcentage de l'acompte ${i + 1}`}
+                      />
+                      <span className="w-24 shrink-0 text-right text-[11px] font-medium text-[#e4e4e4]">
+                        % — {formatCurrency(Math.round((total * e.pct) / 100), form.devise)}
+                      </span>
+                    </div>
+                  ))}
+                  {form.planAcomptes!.echeances.reduce((s, e) => s + e.pct, 0) !== 100 ? (
+                    <p className="text-[11px] text-[#ffdede]">
+                      Les pourcentages totalisent {form.planAcomptes!.echeances.reduce((s, e) => s + e.pct, 0)} % —
+                      ils doivent totaliser 100 %.
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
           <div className="grid gap-4 sm:grid-cols-2">
             <Champ label="Devise">
               <select className={styleInput} value={form.devise} onChange={(e) => maj("devise", e.target.value)}>

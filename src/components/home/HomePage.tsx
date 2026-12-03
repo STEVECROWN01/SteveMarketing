@@ -6,6 +6,7 @@ import { ProblemSection, QuestioningSection } from "@/components/home/ProblemQue
 import { TransformationSection, SolutionSection } from "@/components/home/TransformationSolution";
 import { ServicesSection, IncludedSection } from "@/components/home/ServicesSections";
 import { WorksSection } from "@/components/home/WorksSection";
+import { TemoignagesSection } from "@/components/home/Temoignages";
 import { AboutSection } from "@/components/home/MethodAbout";
 import { MarqueeBand } from "@/components/home/MarqueeBand";
 import { FaqSection, FinalCtaSection } from "@/components/home/FaqFinal";
@@ -73,6 +74,9 @@ export function HomePage() {
       <FadeSeparator className="separator-fade-half" />
       <IncludedSection />
       <WorksSection />
+      {/* LES TÉMOIGNAGES des clients publiés (design stagger) — la
+          section vit uniquement avec des avis publiés. */}
+      <TemoignagesSection />
       {/* Bande noire défilante (droite → gauche) : mots-clés SEO copywriting en blanc, séparés par de gros points — entre
           « Projets Réalisés » et la section qui suit . */}
       <MarqueeBand />

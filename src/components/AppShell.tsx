@@ -60,6 +60,9 @@ const CallBookingPage = React.lazy(() =>
 const LegalPage = React.lazy(() =>
   import("@/components/pages/LegalPage").then((m) => ({ default: m.LegalPage })),
 );
+const AvisPage = React.lazy(() =>
+  import("@/components/pages/AvisPage").then((m) => ({ default: m.AvisPage })),
+);
 const AdminPage = React.lazy(() =>
   import("@/components/pages/AdminPage").then((m) => ({ default: m.AdminPage })),
 );
@@ -122,6 +125,8 @@ function PageSwitch() {
         return <CallBookingPage />;
       case "legal":
         return <LegalPage />;
+      case "avis":
+        return <AvisPage />;
       case "admin":
         return <AdminPage />;
       default:

@@ -1,13 +1,23 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import { Star } from "lucide-react";
 import { Reveal, RevealText } from "@/components/motion/Reveal";
 import { CTAButton, CTAIcons, ReassuranceBar } from "@/components/marketing/Marketing";
 import { BrowserMockup, PhoneMockup } from "@/components/media/Media";
-/* i18n : HERO traduit via useContenu, PROJECTS via useSite. */
-import { useContenu, useSite, useT } from "@/i18n";
+/* i18n : HERO traduit via useContenu. */
+import { useContenu, useT } from "@/i18n";
 import { ASSETS } from "@/lib/site";
+/* La note du hero se met à jour TOUTE SEULE : elle suit les AVIS
+ * CLIENTS publiés (moyenne réelle) — sans avis publié, la note
+ * éditoriale 4,9/5 reste affichée. */
+import { useResumeAvis } from "@/lib/avis/client";
+/* Les DEUX MOCKUPS ÉPINGLÉS sont CONFIGURABLES depuis l'espace
+ * Portfolio du back-office (demande de l'éditeur) : le réglage
+ * arrive par la même requête que les projets publiés, avec repli
+ * permanent sur le projet d'origine (AFRIBAYIT) — jamais de mockup
+ * vide. */
+import { useMockupsHero } from "@/hooks/use-projets-admin";
 
 /**
  * SECTION 01 — HERO
@@ -142,57 +152,32 @@ import { ASSETS } from "@/lib/site";
 export function Hero() {
   const { t, tf } = useT();
   const { HERO } = useContenu();
-  const { PROJECTS } = useSite();
+  /* les deux mockups épinglés (configurables depuis le back-office,
+   * repli AFRIBAYIT — le rendu de PREMIÈRE image est toujours le
+   * réglage d'origine : la configuration, quand elle existe, arrive
+   * pendant l'animation d'apparition des mockups, sans saut). */
+  const { bureau: mockupBureau, mobile: mockupMobile } = useMockupsHero();
 
-  /* Équilibrage vertical de la description (bureau uniquement) :
-     même espace au-dessus et au-dessous de la description — la
-     description seule est déplacée verticalement, le titre et les
-     boutons restent strictement immobiles . L'écart dépend de la hauteur du viewport (le
-     portrait dimensionne les rangées de la grille), d'où un ajustement
-     mesuré plutôt qu'une marge fixe. Mesure après les animations de
-     révélation (~1,05 s) puis à chaque redimensionnement. */
-  const descRef = useRef<HTMLParagraphElement>(null);
-  const ctaRowRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let raf = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const adjust = () => {
-      const p = descRef.current;
-      const row = ctaRowRef.current;
-      const h1 = p?.closest("section")?.querySelector("h1");
-      if (!p || !row || !h1) return;
-      if (!window.matchMedia("(min-width: 1024px)").matches) {
-        p.style.top = "0px";
-        return;
-      }
-      // Décalage éventuellement déjà appliqué : les mesures le
-      // contiennent, on le neutralise pour obtenir le vrai écart.
-      const currentShift = Math.max(0, -parseFloat(p.style.top) || 0);
-      const gapAbove = p.getBoundingClientRect().top - h1.getBoundingClientRect().bottom;
-      const gapBelow = row.getBoundingClientRect().top - p.getBoundingClientRect().bottom;
-      // Titre et boutons immobiles : la description est centrée dans
-      // l'espace disponible — autant d'air au-dessus qu'au-dessous.
-      const naturalAbove = gapAbove + currentShift;
-      const naturalBelow = gapBelow - currentShift;
-      const newShift = Math.round((naturalAbove - naturalBelow) / 2);
-      p.style.top = newShift > 0 ? `${-newShift}px` : "0px";
-    };
-    const schedule = (delay: number) => {
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => {
-        raf = requestAnimationFrame(adjust);
-      }, delay);
-    };
-    schedule(1150);
-    const onResize = () => schedule(140);
-    window.addEventListener("resize", onResize);
-    return () => {
-      window.removeEventListener("resize", onResize);
-      if (timer) clearTimeout(timer);
-      cancelAnimationFrame(raf);
-    };
-  }, []);
+  /* ESPACEMENT TITRE → DESCRIPTION → BOUTON, CONSTANT SUR TOUTES
+   * LES TAILLES D'ÉCRAN (demande de l'éditeur : « sur les différentes
+   * tailles d'écran desktop, l'espace qui sépare le titre et la
+   * description et l'espace qui sépare la description et le bouton
+   * doit être constant, équilibré, toujours équilibré en fonction de
+   * la taille d'écran »).
+   *
+   * L'ajustement JavaScript historique (qui CENTRAIT la description
+   * dans l'espace disponible en la déplaçant) est SUPPRIMÉ : c'était
+   * lui qui creusait un ÉCART TRÈS LARGE sur certains écrans de
+   * bureau — l'écart dépendait de la hauteur du portrait, donc de
+   * la taille de l'écran. À la place, une GÉOMÉTRIE PUREMENT CSS :
+   * le bloc titre est aligné en BAS de sa rangée de grille
+   * (lg:self-end) et le bloc description + boutons en HAUT de la
+   * suivante (lg:self-start) — l'écart titre → description vaut
+   * EXACTEMENT le gap vertical FLUIDE de la grille (clamp), et
+   * l'écart description → boutons la marge fluide du CTA. Tout
+   * l'air restant se répartit AUTOUR de l'ensemble (au-dessus du
+   * titre, sous la réassurance) : le bloc texte reste centré
+   * verticalement sans jamais étirer ses espaces internes. */
 
   /* précision — CENTRAGE VERTICAL DE
      L'IMAGE SUR MOBILE / TABLETTE : CORRECTIF du .
@@ -309,8 +294,12 @@ export function Hero() {
           {/* lg:relative + lg:z-10 : sur les bureaux étroits (≈ 1024 px),
               la plaque carrée du portrait déborde jusqu'à la colonne de
               texte — le texte reste ainsi TOUJOURS au-dessus d'elle,
-              jamais sous son léger voile gris. */}
-          <div className="order-1 flex flex-1 flex-col justify-center lg:col-start-1 lg:row-start-1 lg:relative lg:z-10 lg:block">
+              jamais sous son léger voile gris.
+              lg:self-end (demande de l'éditeur, espacement constant) :
+              le bloc titre est aligné en BAS de sa rangée — l'écart
+              titre → description vaut EXACTEMENT le gap fluide de la
+              grille, quelle que soit la hauteur de l'écran. */}
+          <div className="order-1 flex flex-1 flex-col justify-center lg:col-start-1 lg:row-start-1 lg:relative lg:z-10 lg:block lg:self-end">
             {/* RYTHME VERTICAL RESPONSIVE : les
                 espacements du bloc texte (étoiles→titre, titre→description,
                 description→CTA) sont des marges FLUIDES en clamp(), sans
@@ -319,28 +308,13 @@ export function Hero() {
                 l'espace devient plus large. Il faut que ce soit normal,
                 cohérent, responsive et vraiment adaptable » (mobile,
                 tablette ET bureau). */}
-            {/* Cinq étoiles — la cinquième à moitié remplie horizontalement —
-                suivies de « 4,9/5 » (remplace l'ancien eyebrow). aboveFold :
-                voir le commentaire d'en-tête (LCP). */}
+            {/* CINQ ÉTOILES + LA NOTE — la note suit les AVIS CLIENTS
+                publiés (moyenne réelle, mise à jour automatique) ;
+                sans avis publié, la note éditoriale 4,9/5 reste
+                affichée. aboveFold : voir le commentaire d'en-tête
+                (LCP). */}
             <Reveal direction="up" aboveFold>
-              <p
-                className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] font-medium leading-[1.5] tracking-[0.02em] text-[#c8c8c8] sm:text-sm"
-                aria-label={t("Note moyenne de 4,9 sur 5")}
-              >
-                <span className="flex items-center gap-1" aria-hidden="true">
-                  {[0, 1, 2, 3].map((i) => (
-                    <Star key={i} fill="#e4e4e4" strokeWidth={0} className="h-4 w-4" />
-                  ))}
-                  {/* Cinquième étoile : moitié gauche remplie, moitié droite vide */}
-                  <span className="relative inline-flex h-4 w-4 items-center justify-center">
-                    <Star className="absolute h-4 w-4 text-[#525252]" strokeWidth={1.5} />
-                    <span className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
-                      <Star fill="#e4e4e4" strokeWidth={0} className="h-4 w-4" />
-                    </span>
-                  </span>
-                </span>
-                <span>{t("4,9/5")}</span>
-              </p>
+              <NoteHeroAvis />
             </Reveal>
 
             {/* titre TOUJOURS en TROIS LIGNES imposées
@@ -498,15 +472,14 @@ export function Hero() {
                 </span>
               </span>
 
-              {/* Mockup navigateur épinglé — AFRIBAYIT, VERSION
-                  DESKTOP du même projet que le mockup téléphone
-                  (coin bas-gauche). demande
-                  de l'éditeur — « on ne veut pas avoir des projets
-                  différents sur différents mockups. On veut le même
-                  projet affiché sur différents appareils ». Avant :
-                  MR STEVE ENGLISH (PROJECTS[0]) ; désormais :
-                  PROJECTS[2] — AFRIBAYIT, la plateforme immobilière,
-                  comme le smartphone épinglé de l'autre côté.
+              {/* Mockup navigateur épinglé — LE PROJET CHOISI DEPUIS
+                  L'ESPACE PORTFOLIO du back-office (demande de
+                  l'éditeur : « je peux définir le mockup du site qui
+                  sera affiché au niveau des mockups épinglés du hero »
+                  — ordinateur, smartphone ou les deux). Sans
+                  réglage, le projet d'origine reste AFRIBAYIT — les
+                  DEUX appareils présentent TOUJOURS le même projet
+                  tant que le même réglage est appliqué aux deux.
                   Animation 2-3 s : jeté sur l'image (arrive en gros,
                   de face, et atterrit en rebond pour l'épingler),
                   puis balancement continu gauche-droite autour de
@@ -532,14 +505,14 @@ export function Hero() {
                       (aspect-ratio 640/400 = 1440/900), pas des
                       valeurs absolues. Aucun changement visuel. */}
                   <BrowserMockup
-                    src={PROJECTS[2].desktop}
-                    src2x={PROJECTS[2].desktop2x}
-                    srcSmall={PROJECTS[2].desktopSmall}
-                    srcSmallWidth={640}
-                    alt={tf("Aperçu du site {name} — plateforme immobilière", { name: PROJECTS[2].name })}
-                    url={PROJECTS[2].url}
-                    width={640}
-                    height={400}
+                    src={mockupBureau.src}
+                    src2x={mockupBureau.src2x}
+                    srcSmall={mockupBureau.srcSmall}
+                    srcSmallWidth={mockupBureau.srcSmallWidth}
+                    alt={tf("Aperçu du site {name}", { name: mockupBureau.nom })}
+                    url={mockupBureau.url}
+                    width={mockupBureau.width}
+                    height={mockupBureau.height}
                     color
                     priority
                     sizes="(max-width: 640px) 130px, (max-width: 1023px) 290px, 230px"
@@ -547,15 +520,12 @@ export function Hero() {
                 </div>
               </div>
 
-              {/* Mockup smartphone épinglé — AFRIBAYIT, VERSION
-                  MOBILE (coin haut-droit). le mockup
-                  navigateur affiche désormais la version DESKTOP de
-                  CE MÊME projet — les deux appareils épinglés
-                  présentent la même plateforme immobilière sur deux
-                  écrans différents. Animation 3-4 s : jeté sur
-                  l'image à son tour, puis balancement continu
-                  décalé. Couleurs originales PERMANENTES (prop
-                  `color`).
+              {/* Mockup smartphone épinglé — LE PROJET CHOISI DEPUIS
+                  L'ESPACE PORTFOLIO (coin haut-droit), version MOBILE.
+                  Sans réglage : AFRIBAYIT, comme le navigateur épinglé.
+                  Animation 3-4 s : jeté sur l'image à son tour, puis
+                  balancement continu décalé. Couleurs originales
+                  PERMANENTES (prop `color`).
                   Taille modeste pour ne pas recouvrir l'image : 19 %
                   sur mobile, 20 % sur tablette (l'image horizontale
                   étant courte), 24 % sur bureau (portrait
@@ -569,13 +539,13 @@ export function Hero() {
                       cas de la course sélection-vs-layout devient le
                       candidat 290w (~20 Ko) au lieu de 390w (52 Ko). */}
                   <PhoneMockup
-                    src={PROJECTS[2].mobile}
-                    src2x={PROJECTS[2].mobile2x}
-                    srcSmall={PROJECTS[2].mobileSmall}
-                    srcSmallWidth={290}
-                    alt={tf("Aperçu mobile du site {name}", { name: PROJECTS[2].name })}
-                    width={290}
-                    height={628}
+                    src={mockupMobile.src}
+                    src2x={mockupMobile.src2x}
+                    srcSmall={mockupMobile.srcSmall}
+                    srcSmallWidth={mockupMobile.srcSmallWidth}
+                    alt={tf("Aperçu mobile du site {name}", { name: mockupMobile.nom })}
+                    width={mockupMobile.width}
+                    height={mockupMobile.height}
                     color
                     priority
                     sizes="(max-width: 640px) 68px, (max-width: 1023px) 145px, 104px"
@@ -588,21 +558,22 @@ export function Hero() {
           {/* ---------- Bloc texte bas : description, CTA, réassurance ---------- */}
           {/* Mobile : succède à l'image avec la marge fluide du bloc
               visuel (clamp en svh : la même proportion d'espace sur
-              tous les écrans) ; bureau : colonne gauche, rangée 2. Bureau : l'effet
-              « descriptionEquilibree » place la description pour
-              qu'il y ait autant d'espace au-dessus qu'au-dessous —
-              sans bouger le titre ni les boutons. */}
-          <div className="order-3 flex flex-1 flex-col justify-center lg:col-start-1 lg:row-start-2 lg:relative lg:z-10 lg:block">
+              tous les écrans) ; bureau : colonne gauche, rangée 2.
+              lg:self-start (espacement CONSTANT, demande de
+              l'éditeur) : le bloc description + boutons est aligné
+              en HAUT de sa rangée — l'écart titre → description reste
+              le gap fluide de la grille et l'écart description →
+              boutons la marge fluide du CTA, sur TOUTES les tailles
+              d'écran de bureau ; l'air restant se répartit au-dessus
+              du titre et sous la réassurance. */}
+          <div className="order-3 flex flex-1 flex-col justify-center lg:col-start-1 lg:row-start-2 lg:relative lg:z-10 lg:block lg:self-start">
             {/* aboveFold="rise" — translation sans fondu : ce
                 paragraphe est l'ÉLÉMENT LCP du site, il doit être
                 PEINT dès la première frame (voir Reveal.tsx et
                 globals.css) ; les autres révélations du
                 hero gardent le fondu. */}
             <Reveal direction="up" delay={0.18} aboveFold="rise">
-              <p
-                ref={descRef}
-                className="hero-desc text-body relative max-w-xl text-[#c8c8c8] transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-              >
+              <p className="hero-desc text-body max-w-xl text-[#c8c8c8]">
                 <strong className="font-semibold text-white">{HERO.textBold}</strong>{" "}
                 {restParts.map((part, i) =>
                   boldSpans.includes(part) ? (
@@ -644,7 +615,6 @@ export function Hero() {
                 Calendly) + découverte des réalisations (noir). */}
             <Reveal direction="up" delay={0.24} aboveFold>
               <div
-                ref={ctaRowRef}
                 className="hero-cta mt-[clamp(0.625rem,2vw,1.4rem)] flex flex-nowrap items-center gap-2 sm:gap-3"
               >
                 <CTAButton
@@ -691,5 +661,141 @@ export function Hero() {
         className="pointer-events-none absolute inset-x-0 bottom-0 h-9 bg-gradient-to-b from-transparent to-[#1c1c1c] sm:h-11"
       />
     </section>
+  );
+}
+
+/* ------------------------------------------------------------------
+ * LA PREUVE SOCIALE DU HERO — le bloc AU-DESSUS DU TITRE
+ * (composant de référence de l'éditeur) : les PHOTOS DE PROFIL des
+ * derniers clients publiés EMPIILÉES, les CINQ ÉTOILES JAUNES
+ * remplies au prorata de la MOYENNE RÉELLE, la note et « — N
+ * clients ». Mise à jour AUTOMATIQUE dès qu'un avis est publié
+ * depuis le back-office (demande de l'éditeur : « j'ai cinq ou bien
+ * quatre étoiles… en fonction de la réalité »).
+ *
+ * SANS AVIS PUBLIÉ : la note éditoriale historique (4,9/5, la
+ * cinquième étoile à moitié remplie) reste affichée — pas d'avatars,
+ * pas de mention clients.
+ * ------------------------------------------------------------------ */
+function NoteHeroAvis() {
+  const { t, tf } = useT();
+  const { resume: resumeAvis } = useResumeAvis();
+  const resume = resumeAvis ?? { ok: true as const, moyenne: null, total: 0, avis: [] };
+  const moyenne = resume.moyenne;
+
+  /* note éditoriale : cinquième étoile à moitié remplie — le bloc
+   * vit dans le MÊME conteneur divide-x que la preuve sociale (un
+   * seul enfant : aucun trait ne se dessine). */
+  if (moyenne === null || resume.total === 0) {
+    return (
+      <div className="flex flex-wrap items-center divide-x divide-[#e4e4e4]/20">
+      <p
+        className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pr-0 text-[13px] font-medium leading-[1.5] tracking-[0.02em] text-[#c8c8c8] sm:text-sm"
+        aria-label={t("Note moyenne de 4,9 sur 5")}
+      >
+        <span className="flex items-center gap-1" aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => (
+            <Star key={i} fill="#e4e4e4" strokeWidth={0} className="h-4 w-4" />
+          ))}
+          <span className="relative inline-flex h-4 w-4 items-center justify-center">
+            <Star className="absolute h-4 w-4 text-[#525252]" strokeWidth={1.5} />
+            <span className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
+              <Star fill="#e4e4e4" strokeWidth={0} className="h-4 w-4" />
+            </span>
+          </span>
+        </span>
+        <span>{t("4,9/5")}</span>
+      </p>
+      </div>
+    );
+  }
+
+  /* LA MOYENNE RÉELLE des avis publiés : les photos de profil des
+   * DERNIERS clients (jusqu'à 5, de la plus récente à la plus
+   * ancienne — les suivantes seules se chevauchent en piles),
+   * puis les CINQ ÉTOILES JAUNES (#FACC15) remplies au prorata, la
+   * note et « — N clients » — séparées par de fins traits
+   * verticaux (divide-x), comme le composant de référence. */
+  const noteAffichee = moyenne.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const derniers = resume.avis.slice(0, 5);
+  return (
+    <div
+      className="flex flex-wrap items-center divide-x divide-[#e4e4e4]/20 text-[13px] font-medium leading-[1.5] tracking-[0.02em] text-[#c8c8c8] sm:text-sm"
+      aria-label={tf("Note moyenne de {note} sur 5, {total} avis clients", { note: noteAffichee, total: resume.total })}
+    >
+      {/* LES AVATARS EMPILÉS — les photos de profil des derniers
+          clients publiés ; un avis sans photo retombe sur ses
+          INITIALES (jamais d'image cassée). */}
+      <span className="flex -space-x-2.5 pr-3.5">
+        {derniers.map((avis, i) => {
+          const initiales = avis.nom
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((m) => m.charAt(0).toUpperCase())
+            .join("");
+          return (
+            <span
+              key={avis.id}
+              className="relative inline-flex"
+              style={{ zIndex: derniers.length - i }}
+              title={avis.nom}
+            >
+              {avis.photo ? (
+                <img
+                  src={avis.photo}
+                  alt={`Photo de profil de ${avis.nom}`}
+                  width={32}
+                  height={32}
+                  loading="lazy"
+                  className="h-8 w-8 rounded-full border-2 border-[#070707] object-cover transition-transform hover:-translate-y-1"
+                  onError={(e) => {
+                    /* l'image ne charge pas : la pastille initiales
+                     * la remplace (jamais d'image cassée). */
+                    (e.target as HTMLImageElement).style.display = "none";
+                  }}
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#070707] bg-[#e4e4e4]/15 text-[11px] font-semibold text-[#e4e4e4] transition-transform hover:-translate-y-1"
+                >
+                  {initiales || "—"}
+                </span>
+              )}
+            </span>
+          );
+        })}
+      </span>
+      {/* LES CINQ ÉTOILES JAUNES + LA NOTE, puis « — N clients ». */}
+      <span className="pl-3.5">
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span className="flex items-center gap-0.5" aria-hidden="true">
+            {[1, 2, 3, 4, 5].map((i) => {
+              /* la part remplie de cette étoile (0 → 1) — la
+               * fraction remplit la dernière en largeur. */
+              const part = Math.max(0, Math.min(1, moyenne - (i - 1)));
+              if (part >= 1) return <Star key={i} fill="#FACC15" strokeWidth={0} className="h-[18px] w-[18px]" />;
+              if (part <= 0) return <Star key={i} className="h-[18px] w-[18px] text-[#525252]" strokeWidth={1.5} />;
+              return (
+                <span key={i} className="relative inline-flex h-[18px] w-[18px] items-center justify-center">
+                  <Star className="absolute h-[18px] w-[18px] text-[#525252]" strokeWidth={1.5} />
+                  <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${Math.round(part * 100)}%` }}>
+                    <Star fill="#FACC15" strokeWidth={0} className="h-[18px] w-[18px]" />
+                  </span>
+                </span>
+              );
+            })}
+          </span>
+          <span className="font-semibold text-white">{noteAffichee}</span>
+        </span>
+        <span className="mt-0.5 block text-[12px] font-normal text-[#c8c8c8]/80 sm:text-[13px]">
+          {tf(
+            resume.total > 1 ? "— {total} clients" : "— {total} client",
+            { total: resume.total },
+          )}
+        </span>
+      </span>
+    </div>
   );
 }

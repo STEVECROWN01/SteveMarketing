@@ -166,6 +166,13 @@ export const PAGES = {
     title: "Mentions légales | Stevens Akpovi",
     description: "Mentions légales, éditeur du site, données personnelles et cookies.",
   },
+  avis: {
+    hash: "#/laisser-un-avis",
+    label: "Laisser un avis",
+    title: "Laisser un avis — Stevens Akpovi",
+    description:
+      "Vous avez travaillé avec Stevens Akpovi ? Laissez votre avis : votre témoignage paraîtra sur le site après une courte validation.",
+  },
 } as const;
 
 export type PageKey = keyof typeof PAGES | "admin";

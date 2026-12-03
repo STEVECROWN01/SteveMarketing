@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionToken, SESSION_COOKIE } from "@/lib/admin-auth";
 import { scraperInstagram } from "@/lib/scraping/instagram";
-import { appliquerFiltreSite } from "@/lib/scraping/extraction";
 import { enrichirSites } from "@/lib/scraping/qualite-site";
 import { filtrerCiblagePreuve } from "@/lib/scraping/ciblage";
 import { PAYS_MONDE } from "@/lib/scraping/pays";
@@ -84,10 +83,13 @@ export async function POST(req: NextRequest) {
         : { max: 10, parallele: 5, echeanceMs: debut + 46_000 },
     );
     const sansSiteWeb = gardees.filter((e) => !e.siteWebPresent).length;
-    const resultats = appliquerFiltreSite(gardees, filtre);
-    const reponse: ResultatScraping & { entreprises: typeof resultats } = {
+    /* TOUS les résultats trouvés partent vers l'espace (le filtre
+     * « avec / sans site web » n'élimine plus les fiches côté
+     * serveur : le menu de filtre côté client prend le relais —
+     * voir la route google-maps). */
+    const reponse: ResultatScraping & { entreprises: typeof gardees } = {
       ok: true,
-      entreprises: resultats,
+      entreprises: gardees,
       totalTrouvees: gardees.length,
       sansSiteWeb,
       avertissement: avertissement || undefined,

@@ -12,6 +12,7 @@ import {
   FilePlus2,
   FileText,
   Gauge,
+  Globe,
   Handshake,
   Inbox,
   Languages,
@@ -24,6 +25,8 @@ import {
   Receipt,
   RefreshCw,
   ShieldCheck,
+  Star,
+  TrendingUp,
   Users,
   X,
 } from "lucide-react";
@@ -38,6 +41,9 @@ import { EspaceFacture } from "@/components/admin/EspaceFacture";
 import { GestionPortfolio } from "@/components/admin/GestionPortfolio";
 import { EspaceScraping, type GardeScraping } from "@/components/admin/EspaceScraping";
 import { EspaceProspects, type ProspectAmorce } from "@/components/admin/EspaceProspects";
+import { EspaceClients } from "@/components/admin/EspaceClients";
+import { EspaceAvis } from "@/components/admin/EspaceAvis";
+import { EspaceChiffreAffaires, totalCaEur } from "@/components/admin/EspaceChiffreAffaires";
 import { EspaceAudit } from "@/components/admin/EspaceAudit";
 import type { ProspectAudit } from "@/lib/audit/complet";
 import { BoutonAction, Carte, Pastille } from "@/components/admin/elements";
@@ -79,7 +85,19 @@ import { preRemplissageDevisDepuisProposition } from "@/lib/documents/devis-depu
  * visible au survol) ; bouton « Ouvrir L'Espace ».
  */
 
-type Section = "tableau" | "demandes" | "propositions" | "devis" | "factures" | "portfolio" | "scraping" | "prospects" | "audit";
+type Section =
+  | "tableau"
+  | "demandes"
+  | "chiffreAffaires"
+  | "propositions"
+  | "devis"
+  | "factures"
+  | "portfolio"
+  | "scraping"
+  | "prospects"
+  | "audit"
+  | "clients"
+  | "avis";
 /** Vue courante des rubriques documents : liste / création / édition. */
 type VueDocs = "liste" | "creation" | "edition";
 /** Vue courante de la rubrique factures : liste / sélection du devis. */
@@ -1245,6 +1263,63 @@ export function AdminPage() {
     [documents],
   );
 
+  /* COMPTEURS DU PANNEAU VERTICAL : prospects, clients et AVIS —
+   * le badge « Avis clients » se met à jour EN TEMPS RÉEL (demande
+   * de l'éditeur) : rafraîchissement toutes les 30 secondes + au
+   * retour sur l'onglet + annonce des espaces — un avis déposé
+   * depuis le site public apparaît SANS recharger. */
+  const [compteProspects, setCompteProspects] = useState(0);
+  const [compteClients, setCompteClients] = useState(0);
+  const [compteAvis, setCompteAvis] = useState(0);
+  const [attenteAvis, setAttenteAvis] = useState(0);
+
+  const chargerComptes = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/prospects?compte=1", { cache: "no-store" });
+      if (res.status === 401) {
+        sessionExpiree();
+        return;
+      }
+      const data = await res.json().catch(() => null);
+      if (data?.ok && typeof data.total === "number") setCompteProspects(data.total);
+    } catch {
+      /* silencieux */
+    }
+    try {
+      const res = await fetch("/api/admin/clients", { cache: "no-store" });
+      if (res.status === 401) return;
+      const data = await res.json().catch(() => null);
+      if (data?.ok && Array.isArray(data.clients)) setCompteClients(data.clients.length);
+    } catch {
+      /* silencieux */
+    }
+    try {
+      const res = await fetch("/api/admin/avis?compte=1", { cache: "no-store" });
+      if (res.status === 401) return;
+      const data = await res.json().catch(() => null);
+      if (data?.ok) {
+        if (typeof data.total === "number") setCompteAvis(data.total);
+        if (typeof data.attente === "number") setAttenteAvis(data.attente);
+      }
+    } catch {
+      /* silencieux */
+    }
+  }, [sessionExpiree]);
+
+  /* LE BADGE « AVIS CLIENTS » EN TEMPS RÉEL : toutes les 30 s, au
+   * retour sur l'onglet, et dès la connexion. */
+  useEffect(() => {
+    if (authed !== true) return;
+    void chargerComptes();
+    const minuteur = setInterval(() => void chargerComptes(), 30_000);
+    const auFocus = () => void chargerComptes();
+    window.addEventListener("focus", auFocus);
+    return () => {
+      clearInterval(minuteur);
+      window.removeEventListener("focus", auFocus);
+    };
+  }, [authed, chargerComptes]);
+
   if (authed === null) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -1285,6 +1360,7 @@ export function AdminPage() {
       items: [
         { key: "tableau", label: "Tableau de bord", icone: <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> },
         { key: "demandes", label: "Demandes", icone: <Inbox className="h-4 w-4" aria-hidden="true" />, compteur: nb.demandes },
+        { key: "chiffreAffaires", label: "Chiffre d'affaires", icone: <TrendingUp className="h-4 w-4" aria-hidden="true" /> },
       ],
     },
     {
@@ -1299,14 +1375,24 @@ export function AdminPage() {
       titre: "Prospection",
       items: [
         { key: "scraping", label: "Scraping", icone: <Radar className="h-4 w-4" aria-hidden="true" /> },
-        { key: "prospects", label: "Prospects", icone: <Users className="h-4 w-4" aria-hidden="true" /> },
+        { key: "prospects", label: "Prospects", icone: <Users className="h-4 w-4" aria-hidden="true" />, compteur: compteProspects },
         { key: "audit", label: "Audit", icone: <Gauge className="h-4 w-4" aria-hidden="true" /> },
+      ],
+    },
+    {
+      titre: "Clients",
+      items: [
+        { key: "clients", label: "Clients", icone: <Briefcase className="h-4 w-4" aria-hidden="true" />, compteur: compteClients },
+        /* LE BADGE « AVIS CLIENTS » compte le TOTAL des avis ACTIFS
+         * et se met à jour EN TEMPS RÉEL (polling 30 s + focus +
+         * annonces des espaces). */
+        { key: "avis", label: "Avis clients", icone: <Star className="h-4 w-4" aria-hidden="true" />, compteur: compteAvis },
       ],
     },
     {
       titre: "Site",
       items: [
-        { key: "portfolio", label: "Portfolio", icone: <Briefcase className="h-4 w-4" aria-hidden="true" />, compteur: nb.portfolio },
+        { key: "portfolio", label: "Portfolio", icone: <Globe className="h-4 w-4" aria-hidden="true" />, compteur: nb.portfolio },
       ],
     },
   ];
@@ -1378,7 +1464,7 @@ export function AdminPage() {
           n'est rendu dans l'espace admin (voir src/app/page.tsx). */}
       <aside
         aria-label="Navigation du back-office"
-        className={`fixed inset-y-0 left-0 z-50 flex w-[282px] shrink-0 flex-col border-r border-[#e4e4e4]/10 bg-[#070707] transition-transform duration-300 lg:sticky lg:top-0 lg:h-svh lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-[252px] shrink-0 flex-col border-r border-[#e4e4e4]/10 bg-[#070707] transition-transform duration-300 lg:sticky lg:top-0 lg:h-svh lg:translate-x-0 ${
           menuOuvert ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -1533,25 +1619,93 @@ export function AdminPage() {
         {/* ---------------- TABLEAU DE BORD ---------------- */}
         {section === "tableau" && (
           <div className="space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {[
-                { label: "Demandes reçues", valeur: nb.demandes, note: `${nb.nouvelles} nouvelle${nb.nouvelles > 1 ? "s" : ""}`, section: "demandes" as Section },
-                { label: "Propositions commerciales", valeur: nb.propositions, note: "offres prêtes à générer", section: "propositions" as Section },
-                { label: "Devis", valeur: nb.devis, note: `prochain n° client : ${prochainNumero}`, section: "devis" as Section },
-                { label: "Factures", valeur: nb.factures, note: totalFacture ? `total facturé : ${formatCurrency(totalFacture, documents.find((d) => d.docType === "facture")?.devise ?? "XOF")}` : "aucune pour l'heure", section: "factures" as Section },
-              ].map((carte) => (
-                <button
-                  key={carte.label}
-                  type="button"
-                  onClick={() => allerA(carte.section)}
-                  className="rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] p-5 text-left transition-colors hover:border-[#e4e4e4]/40"
-                >
-                  <p className="text-xs font-semibold tracking-[0.18em] text-[#c8c8c8] uppercase">{carte.label}</p>
-                  <p className="mt-3 font-display text-4xl font-semibold text-white">{carte.valeur}</p>
-                  <p className="mt-1 text-xs text-[#c8c8c8]">{carte.note}</p>
-                </button>
-              ))}
+            {/* L'en-tête du tableau de bord. */}
+            <div>
+              <h2 className="font-display text-xl font-semibold text-white sm:text-2xl">Vue d&apos;ensemble</h2>
+              <p className="mt-1 text-sm text-[#c8c8c8]">
+                Toute l&apos;activité du back-office en un regard — cliquez sur un espace pour l&apos;ouvrir.
+              </p>
             </div>
+            {/* LES NEUF BLOCS du tableau de bord. FORMAT DES CHIFFRES
+                (demande de l'éditeur) : 0 reste « 0 » SEUL (plus
+                jamais « 00 »), les chiffres de 1 à 9 gardent leur
+                zéro devant (« 01 »…« 09 »). */}
+            {(() => {
+              const formatBloc = (n: number): string => (n === 0 ? "0" : n < 10 ? `0${n}` : String(n));
+              const caEur = totalCaEur(documents);
+              const blocs: { label: string; valeur: string; note: string; section: Section }[] = [
+                {
+                  label: "Demandes reçues",
+                  valeur: formatBloc(nb.demandes),
+                  note: `${nb.nouvelles} nouvelle${nb.nouvelles > 1 ? "s" : ""} à traiter`,
+                  section: "demandes",
+                },
+                {
+                  label: "Propositions commerciales",
+                  valeur: formatBloc(nb.propositions),
+                  note: "offres rédigées",
+                  section: "propositions",
+                },
+                {
+                  label: "Devis",
+                  valeur: formatBloc(nb.devis),
+                  note: `prochain n° client : ${prochainNumero}`,
+                  section: "devis",
+                },
+                {
+                  label: "Factures",
+                  valeur: formatBloc(nb.factures),
+                  note: "aucune pour l'heure",
+                  section: "factures",
+                },
+                {
+                  label: "Prospects",
+                  valeur: formatBloc(compteProspects),
+                  note: "enregistrés depuis le scraping",
+                  section: "prospects",
+                },
+                {
+                  label: "Clients",
+                  valeur: formatBloc(compteClients),
+                  note: "prospects signés et clients ajoutés",
+                  section: "clients",
+                },
+                {
+                  label: "Portfolio du site",
+                  valeur: formatBloc(nb.portfolio),
+                  note: "projets présentés sur le site",
+                  section: "portfolio",
+                },
+                {
+                  label: "Avis clients",
+                  valeur: formatBloc(compteAvis),
+                  note: attenteAvis > 0 ? `${attenteAvis} en attente` : "aucun en attente",
+                  section: "avis",
+                },
+                {
+                  label: "Chiffre d'affaires",
+                  valeur: caEur > 0 ? `${caEur.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : "—",
+                  note: "facturé — courbe sur 12 mois",
+                  section: "chiffreAffaires",
+                },
+              ];
+              return (
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {blocs.map((carte) => (
+                    <button
+                      key={carte.label}
+                      type="button"
+                      onClick={() => allerA(carte.section)}
+                      className="rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] p-5 text-left transition-colors hover:border-[#e4e4e4]/40"
+                    >
+                      <p className="text-xs font-semibold tracking-[0.18em] text-[#c8c8c8] uppercase">{carte.label}</p>
+                      <p className="mt-3 font-display text-4xl font-semibold text-white">{carte.valeur}</p>
+                      <p className="mt-1 text-xs text-[#c8c8c8]">{carte.note}</p>
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
 
             {/* État du système */}
             <Carte className="p-5 sm:p-6">
@@ -1620,6 +1774,39 @@ export function AdminPage() {
             onActualiser={chargerDemandes}
             onMajStatut={majStatut}
             onCreerDevis={creerDevisDepuisDemande}
+          />
+        )}
+
+        {/* ---------------- CHIFFRE D'AFFAIRES ----------------
+            Le pilotage : indicateurs en euros (bascule FCFA), courbe
+            sur 12 mois, devis en circulation. */}
+        {section === "chiffreAffaires" && <EspaceChiffreAffaires documents={documents} />}
+
+        {/* ---------------- CLIENTS ----------------
+            Les prospects SIGNÉS devenus clients, suivis jusqu'au
+            travail livré (publication portfolio comprise). */}
+        {section === "clients" && (
+          <EspaceClients
+            toast={toast}
+            sessionExpiree={sessionExpiree}
+            documents={documents}
+            onClientsChangent={(total) => setCompteClients(total)}
+          />
+        )}
+
+        {/* ---------------- AVIS CLIENTS ----------------
+            Les témoignages déposés depuis la page « Laisser un avis »
+            du site public — publication, retrait, suppression
+            définitive (corbeille). Le badge du panneau suit. */}
+        {section === "avis" && (
+          <EspaceAvis
+            toast={toast}
+            sessionExpiree={sessionExpiree}
+            onAvisChangent={(total) => {
+              setCompteAvis(total);
+              /* le sous-libellé du bloc tableau de bord suit aussi. */
+              void chargerComptes();
+            }}
           />
         )}
 
@@ -1886,6 +2073,7 @@ export function AdminPage() {
             sessionExpiree={sessionExpiree}
             onAnalyser={(url) => amenerVersAudit(url)}
             rafraichir={prospectsRafraichir}
+            onProspectsChangent={(total) => setCompteProspects(total)}
           />
         )}
 

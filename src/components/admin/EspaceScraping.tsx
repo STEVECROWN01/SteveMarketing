@@ -1,44 +1,30 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Building2,
-  CalendarDays,
   Check,
   CheckCheck,
   CheckCircle2,
   CheckSquare,
   ChevronDown,
-  Copy,
-  Gauge,
-  Globe,
   ListFilter,
   Loader2,
-  Mail,
   MapPin,
-  Monitor,
-  Phone,
   Search,
-  Share2,
-  Smartphone,
   Sparkles,
   Square,
-  Star,
   Users,
   X,
-  XCircle,
 } from "lucide-react";
-import { BoutonAction, BoutonCopier, Carte, Champ, ModaleContenu, Pastille, TitreSection, styleInput } from "./elements";
-import { MockupsLive } from "./MockupsLive";
-import { VisionneuseResponsive } from "./VisionneuseResponsive";
+import { BoutonAction, Carte, Champ, LigneMenu, MenuIcone, ModaleContenu, Pastille, TitreSection, styleInput, usePositionMenu } from "./elements";
+import { ModaleRapportEntreprise, type FicheEntreprise } from "./RapportEntreprise";
 import type { EntrepriseScraped } from "@/lib/scraping/types";
-import type { EcranResponsivite } from "@/lib/audit/responsivite";
-import type { QualiteSite } from "@/lib/scraping/qualite-site";
+import type { LotProspects } from "@/lib/prospects/types";
 import {
   VERDICTS_LIBELLES,
   VERDICTS_TONS,
-  detailsScoreProspect,
 } from "@/lib/scraping/qualite-site";
 import {
   CATEGORIES_PROSPECTION,
@@ -112,120 +98,10 @@ const OUTILS: { cle: Outil; libelle: string }[] = [
 ];
 
 /* ------------------------------------------------------------------
- * POSITION DES MENUS DÉROULANTS : le panneau mesure
- * l'espace disponible SOUS son déclencheur ; si cet espace est
- * insuffisant, le panneau s'ouvre VERS LE HAUT et sa hauteur
- * s'ajuste à la place réelle.
+ * Les MENUS DÉROULANTS (MenuIcone, LigneMenu, usePositionMenu) sont
+ * PARTAGÉS depuis elements.tsx — même comportement, même règle :
+ * jamais de débordement d'écran.
  * ------------------------------------------------------------------ */
-function usePositionMenu(ouvert: boolean, racine: React.RefObject<HTMLDivElement | null>) {
-  const [versLeHaut, setVersLeHaut] = useState(false);
-  const [hauteurMax, setHauteurMax] = useState(300);
-  React.useLayoutEffect(() => {
-    if (!ouvert || !racine.current) return;
-    const rect = racine.current.getBoundingClientRect();
-    const dessous = window.innerHeight - rect.bottom;
-    const dessus = rect.top;
-    if (dessous < 260 && dessus > dessous) {
-      setVersLeHaut(true);
-      setHauteurMax(Math.max(180, Math.min(320, dessus - 20)));
-    } else {
-      setVersLeHaut(false);
-      setHauteurMax(Math.max(180, Math.min(320, dessous - 20)));
-    }
-  }, [ouvert]);
-  return { versLeHaut, hauteurMax };
-}
-
-/** Menu déroulant générique en BOUTON ICÔNE. */
-function MenuIcone({
-  titre,
-  icone,
-  largeur = "w-60",
-  compte,
-  aligne = "droite",
-  children,
-}: {
-  titre: string;
-  icone: React.ReactNode;
-  largeur?: string;
-  compte?: number;
-  aligne?: "gauche" | "droite";
-  children: (fermer: () => void) => React.ReactNode;
-}) {
-  const [ouvert, setOuvert] = useState(false);
-  const racine = useRef<HTMLDivElement>(null);
-  const { versLeHaut, hauteurMax } = usePositionMenu(ouvert, racine);
-
-  useEffect(() => {
-    function clicDehors(e: MouseEvent) {
-      if (racine.current && !racine.current.contains(e.target as Node)) setOuvert(false);
-    }
-    document.addEventListener("mousedown", clicDehors);
-    return () => document.removeEventListener("mousedown", clicDehors);
-  }, []);
-
-  return (
-    <div className="relative" ref={racine}>
-      <button
-        type="button"
-        onClick={() => setOuvert((v) => !v)}
-        aria-haspopup="menu"
-        aria-expanded={ouvert}
-        aria-label={titre}
-        title={titre}
-        className={`relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
-          compte && compte > 0
-            ? "border-[#e4e4e4] bg-white text-[#1c1c1c]"
-            : "border-[#e4e4e4]/25 text-white hover:border-[#e4e4e4]"
-        }`}
-      >
-        {icone}
-        {compte && compte > 0 ? (
-          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e4e4e4] px-1 text-[10px] font-bold text-[#1c1c1c]">
-            {compte}
-          </span>
-        ) : null}
-      </button>
-      {ouvert ? (
-        <div
-          role="menu"
-          className={`scroll-slim absolute z-50 ${aligne === "gauche" ? "left-0" : "right-0"} ${versLeHaut ? "bottom-full mb-2" : "mt-2"} ${largeur} overflow-y-auto rounded-xl border border-[#e4e4e4]/15 bg-[#1c1c1c] p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)]`}
-          style={{ maxHeight: hauteurMax }}
-        >
-          {children(() => setOuvert(false))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-/** Une ligne d'option d'un MenuIcone. */
-function LigneMenu({
-  icone,
-  libelle,
-  note,
-  onClick,
-}: {
-  icone?: React.ReactNode;
-  libelle: string;
-  note?: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="menuitem"
-      onClick={onClick}
-      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-[#c8c8c8] transition-colors hover:bg-[#e4e4e4]/8 hover:text-white"
-    >
-      {icone ? <span className="shrink-0">{icone}</span> : null}
-      <span className="min-w-0 flex-1">
-        {libelle}
-        {note ? <span className="block text-[11px] text-[#c8c8c8]/60">{note}</span> : null}
-      </span>
-    </button>
-  );
-}
 
 /* ------------------------------------------------------------------
  * SÉLECTEUR DE SOURCE — SEULEMENT LE NOM DES OUTILS (demande de
@@ -599,546 +475,44 @@ function ComboPays({
 }
 
 /** Une ligne de données du bloc de détails (« Non trouvé » si absente). */
-function Donnee({
-  icone,
-  libelle,
-  valeur,
-  lien,
-}: {
-  icone: React.ReactNode;
-  libelle: string;
-  valeur?: string | null;
-  lien?: string;
-}) {
-  const absent = !valeur || !valeur.trim();
-  return (
-    <div className="flex items-start gap-2.5 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] px-3.5 py-2.5">
-      <span className="mt-0.5 shrink-0 text-[#c8c8c8]">{icone}</span>
-      <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#c8c8c8]/70">{libelle}</p>
-        {absent ? (
-          <p className="text-xs italic text-[#c8c8c8]/50">Non trouvé</p>
-        ) : lien ? (
-          <a
-            href={lien}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="break-words text-xs text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]"
-          >
-            {valeur}
-          </a>
-        ) : (
-          <p className="break-words text-xs leading-relaxed text-white">{valeur}</p>
-        )}
-      </div>
-    </div>
-  );
-}
-
 /* ------------------------------------------------------------------
- * L'ANALYSE DU SITE « VUE COMME UN CLIENT » — chaque ligne montre
- * ce qui a été MESURÉ (la preuve), pas une opinion.
+ * LE RAPPORT D'ENTREPRISE (modale « Voir détails ») vit dans
+ * RapportEntreprise.tsx : partagé avec l'espace Prospects —
+ * données, analyse, mockups live à l'échelle réelle, responsivité
+ * en direct, note personnelle et épinglage.
  * ------------------------------------------------------------------ */
-type LigneAnalyse = { libelle: string; etat: "ok" | "moyen" | "ko"; preuve: string };
 
-function lignesAnalyse(q: QualiteSite): LigneAnalyse[] {
-  const lignes: LigneAnalyse[] = [];
-  lignes.push({
-    libelle: "Bouton de contact visible sans scroller",
-    etat: q.ctaContact?.present ? "ok" : "ko",
-    preuve:
-      q.ctaContact?.preuve ??
-      "Aucun bouton de contact (devis, appel, email, WhatsApp) dans l'en-tête ni le haut de page",
-  });
-  const nbConf = q.confiance?.length ?? 0;
-  lignes.push({
-    libelle: "Éléments de confiance (avis, expérience, clients)",
-    etat: nbConf >= 2 ? "ok" : nbConf === 1 ? "moyen" : "ko",
-    preuve: nbConf
-      ? (q.confiance ?? []).map((c) => `${c.libelle} — ${c.preuve}`).join(" · ")
-      : "Aucun avis client, témoignage, année d'expérience ou nombre de clients affiché",
-  });
-  const clair = q.clarte?.clair ?? false;
-  const h1Present = Boolean(q.clarte?.h1);
-  lignes.push({
-    libelle: "Clarté : qui ils sont, ce qu'ils font",
-    etat: clair ? "ok" : h1Present ? "moyen" : "ko",
-    preuve: [
-      q.clarte?.titre ? `Titre : « ${q.clarte.titre} »` : "Titre absent",
-      q.clarte?.h1 ? `H1 : « ${q.clarte.h1} »` : "H1 absent",
-      q.clarte?.description ? `Description : « ${q.clarte.description.slice(0, 120)} »` : "Description absente",
-    ].join(" · "),
-  });
-  lignes.push({
-    libelle: "Localisation visible (où ils sont)",
-    etat: q.localisationSite?.presente ? "ok" : "ko",
-    preuve: q.localisationSite?.preuve ?? "Aucune adresse ni ville visible sur la page d'accueil",
-  });
-  const resp = q.responsive;
-  lignes.push({
-    libelle: "Responsive (mobile, tablette, ordinateur)",
-    etat: resp?.verdict === "oui" ? "ok" : resp?.verdict === "partiel" ? "moyen" : "ko",
-    preuve: resp
-      ? `Viewport ${resp.viewport ? "déclaré" : "absent"} · ${resp.mediaQueries} règle(s) @media dans les CSS${resp.largeurFixe ? " · largeur fixe détectée" : ""}`
-      : "Non mesuré",
-  });
-  const perf: string[] = [];
-  if (typeof q.ttfbMs === "number") perf.push(`réponse du serveur : ${q.ttfbMs} ms`);
-  perf.push(`${q.poidsKo} Ko de HTML`);
-  if (typeof q.nbScripts === "number") perf.push(`${q.nbScripts} scripts`);
-  lignes.push({
-    libelle: "Performance mesurée",
-    etat:
-      (q.ttfbMs ?? 0) < 800 && q.poidsKo <= 250
-        ? "ok"
-        : (q.ttfbMs ?? 9999) < 2000 && q.poidsKo <= 800
-          ? "moyen"
-          : "ko",
-    preuve: perf.join(" · "),
-  });
-  const seoFaits = [q.titre, q.metaDescription, q.h1, q.https];
-  lignes.push({
-    libelle: "SEO de base (titre, description, H1, HTTPS)",
-    etat: seoFaits.every(Boolean) ? "ok" : seoFaits.filter(Boolean).length >= 2 ? "moyen" : "ko",
-    preuve: `${seoFaits.filter(Boolean).length}/4 présents`,
-  });
-  return lignes;
+/** La clé locale d'un prospect/prospection (même règle que le
+ * dédoublonnage serveur) : nom normalisé + premier identifiant
+ * parmi site web (domaine nu), téléphone (chiffres) et email. Elle
+ * relie un RÉSULTAT de scraping au prospect ENREGISTRÉ correspondant
+ * (signal « déjà dans l'espace ») et retient les étoiles/notes en
+ * attente. */
+function normaliserNomLocal(nom: string): string {
+  return nom
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\b(sarl|sa|sas|suarl|eurl|gmbh|ltd|llc|inc|co)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
-function IcôneEtat({ etat }: { etat: "ok" | "moyen" | "ko" }) {
-  if (etat === "ok") return <CheckCircle2 className="h-4 w-4 shrink-0 text-[#22c55e]" aria-hidden="true" />;
-  if (etat === "moyen") return <AlertTriangle className="h-4 w-4 shrink-0 text-[#f5b700]" aria-hidden="true" />;
-  return <XCircle className="h-4 w-4 shrink-0 text-[#ea384c]" aria-hidden="true" />;
+function domaineNuLocal(url?: string): string {
+  if (!url) return "";
+  try {
+    return new URL(url.startsWith("http") ? url : `https://${url}`).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
 }
 
-/* ------------------------------------------------------------------
- * LES DÉTAILS D'UN PROSPECT EN MODALE : TOUTES les données, le
- * diagnostic réel du site avec ses PREUVES, les mockups LIVE du
- * site (bureau + mobile), la visionneuse de responsivité, ce qui
- * ne va pas et les axes d'amélioration copiables.
- * ------------------------------------------------------------------ */
-function ModaleDetailsEntreprise({
-  entreprise,
-  onClose,
-  sessionExpiree,
-  toast,
-}: {
-  entreprise: EntrepriseScraped | null;
-  onClose: () => void;
-  sessionExpiree: () => void;
-  toast: TypeToast;
-}) {
-  /* L'analyse différée : si le lot de scraping n'avait pas eu le
-   * temps d'analyser ce site, elle se lance à l'ouverture (la
-   * modale est REMONTÉE à chaque prospect — aucun état hérité). */
-  const [analyseDifferee, setAnalyseDifferee] = useState<QualiteSite | null>(null);
-  const [etatDiffere, setEtatDiffere] = useState<"muet" | "protege" | null>(null);
-
-  useEffect(() => {
-    if (!entreprise?.siteWeb || entreprise.qualiteSite || entreprise.siteMuet || entreprise.siteProtege) return;
-    let annule = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/admin/scraping/analyser", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: entreprise.siteWeb }),
-        });
-        if (res.status === 401) {
-          sessionExpiree();
-          return;
-        }
-        const data = (await res.json().catch(() => null)) as {
-          ok?: boolean;
-          etat?: "lue" | "muet" | "protege";
-          qualiteSite?: QualiteSite;
-        } | null;
-        if (annule || !res.ok || !data?.ok) return;
-        if (data.etat === "muet") setEtatDiffere("muet");
-        else if (data.etat === "protege") setEtatDiffere("protege");
-        else if (data.qualiteSite) setAnalyseDifferee(data.qualiteSite);
-      } catch {
-        /* l'analyse différée est un complément, jamais bloquante */
-      }
-    })();
-    return () => {
-      annule = true;
-    };
-  }, [entreprise, sessionExpiree]);
-
-  if (!entreprise) return null;
-
-  /* Sous-titre sans doublon : le pays ne se répète pas quand la
-   * localisation le contient déjà (« Lyon, France · France »). */
-  const sousTitreParts = [
-    entreprise.niche,
-    entreprise.localisation,
-    entreprise.pays && !(entreprise.localisation ?? "").includes(entreprise.pays) ? entreprise.pays : undefined,
-  ].filter(Boolean);
-
-  const qualite = entreprise.qualiteSite ?? analyseDifferee ?? undefined;
-  const siteMuet = entreprise.siteMuet || etatDiffere === "muet";
-  const siteProtege = entreprise.siteProtege || etatDiffere === "protege";
-  const lignes = qualite ? lignesAnalyse(qualite) : [];
-  const axes = qualite?.axes ?? [];
-  const texteAxes = [
-    `AXES D'AMÉLIORATION — ${entreprise.nom} (${(entreprise.siteWeb ?? "").replace(/^https?:\/\//, "")})`,
-    "",
-    ...axes.map((a, i) => `${i + 1}. ${a}`),
-    "",
-    "Généré par l'analyse automatique du site — back-office Stevens Akpovi.",
-  ].join("\n");
-
-  return (
-    <ModaleContenu
-      ouvert={Boolean(entreprise)}
-      titre={entreprise.nom}
-      sousTitre={sousTitreParts.join(" · ")}
-      onClose={onClose}
-      large="max-w-4xl"
-    >
-      {/* ---------- Les données du prospect ---------- */}
-      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-        <Donnee
-          icone={<Building2 className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Dirigeant / propriétaire"
-          valeur={entreprise.dirigeant}
-        />
-        <Donnee
-          icone={<Mail className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Email"
-          valeur={entreprise.email}
-          lien={entreprise.email ? `mailto:${entreprise.email}` : undefined}
-        />
-        <Donnee
-          icone={<Phone className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Téléphone"
-          valeur={entreprise.telephone}
-          lien={entreprise.telephone ? `tel:${entreprise.telephone.replace(/\s+/g, "")}` : undefined}
-        />
-        <Donnee
-          icone={<Star className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Note Google"
-          valeur={
-            typeof entreprise.noteGoogle === "number"
-              ? `${entreprise.noteGoogle.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/5${
-                  typeof entreprise.avisGoogle === "number" ? ` (${entreprise.avisGoogle.toLocaleString("fr-FR")} avis)` : ""
-                }`
-              : null
-          }
-        />
-        <Donnee
-          icone={<MapPin className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Adresse de localisation"
-          valeur={entreprise.adresse ?? entreprise.localisation}
-          lien={entreprise.lienLocalisation}
-        />
-        <Donnee
-          icone={<CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Depuis quand l'entreprise existe"
-          valeur={entreprise.anciennete ? `Depuis ${entreprise.anciennete}` : null}
-        />
-        <Donnee
-          icone={<Users className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Nombre d'employés"
-          valeur={entreprise.employes}
-        />
-        <Donnee
-          icone={<Globe className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Site web"
-          valeur={entreprise.siteWeb?.replace(/^https?:\/\//, "")}
-          lien={entreprise.siteWeb}
-        />
-        <Donnee
-          icone={<Share2 className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Réseaux sociaux"
-          valeur={
-            entreprise.reseauxSociaux
-              ? Object.entries(entreprise.reseauxSociaux)
-                  .map(([reseau]) => reseau.charAt(0).toUpperCase() + reseau.slice(1))
-                  .join(" · ")
-              : null
-          }
-          lien={entreprise.reseauxSociaux?.facebook ?? entreprise.reseauxSociaux?.instagram ?? entreprise.reseauxSociaux?.linkedin ?? entreprise.reseauxSociaux?.x ?? entreprise.reseauxSociaux?.tiktok ?? entreprise.reseauxSociaux?.youtube}
-        />
-        <Donnee
-          icone={<CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Heures de travail"
-          valeur={entreprise.horaires}
-        />
-        <Donnee
-          icone={<Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Technologie du site"
-          valeur={qualite?.plateforme ?? (siteMuet ? null : siteProtege ? null : entreprise.qualiteSite?.plateforme)}
-        />
-        <Donnee
-          icone={<CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Dernière mise à jour du site"
-          valeur={qualite?.anneeMiseAJour ? String(qualite.anneeMiseAJour) : null}
-        />
-        <Donnee
-          icone={<Building2 className="h-3.5 w-3.5" aria-hidden="true" />}
-          libelle="Ce qu'ils font"
-          valeur={entreprise.bio ?? entreprise.niche}
-        />
-      </div>
-
-      {/* ---------- La priorité de prospection, EXPLIQUÉE ---------- */}
-      {typeof entreprise.scoreProspect === "number" ? (
-        <div className="mt-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
-          <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            Priorité de prospection : {entreprise.scoreProspect}/100 — comment elle est calculée
-          </p>
-          <ul className="mt-2 space-y-1">
-            {detailsScoreProspect(entreprise).map((ligne) => (
-              <li key={ligne} className="flex items-start gap-2 text-xs leading-relaxed text-[#d9d9d9]">
-                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#e4e4e4]/60" aria-hidden="true" />
-                {ligne}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      {/* ---------- Le site vu comme un client ---------- */}
-      {entreprise.siteWeb ? (
-        <div className="mt-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
-              <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
-              Le site, vu comme un client — analyse automatique
-            </p>
-            {qualite ? (
-              <Pastille ton={VERDICTS_TONS[qualite.verdict]}>
-                {VERDICTS_LIBELLES[qualite.verdict]} · {qualite.score}/100
-              </Pastille>
-            ) : siteMuet ? (
-              <Pastille ton="alerte">Site muet — il ne répond pas</Pastille>
-            ) : siteProtege ? (
-              <Pastille ton="neutre">Site protégé</Pastille>
-            ) : (
-              <span className="inline-flex items-center gap-2 text-xs text-[#c8c8c8]">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                Analyse du site en cours…
-              </span>
-            )}
-          </div>
-
-          {siteProtege ? (
-            <p className="mt-2 text-xs leading-relaxed text-[#c8c8c8]">
-              Ce site est vivant mais protégé contre la lecture automatique (pare-feu anti-robots). Il
-              s&apos;ouvre normalement dans un navigateur — son contenu n&apos;a pas pu être analysé
-              automatiquement. Ouvrez-le ci-dessous pour le juger vous-même.
-            </p>
-          ) : null}
-
-          {qualite ? (
-            <>
-              <div className="mt-3 space-y-2">
-                {lignes.map((l) => (
-                  <div
-                    key={l.libelle}
-                    className="flex items-start gap-2.5 rounded-lg border border-[#e4e4e4]/8 bg-[#232323] px-3 py-2"
-                  >
-                    <span className="mt-0.5">
-                      <IcôneEtat etat={l.etat} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-white">{l.libelle}</p>
-                      <p className="mt-0.5 break-words text-[11px] leading-relaxed text-[#c8c8c8]">{l.preuve}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Ce qui ne va pas */}
-              {qualite.problemes.length > 0 ? (
-                <div className="mt-3">
-                  <p className="text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
-                    Ce qui ne va pas
-                  </p>
-                  <ul className="mt-1.5 space-y-1.5">
-                    {qualite.problemes.map((p) => (
-                      <li key={p} className="flex items-start gap-2 text-xs leading-relaxed text-[#d9d9d9]">
-                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#ff8080]" aria-hidden="true" />
-                        {p}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                <p className="mt-3 text-xs leading-relaxed text-[#86efac]">
-                  Aucun problème détecté sur la page d&apos;accueil — un site déjà bien tenu.
-                </p>
-              )}
-
-              {/* Axes d'amélioration — copiables pour un développeur */}
-              {axes.length > 0 ? (
-                <div className="mt-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
-                      Axes d&apos;amélioration
-                    </p>
-                    <BoutonCopier texte={texteAxes} titre="Copier tous les axes d'amélioration" />
-                  </div>
-                  <ul className="mt-1.5 space-y-1.5">
-                    {axes.map((a, i) => (
-                      <li key={a} className="flex items-start gap-2 text-xs leading-relaxed text-[#d9d9d9]">
-                        <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[#e4e4e4]/25 text-[9px] font-semibold text-[#c8c8c8]">
-                          {i + 1}
-                        </span>
-                        {a}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-
-              <p className="mt-2.5 text-[10px] leading-relaxed text-[#c8c8c8]/50">
-                Analyse de la page d&apos;accueil : {qualite.poidsKo} Ko de HTML
-                {typeof qualite.ttfbMs === "number" ? ` · réponse du serveur ${qualite.ttfbMs} ms` : ""}
-                {qualite.plateforme ? ` · technologie : ${qualite.plateforme}` : ""}.
-              </p>
-            </>
-          ) : null}
-        </div>
-      ) : null}
-
-      {/* ---------- Le site en mockups LIVE (bureau + mobile) ---------- */}
-      {entreprise.siteWeb ? (
-        <div className="mt-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
-          <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
-            <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
-            Le site du prospect — vue bureau et vue mobile (en direct)
-          </p>
-          <div className="mt-3">
-            <MockupsLive
-              key={entreprise.siteWeb}
-              url={entreprise.siteWeb}
-              alt={`Site de ${entreprise.nom}`}
-              hauteur={210}
-              sessionExpiree={sessionExpiree}
-            />
-          </div>
-        </div>
-      ) : null}
-
-      {/* ---------- La responsivité, écran par écran ---------- */}
-      {entreprise.siteWeb ? (
-        <ResponsiviteExpander url={entreprise.siteWeb} sessionExpiree={sessionExpiree} />
-      ) : null}
-
-      {entreprise.urlSource ? (
-        <p className="mt-3 text-[11px] text-[#c8c8c8]/60">
-          Source :{" "}
-          <a
-            href={entreprise.urlSource}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline decoration-[#c8c8c8]/40 underline-offset-2 hover:decoration-[#c8c8c8]"
-          >
-            {entreprise.urlSource.replace(/^https?:\/\//, "").slice(0, 60)}
-          </a>
-        </p>
-      ) : null}
-    </ModaleContenu>
-  );
-}
-
-/** La responsivité du site, écran par écran (dépliable) : à
- * l'ouverture, l'analyse des NEUF ÉCRANS RÉELS (mobiles, tablettes,
- * ordinateurs) se lance — la page se charge dans un vrai Chrome à
- * chaque taille et le site s'affiche ensuite dans les cadres des
- * appareils, comme l'extension Responsive Viewer. */
-function ResponsiviteExpander({ url, sessionExpiree }: { url: string; sessionExpiree: () => void }) {
-  const [ouvert, setOuvert] = useState(false);
-  const [ecrans, setEcrans] = useState<EcranResponsivite[] | null>(null);
-  const [analyseEnCours, setAnalyseEnCours] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
-  /* Le compteur de tentatives : le bouton « Réessayer » l'incrémente
-   * et relance l'analyse des écrans. */
-  const [tentative, setTentative] = useState(0);
-
-  /* L'analyse des neuf écrans : lancée UNE FOIS à la première
-   * ouverture, relancée par le bouton « Réessayer ». */
-  useEffect(() => {
-    if (!ouvert || ecrans !== null || analyseEnCours) return;
-    let annule = false;
-    setAnalyseEnCours(true);
-    setErreur(null);
-    (async () => {
-      try {
-        const res = await fetch("/api/admin/audit/responsivite", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url }),
-        });
-        if (res.status === 401) {
-          sessionExpiree();
-          return;
-        }
-        const data = (await res.json().catch(() => null)) as {
-          ok?: boolean;
-          error?: string;
-          ecrans?: EcranResponsivite[];
-        } | null;
-        if (annule) return;
-        if (!res.ok || !data?.ok || !data.ecrans) {
-          setErreur(data?.error ?? "L'analyse des écrans a échoué.");
-          return;
-        }
-        setEcrans(data.ecrans);
-      } catch {
-        if (!annule) setErreur("Le serveur n'a pas répondu — réessayez.");
-      } finally {
-        if (!annule) setAnalyseEnCours(false);
-      }
-    })();
-    return () => {
-      annule = true;
-    };
-  }, [ouvert, ecrans, analyseEnCours, tentative, url, sessionExpiree]);
-
-  return (
-    <div className="mt-3 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-3.5">
-      <button
-        type="button"
-        onClick={() => setOuvert((v) => !v)}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
-        aria-expanded={ouvert}
-      >
-        <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#c8c8c8]/70 uppercase">
-          <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
-          Tester la responsivité — écran par écran
-        </p>
-        <ChevronDown
-          className={`h-4 w-4 shrink-0 text-[#c8c8c8] transition-transform ${ouvert ? "rotate-180" : ""}`}
-          aria-hidden="true"
-        />
-      </button>
-      {ouvert ? (
-        <div className="mt-3">
-          {analyseEnCours ? (
-            <div className="flex flex-col items-center gap-3 py-8 text-center">
-              <Loader2 className="h-5 w-5 animate-spin text-[#e4e4e4]" aria-hidden="true" />
-              <p className="max-w-md text-sm leading-relaxed text-[#c8c8c8]">
-                Analyse des neuf écrans réels (mobiles, tablettes, ordinateurs) — la page se charge
-                dans un vrai navigateur à chaque taille, patientez de 30 secondes à une minute.
-              </p>
-            </div>
-          ) : erreur ? (
-            <div className="flex flex-col items-center gap-3 py-6 text-center">
-              <p className="max-w-md text-sm text-[#ff8080]">{erreur}</p>
-              <BoutonAction onClick={() => setTentative((t) => t + 1)}>Réessayer</BoutonAction>
-            </div>
-          ) : ecrans ? (
-            <VisionneuseResponsive ecrans={ecrans} url={url} compact defautFiltre="mobile" />
-          ) : null}
-        </div>
-      ) : null}
-    </div>
-  );
+function cleProspectLocal(e: { nom: string; siteWeb?: string; telephone?: string; email?: string }): string {
+  const nom = normaliserNomLocal(e.nom ?? "");
+  const identifiant =
+    domaineNuLocal(e.siteWeb) || (e.telephone ?? "").replace(/\D/g, "") || (e.email ?? "").toLowerCase() || "";
+  return `${nom}|${identifiant}`;
 }
 
 /** une ligne de résultat : les cases de sélection n'apparaissent
@@ -1148,12 +522,16 @@ function CarteEntreprise({
   selectionnee,
   onSelection,
   modeSelection,
+  dejaImporte,
   onVoirDetails,
 }: {
   entreprise: EntrepriseScraped;
   selectionnee: boolean;
   onSelection: (v: boolean) => void;
   modeSelection: boolean;
+  /** Ce prospect EXISTE DÉJÀ dans l'espace Prospects (petit signal
+   * vert — pour ne pas faire de double travail). */
+  dejaImporte: boolean;
   onVoirDetails: () => void;
 }) {
   return (
@@ -1181,6 +559,19 @@ function CarteEntreprise({
         <div className="min-w-[200px] flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-medium text-white">{entreprise.nom}</p>
+            {/* LE SIGNAL « DÉJÀ DANS L'ESPACE PROSPECTS » (demande de
+                l'éditeur) : ce prospect existe déjà parmi les
+                prospects importés — un petit signal pour ne pas
+                faire de double travail. */}
+            {dejaImporte ? (
+              <Pastille
+                ton="valide"
+                title="Ce prospect est déjà enregistré dans l'espace Prospects — inutile de le réimporter"
+              >
+                <CheckCircle2 className="mr-1 inline h-3 w-3" aria-hidden="true" />
+                Déjà dans l&apos;espace
+              </Pastille>
+            ) : null}
             {entreprise.siteWebPresent ? (
               <Pastille ton="valide">Site web</Pastille>
             ) : (
@@ -1285,11 +676,52 @@ export function EspaceScraping({
   const [modeSelection, setModeSelection] = useState(false);
   const [selection, setSelection] = useState<Set<number>>(new Set());
   const [filtresActifs, setFiltresActifs] = useState<Set<CritereFiltre>>(new Set());
-  /* Prospect dont les DÉTAILS sont ouverts en MODALE. */
-  const [detailEntreprise, setDetailEntreprise] = useState<EntrepriseScraped | null>(null);
+  /* Prospect dont le RAPPORT est ouvert en MODALE (partagé avec
+   * l'espace Prospects — RapportEntreprise). */
+  const [detailEntreprise, setDetailEntreprise] = useState<FicheEntreprise | null>(null);
   /* Doublons détectés au dernier import (liste affichable). */
   const [doublonsImport, setDoublonsImport] = useState<{ nom: string; localisation?: string; siteWeb?: string }[] | null>(null);
   const [importEnCours, setImportEnCours] = useState(false);
+
+  /* LE SIGNAL « DÉJÀ DANS L'ESPACE PROSPECTS » (demande de
+   * l'éditeur : « s'il y a des prospects dans les résultats qui
+   * existent déjà dans l'espace des prospects, il faut un petit
+   * signal pour le savoir — pour ne pas faire de double travail »)
+   * : les clés des prospects DÉJÀ ENREGISTRÉS sont lues dès
+   * l'arrivée des résultats ; chaque résultat portant une de ces
+   * clés affiche sa pastille. */
+  const [prospectsExistants, setProspectsExistants] = useState<Set<string>>(new Set());
+
+  /* Les ÉTOILES « épinglé » et les NOTES personnelles posées depuis
+   * le rapport d'un résultat NON ENCORE IMPORTÉ : elles vivent en
+   * attente ici et SURVIVENT À L'IMPORT. */
+  const [epinglesLocaux, setEpinglesLocaux] = useState<Set<string>>(new Set());
+  const [notesLocales, setNotesLocales] = useState<Map<string, string>>(new Map());
+
+  /* MIROIRS EN REF du garde-fou (CORRECTIF du bug « prospects non
+   * importés » alors que l'import VENAIT de réussir : la navigation
+   * vers l'espace Prospects partait AVANT que l'état React ne se
+   * propage, et le garde-fou relisait son ancienne valeur —
+   * demande de l'éditeur : « on a cliqué sur importer, le toast dit
+   * bien que les prospects ont été importés, mais au même moment
+   * un modal s'affiche disant que les prospects ne sont pas
+   * importés. C'est pas logique. Corrige-moi ça »). Le garde-fou
+   * lit désormais les valeurs À L'INSTANT, jamais une copie
+   * périmée. */
+  const resultatsRef = useRef<ReponseScraping | null>(null);
+  const resultatsImportesRef = useRef(false);
+  useEffect(() => {
+    resultatsRef.current = resultats;
+  }, [resultats]);
+  useEffect(() => {
+    resultatsImportesRef.current = resultatsImportes;
+  }, [resultatsImportes]);
+  /** Marque les résultats comme traités (importés ou abandonnés) —
+   * l'état ET le miroir bougent ENSEMBLE, immédiatement. */
+  const marquerImportes = useCallback(() => {
+    resultatsImportesRef.current = true;
+    setResultatsImportes(true);
+  }, []);
 
   const outilActif = OUTILS.find((o) => o.cle === outil) ?? OUTILS[0];
   const nicheObjet: NicheProspection | null = NICHES_PROSPECTION.find((n) => n.cle === nicheCle) ?? null;
@@ -1327,14 +759,15 @@ export function EspaceScraping({
    * des résultats à perdre (demande de l'éditeur : « même lorsque
    * le scraping ne trouve rien et on veut sortir, pourquoi
    * est-ce que ça va encore demander de sauvegarder ?
-   * Sauvegarder quoi ? »). */
+   * Sauvegarder quoi ? »). Il lit les MIROIRS (refs) : la valeur
+   * est TOUJOURS à jour, même juste après un import. */
   useEffect(() => {
     enregistrerGarde?.({
-      bloque: () => (resultats?.entreprises?.length ?? 0) > 0 && !resultatsImportes,
+      bloque: () => (resultatsRef.current?.entreprises?.length ?? 0) > 0 && !resultatsImportesRef.current,
       importer: () => setModeSelection(true),
-      abandonner: () => setResultatsImportes(true),
+      abandonner: () => marquerImportes(),
     });
-  }, [enregistrerGarde, resultats, resultatsImportes]);
+  }, [enregistrerGarde, marquerImportes]);
 
   function choisirCategorie(nom: string) {
     setCategorie(nom);
@@ -1348,9 +781,10 @@ export function EspaceScraping({
    * trouvé : il n'y a alors rien à importer, aucune modale
    * (demande de l'éditeur : « le scraping n'a rien trouvé et on
    * veut sortir, pourquoi ça va encore demander de sauvegarder ?
-   * Sauvegarder quoi ? »). */
+   * Sauvegarder quoi ? »). La lecture passe par les MIROIRS —
+   * jamais une valeur périmée. */
   function tenterSortie(action: () => void) {
-    if (!resultats || resultatsImportes || resultats.entreprises.length === 0) {
+    if (!resultatsRef.current || resultatsImportesRef.current || resultatsRef.current.entreprises.length === 0) {
       action();
       return;
     }
@@ -1364,6 +798,7 @@ export function EspaceScraping({
       setOutil(o);
       setResultats(null);
       setVueResultats(false);
+      resultatsImportesRef.current = false;
       setResultatsImportes(false);
       setSelection(new Set());
       setDetailEntreprise(null);
@@ -1458,18 +893,52 @@ export function EspaceScraping({
       }
       setResultats(data);
       setVueResultats(true);
+      resultatsImportesRef.current = false;
       setResultatsImportes(false);
       setSelection(new Set());
       setDetailEntreprise(null);
       setDoublonsImport(null);
       setModeSelection(false);
-      setFiltresActifs(new Set());
+      /* Le filtre « avec / sans site web » du formulaire devient un
+       * FILTRE DU MENU (plus AUCUNE fiche n'est éliminée — toutes
+       * les trouvées s'affichent, demande de l'éditeur : « le
+       * scraping doit présenter les résultats du scraping, tel
+       * nombre trouvé ») : le choix du formulaire précoche le
+       * critère correspondant, visible et décochable. */
+      setFiltresActifs(
+        filtreSite === "sans"
+          ? new Set<CritereFiltre>(["sans-site"])
+          : filtreSite === "avec"
+            ? new Set<CritereFiltre>(["a-refaire"])
+            : new Set(),
+      );
+      /* LES ÉTOILES et NOTES en attente repartent propres. */
+      setEpinglesLocaux(new Set());
+      setNotesLocales(new Map());
+      /* LE SIGNAL « DÉJÀ DANS L'ESPACE » : lecture des prospects
+       * enregistrés pour marquer les résultats existants (aucun
+       * double travail). Silencieux — jamais bloquant. */
+      void (async () => {
+        try {
+          const res = await fetch("/api/admin/prospects", { cache: "no-store" });
+          if (!res.ok) return;
+          const data2 = (await res.json().catch(() => null)) as { lots?: LotProspects[] } | null;
+          if (!data2?.lots) return;
+          const cles = new Set<string>();
+          for (const lot of data2.lots) {
+            for (const p of lot.prospects) cles.add(cleProspectLocal(p));
+          }
+          setProspectsExistants(cles);
+        } catch {
+          /* silencieux : la pastille n'est qu'un confort */
+        }
+      })();
       const nb = data.entreprises.length;
       toast({
         title: nb > 0 ? `${nb} entreprise${nb > 1 ? "s" : ""} trouvée${nb > 1 ? "s" : ""}` : "Aucune entreprise",
         description:
           nb > 0
-            ? "Les sites web sont analysés automatiquement — ouvrez « Voir détails »."
+            ? "Toutes les trouvées s'affichent — les sites sont analysés automatiquement, ouvrez « Voir détails »."
             : data.avertissement ?? "Essayez d'autres mots-clés ou un autre lieu.",
       });
     } catch {
@@ -1533,11 +1002,18 @@ export function EspaceScraping({
     }
   }
 
-  /** IMPORT DÉDOUBLONNÉ. */
+  /** IMPORT DÉDOUBLONNÉ — les ÉTOILES « épinglé » et les NOTES
+   * personnelles posées depuis les rapports SURVIVENT à l'import. */
   async function importer() {
     if (chargement || importEnCours || selection.size === 0) return;
     const liste = resultats?.entreprises ?? [];
     const choisis = liste.filter((_, i) => selection.has(i));
+    /* Fusion des étoiles et notes en attente. */
+    const choisisEnrichis = choisis.map((e) => ({
+      ...e,
+      ...(epinglesLocaux.has(cleProspectLocal(e)) ? { epingle: true } : {}),
+      ...(notesLocales.has(cleProspectLocal(e)) ? { note: notesLocales.get(cleProspectLocal(e)) } : {}),
+    }));
     const intituleParts = [
       nicheObjet?.nom ?? categorieObjet?.nom ?? "",
       outil === "google-maps" ? (ville || pays) : "",
@@ -1549,7 +1025,7 @@ export function EspaceScraping({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "importer",
-          prospects: choisis,
+          prospects: choisisEnrichis,
           intitule: intituleParts.join(" — "),
         }),
       });
@@ -1587,8 +1063,11 @@ export function EspaceScraping({
             : "Ces prospects sont déjà enregistrés — la liste complète s'affiche à l'écran.",
       });
       /* Les résultats sont maintenant importés : le garde-fou de
-       * sortie se désactive. */
-      setResultatsImportes(true);
+       * sortie se désactive IMMÉDIATEMENT (état ET miroir — la
+       * navigation qui suit ne doit JAMAIS revoir l'ancienne
+       * valeur : c'était le bug de la modale « prospects non
+       * importés » qui s'affichait juste après un import réussi). */
+      marquerImportes();
       if (importes > 0) {
         setSelection(new Set());
         setModeSelection(false);
@@ -1736,13 +1215,24 @@ export function EspaceScraping({
           </MenuIcone>
         </div>
 
-        {/* Compteurs de la recherche — « sélectionnées » ne s'affiche
-            QUE pendant une sélection (demande de l'éditeur). */}
+        {/* Compteurs de la recherche : LE NOMBRE TROUVÉ D'ABORD
+            (demande de l'éditeur : « le scraping doit présenter les
+            résultats du scraping, c'est-à-dire tel nombre trouvé —
+            pourquoi il y a un nombre affiché et À PART un nombre
+            trouvé ? ») — TOUTES les trouvées s'affichent par
+            défaut ; le mot « affichées » n'apparaît QUE si un filtre
+            du menu est actif, et s'explique alors par lui. */}
         <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[#c8c8c8]">
           <span>
-            <strong className="text-white">{listeAffichee.length}</strong> affichée{listeAffichee.length > 1 ? "s" : ""}
-            {resultats.totalTrouvees > nb ? ` (sur ${resultats.totalTrouvees} trouvées)` : ""}
+            <strong className="text-white">{resultats.totalTrouvees}</strong> trouvée
+            {resultats.totalTrouvees > 1 ? "s" : ""}
           </span>
+          {filtresActifs.size > 0 && listeAffichee.length !== resultats.totalTrouvees ? (
+            <span>
+              <strong className="text-white">{listeAffichee.length}</strong> affichée{listeAffichee.length > 1 ? "s" : ""}{" "}
+              (filtre actif)
+            </span>
+          ) : null}
           <span>
             <strong className="text-white">{nbSansSite}</strong> sans site web
           </span>
@@ -1782,21 +1272,49 @@ export function EspaceScraping({
                   })
                 }
                 modeSelection={modeSelection}
-                onVoirDetails={() => setDetailEntreprise(e)}
+                dejaImporte={prospectsExistants.has(cleProspectLocal(e))}
+                onVoirDetails={() =>
+                  setDetailEntreprise({
+                    ...e,
+                    epingle: epinglesLocaux.has(cleProspectLocal(e)) || undefined,
+                    note: notesLocales.get(cleProspectLocal(e)),
+                  })
+                }
               />
             ))
           )}
         </div>
 
-        {/* Détails d'un prospect — EN MODALE (remontée à chaque
-            prospect : les analyses différées et vues repartent
-            propres). */}
-        <ModaleDetailsEntreprise
+        {/* LE RAPPORT D'UN RÉSULTAT — modale partagée avec l'espace
+            Prospects (RapportEntreprise) : données, analyse, mockups
+            à l'échelle réelle, responsivité en direct, NOTE
+            PERSONNELLE (en attente ici, survit à l'import) et
+            ÉPINGLAGE dans l'entête. Remontée à chaque prospect. */}
+        <ModaleRapportEntreprise
           key={detailEntreprise?.nom ?? "fermee"}
           entreprise={detailEntreprise}
           onClose={() => setDetailEntreprise(null)}
           sessionExpiree={sessionExpiree}
-          toast={toast}
+          surEpingle={(fiche, valeur) => {
+            const cle = cleProspectLocal(fiche);
+            setEpinglesLocaux((s) => {
+              const copie = new Set(s);
+              if (valeur) copie.add(cle);
+              else copie.delete(cle);
+              return copie;
+            });
+            setDetailEntreprise((d) => (d ? { ...d, epingle: valeur || undefined } : d));
+          }}
+          surNote={(fiche, note) => {
+            const cle = cleProspectLocal(fiche);
+            setNotesLocales((m) => {
+              const copie = new Map(m);
+              if (note) copie.set(cle, note);
+              else copie.delete(cle);
+              return copie;
+            });
+            setDetailEntreprise((d) => (d ? { ...d, note: note || undefined } : d));
+          }}
         />
 
         {/* GARDE-FOU — quitter les résultats sans importer. */}
@@ -1812,7 +1330,7 @@ export function EspaceScraping({
                 onClick={() => {
                   const action = sortiePendante;
                   setSortiePendante(null);
-                  setResultatsImportes(true);
+                  marquerImportes();
                   action?.();
                 }}
               >

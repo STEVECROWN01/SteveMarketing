@@ -7,6 +7,7 @@ import {
   lireProjet,
   isStorageConfigured,
   lireSupprimesSite,
+  lireHeroSite,
   ajouterSupprimesSite,
 } from "@/lib/portfolio/stockage";
 import { manquesPublication, slugifier, TAILLE_IMAGE_MAX, type ProjetAdmin } from "@/lib/portfolio/types";
@@ -44,12 +45,15 @@ export async function GET(req: NextRequest) {
   }
   try {
     /* `siteSupprimes` : identifiants des projets STATIQUES
-     * supprimés définitivement (l'espace admin ne les affiche plus). */
-    const [projets, siteSupprimes] = await Promise.all([
+     * supprimés définitivement (l'espace admin ne les affiche plus).
+     * `hero` : le réglage des mockups épinglés du hero (null =
+     * réglage d'origine AFRIBAYIT). */
+    const [projets, siteSupprimes, hero] = await Promise.all([
       listerProjetsAdmin(),
       lireSupprimesSite().catch(() => [] as string[]),
+      lireHeroSite().catch(() => null),
     ]);
-    return NextResponse.json({ ok: true, projets, siteSupprimes, stockageConfigure: true });
+    return NextResponse.json({ ok: true, projets, siteSupprimes, ...(hero ? { hero } : {}), stockageConfigure: true });
   } catch (e) {
     return NextResponse.json(
       { ok: false, error: e instanceof Error ? e.message : "Lecture impossible." },
@@ -76,6 +80,40 @@ export async function POST(req: NextRequest) {
     );
   }
   const body = await req.json().catch(() => null);
+
+  /* --- LES MOCKUPS ÉPINGLÉS DU HERO : pose du réglage (demande de
+   * l'éditeur : « je peux définir le mockup du site qui sera affiché
+   * au niveau des mockups épinglés du hero » — ordinateur,
+   * smartphone ou les deux). Le réglage vit dans portfolio-site/
+   * hero.json ; sans fichier, le hero garde son réglage d'origine
+   * (AFRIBAYIT). */
+  if (body?.action === "hero") {
+    const id = typeof body?.id === "string" ? body.id.trim() : "";
+    const bureau = body?.bureau === true;
+    const mobile = body?.mobile === true;
+    if (!id || !/^[\w-]+$/.test(id) || (!bureau && !mobile)) {
+      return NextResponse.json(
+        { ok: false, error: "Choisissez au moins un appareil (ordinateur ou smartphone)." },
+        { status: 422 },
+      );
+    }
+    try {
+      const { lireHeroSite, enregistrerHeroSite } = await import("@/lib/portfolio/stockage");
+      const actuel = (await lireHeroSite()) ?? { desktop: "afribayit", mobile: "afribayit" };
+      const reglage = {
+        desktop: bureau ? id : actuel.desktop,
+        mobile: mobile ? id : actuel.mobile,
+      };
+      await enregistrerHeroSite(reglage);
+      return NextResponse.json({ ok: true, hero: reglage });
+    } catch (e) {
+      return NextResponse.json(
+        { ok: false, error: e instanceof Error ? e.message : "Enregistrement impossible." },
+        { status: 502 },
+      );
+    }
+  }
+
   const brut = body?.projet ?? body;
   const statut = body?.statut === "publie" ? "publie" : "brouillon";
   if (!brut || typeof brut !== "object") {
