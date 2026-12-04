@@ -466,8 +466,9 @@ export function TemoignagesSection() {
 
   return (
     <section
+      id="temoignages"
       aria-label="Témoignages de clients"
-      className="section-dark relative py-16 sm:py-24"
+      className="section-dark relative scroll-mt-20 py-16 sm:py-24"
     >
       <div className="container-site">
         {auMoinsSix ? (
@@ -486,7 +487,7 @@ export function TemoignagesSection() {
               </Reveal>
               <RevealText
                 as="h2"
-                text={t("Ce que mes clients disent")}
+                text={t("Ce que disent mes clients")}
                 boldText={t("clients")}
                 delay={0.08}
                 className="text-hero-title-viewport mt-[clamp(0.5rem,1.2vw,1.05rem)] text-white"
@@ -524,7 +525,7 @@ export function TemoignagesSection() {
                 </Reveal>
                 <RevealText
                   as="h2"
-                  text={t("Ce que mes clients disent")}
+                  text={t("Ce que disent mes clients")}
                   boldText={t("clients")}
                   delay={0.08}
                   className="text-hero-title-viewport mt-[clamp(0.5rem,1.2vw,1.05rem)] text-white"

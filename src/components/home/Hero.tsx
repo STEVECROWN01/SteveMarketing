@@ -12,6 +12,7 @@ import { CTAButton, CTAIcons, ReassuranceBar } from "@/components/marketing/Mark
  * PLACEHOLDERS (cercles gris à l'icône de profil, étoiles vides). */
 import { PreuveSocialeAvis } from "@/components/marketing/PreuveSociale";
 import { BrowserMockup, PhoneMockup } from "@/components/media/Media";
+import { useRouter } from "@/components/router-context";
 /* i18n : HERO traduit via useContenu. */
 import { useContenu, useT } from "@/i18n";
 import { ASSETS } from "@/lib/site";
@@ -20,7 +21,7 @@ import { ASSETS } from "@/lib/site";
  * arrive par la même requête que les projets publiés, avec repli
  * permanent sur le projet d'origine (AFRIBAYIT) — jamais de mockup
  * vide. */
-import { useMockupsHero } from "@/hooks/use-projets-admin";
+import { useMockupsHero, useImagesHero } from "@/hooks/use-projets-admin";
 
 /**
  * SECTION 01 — HERO
@@ -155,6 +156,20 @@ import { useMockupsHero } from "@/hooks/use-projets-admin";
 export function Hero() {
   const { t, tf } = useT();
   const { HERO } = useContenu();
+  /* le routeur — les PHOTOS DE PROFIL du bloc d'avis mènent à la
+   * section témoignages (volet 59). */
+  const router = useRouter();
+  /* LES IMAGES DU HERO CONFIGURABLES (volet 59) : le portrait de
+   * l'éditeur existe en deux versions — ORDINATEUR (format
+   * vertical) et MOBILE/TABLETTE (format horizontal) — configurées
+   * depuis le bouton « Synthèse » de l'espace Portfolio du
+   * back-office ; chaque version configurée (data URL) REMPLACE
+   * l'image d'origine, un champ null la garde. Mise à jour
+   * AUTOMATIQUE en temps réel (sondage — comme les mockups
+   * épinglés). */
+  const imagesHero = useImagesHero();
+  const srcPortraitBureau = imagesHero?.desktop || ASSETS.portrait;
+  const srcPortraitMobile = imagesHero?.mobile || ASSETS.portraitLong;
   /* les deux mockups épinglés (configurables depuis le back-office,
    * repli AFRIBAYIT — le rendu de PREMIÈRE image est toujours le
    * réglage d'origine : la configuration, quand elle existe, arrive
@@ -240,8 +255,8 @@ export function Hero() {
           Les deux preloads du portrait (media queries) restent :
           fichiers à source unique, la sélection responsive n'a pas
           d'intérêt. */}
-      <link rel="preload" as="image" href={ASSETS.portraitLong} media="(max-width: 1023px)" fetchPriority="high" />
-      <link rel="preload" as="image" href={ASSETS.portrait} media="(min-width: 1024px)" fetchPriority="high" />
+      <link rel="preload" as="image" href={srcPortraitMobile} media="(max-width: 1023px)" fetchPriority="high" />
+      <link rel="preload" as="image" href={srcPortraitBureau} media="(min-width: 1024px)" fetchPriority="high" />
 
       {/* Décor : grille discrète + halo neutre */}
       <div className="bg-grid-dark absolute inset-0" aria-hidden="true" />
@@ -318,9 +333,15 @@ export function Hero() {
                 COULEUR ORIGINALE (photos et étoiles jaunes —
                 demande de l'éditeur, volet 57 : plus AUCUN niveau de
                 gris, plus de révélation au survol). aboveFold : voir
-                le commentaire d'en-tête (LCP). */}
+                le commentaire d'en-tête (LCP).
+                VOLET 59 — LE GROUPE DE PHOTOS DE PROFIL EST
+                CLIQUABLE (demande de l'éditeur : « lorsqu'on clique
+                dessus, ça doit scroller la page jusqu'au niveau de
+                la section des témoignages ») : le routeur mène à
+                l'ancre #temoignages — SEULES les photos, jamais le
+                bloc des étoiles. */}
             <Reveal direction="up" aboveFold>
-              <PreuveSocialeAvis />
+              <PreuveSocialeAvis onClicPhotos={() => router.navigate("accueil", "temoignages")} />
             </Reveal>
 
             {/* titre TOUJOURS en TROIS LIGNES imposées
@@ -410,7 +431,7 @@ export function Hero() {
                 <figure className="hero-portrait relative hidden overflow-hidden rounded-[1.75rem] border border-[#e4e4e4]/15 bg-[#232323] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.7)] lg:block">
                   <span className="mono-media block">
                     <img
-                      src={ASSETS.portrait}
+                      src={srcPortraitBureau}
                       alt={HERO.portraitAlt}
                       width={1024}
                       height={1536}
@@ -429,7 +450,7 @@ export function Hero() {
                 <figure className="relative overflow-hidden rounded-[1.25rem] border border-[#e4e4e4]/15 bg-[#232323] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.7)] lg:hidden">
                   <span className="mono-media block">
                     <img
-                      src={ASSETS.portraitLong}
+                      src={srcPortraitMobile}
                       alt={HERO.portraitLongAlt}
                       width={1672}
                       height={941}

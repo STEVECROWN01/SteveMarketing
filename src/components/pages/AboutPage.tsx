@@ -44,34 +44,13 @@ export function AboutPage() {
       <section aria-labelledby="a-propos-texte" className="section-light py-20 sm:py-24 lg:py-28">
         <div className="container-site">
           <div className="grid gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 xl:gap-20">
-      {/* Portrait éditeur (APROPOS-PORTRAIT) + espace de travail épinglé
-              par-dessus, en bas, de façon oblique — image remplacée par
-              stevens-akpovi-workspace.png (version webp optimisée) et
-              ENCORE agrandie (72 % de la largeur) à la demande de
-              l'éditeur, . */}
-          <div className="relative mx-auto w-full max-w-md lg:max-w-none lg:self-start">
-              <div aria-hidden="true" className="absolute -inset-2 rotate-[2deg] rounded-[2rem] bg-[#e4e4e4] opacity-25 sm:-inset-3" />
-              <Reveal direction="right">
-                <MonoImage
-                  src={ASSETS.aboutPortrait}
-                  alt={t("Portrait professionnel de Stevens Akpovi, concepteur de sites web professionnels")}
-                  width={1024}
-                  height={1536}
-                  className="relative rounded-2xl border border-[#e4e4e4] shadow-[0_30px_60px_-30px_rgba(28,28,28,0.4)]"
-                />
-              </Reveal>
-              <Reveal direction="up" delay={0.2} className="absolute -bottom-12 -right-3 w-[72%] sm:-right-6 lg:-right-8">
-                <MonoImage
-                  src={ASSETS.workspace}
-                  alt={t("Espace de travail de Stevens Akpovi — conception de sites web professionnels")}
-                  width={1536}
-                  height={1024}
-                  className="rotate-[3deg] rounded-2xl border border-[#e4e4e4] bg-white shadow-[0_25px_50px_-20px_rgba(28,28,28,0.5)]"
-                />
-              </Reveal>
-            </div>
-
-            <div>
+            {/* VOLET 59 — LE TEXTE D'ABORD dans le flux (même demande
+                que l'accueil : sur mobile et les écrans sans deux
+                colonnes, l'image vient EN DESSOUS du nom de la
+                section, jamais avant) ; `lg:order-2` le maintient à
+                DROITE sur bureau — la disposition desktop ne change
+                pas. */}
+            <div className="lg:order-2">
               <SectionHeading eyebrow={ABOUT.eyebrow} title={t("Une conviction simple.")} tone="light" />
               <Reveal direction="up" delay={0.12}>
                 <RichText text={ABOUT.text} className="text-body mt-6 max-w-xl on-paper-muted" />
@@ -92,6 +71,35 @@ export function AboutPage() {
                   </div>
                   <p className="mt-4 text-xs text-[#c8c8c8]">{SITE.calendlyMention}</p>
                 </div>
+              </Reveal>
+            </div>
+
+            {/* Portrait éditeur (APROPOS-PORTRAIT) + espace de travail
+                épinglé par-dessus, en bas, de façon oblique — image
+                remplacée par stevens-akpovi-workspace.png (version webp
+                optimisée) et ENCORE agrandie (72 % de la largeur) à la
+                demande de l'éditeur. VOLET 59 : `lg:order-1` garde le
+                portrait À GAUCHE sur bureau — sur mobile il suit le
+                texte (après le nom de la section). */}
+            <div className="relative mx-auto w-full max-w-md lg:order-1 lg:max-w-none lg:self-start">
+              <div aria-hidden="true" className="absolute -inset-2 rotate-[2deg] rounded-[2rem] bg-[#e4e4e4] opacity-25 sm:-inset-3" />
+              <Reveal direction="right">
+                <MonoImage
+                  src={ASSETS.aboutPortrait}
+                  alt={t("Portrait professionnel de Stevens Akpovi, concepteur de sites web professionnels")}
+                  width={1024}
+                  height={1536}
+                  className="relative rounded-2xl border border-[#e4e4e4] shadow-[0_30px_60px_-30px_rgba(28,28,28,0.4)]"
+                />
+              </Reveal>
+              <Reveal direction="up" delay={0.2} className="absolute -bottom-12 -right-3 w-[72%] sm:-right-6 lg:-right-8">
+                <MonoImage
+                  src={ASSETS.workspace}
+                  alt={t("Espace de travail de Stevens Akpovi — conception de sites web professionnels")}
+                  width={1536}
+                  height={1024}
+                  className="rotate-[3deg] rounded-2xl border border-[#e4e4e4] bg-white shadow-[0_25px_50px_-20px_rgba(28,28,28,0.5)]"
+                />
               </Reveal>
             </div>
           </div>

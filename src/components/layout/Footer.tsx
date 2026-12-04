@@ -9,6 +9,14 @@ import {
   LinkedInBrandIcon,
   WhatsAppBrandIcon,
 } from "@/components/media/BrandIcons";
+/* LE BLOC D'AVIS DU FOOTER (volet 59, demande de l'éditeur : « dans
+ * le footer au niveau de la première colonne en dessous du texte
+ * “Votre activité mérite un site web qui travaille pour vous”… je
+ * veux que tu mettes le bloc d'avis clients qui est en haut du
+ * titre de la section Hero ») — le MÊME composant PARTAGÉ, dont
+ * le GROUPE DE PHOTOS DE PROFIL est CLIQUABLE et mène à la section
+ * témoignages. */
+import { PreuveSocialeAvis } from "@/components/marketing/PreuveSociale";
 /* i18n : textes en dur via t/tf ; les libellés des
    colonnes de liens (constantes module-level) sont enveloppés AU
    RENDU pour rester réactifs à la langue. */
@@ -175,6 +183,19 @@ export function Footer() {
               <p className="mt-5 max-w-[294px] text-sm leading-relaxed text-[#c8c8c8]">
                 {t("Votre activité mérite un site web qui travaille pour vous.")}
               </p>
+
+              {/* LE BLOC D'AVIS CLIENTS (volet 59) — le MÊME bloc que
+                  celui du hero (photos empilées, étoiles, note et
+                  nombre de clients satisfaits), SOUS la mention. Le
+                  GROUPE DE PHOTOS DE PROFIL est CLIQUABLE : il mène à
+                  la section témoignages (sur l'accueil : défilement
+                  doux ; depuis une autre page : navigation puis
+                  défilement) — le bloc des étoiles ne l'est pas
+                  (demande de l'éditeur : « je parle bien précisément
+                  sur les photos de profil »). */}
+              <div className="mt-4">
+                <PreuveSocialeAvis onClicPhotos={() => router.navigate("accueil", "temoignages")} />
+              </div>
             </div>
 
             {/* ---------- Colonnes de menus ---------- */}

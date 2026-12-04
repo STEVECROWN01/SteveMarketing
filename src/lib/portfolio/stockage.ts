@@ -333,3 +333,95 @@ export async function supprimerHeroSite(): Promise<void> {
   if (!res.ok) throw new Error(`GitHub (suppression réglage hero) : ${res.status}`);
   memoireHeroGlobale.__memoireHero = { donnees: null, instant: Date.now() };
 }
+
+/* ------------------------------------------------------------------
+ * LES IMAGES DU HERO (volet 59, demande de l'éditeur : « c'est dans
+ * ce modal qu'on pourra configurer mon image qui est dans le hero
+ * du site, l'image version mobile et l'image version desktop ») :
+ * le PORTRAIT DE L'ÉDITEUR du hero existe en DEUX versions —
+ * ORDINATEUR (format vertical, affichée sur les grands écrans) et
+ * MOBILE/TABLETTE (format horizontal) — toutes deux configurables
+ * depuis le bouton « Synthèse » de l'espace Portfolio du
+ * back-office.
+ *
+ * Le réglage vit dans portfolio-site/hero-images.json du stockage
+ * privé : { desktop: "<data URL>" | null, mobile: "<data URL>" |
+ * null }. SANS FICHIER (ou champ null), le hero garde SON IMAGE
+ * D'ORIGINE (stevens-akpovi-portrait.webp / -long.webp) : le site
+ * ne peut jamais afficher une image cassée. L'enregistrement se
+ * voit sur le site EN TEMPS RÉEL (sondage du hero, comme les
+ * mockups épinglés — demande de l'éditeur : « ça doit se mettre à
+ * jour automatiquement mon image qui est dans le hero du site…
+ * automatiquement comme les mockups épinglés du hero »).
+ * ------------------------------------------------------------------ */
+
+/** Les images du hero — chaque champ est une DATA URL (image
+ * comprimée par le navigateur) ou null (image d'origine du site). */
+export type ImagesHero = { desktop: string | null; mobile: string | null };
+
+/* MÉMOIRE DES IMAGES HERO (globalThis, TTL court) : le site public
+ * SONDE les images (mise à jour automatique du hero) ; la mémoire
+ * évite de relire GitHub à chaque sondage. Les écritures
+ * rafraîchissent la mémoire à l'instant même. */
+type MemoireImagesHero = { donnees: ImagesHero | null; instant: number };
+const memoireImagesHeroGlobale = globalThis as unknown as {
+  __memoireImagesHero?: MemoireImagesHero;
+};
+const TTL_MEMOIRE_IMAGES_HERO_MS = 15_000;
+
+/** Lit les images du hero (null si AUCUN fichier — images
+ * d'origine). `force` : outrepasse la mémoire. */
+export async function lireImagesHero(force = false): Promise<ImagesHero | null> {
+  if (!isStorageConfigured()) return null;
+  const memoire = memoireImagesHeroGlobale.__memoireImagesHero;
+  if (!force && memoire && Date.now() - memoire.instant <= TTL_MEMOIRE_IMAGES_HERO_MS) {
+    return memoire.donnees;
+  }
+  const { repo, branch } = getConfigStockage();
+  const res = await gh(
+    `/repos/${repo}/contents/${DOSSIER_SITE}/hero-images.json?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
+  );
+  if (res.status === 404) {
+    memoireImagesHeroGlobale.__memoireImagesHero = { donnees: null, instant: Date.now() };
+    return null;
+  }
+  if (!res.ok) throw new Error(`GitHub (lecture images hero) : ${res.status}`);
+  const data = (await res.json()) as { content?: string; encoding?: string };
+  if (!data.content) return null;
+  try {
+    const json = JSON.parse(
+      Buffer.from(data.content, data.encoding === "base64" ? "base64" : "utf8").toString("utf8"),
+    ) as { desktop?: string | null; mobile?: string | null };
+    const images: ImagesHero = {
+      desktop: typeof json.desktop === "string" && json.desktop ? json.desktop : null,
+      mobile: typeof json.mobile === "string" && json.mobile ? json.mobile : null,
+    };
+    memoireImagesHeroGlobale.__memoireImagesHero = { donnees: images, instant: Date.now() };
+    return images;
+  } catch {
+    return null;
+  }
+}
+
+/** Enregistre les images du hero — la mémoire suit à l'instant. Un
+ * champ null rend l'image d'ORIGINE au hero. */
+export async function enregistrerImagesHero(images: ImagesHero): Promise<void> {
+  if (!isStorageConfigured()) throw new Error(messageStockageNonConfigure());
+  const { repo, branch } = getConfigStockage();
+  const chemin = `/repos/${repo}/contents/${DOSSIER_SITE}/hero-images.json`;
+  const existant = await gh(`${chemin}?ref=${encodeURIComponent(branch)}`);
+  const sha = existant.ok ? ((await existant.json()) as { sha?: string }).sha : undefined;
+  const contenu = Buffer.from(JSON.stringify(images, null, 2), "utf8").toString("base64");
+  const decrit = (v: string | null) => (v ? "personnalisée" : "d'origine");
+  const res = await gh(chemin, {
+    method: "PUT",
+    body: JSON.stringify({
+      message: `portfolio-site : images du hero (ordinateur ${decrit(images.desktop)} / mobile ${decrit(images.mobile)})`,
+      content: contenu,
+      branch,
+      ...(sha ? { sha } : {}),
+    }),
+  });
+  if (!res.ok) throw new Error(`GitHub (enregistrement images hero) : ${res.status}`);
+  memoireImagesHeroGlobale.__memoireImagesHero = { donnees: images, instant: Date.now() };
+}

@@ -578,21 +578,282 @@ html.hoverable .mockup-zoom:where(:hover, :focus-within) > span > img {
   background-size: 64px 64px;
 }
 
-/* ---------- VOLET 56 — L'ÉCRAN PAR DÉFAUT DES MOCKUPS ÉPINGLÉS ----------
+/* ---------- VOLET 59 — L'ÉCRAN PAR DÉFAUT DES MOCKUPS ÉPINGLÉS ----------
    Un appareil du hero SANS projet épinglé (l'option correspondante
    est désélectionnée dans la modale d'épinglage du back-office)
-   garde son cadre — barre de fenêtre ou encoche — et son écran
-   affiche ce fond sobre : noir profond, quadrillage très discret au
-   pas fin, et un léger dégradé vertical qui rappelle un écran en
-   veille. Aucune capture, aucun texte : c'est l'« affichage mockup
-   par défaut » demandé par l'éditeur. */
+   affiche L'INTERFACE PAR DÉFAUT de son système (demande de
+   l'éditeur : « ça doit être un affichage par défaut, par exemple
+   de l'interface réelle de l'ordinateur… comme les images par
+   défaut d'écran d'ordinateur ou d'écran de téléphone ») :
+   l'ORDINATEUR montre son bureau d'usine — fond d'écran dégradé,
+   icônes de bureau, barre des tâches vitrée — et le TÉLÉPHONE son
+   écran d'accueil — barre d'état, grille d'applications, points de
+   pages, dock, trait d'accueil. Tout est dessiné en unités
+   CONTENEUR (cqw/cqh) : l'interface suit la taille du mockup, du
+   plus petit (hero) au plus grand (pages projets). */
 .mockup-ecran-defaut {
-  background-color: #0d0d0d;
-  background-image:
-    linear-gradient(rgba(228, 228, 228, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(228, 228, 228, 0.035) 1px, transparent 1px),
-    linear-gradient(180deg, rgba(228, 228, 228, 0.03), transparent 45%);
-  background-size: 14px 14px, 14px 14px, 100% 100%;
+  position: relative;
+  display: block;
+  container-type: size;
+  overflow: hidden;
+}
+/* le fond d'écran — ORDINATEUR : nuit bleue traversée d'un halo
+   (l'esprit du fond d'écran d'usine des ordinateurs). */
+.mockup-ecran-defaut--bureau {
+  background:
+    radial-gradient(42% 55% at 68% 38%, rgba(59, 130, 246, 0.85) 0%, rgba(59, 130, 246, 0) 62%),
+    radial-gradient(50% 60% at 28% 70%, rgba(139, 92, 246, 0.7) 0%, rgba(139, 92, 246, 0) 60%),
+    radial-gradient(36% 46% at 55% 88%, rgba(6, 182, 212, 0.5) 0%, rgba(6, 182, 212, 0) 55%),
+    linear-gradient(160deg, #0b1e3f 0%, #10123a 55%, #1a0f38 100%);
+}
+/* le fond d'écran — TÉLÉPHONE : aubes (l'esprit du fond d'écran
+   d'usine des téléphones). */
+.mockup-ecran-defaut--mobile {
+  background:
+    radial-gradient(60% 45% at 28% 20%, rgba(244, 114, 182, 0.7) 0%, rgba(244, 114, 182, 0) 62%),
+    radial-gradient(55% 50% at 76% 38%, rgba(56, 189, 248, 0.65) 0%, rgba(56, 189, 248, 0) 60%),
+    radial-gradient(65% 55% at 45% 88%, rgba(129, 140, 248, 0.7) 0%, rgba(129, 140, 248, 0) 62%),
+    linear-gradient(170deg, #0f1f3d 0%, #1b103f 60%, #2b0f3f 100%);
+}
+
+/* — l'ordinateur : les icônes du bureau — */
+.ed-bureau-icones {
+  position: absolute;
+  top: 4.5cqh;
+  left: 3.5cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 3.4cqh;
+}
+.ed-bureau-icone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1cqh;
+}
+.ed-ico {
+  width: 7cqh;
+  height: 7cqh;
+  border-radius: 1.2cqh;
+  box-shadow: inset 0 -1.6cqh 0 rgba(0, 0, 0, 0.16);
+}
+.ed-ico--dossier {
+  background: linear-gradient(180deg, #facc15, #f59e0b);
+}
+.ed-ico--corbeille {
+  background: linear-gradient(180deg, #cbd5e1, #94a3b8);
+  border-radius: 50%;
+}
+.ed-ico--image {
+  background: linear-gradient(180deg, #34d399, #059669);
+}
+/* l'étiquette sous chaque icône du bureau. */
+.ed-bureau-icone::after {
+  content: "";
+  width: 6cqh;
+  height: 0.8cqh;
+  border-radius: 0.4cqh;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+/* — l'ordinateur : la barre des tâches (vitrée, centrée en bas) — */
+.ed-barre-taches {
+  position: absolute;
+  bottom: 3cqh;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1.2cqw;
+  padding: 1cqh 1.5cqw;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.ed-tache {
+  border-radius: 1.4cqh;
+}
+/* le bouton Démarrer — quatre carrés. */
+.ed-tache--demarrer {
+  width: 3.8cqh;
+  height: 3.8cqh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5cqh;
+  padding: 0.9cqh;
+  background: rgba(255, 255, 255, 0.22);
+}
+.ed-demarre {
+  width: 100%;
+  height: 100%;
+  background: #7dd3fc;
+  border-radius: 0.3cqh;
+}
+/* la pastille de recherche. */
+.ed-tache--recherche {
+  width: 11cqw;
+  height: 3.8cqh;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+/* les applications épinglées. */
+.ed-tache--app {
+  width: 3.8cqh;
+  height: 3.8cqh;
+}
+.ed-tache--bleu {
+  background: linear-gradient(180deg, #60a5fa, #2563eb);
+}
+.ed-tache--vert {
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+}
+.ed-tache--orange {
+  background: linear-gradient(180deg, #fb923c, #ea580c);
+}
+.ed-tache--gris {
+  background: linear-gradient(180deg, #cbd5e1, #64748b);
+}
+/* l'horloge, à droite. */
+.ed-tache--horloge {
+  width: 7.5cqw;
+  height: 3.8cqh;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* — le téléphone : la barre d'état — */
+.ed-statut {
+  position: absolute;
+  top: 2.6cqh;
+  left: 5cqw;
+  right: 5cqw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: rgba(255, 255, 255, 0.92);
+}
+.ed-heure {
+  font-size: 2.8cqh;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  font-family: var(--font-inter), sans-serif;
+}
+.ed-signaux {
+  display: flex;
+  align-items: flex-end;
+  gap: 1cqh;
+}
+.ed-signaux span {
+  width: 1.5cqh;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 0.3cqh;
+}
+.ed-signaux span:nth-child(1) {
+  height: 1.7cqh;
+}
+.ed-signaux span:nth-child(2) {
+  height: 2.3cqh;
+}
+.ed-signaux span:nth-child(3) {
+  height: 2.9cqh;
+}
+/* la batterie — un contour. */
+.ed-batterie {
+  width: 3.4cqh !important;
+  height: 1.7cqh !important;
+  border-radius: 0.45cqh;
+  border: 0.5cqh solid rgba(255, 255, 255, 0.92);
+  background: transparent !important;
+}
+
+/* — le téléphone : la grille d'applications — */
+.ed-grille-apps {
+  position: absolute;
+  top: 9.5cqh;
+  left: 8cqw;
+  right: 8cqw;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3.6cqh 4.5cqw;
+}
+.ed-app {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 24%;
+  box-shadow:
+    inset 0 -18% 0 rgba(0, 0, 0, 0.16),
+    0 0.9cqh 1.8cqh rgba(0, 0, 0, 0.25);
+}
+.ed-app--1 {
+  background: linear-gradient(180deg, #60a5fa, #2563eb);
+}
+.ed-app--2 {
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+}
+.ed-app--3 {
+  background: linear-gradient(180deg, #fb923c, #ea580c);
+}
+.ed-app--4 {
+  background: linear-gradient(180deg, #f472b6, #db2777);
+}
+.ed-app--5 {
+  background: linear-gradient(180deg, #a78bfa, #7c3aed);
+}
+.ed-app--6 {
+  background: linear-gradient(180deg, #facc15, #f59e0b);
+}
+
+/* — le téléphone : les points de pages — */
+.ed-points-pages {
+  position: absolute;
+  bottom: 13cqh;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 1.4cqw;
+}
+.ed-point {
+  width: 1.2cqh;
+  height: 1.2cqh;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+}
+.ed-point--actif {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+/* — le téléphone : le dock (vitré) — */
+.ed-dock {
+  position: absolute;
+  bottom: 3.4cqh;
+  left: 7cqw;
+  right: 7cqw;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.8cqh 3.6cqw;
+  border-radius: 5cqh;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.ed-dock .ed-app {
+  width: 9.5cqh;
+  aspect-ratio: 1;
+}
+
+/* — le téléphone : le trait d'accueil — */
+.ed-trait-accueil {
+  position: absolute;
+  bottom: 1.3cqh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 34cqw;
+  height: 1.2cqh;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
 }
 
 /* ---------- Barre de défilement personnalisée ---------- */

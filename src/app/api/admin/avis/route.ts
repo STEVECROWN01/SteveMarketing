@@ -28,6 +28,13 @@ export const maxDuration = 30;
  * POST { action: "desapprouver", id } → l'avis est RETIRÉ du site
  * mais RESTE dans le back-office (section « Retirés ») — remis en
  * ligne à tout moment ;
+ * POST { action: "modifier", id, commentaire } → MODIFIE LE
+ * TÉMOIGNAGE (volet 59, demande de l'éditeur : « tous les
+ * témoignages qui sont dans l'espace d'avis clients dans le back
+ * office doivent être modifiables avec un icône […] cela nous
+ * permettra de corriger les fautes ») : le TEXTE du témoignage se
+ * corrige — l'avis garde son statut (en attente, publié ou retiré)
+ * et peut ensuite être publié, retiré, etc. normalement ;
  * POST { action: "supprimer", id } → SUPPRESSION DÉFINITIVE ET
  * IRRÉVERSIBLE : l'avis est retiré du classeur ENTIEREMENT — du
  * site public ET du back-office. La confirmation par modale est
@@ -88,8 +95,27 @@ export async function POST(req: NextRequest) {
   const action = typeof body?.action === "string" ? body.action : "";
   const id = typeof body?.id === "string" ? body.id : "";
 
-  if (!id || !["publier", "desapprouver", "supprimer"].includes(action)) {
+  if (!id || !["publier", "desapprouver", "supprimer", "modifier"].includes(action)) {
     return NextResponse.json({ ok: false, error: "Action inconnue." }, { status: 422 });
+  }
+
+  /* LA MODIFICATION DU TÉMOIGNAGE (volet 59) — valider le texte
+   * AVANT de toucher au classeur : un témoignage ne peut pas devenir
+   * vide. */
+  if (action === "modifier") {
+    const commentaire = typeof body?.commentaire === "string" ? body.commentaire.trim() : "";
+    if (commentaire.length < 3) {
+      return NextResponse.json(
+        { ok: false, error: "Le témoignage ne peut pas être vide (3 caractères au moins)." },
+        { status: 422 },
+      );
+    }
+    if (commentaire.length > 2000) {
+      return NextResponse.json(
+        { ok: false, error: "Le témoignage est trop long (2000 caractères au maximum)." },
+        { status: 422 },
+      );
+    }
   }
 
   try {
@@ -107,6 +133,16 @@ export async function POST(req: NextRequest) {
       const restants = avis.filter((a) => a.id !== id);
       await sauvegarderAvis(restants);
       return NextResponse.json({ ok: true, statut: "supprime", restants: restants.length });
+    }
+
+    /* LA CORRECTION DU TÉMOIGNAGE (volet 59) : SEUL le texte change —
+     * l'avis garde son statut (publié, en attente ou retiré) et toute
+     * la présentation (nom, note, e-mail, critères…) : la correction
+     * se voit sur le site en temps réel si l'avis est publié. */
+    if (action === "modifier") {
+      cible.commentaire = (body.commentaire as string).trim().slice(0, 2000);
+      await sauvegarderAvis(avis);
+      return NextResponse.json({ ok: true, statut: cible.statut, modifie: true });
     }
 
     cible.statut = action === "publier" ? "publie" : "desapprouve";

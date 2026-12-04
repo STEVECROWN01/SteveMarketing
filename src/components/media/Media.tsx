@@ -226,17 +226,14 @@ export function BrowserMockup({
             style={{ aspectRatio: `${width} / ${height}` }}
           />
         ) : (
-          /* L'ÉCRAN PAR DÉFAUT (volet 56) — un appareil SANS projet
-           * épinglé : le cadre du mockup reste, l'écran affiche le
-           * fond quadrillé discret du site (aucune capture). Mêmes
+          /* L'ÉCRAN PAR DÉFAUT (volet 59) — un appareil SANS projet
+           * épinglé affiche L'INTERFACE PAR DÉFAUT de son système
+           * (demande de l'éditeur : « ça doit être un affichage par
+           * défaut, par exemple de l'interface réelle de
+           * l'ordinateur… comme les images par défaut d'écran
+           * d'ordinateur ou d'écran de téléphone »). Mêmes
            * dimensions (aspect-ratio) : zéro saut de mise en page. */
-          <span
-            data-ecran-defaut="true"
-            role="img"
-            aria-label={alt}
-            className="mockup-ecran-defaut block w-full"
-            style={{ aspectRatio: `${width} / ${height}` }}
-          />
+          <EcranDefaut variante="bureau" alt={alt} width={width} height={height} />
         )}
       </span>
     </figure>
@@ -346,20 +343,117 @@ export function PhoneMockup({
             style={{ aspectRatio: `${width} / ${height}` }}
           />
         ) : (
-          /* L'ÉCRAN PAR DÉFAUT (volet 56) — l'appareil SANS projet
-           * épinglé : cadre et encoche restent, l'écran affiche le
-           * fond quadrillé discret (aucune capture). Mêmes
-           * dimensions : zéro saut de mise en page. */
-          <span
-            data-ecran-defaut="true"
-            role="img"
-            aria-label={alt}
-            className="mockup-ecran-defaut block w-full"
-            style={{ aspectRatio: `${width} / ${height}` }}
-          />
+          /* L'ÉCRAN PAR DÉFAUT (volet 59) — l'appareil SANS projet
+           * épinglé affiche L'ÉCRAN D'ACCUEIL PAR DÉFAUT d'un
+           * téléphone (barre d'état, grille d'applications, dock).
+           * Mêmes dimensions : zéro saut de mise en page. */
+          <EcranDefaut variante="mobile" alt={alt} width={width} height={height} />
         )}
       </span>
     </figure>
+  );
+}
+
+/** L'ÉCRAN PAR DÉFAUT DES MOCKUPS ÉPINGLÉS (volet 59, demande de
+ * l'éditeur : « lorsqu'il n'y a aucun projet configuré pour un de
+ * ces mockups… ça doit être un affichage par défaut, par exemple
+ * de l'interface réelle de l'ordinateur… comme les images par
+ * défaut d'écran d'ordinateur ou d'écran de téléphone ») :
+ * ORDINATEUR — le bureau d'usine (fond d'écran dégradé, icônes de
+ * bureau, barre des tâches vitrée) ; TÉLÉPHONE — l'écran
+ * d'accueil (barre d'état, grille d'applications, points de
+ * pages, dock, trait d'accueil). Tout est dessiné en CSS
+ * CONTENEUR (unités cqw/cqh — voir .mockup-ecran-defaut de
+ * globals.css) : l'interface suit la taille du mockup, du plus
+ * petit (hero) au plus grand (pages projets). */
+function EcranDefaut({
+  variante,
+  alt,
+  width,
+  height,
+}: {
+  variante: "bureau" | "mobile";
+  alt: string;
+  width: number;
+  height: number;
+}) {
+  return (
+    <span
+      data-ecran-defaut="true"
+      role="img"
+      aria-label={alt}
+      className={`mockup-ecran-defaut mockup-ecran-defaut--${variante} block w-full`}
+      style={{ aspectRatio: `${width} / ${height}` }}
+    >
+      {variante === "bureau" ? (
+        <>
+          {/* les icônes du bureau — en colonne, en haut à gauche. */}
+          <span className="ed-bureau-icones" aria-hidden="true">
+            <span className="ed-bureau-icone">
+              <span className="ed-ico ed-ico--dossier" />
+            </span>
+            <span className="ed-bureau-icone">
+              <span className="ed-ico ed-ico--corbeille" />
+            </span>
+            <span className="ed-bureau-icone">
+              <span className="ed-ico ed-ico--image" />
+            </span>
+          </span>
+          {/* la barre des tâches — centrée en bas, vitrée : démarrer,
+              recherche, applications épinglées, horloge. */}
+          <span className="ed-barre-taches" aria-hidden="true">
+            <span className="ed-tache ed-tache--demarrer">
+              <span className="ed-demarre" />
+              <span className="ed-demarre" />
+              <span className="ed-demarre" />
+              <span className="ed-demarre" />
+            </span>
+            <span className="ed-tache ed-tache--recherche" />
+            <span className="ed-tache ed-tache--app ed-tache--bleu" />
+            <span className="ed-tache ed-tache--app ed-tache--vert" />
+            <span className="ed-tache ed-tache--app ed-tache--orange" />
+            <span className="ed-tache ed-tache--app ed-tache--gris" />
+            <span className="ed-tache ed-tache--horloge" />
+          </span>
+        </>
+      ) : (
+        <>
+          {/* la barre d'état — heure à gauche, réseau et batterie à
+              droite. */}
+          <span className="ed-statut" aria-hidden="true">
+            <span className="ed-heure">9:41</span>
+            <span className="ed-signaux">
+              <span />
+              <span />
+              <span />
+              <span className="ed-batterie" />
+            </span>
+          </span>
+          {/* la grille d'applications — quatre colonnes, couleurs
+              d'usine. */}
+          <span className="ed-grille-apps" aria-hidden="true">
+            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => (
+              <span key={i} className={`ed-app ed-app--${(i % 6) + 1}`} />
+            ))}
+          </span>
+          {/* les points de pages. */}
+          <span className="ed-points-pages" aria-hidden="true">
+            <span className="ed-point ed-point--actif" />
+            <span className="ed-point" />
+            <span className="ed-point" />
+          </span>
+          {/* le dock — quatre applications, vitré. */}
+          <span className="ed-dock" aria-hidden="true">
+            <span className="ed-app ed-app--1" />
+            <span className="ed-app ed-app--4" />
+            <span className="ed-app ed-app--2" />
+            <span className="ed-app ed-app--5" />
+          </span>
+          {/* le trait d'accueil. */}
+          <span className="ed-trait-accueil" aria-hidden="true" />
+        </>
+      )}
+    </span>
   );
 }
 

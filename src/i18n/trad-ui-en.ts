@@ -511,7 +511,7 @@ export const TRAD_UI: Record<string, string> = {
 /* ----- AVIS CLIENTS & PREUVE SOCIALE (section témoignages, page
    « Laisser un avis », hero) ----- */
   "Ils ont travaillé avec moi": "They worked with me",
-  "Ce que mes clients disent": "What my clients say",
+  "Ce que disent mes clients": "What my clients say",
   "clients": "clients",
   "Vous avez travaillé avec moi ? Laissez votre avis": "You've worked with me? Leave your review",
   "Vous avez travaillé avec moi ?": "You've worked with me?",

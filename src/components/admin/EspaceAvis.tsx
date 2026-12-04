@@ -9,6 +9,7 @@ import {
   Loader2,
   Mail,
   MessageSquareQuote,
+  Pencil,
   RefreshCw,
   Star,
   Trash2,
@@ -20,7 +21,9 @@ import {
   LigneMenu,
   MenuIcone,
   ModaleConfirmation,
+  ModaleContenu,
   Pastille,
+  styleInput,
 } from "./elements";
 import type { AvisClient, StatutAvis } from "@/lib/avis/types";
 
@@ -282,6 +285,20 @@ export function EspaceAvis({
   const [suppression, setSuppression] = useState<AvisClient | null>(null);
   const [suppressionEnCours, setSuppressionEnCours] = useState(false);
 
+  /* LA MODIFICATION DU TÉMOIGNAGE (volet 59, demande de l'éditeur :
+   * « tous les témoignages qui sont dans l'espace d'avis clients
+   * dans le back office doivent être modifiables avec un icône […]
+   * si un client a envoyé un avis mais le témoignage est rempli de
+   * fautes, on pourra corriger et sauvegarder. Et lorsqu'on
+   * sauvegarde, ça va sauvegarder et ensuite on pourra publier,
+   * etc. ») : TOUT avis — en attente, publié ou retiré — porte un
+   * BOUTON ICÔNE CRAYON qui ouvre le modal de correction (texte du
+   * témoignage, boutons Sauvegarder / Annuler, croix de fermeture
+   * dans l'angle supérieur droit). */
+  const [edition, setEdition] = useState<AvisClient | null>(null);
+  const [editionTexte, setEditionTexte] = useState("");
+  const [editionEnCours, setEditionEnCours] = useState(false);
+
   const charger = useCallback(
     async (silencieux = false) => {
       if (!silencieux) setChargement(true);
@@ -362,6 +379,53 @@ export function EspaceAvis({
       setSuppression(null);
     } finally {
       setSuppressionEnCours(false);
+    }
+  }
+
+  /** OUVRE L'ÉDITION (bouton crayon d'une carte) — le texte actuel
+   * du témoignage se charge dans le champ, prêt à être corrigé. */
+  function ouvrirEdition(a: AvisClient) {
+    setEditionTexte(a.commentaire);
+    setEdition(a);
+  }
+
+  /** LA CORRECTION SAUVEGARDÉE (volet 59) : le texte du témoignage
+   * s'enregistre — l'avis garde son statut (publié, en attente ou
+   * retiré), puis on peut continuer à le publier, le retirer, etc.
+   * normalement. */
+  async function sauvegarderEdition() {
+    if (!edition || editionEnCours) return;
+    const texte = editionTexte.trim();
+    if (texte.length < 3) {
+      toast({ title: "Le témoignage ne peut pas être vide", variant: "destructive" });
+      return;
+    }
+    setEditionEnCours(true);
+    try {
+      const res = await fetch("/api/admin/avis", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "modifier", id: edition.id, commentaire: texte }),
+      });
+      if (res.status === 401) {
+        sessionExpiree();
+        return;
+      }
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !data?.ok) {
+        toast({ title: "Modification impossible", description: data?.error ?? "Réessayez dans un instant.", variant: "destructive" });
+        return;
+      }
+      toast({
+        title: "Témoignage modifié",
+        description: "La correction est enregistrée — elle se voit sur le site si l'avis est publié.",
+      });
+      setEdition(null);
+      await charger(true);
+    } catch {
+      toast({ title: "Modification indisponible", description: "Le serveur n'a pas répondu.", variant: "destructive" });
+    } finally {
+      setEditionEnCours(false);
     }
   }
 
@@ -563,10 +627,19 @@ export function EspaceAvis({
                             </div>
                           </div>
                           {/* LE BADGE ET LES ACTIONS — chaque avis peut
-                              être retiré ou supprimé ; un avis non
-                              publié peut être remis en ligne. */}
+                              être MODIFIÉ (volet 59), retiré ou
+                              supprimé ; un avis non publié peut être
+                              remis en ligne. */}
                           <div className="flex shrink-0 flex-wrap items-center gap-2">
                             <Pastille ton={affichage.ton}>{affichage.badge}</Pastille>
+                            {/* LE BOUTON ICÔNE DE MODIFICATION (volet
+                                59) — présent sur TOUS les témoignages,
+                                en attente, publiés ou retirés : il
+                                ouvre le modal de correction du
+                                témoignage. */}
+                            <BoutonIcone titre="Modifier le témoignage" onClick={() => ouvrirEdition(a)} disabled={actionEnCours === a.id}>
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
+                            </BoutonIcone>
                             {a.statut !== "publie" ? (
                               <BoutonIcone
                                 titre={a.statut === "desapprouve" ? "Remettre en ligne" : "Approuver (publier sur le site)"}
@@ -624,6 +697,60 @@ export function EspaceAvis({
           ))}
         </>
       )}
+
+      {/* LE MODAL DE MODIFICATION DU TÉMOIGNAGE (volet 59, demande
+          de l'éditeur : « le modal qui va s'ouvrir quand on clique
+          sur le bouton de modification du témoignage, et dans ce
+          modal on va pouvoir corriger et on va pouvoir modifier le
+          témoignage et cliquer sur le bouton sauvegarder ou sur le
+          bouton annuler, c'est tout. Avec bien sûr une croix de
+          fermeture dans l'angle supérieur droit du modal ») — SEUL le
+          TEXTE du témoignage s'y corrige (corriger les fautes) ; le
+          reste de la présentation (nom, note, e-mail, critères)
+          reste celui du dépôt. */}
+      <ModaleContenu
+        ouvert={edition !== null}
+        titre="Modifier le témoignage"
+        sousTitre={edition ? `${edition.nom}${edition.entreprise ? ` — ${edition.entreprise}` : ""}` : undefined}
+        onClose={() => setEdition(null)}
+        large="max-w-xl"
+        pied={
+          <>
+            <BoutonAction variant="secondaire" onClick={() => setEdition(null)} disabled={editionEnCours}>
+              Annuler
+            </BoutonAction>
+            <BoutonAction
+              variant="principal"
+              onClick={() => void sauvegarderEdition()}
+              disabled={editionEnCours || editionTexte.trim().length < 3}
+            >
+              {editionEnCours ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              Sauvegarder
+            </BoutonAction>
+          </>
+        }
+      >
+        {edition ? (
+          <div>
+            <p className="mb-2 text-[13px] leading-relaxed text-[#c8c8c8]">
+              Corrigez le texte du témoignage — les fautes d&apos;orthographe, la ponctuation, les
+              tournures. Le reste de l&apos;avis (nom, note, e-mail, évaluations) reste celui du dépôt,
+              et l&apos;avis conserve son statut : il pourra ensuite être publié, retiré, etc.
+              normalement.
+            </p>
+            <textarea
+              value={editionTexte}
+              onChange={(e) => setEditionTexte(e.target.value)}
+              data-avis-edition={edition.id}
+              aria-label="Texte du témoignage"
+              className={`${styleInput} min-h-[180px] resize-y leading-relaxed`}
+              maxLength={2000}
+              placeholder="Le témoignage corrigé…"
+            />
+            <p className="mt-1.5 text-right text-[11px] text-[#c8c8c8]/60">{editionTexte.trim().length}/2000</p>
+          </div>
+        ) : null}
+      </ModaleContenu>
 
       {/* LA SUPPRESSION DÉFINITIVE — MODALE DE CONFIRMATION qui
           prévient : DÉFINITIVE et IRRÉVERSIBLE, du site ET du

@@ -43,10 +43,12 @@ export const TRAD_SITE: Record<string, string> = {
   "Génèrent des Ventes.": "That Drive Sales.",
   /* HERO.h1Bold — segment en gras ; sous-chaîne de la traduction de h1. */
   "qui Génèrent des Ventes.": "That Drive Sales.",
-  /* HERO.text — contient la traduction de textBold (1re phrase), et les
-     traductions de textBoldSpans (« clean code », « remarkably fast
-     turnaround ») comme sous-chaînes exactes, pour le gras inline. */
-  "Votre activité mérite un site web qui travaille pour vous. Attirez les bons clients, valorisez bien vos services et transformez vos visiteurs en clients grâce à un site web professionnel conçu avec du code pur dans un délai très court.": "Your business deserves a website that works for you. Attract the right clients, showcase your services at their true value, and turn your visitors into customers with a professional website built with clean code and a remarkably fast turnaround.",
+  /* HERO.text — contient la traduction de textBold (segment
+     d'accroche), et les traductions de textBoldSpans (« clean code »,
+     « remarkably fast turnaround ») comme sous-chaînes exactes,
+     pour le gras inline. Volet 59 : description recomposée. */
+  "Valorisez bien vos services, attirez du trafic qualifié et transformez vos visiteurs en clients grâce à un site web professionnel conçu avec du code pur dans un délai très court.": "Showcase your services at their true value, attract qualified traffic, and turn your visitors into customers with a professional website built with clean code and a remarkably fast turnaround.",
+  "Valorisez bien vos services, attirez du trafic qualifié et transformez vos visiteurs en clients": "Showcase your services at their true value, attract qualified traffic, and turn your visitors into customers",
   "Votre activité mérite un site web qui travaille pour vous.": "Your business deserves a website that works for you.",
   "code pur": "clean code",
   "délai très court": "remarkably fast turnaround",
@@ -124,7 +126,7 @@ export const TRAD_SITE: Record<string, string> = {
   "Construire un parcours qui facilite les prises de contact, les réservations et les demandes commerciales.": "Building a journey that makes contacting you, booking, and business inquiries easy.",
 
   /* ==================== RÉSUMÉ 3 CARTES (SERVICES_SUMMARY) ==================== */
-  "DES SOLUTIONS ADAPTÉES À VOS OBJECTIFS": "SOLUTIONS TAILORED TO YOUR GOALS",
+  "Création et refonte de site web": "Website creation & redesign",
   "Le bon site web pour le bon objectif commercial.": "The right website for the right business goal.",
   "Site Web Professionnel": "Professional Website",
   "Présentez votre entreprise, vos services et votre identité avec une véritable présence professionnelle sur Internet.": "Present your company, your services, and your identity with a genuine professional presence on the Internet.",

@@ -29,8 +29,22 @@ export function TransformationSection() {
     >
       <div className="container-site">
         <div className="grid items-center gap-14 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16 xl:gap-24">
+          {/* VOLET 59 — LE TEXTE D'ABORD dans le flux (demande de
+              l'éditeur : sur mobile et les écrans sans deux colonnes,
+              l'image doit venir EN DESSOUS du nom de la section
+              « ET SI VOTRE SITE DEVENAIT UN VÉRITABLE ATOUT ? »,
+              jamais avant) — sur bureau le texte reste à GAUCHE
+              (première colonne) et le visuel à DROITE : la
+              disposition desktop ne change pas. */}
+          <div>
+            <SectionHeading eyebrow={TRANSFORMATION.eyebrow} title={TRANSFORMATION.title} tone="dark" />
+            <Reveal direction="up" delay={0.15}>
+              <RichText text={TRANSFORMATION.text} className="text-body mt-6 max-w-xl on-dark-muted" />
+            </Reveal>
+          </div>
+
           {/* Visuel */}
-          <div className="relative mx-auto w-full max-w-md lg:max-w-none lg:order-2">
+          <div className="relative mx-auto w-full max-w-md lg:max-w-none">
             <div
               aria-hidden="true"
               className="absolute -inset-3 -rotate-[2.5deg] rounded-[2rem] bg-[#e4e4e4] opacity-[0.12]"
@@ -43,14 +57,6 @@ export function TransformationSection() {
                 height={853}
                 className="relative rounded-2xl border border-[#e4e4e4]/12 shadow-[0_30px_70px_-30px_rgba(0,0,0,0.7)]"
               />
-            </Reveal>
-          </div>
-
-          {/* Texte */}
-          <div className="lg:order-1">
-            <SectionHeading eyebrow={TRANSFORMATION.eyebrow} title={TRANSFORMATION.title} tone="dark" />
-            <Reveal direction="up" delay={0.15}>
-              <RichText text={TRANSFORMATION.text} className="text-body mt-6 max-w-xl on-dark-muted" />
             </Reveal>
           </div>
         </div>

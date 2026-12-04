@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ExternalLink,
   Image as ImageIcon,
+  ImagePlus,
   Loader2,
   Pencil,
   Pin,
@@ -18,13 +19,14 @@ import {
   Search,
   Eye,
   EyeOff,
+  X,
 } from "lucide-react";
 import { AnneauProgression, BoutonAction, BoutonIcone, Carte, Champ, ModaleConfirmation, ModaleContenu, Pastille, styleInput, TitreSection } from "./elements";
 import type { ProjetAdmin, ImageProjet } from "@/lib/portfolio/types";
 /* l'espace portfolio ne doit JAMAIS être
    vide : les projets STATIQUES du site (ceux en ligne actuellement)
    sont TOUJOURS listés — en plus des projets administrés ici. */
-import { PROJECTS as PROJETS_SITE } from "@/lib/site";
+import { PROJECTS as PROJETS_SITE, ASSETS } from "@/lib/site";
 import { useRouter } from "@/components/router-context";
 
 /**
@@ -91,6 +93,42 @@ function formatDateCourte(iso: string): string {
     return new Date(iso).toLocaleDateString("fr-FR", { dateStyle: "medium" });
   } catch {
     return iso?.slice(0, 10) ?? "";
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* VOLET 59 — LA SYNTHÈSE : LES IMAGES DU HERO (le portrait de       */
+/* l'éditeur, version ordinateur + version mobile).                  */
+/* ------------------------------------------------------------------ */
+
+/** Un emplacement d'image du hero dans le modal Synthèse : l'URL
+ * qui s'affiche (data URL personnalisée OU chemin de l'image
+ * d'origine du site) et si une image PERSONNALISÉE est en place
+ * (l'enregistrement écrit la data URL, ou null pour rendre
+ * l'image d'origine). */
+type SlotImageHero = { url: string | null; personnalisee: boolean };
+
+/** Compresse l'image choisie pour le hero (volet 59) : le plus long
+ * côté est borné à 1600 px — le portrait d'origine du site fait
+ * 1672 px de large, la qualité visuelle du hero est préservée — en
+ * JPEG 0,85 (~150-350 Ko), le FORMAT (vertical ou horizontal) de
+ * l'image choisie est respecté tel quel. */
+async function compresserImageHero(fichier: File): Promise<string | null> {
+  if (!fichier.type.startsWith("image/")) return null;
+  try {
+    const bitmap = await createImageBitmap(fichier);
+    const COTE_MAX = 1600;
+    const echelle = Math.min(1, COTE_MAX / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * echelle));
+    canvas.height = Math.max(1, Math.round(bitmap.height * echelle));
+    const contexte = canvas.getContext("2d");
+    if (!contexte) return null;
+    contexte.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return canvas.toDataURL("image/jpeg", 0.85);
+  } catch {
+    return null;
   }
 }
 
@@ -757,6 +795,128 @@ export function GestionPortfolio({
   const [suppression, setSuppression] = useState<ProjetAdmin | null>(null);
   const [suppressionSite, setSuppressionSite] = useState<ProjetStatique | null>(null);
   const [depublication, setDepublication] = useState<ProjetAdmin | null>(null);
+
+  /* ------------------ VOLET 59 — LA SYNTHÈSE : LES IMAGES DU HERO
+   * (demande de l'éditeur : « entre le bouton ajouter un projet et le
+   * bouton actualiser, je veux qu'il y ait un bouton synthèse […]
+   * c'est dans ce modal qu'on pourra configurer mon image qui est
+   * dans le hero du site, l'image version mobile et l'image version
+   * desktop »). Les images ACTUELLES (personnalisées ou d'origine)
+   * s'affichent à leur place à l'ouverture ; chacune s'ouvre en
+   * APERÇU plein écran (comme les documents commerciaux), le survol
+   * propose « Changer l'image » (ou « Ajouter une image » si vide) ;
+   * l'enregistrement met à jour le hero du site AUTOMATIQUEMENT
+   * (sondage temps réel, comme les mockups épinglés). */
+  const [syntheseOuverte, setSyntheseOuverte] = useState(false);
+  const [syntheseChargement, setSyntheseChargement] = useState(true);
+  const [syntheseDesktop, setSyntheseDesktop] = useState<SlotImageHero>({
+    url: ASSETS.portrait,
+    personnalisee: false,
+  });
+  const [syntheseMobile, setSyntheseMobile] = useState<SlotImageHero>({
+    url: ASSETS.portraitLong,
+    personnalisee: false,
+  });
+  const [syntheseEnregistrement, setSyntheseEnregistrement] = useState(false);
+  /* l'APERÇU PLEIN ÉCRAN d'une image du hero (data URL ou chemin
+   * d'origine) — comme l'aperçu des documents commerciaux. */
+  const [apercuImageHero, setApercuImageHero] = useState<{ titre: string; url: string } | null>(null);
+
+  /** OUVRE LA SYNTHÈSE — les images ACTUELLES du hero se chargent à
+   * leur place : la version personnalisée enregistrée, sinon l'image
+   * d'origine du site (demande de l'éditeur : « lorsque je vais ouvrir
+   * le modal, je dois voir ces images à leur place dans ce modal »). */
+  async function ouvrirSynthese() {
+    setSyntheseOuverte(true);
+    setSyntheseChargement(true);
+    try {
+      const res = await fetch("/api/hero-images", { cache: "no-store" });
+      const data = (await res.json().catch(() => null)) as {
+        images?: { desktop?: string | null; mobile?: string | null } | null;
+      } | null;
+      const images = data?.images ?? null;
+      setSyntheseDesktop({
+        url: images?.desktop || ASSETS.portrait,
+        personnalisee: Boolean(images?.desktop),
+      });
+      setSyntheseMobile({
+        url: images?.mobile || ASSETS.portraitLong,
+        personnalisee: Boolean(images?.mobile),
+      });
+    } catch {
+      /* silencieux : les images d'origine prennent la place. */
+    } finally {
+      setSyntheseChargement(false);
+    }
+  }
+
+  /** L'IMAGE CHOISIE pour un emplacement — compressée par le
+   * navigateur, affichée aussitôt dans l'emplacement (l'aperçu du
+   * hero suivra après l'enregistrement). */
+  async function changerImageHero(
+    cle: "desktop" | "mobile",
+    fichier: File | undefined,
+  ) {
+    if (!fichier) return;
+    const url = await compresserImageHero(fichier);
+    if (!url) {
+      toast({
+        title: "Image illisible",
+        description: "Choisissez un fichier image (JPEG, PNG ou WebP).",
+        variant: "destructive",
+      });
+      return;
+    }
+    const maj = { url, personnalisee: true };
+    if (cle === "desktop") setSyntheseDesktop(maj);
+    else setSyntheseMobile(maj);
+  }
+
+  /** L'ENREGISTREMENT DE LA SYNTHÈSE : les images personnalisées
+   * s'écrivent dans le stockage (un emplacement sans image
+   * personnalisée rend l'image d'ORIGINE au hero) — le hero du site
+   * suit AUTOMATIQUEMENT, sans rechargement. */
+  async function enregistrerSynthese() {
+    if (syntheseEnregistrement) return;
+    setSyntheseEnregistrement(true);
+    try {
+      const res = await fetch("/api/admin/hero-images", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "enregistrer",
+          desktop: syntheseDesktop.personnalisee ? syntheseDesktop.url : null,
+          mobile: syntheseMobile.personnalisee ? syntheseMobile.url : null,
+        }),
+      });
+      if (res.status === 401) {
+        sessionExpiree();
+        return;
+      }
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !data?.ok) {
+        toast({
+          title: "Enregistrement impossible",
+          description: data?.error ?? "Réessayez dans un instant.",
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: "Visuel du hero enregistré",
+        description: "Le hero du site suit automatiquement — sans rechargement.",
+      });
+      setSyntheseOuverte(false);
+    } catch {
+      toast({
+        title: "Enregistrement indisponible",
+        description: "Le serveur n'a pas répondu.",
+        variant: "destructive",
+      });
+    } finally {
+      setSyntheseEnregistrement(false);
+    }
+  }
   const [depublicationSite, setDepublicationSite] = useState<ProjetStatique | null>(null);
   /* L'ÉPINGLAGE DANS LE HERO (volet 56 — LE MODÈLE INDÉPENDANT PAR
    * APPAREIL) : le réglage des DEUX mockups de l'accueil, chaque
@@ -1292,11 +1452,13 @@ export function GestionPortfolio({
             nbBrouillons={brouillonsCount}
           />
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <BoutonAction onClick={charger} disabled={chargement} titre="Actualiser la liste">
-            <RefreshCw className={`h-4 w-4 ${chargement ? "animate-spin" : ""}`} aria-hidden="true" />
-            Actualiser
-          </BoutonAction>
+        {/* VOLET 59 — L'ORGANISATION DES BOUTONS (demande de
+            l'éditeur) : « Ajouter un projet » À GAUCHE, le bouton
+            SYNTHÈSE au milieu (bouton ICÔNE, comme un bouton d'ajout
+            de photo de profil — sans texte, même hauteur que les
+            deux autres), « Actualiser » EN DERNIÈRE POSITION, SANS
+            TEXTE (juste l'icône). */}
+        <div className="flex flex-wrap items-center gap-2">
           <BoutonAction
             variant="principal"
             onClick={() => setEnCreation(true)}
@@ -1306,6 +1468,19 @@ export function GestionPortfolio({
             <Plus className="h-4 w-4" aria-hidden="true" />
             Ajouter un projet
           </BoutonAction>
+          {/* LE BOUTON SYNTHÈSE (volet 59) — configure les images du
+              hero du site (version ordinateur + version mobile). */}
+          <BoutonIcone
+            grand
+            titre="Synthèse — le visuel du hero"
+            onClick={() => void ouvrirSynthese()}
+            disabled={!stockageConfigure}
+          >
+            <ImagePlus className="h-4 w-4" aria-hidden="true" />
+          </BoutonIcone>
+          <BoutonIcone grand titre="Actualiser la liste" onClick={charger} disabled={chargement}>
+            <RefreshCw className={`h-4 w-4 ${chargement ? "animate-spin" : ""}`} aria-hidden="true" />
+          </BoutonIcone>
         </div>
       </div>
 
@@ -1819,6 +1994,254 @@ export function GestionPortfolio({
         onAnnuler={() => setDepublicationSite(null)}
         onConfirmer={() => void confirmerDepublicationSite()}
       />
+
+      {/* ---------- VOLET 59 : LE MODAL SYNTHÈSE — LES IMAGES DU HERO
+          (demande de l'éditeur : « ce bouton lorsqu'on clique ça
+          ouvre un modal. C'est dans ce modal qu'on pourra configurer
+          les images et qu'on pourra configurer mon image qui est dans
+          le hero du site — l'image version mobile et l'image version
+          desktop, c'est-à-dire format vertical et format horizontal.
+          Les images actuelles… je dois voir ces images à leur place
+          dans ce modal. Et quand on clique sur l'image, on pourra
+          voir l'image en aperçu à l'écran comme l'aperçu des
+          documents commerciaux. Et après on peut changer : quand on
+          survole l'image, ça va afficher changer l'image — quand il
+          n'y a pas d'image, ça va afficher ajouter une image »). */}
+      <ModaleContenu
+        ouvert={syntheseOuverte}
+        titre="Synthèse — le visuel du hero"
+        sousTitre="Votre image dans le hero du site : la version ordinateur et la version mobile"
+        onClose={() => setSyntheseOuverte(false)}
+        large="max-w-3xl"
+        pied={
+          <>
+            <BoutonAction variant="secondaire" onClick={() => setSyntheseOuverte(false)} disabled={syntheseEnregistrement}>
+              Annuler
+            </BoutonAction>
+            <BoutonAction variant="principal" onClick={() => void enregistrerSynthese()} disabled={syntheseEnregistrement || syntheseChargement}>
+              {syntheseEnregistrement ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              Enregistrer
+            </BoutonAction>
+          </>
+        }
+      >
+        {syntheseChargement ? (
+          <div className="flex items-center justify-center gap-3 px-6 py-16">
+            <Loader2 className="h-5 w-5 animate-spin text-[#e4e4e4]" aria-hidden="true" />
+            <p className="text-sm text-[#c8c8c8]">Lecture des images actuelles du hero…</p>
+          </div>
+        ) : (
+          <div className="grid gap-6 sm:grid-cols-2">
+            {/* LA VERSION MOBILE — format horizontal (téléphone et
+                tablette). */}
+            <SlotImageHero
+              cle="mobile"
+              libelle="Version mobile"
+              precision="Téléphone et tablette — format horizontal"
+              slot={syntheseMobile}
+              onChanger={(f) => void changerImageHero("mobile", f)}
+              onApercu={() =>
+                setApercuImageHero({ titre: "Version mobile", url: syntheseMobile.url ?? "" })
+              }
+            />
+            {/* LA VERSION ORDINATEUR — format vertical (grands
+                écrans). */}
+            <SlotImageHero
+              cle="desktop"
+              libelle="Version ordinateur"
+              precision="Grands écrans — format vertical"
+              slot={syntheseDesktop}
+              onChanger={(f) => void changerImageHero("desktop", f)}
+              onApercu={() =>
+                setApercuImageHero({ titre: "Version ordinateur", url: syntheseDesktop.url ?? "" })
+              }
+            />
+            <p className="text-xs leading-relaxed text-[#c8c8c8]/70 sm:col-span-2">
+              Enregistrez et le hero du site se met à jour automatiquement, sans rechargement —
+              comme les mockups épinglés. Un emplacement laissé à son image d&apos;origine
+              conserve celle-ci.
+            </p>
+          </div>
+        )}
+      </ModaleContenu>
+
+      {/* ---------- VOLET 59 : L'APERÇU PLEIN ÉCRAN D'UNE IMAGE DU
+          HERO (comme l'aperçu des documents commerciaux : tout
+          l'écran, croix de fermeture, Échap). ---------- */}
+      {apercuImageHero ? (
+        <ApercuImageHeroPleinEcran
+          titre={apercuImageHero.titre}
+          url={apercuImageHero.url}
+          onFermer={() => setApercuImageHero(null)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** UN EMPLACEMENT D'IMAGE DU HERO DANS LE MODAL SYNTHÈSE (volet 59)
+ * : l'image ACTUELLE à sa place — cliquer l'image l'ouvre en APERÇU
+ * PLEIN ÉCRAN (comme les documents commerciaux) ; le survol révèle
+ * « Changer l'image » (ou « Ajouter une image » si l'emplacement est
+ * vide) qui ouvre le téléversement. */
+function SlotImageHero({
+  cle,
+  libelle,
+  precision,
+  slot,
+  onChanger,
+  onApercu,
+}: {
+  cle: "desktop" | "mobile";
+  libelle: string;
+  precision: string;
+  slot: SlotImageHero;
+  onChanger: (fichier: File | undefined) => void;
+  onApercu: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  return (
+    <div data-hero-slot={cle}>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#c8c8c8]/70">{libelle}</p>
+      <p className="mt-0.5 text-xs text-[#c8c8c8]/60">{precision}</p>
+      {/* L'IMAGE — cliquer ouvre l'APERÇU plein écran ; le survol
+          révèle le bouton « Changer l'image » (ou « Ajouter une
+          image » si vide). */}
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label={slot.url ? `Apercevoir la ${libelle.toLowerCase()}` : `Ajouter une image — ${libelle.toLowerCase()}`}
+        onClick={() => {
+          if (slot.url) onApercu();
+          else inputRef.current?.click();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            if (slot.url) onApercu();
+            else inputRef.current?.click();
+          }
+        }}
+        className={`group relative mt-2.5 cursor-zoom-in overflow-hidden rounded-xl border border-[#e4e4e4]/15 bg-[#141414] transition-colors hover:border-[#e4e4e4]/35 ${
+          cle === "desktop" ? "aspect-[3/4]" : "aspect-[16/10]"
+        }`}
+      >
+        {slot.url ? (
+          <>
+            <img
+              src={slot.url}
+              alt={`${libelle} du hero`}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            {/* LE SURVOL : la barre « Changer l'image » EN BAS de
+                l'emplacement (volet 59) — elle ne couvre pas
+                l'image : cliquer l'image elle-même ouvre toujours
+                l'APERÇU plein écran, cliquer la barre téléverse. */}
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center bg-gradient-to-t from-[#0f0f0f]/95 via-[#0f0f0f]/75 to-transparent px-3 pb-2.5 pt-10 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+              <span
+                role="button"
+                tabIndex={0}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  inputRef.current?.click();
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    inputRef.current?.click();
+                  }
+                }}
+                className="pointer-events-auto inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-[#e4e4e4] bg-white px-5 py-2 text-sm font-medium text-[#1c1c1c] transition-colors hover:bg-[#e4e4e4]"
+              >
+                <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                Changer l'image
+              </span>
+            </span>
+          </>
+        ) : (
+          /* EMPLACEMENT VIDE : « Ajouter une image » (volet 59). */
+          <span className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-[#c8c8c8]">
+            <ImagePlus className="h-8 w-8 text-[#c8c8c8]/60" aria-hidden="true" />
+            <span className="text-sm">Ajouter une image</span>
+          </span>
+        )}
+      </div>
+      {/* Le téléversement (caché) — le même emplacement, la nouvelle
+          image s'y affiche aussitôt. */}
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        aria-label={`Choisir une image — ${libelle}`}
+        onChange={(e) => {
+          onChanger(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+    </div>
+  );
+}
+
+/** L'APERÇU PLEIN ÉCRAN D'UNE IMAGE DU HERO (volet 59) — le même
+ * panneau que l'aperçu des documents commerciaux : tout l'écran, la
+ * croix de fermeture en tête, Échap referme, l'image entière
+ * centrée. */
+function ApercuImageHeroPleinEcran({
+  titre,
+  url,
+  onFermer,
+}: {
+  titre: string;
+  url: string;
+  onFermer: () => void;
+}) {
+  useEffect(() => {
+    const surTouche = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onFermer();
+      }
+    };
+    window.addEventListener("keydown", surTouche);
+    const precedent = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", surTouche);
+      document.body.style.overflow = precedent;
+    };
+  }, [onFermer]);
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex flex-col bg-[#0f0f0f]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Aperçu plein écran — ${titre}`}
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-[#e4e4e4]/10 bg-[#1c1c1c] px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold tracking-[0.22em] text-[#c8c8c8] uppercase">Aperçu</p>
+          <p className="truncate font-display text-sm font-semibold text-white">{titre} — image du hero</p>
+        </div>
+        <button
+          type="button"
+          onClick={onFermer}
+          aria-label="Fermer l'aperçu"
+          title="Fermer l'aperçu (Échap)"
+          autoFocus
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e4e4e4]/25 bg-[#232323] text-white transition-colors hover:border-[#e4e4e4] hover:bg-[#e4e4e4] hover:text-[#1c1c1c]"
+        >
+          <X className="h-4.5 w-4.5" aria-hidden="true" />
+        </button>
+      </div>
+      <div className="flex flex-1 items-center justify-center overflow-auto p-4 sm:p-8">
+        <img
+          src={url}
+          alt={`${titre} — image du hero, aperçu plein écran`}
+          className="max-h-full max-w-full rounded-lg object-contain shadow-[0_24px_90px_rgba(0,0,0,0.55)]"
+        />
+      </div>
     </div>
   );
 }

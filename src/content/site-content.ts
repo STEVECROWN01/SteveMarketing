@@ -47,10 +47,15 @@ export const HERO = {
   /** Partie du titre en gras (700) — le reste reste en graisse normale. */
   h1Bold: "qui Génèrent des Ventes.",
   text:
-    "Votre activité mérite un site web qui travaille pour vous. Attirez les bons clients, valorisez bien vos services et transformez vos visiteurs en clients grâce à un site web professionnel conçu avec du code pur dans un délai très court.",
-  /** Première phrase de la description — affichée en gras (demande de
-   * l'éditeur). */
-  textBold: "Votre activité mérite un site web qui travaille pour vous.",
+    "Valorisez bien vos services, attirez du trafic qualifié et transformez vos visiteurs en clients grâce à un site web professionnel conçu avec du code pur dans un délai très court.",
+  /** Premier segment de la description — affiché en gras (demande de
+   * l'éditeur). Volet 59 : la description recomposée (« Valorisez bien
+   * vos services, attirez du trafic qualifié et transformez vos
+   * visiteurs en clients grâce à… ») garde la même hiérarchie visuelle
+   * qu'avant — le SEGMENT D'ACCROCHE en gras (les trois bénéfices :
+   * valoriser, attirer, transformer), puis le « comment » en graisse
+   * normale. */
+  textBold: "Valorisez bien vos services, attirez du trafic qualifié et transformez vos visiteurs en clients",
   /** Segments supplémentaires en gras DANS la suite de la description
    * : « code pur » (la méthode de
    * fabrication) et « délai très court » (la rapidité de livraison) —
@@ -217,14 +222,18 @@ export const ABOUT_APPROACH = {
   ],
 } as const;
 
-/* Résumé « trois cartes » de la section DES SOLUTIONS ADAPTÉES À VOS
-   OBJECTIFS (page d'accueil) — la page Services conserve le détail
-   complet des six offres. Titre porteur des mots-clés de recherche
-   (SEO : « création de site web » / « refonte de site web », les
-   deux intentions principales des clients). */
+/* Résumé « trois cartes » de la section services de l'accueil — la
+   page Méthode conserve les mêmes cartes. Volet 59 : le NOM DE LA
+   SECTION devient « Création et refonte de site web » (demande de
+   l'éditeur : « corrige le nom de la section en “Création et
+   refonte de site web” au lieu de “DES SOLUTIONS ADAPTÉES À VOS
+   OBJECTIFS” ») et le TITRE devient « Votre activité mérite un site
+   web qui travaille pour vous. » — la classe .text-eyebrow affiche
+   le nom en MAJUSCULES (text-transform: uppercase), la casse
+   stockée suit la demande de l'éditeur. */
 export const SERVICES_SUMMARY = {
-  eyebrow: "DES SOLUTIONS ADAPTÉES À VOS OBJECTIFS",
-  title: "Création et refonte de site web : le bon site pour le bon objectif commercial.",
+  eyebrow: "Création et refonte de site web",
+  title: "Votre activité mérite un site web qui travaille pour vous.",
   items: [
     {
       title: "Site Web Professionnel",
@@ -245,8 +254,8 @@ export const SERVICES_SUMMARY = {
 /* ============================ 06 — SERVICES ============================ */
 
 export const SERVICES = {
-  eyebrow: "DES SOLUTIONS ADAPTÉES À VOS OBJECTIFS",
-  title: "Création et refonte de site web : le bon site pour le bon objectif commercial.",
+  eyebrow: "Création et refonte de site web",
+  title: "Votre activité mérite un site web qui travaille pour vous.",
   items: [
     {
       title: "Site vitrine professionnel",

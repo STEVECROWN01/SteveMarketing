@@ -399,3 +399,64 @@ export function useMockupsHero(): { bureau: MockupHero; mobile: MockupHero } {
     [versMockup],
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* LES IMAGES DU HERO (volet 59) — le portrait de l'éditeur, en deux */
+/* versions : ORDINATEUR (format vertical) et MOBILE/TABLETTE (format */
+/* horizontal), configurables depuis le bouton « Synthèse » de       */
+/* l'espace Portfolio du back-office.                                 */
+/* ------------------------------------------------------------------ */
+
+/** Les images du hero telles que servies par l'API — chaque champ
+ * est une DATA URL ou null (champ absent ou non configuré : le hero
+ * garde son image d'ORIGINE, celle des fichiers du site). */
+export type ImagesHeroSite = { desktop: string | null; mobile: string | null };
+
+/* état partagé (une seule sonde pour tous les hero ouverts). */
+let imagesHeroPartagees: ImagesHeroSite | null = null;
+
+/** LES IMAGES DU HERO, EN TEMPS RÉEL (volet 59, demande de
+ * l'éditeur : « lorsqu'on fait la modification d'une image, de
+ * l'image desktop ou de l'image mobile et qu'on sauvegarde dans le
+ * modal, mon image qui est dans le hero du site doit se mettre à
+ * jour automatiquement… automatiquement comme les mockups épinglés
+ * du hero ») : le petit endpoint /api/hero-images est sondé au
+ * montage, toutes les 20 s, et à chaque RETOUR SUR L'ONGLET
+ * (visibilité OU focus) — une image changée depuis le back-office
+ * apparaît sur le hero du site OUVERT, sans rechargement.
+ * null (ou un champ null) : le hero affiche son image d'origine. */
+export function useImagesHero(): ImagesHeroSite | null {
+  const [images, setImages] = useState<ImagesHeroSite | null>(imagesHeroPartagees);
+
+  useEffect(() => {
+    let annule = false;
+    const sonder = async () => {
+      try {
+        const res = await fetch("/api/hero-images", { cache: "no-store" });
+        const data = (await res.json().catch(() => null)) as {
+          images?: ImagesHeroSite | null;
+        } | null;
+        if (annule || !data) return;
+        imagesHeroPartagees = data.images ?? null;
+        setImages(data.images ?? null);
+      } catch {
+        /* silencieux : l'image courante reste affichée */
+      }
+    };
+    void sonder();
+    const minuteur = setInterval(() => void sonder(), 20_000);
+    const auRetour = () => {
+      if (document.visibilityState === "visible") void sonder();
+    };
+    document.addEventListener("visibilitychange", auRetour);
+    window.addEventListener("focus", auRetour);
+    return () => {
+      annule = true;
+      clearInterval(minuteur);
+      document.removeEventListener("visibilitychange", auRetour);
+      window.removeEventListener("focus", auRetour);
+    };
+  }, []);
+
+  return images;
+}

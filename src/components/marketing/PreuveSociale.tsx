@@ -42,8 +42,21 @@ import { useResumeAvis } from "@/lib/avis/client";
  * Sans aucun avis publié, le bloc DISPARAÎT (jamais de fausse
  * preuve sociale) ; mise à jour AUTOMATIQUE en temps réel dès
  * qu'un avis est publié, retiré ou supprimé depuis le back-office.
+ *
+ * LE GROUPE DE PHOTOS DE PROFIL CLIQUABLE (volet 59, demande de
+ * l'éditeur : « les photos de profil qui sont groupées à gauche du
+ * trait vertical […] lorsqu'on clique dessus, ça doit nous amener,
+ * ça doit scroller la page jusqu'au niveau de la section des
+ * témoignages ») : la prop `onClicPhotos` ne rend CLIQUABLE que le
+ * GROUPE DE PHOTOS — JAMAIS le bloc des étoiles et du nombre de
+ * clients satisfaits à droite du trait (« Non, non, non, je parle
+ * bien précisément sur les photos de profil »). Utilisé dans le
+ * HERO et dans le FOOTER (volet 59 : le bloc vit aussi sous la
+ * mention du footer, mêmes photos cliquables) ; le bloc DANS la
+ * section témoignages ne le passe pas (scroller vers soi-même
+ * n'aurait pas de sens).
  */
-export function PreuveSocialeAvis() {
+export function PreuveSocialeAvis({ onClicPhotos }: { onClicPhotos?: () => void } = {}) {
   const { tf } = useT();
   const { resume: resumeAvis, chargement } = useResumeAvis();
   const resume = resumeAvis ?? { ok: true as const, moyenne: null, total: 0, avis: [] };
@@ -94,48 +107,96 @@ export function PreuveSocialeAvis() {
       aria-label={tf("Note moyenne de {note} sur 5, {total} avis clients", { note: noteAffichee, total: resume.total })}
     >
       {/* LES AVATARS EMPILÉS — un avis sans photo retombe sur ses
-          INITIALES (jamais d'image cassée). */}
-      <span className="flex -space-x-1.5 pr-1.5">
-        {derniers.map((avis, i) => {
-          const initiales = avis.nom
-            .split(/\s+/)
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((m) => m.charAt(0).toUpperCase())
-            .join("");
-          return (
-            <span
-              key={avis.id}
-              className="relative inline-flex"
-              style={{ zIndex: derniers.length - i }}
-              title={avis.nom}
-            >
-              {avis.photo ? (
-                <img
-                  src={avis.photo}
-                  alt={`Photo de profil de ${avis.nom}`}
-                  width={20}
-                  height={20}
-                  loading="lazy"
-                  className="h-5 w-5 rounded-full border-[1.5px] border-[#070707] object-cover transition-transform hover:-translate-y-0.5"
-                  onError={(e) => {
-                    /* l'image ne charge pas : la pastille initiales
-                     * la remplace (jamais d'image cassée). */
-                    (e.target as HTMLImageElement).style.display = "none";
-                  }}
-                />
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-[#070707] bg-[#e4e4e4]/15 text-[8px] font-semibold text-[#e4e4e4] transition-transform hover:-translate-y-0.5"
-                >
-                  {initiales || "—"}
-                </span>
-              )}
-            </span>
-          );
-        })}
-      </span>
+          INITIALES (jamais d'image cassée). VOLET 59 : quand
+          `onClicPhotos` est fourni, le GROUPE ENTIER devient un
+          BOUTON qui mène à la section témoignages (le tooltip du
+          nom reste). */}
+      {onClicPhotos ? (
+        <button
+          type="button"
+          onClick={onClicPhotos}
+          data-avis-photos="cliquables"
+          aria-label="Voir les témoignages de clients"
+          className="flex -space-x-1.5 cursor-pointer rounded-full pr-1.5 pt-1 focus-visible:outline-2 focus-visible:outline-offset-4"
+        >
+          {derniers.map((avis, i) => {
+            const initiales = avis.nom
+              .split(/\s+/)
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((m) => m.charAt(0).toUpperCase())
+              .join("");
+            return (
+              <span key={avis.id} className="relative inline-flex" style={{ zIndex: derniers.length - i }} title={avis.nom}>
+                {avis.photo ? (
+                  <img
+                    src={avis.photo}
+                    alt={`Photo de profil de ${avis.nom}`}
+                    width={20}
+                    height={20}
+                    loading="lazy"
+                    className="h-5 w-5 rounded-full border-[1.5px] border-[#070707] object-cover transition-transform hover:-translate-y-0.5"
+                    onError={(e) => {
+                      /* l'image ne charge pas : la pastille initiales
+                       * la remplace (jamais d'image cassée). */
+                      (e.target as HTMLImageElement).style.display = "none";
+                    }}
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-[#070707] bg-[#e4e4e4]/15 text-[8px] font-semibold text-[#e4e4e4] transition-transform hover:-translate-y-0.5"
+                  >
+                    {initiales || "—"}
+                  </span>
+                )}
+              </span>
+            );
+          })}
+        </button>
+      ) : (
+        <span className="flex -space-x-1.5 pr-1.5">
+          {derniers.map((avis, i) => {
+            const initiales = avis.nom
+              .split(/\s+/)
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((m) => m.charAt(0).toUpperCase())
+              .join("");
+            return (
+              <span
+                key={avis.id}
+                className="relative inline-flex"
+                style={{ zIndex: derniers.length - i }}
+                title={avis.nom}
+              >
+                {avis.photo ? (
+                  <img
+                    src={avis.photo}
+                    alt={`Photo de profil de ${avis.nom}`}
+                    width={20}
+                    height={20}
+                    loading="lazy"
+                    className="h-5 w-5 rounded-full border-[1.5px] border-[#070707] object-cover transition-transform hover:-translate-y-0.5"
+                    onError={(e) => {
+                      /* l'image ne charge pas : la pastille initiales
+                       * la remplace (jamais d'image cassée). */
+                      (e.target as HTMLImageElement).style.display = "none";
+                    }}
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-[#070707] bg-[#e4e4e4]/15 text-[8px] font-semibold text-[#e4e4e4] transition-transform hover:-translate-y-0.5"
+                  >
+                    {initiales || "—"}
+                  </span>
+                )}
+              </span>
+            );
+          })}
+        </span>
+      )}
       {/* LES CINQ ÉTOILES JAUNES + LA NOTE « X,X/5 », puis « — N
           clients satisfaits » (espace resserré entre les deux lignes). */}
       <span className="pl-1.5">
