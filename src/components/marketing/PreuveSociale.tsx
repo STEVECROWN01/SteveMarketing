@@ -1,0 +1,163 @@
+"use client";
+
+import React from "react";
+import { Star, UserRound } from "lucide-react";
+import { useT } from "@/i18n";
+import { useResumeAvis } from "@/lib/avis/client";
+
+/**
+ * LA PREUVE SOCIALE — le bloc d'avis clients AU-DESSUS DU TITRE DU
+ * HERO et SOUS LE TITRE de la section témoignages : les PHOTOS DE
+ * PROFIL des derniers clients publiés empilées | les CINQ ÉTOILES
+ * jaunes remplies au prorata de la MOYENNE RÉELLE | la note « X,X/5 »
+ * et « — N clients satisfaits ». Un SEUL composant pour les deux
+ * emplacements (demande de l'éditeur, volet 54) : mêmes dimensions
+ * réduites partout — pastilles 20 px, étoiles 12 px, textes 10/11 px,
+ * 6 px seulement de chaque côté du trait vertical de séparation.
+ *
+ * LA NOTE « X,X/5 » ET « — N CLIENTS SATISFAITS » (demande de
+ * l'éditeur, volet 54 : « la note doit être sur cinq — au lieu de
+ * 4,9 par exemple, ça doit être 4,9/5. Au niveau du nombre de
+ * clients affiché en dessous, ça doit être par exemple 6 clients
+ * satisfaits et non 6 clients simplement »). L'espace entre les deux
+ * lignes (note / nombre de clients) est resserré (demande du même
+ * volet).
+ *
+ * NOIR ET BLANC DANS LE HERO (demande de l'éditeur, volet 54 : « je
+ * veux que tu remplaces le bloc entier d'avis clients, avec même les
+ * photos de profil, en blanc noir. Et c'est au survol que leurs
+ * vraies couleurs seront révélées — que ce soit les couleurs des
+ * photos de profil ou bien des étoiles ») : la prop `monochrome`
+ * fait vivre le bloc en niveaux de gris — photos ET étoiles — et ses
+ * couleurs réelles se révèlent au survol, comme les mockups du site.
+ *
+ * Mise à jour AUTOMATIQUE dès qu'un avis est publié depuis le
+ * back-office (moyenne réelle, compteurs réels) ; sans avis publié,
+ * les témoignages d'exemple servis par l'API complètent l'affichage.
+ */
+export function PreuveSocialeAvis({ monochrome = false }: { monochrome?: boolean }) {
+  const { tf } = useT();
+  const { resume: resumeAvis } = useResumeAvis();
+  const resume = resumeAvis ?? { ok: true as const, moyenne: null, total: 0, avis: [] };
+  const moyenne = resume.moyenne;
+
+  /* PENDANT LE CHARGEMENT du résumé : le SQUELETTE du bloc — cinq
+   * cercles gris à l'icône de profil, cinq étoiles vides — aux
+   * dimensions du bloc final (zéro saut de mise en page). */
+  if (moyenne === null) {
+    return (
+      <div className="flex items-center divide-x divide-[#e4e4e4]/20" aria-hidden="true">
+        <span className="flex -space-x-1.5 pr-1.5">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <span key={i} className="relative inline-flex" style={{ zIndex: 5 - i }}>
+              <span className="flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-[#070707] bg-[#e4e4e4]/15">
+                <UserRound className="h-2.5 w-2.5 text-[#c8c8c8]/70" aria-hidden="true" />
+              </span>
+            </span>
+          ))}
+        </span>
+        <span className="pl-1.5">
+          <span className="flex items-center gap-0.5" aria-hidden="true">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Star key={i} className="h-3 w-3 text-[#525252]" strokeWidth={1.5} />
+            ))}
+          </span>
+        </span>
+      </div>
+    );
+  }
+
+  /* Les photos de profil des DERNIERS clients (jusqu'à 5, de la plus
+   * récente à la plus ancienne — les suivantes seules se chevauchent
+   * en piles), puis les CINQ ÉTOILES JAUNES (#FACC15) remplies au
+   * prorata, la note « X,X/5 » et « — N clients satisfaits » —
+   * séparées par de fins traits verticaux (divide-x), 6 px de chaque
+   * côté du trait. */
+  const noteAffichee = moyenne.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const derniers = resume.avis.slice(0, 5);
+  return (
+    <div
+      className={`flex flex-wrap items-center divide-x divide-[#e4e4e4]/20 text-[10px] font-medium leading-[1.4] tracking-[0.02em] text-[#c8c8c8] sm:text-[11px]${
+        monochrome ? " grayscale transition-[filter] duration-300 hover:grayscale-0" : ""
+      }`}
+      aria-label={tf("Note moyenne de {note} sur 5, {total} avis clients", { note: noteAffichee, total: resume.total })}
+    >
+      {/* LES AVATARS EMPILÉS — un avis sans photo retombe sur ses
+          INITIALES (jamais d'image cassée). */}
+      <span className="flex -space-x-1.5 pr-1.5">
+        {derniers.map((avis, i) => {
+          const initiales = avis.nom
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((m) => m.charAt(0).toUpperCase())
+            .join("");
+          return (
+            <span
+              key={avis.id}
+              className="relative inline-flex"
+              style={{ zIndex: derniers.length - i }}
+              title={avis.nom}
+            >
+              {avis.photo ? (
+                <img
+                  src={avis.photo}
+                  alt={`Photo de profil de ${avis.nom}`}
+                  width={20}
+                  height={20}
+                  loading="lazy"
+                  className="h-5 w-5 rounded-full border-[1.5px] border-[#070707] object-cover transition-transform hover:-translate-y-0.5"
+                  onError={(e) => {
+                    /* l'image ne charge pas : la pastille initiales
+                     * la remplace (jamais d'image cassée). */
+                    (e.target as HTMLImageElement).style.display = "none";
+                  }}
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-[#070707] bg-[#e4e4e4]/15 text-[8px] font-semibold text-[#e4e4e4] transition-transform hover:-translate-y-0.5"
+                >
+                  {initiales || "—"}
+                </span>
+              )}
+            </span>
+          );
+        })}
+      </span>
+      {/* LES CINQ ÉTOILES JAUNES + LA NOTE « X,X/5 », puis « — N
+          clients satisfaits » (espace resserré entre les deux lignes). */}
+      <span className="pl-1.5">
+        <span className="flex flex-wrap items-center gap-x-1 gap-y-1">
+          <span className="flex items-center gap-0.5" aria-hidden="true">
+            {[1, 2, 3, 4, 5].map((i) => {
+              /* la part remplie de cette étoile (0 → 1) — la
+               * fraction remplit la dernière en largeur. */
+              const part = Math.max(0, Math.min(1, moyenne - (i - 1)));
+              if (part >= 1) return <Star key={i} fill="#FACC15" strokeWidth={0} className="h-3 w-3" />;
+              if (part <= 0) return <Star key={i} className="h-3 w-3 text-[#525252]" strokeWidth={1.5} />;
+              return (
+                <span key={i} className="relative inline-flex h-3 w-3 items-center justify-center">
+                  <Star className="absolute h-3 w-3 text-[#525252]" strokeWidth={1.5} />
+                  <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${Math.round(part * 100)}%` }}>
+                    <Star fill="#FACC15" strokeWidth={0} className="h-3 w-3" />
+                  </span>
+                </span>
+              );
+            })}
+          </span>
+          <span className="font-semibold text-white">
+            {noteAffichee}
+            <span className="font-medium text-[#c8c8c8]/80">/5</span>
+          </span>
+        </span>
+        <span className="mt-0 block text-[9px] font-normal leading-[1.3] text-[#c8c8c8]/80 sm:text-[10px]">
+          {tf(
+            resume.total > 1 ? "— {total} clients satisfaits" : "— {total} client satisfait",
+            { total: resume.total },
+          )}
+        </span>
+      </span>
+    </div>
+  );
+}

@@ -514,6 +514,8 @@ export const TRAD_UI: Record<string, string> = {
   "Ce que mes clients disent": "What my clients say",
   "clients": "clients",
   "Vous avez travaillé avec moi ? Laissez votre avis": "You've worked with me? Leave your review",
+  "Vous avez travaillé avec moi ?": "You've worked with me?",
+  "Laissez votre avis.": "Leave your review.",
   "Vous avez déjà travaillé avec moi ?": "Already worked with me?",
   "Laisser un avis": "Leave a review",
   "Déposer mon avis": "Submit my review",
@@ -523,8 +525,7 @@ export const TRAD_UI: Record<string, string> = {
   "Jamais publié": "Never published",
   "Indiquez une adresse e-mail valide — elle ne sera jamais publiée.": "Please provide a valid e-mail address — it will never be published.",
   "Votre évaluation": "Your evaluation",
-  "Évaluez le travail réalisé, critère par critère. Chaque étoile choisie met la note totale à jour en direct.":
-    "Rate the work delivered, criterion by criterion. Every star you choose updates the total rating live.",
+  "Évaluez le travail réalisé, critère par critère.": "Rate the work delivered, criterion by criterion.",
   "Communication": "Communication",
   "Professionnalisme": "Professionalism",
   "Qualité du travail livré": "Quality of the delivered work",
@@ -548,6 +549,13 @@ export const TRAD_UI: Record<string, string> = {
   "Votre témoignage *": "Your testimonial *",
   "Racontez votre expérience : le résultat, le délai, l'accompagnement…": "Tell us about your experience: the result, the timeline, the support…",
   "Merci pour votre avis !": "Thank you for your review!",
+  "— {total} clients satisfaits": "— {total} satisfied clients",
+  "— {total} client satisfait": "— {total} satisfied client",
+  "Lire plus": "Read more",
+  "Lire moins": "Read less",
+  "Témoignage précédent": "Previous testimonial",
+  "Témoignage suivant": "Next testimonial",
+  "Témoignages de clients — défilement continu, pause au survol": "Client testimonials — continuous scrolling, pause on hover",
   "Votre témoignage est bien reçu. Il paraîtra sur le site après une courte validation.":
     "Your testimonial has been received. It will appear on the site after a short review.",
   "Votre témoignage aidera les prochains clients à se décider — il apparaîtra sur le site après une courte validation.":

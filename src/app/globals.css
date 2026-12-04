@@ -965,6 +965,56 @@ html[data-boot="deep"] body::before {
   animation-play-state: paused;
 }
 
+/* ---------- VOLET 54 — SECTION TÉMOIGNAGES : LE MARQUEE 3D ----------
+   À partir de SIX avis clients, les cartes témoignages défilent en
+   COLONNES VERTICALES continues (deux vers le bas, deux vers le
+   haut, pause au survol), le groupe entier incliné en 3D
+   (perspective sur le conteneur + rotation ici) — composant de
+   référence de l'éditeur (ui/marquee.tsx). La durée et l'espacement
+   se règlent par variables sur chaque colonne : --duration, --gap.
+   En prefers-reduced-motion, la règle globale du site (durée
+   0,01 ms) fige le défilement : les cartes restent lisibles. */
+@keyframes marquee-defile {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-100% - var(--gap, 1rem))); }
+}
+@keyframes marquee-defile-vertical {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(-100% - var(--gap, 1rem))); }
+}
+.animate-marquee {
+  animation: marquee-defile var(--duration, 40s) linear infinite;
+}
+.animate-marquee-vertical {
+  animation: marquee-defile-vertical var(--duration, 40s) linear infinite;
+}
+/* Le SENS INVERSE et la PAUSE AU SURVOL — règles dédiées (le
+   raccourci `animation` ci-dessus, non rangé en couche, l'emporte
+   sur les utilitaires Tailwind : `animation-direction:reverse` et
+   `animation-play-state:paused` doivent venir de règles de même
+   nature, plus fortes). */
+.marquee-inverse .animate-marquee,
+.marquee-inverse .animate-marquee-vertical {
+  animation-direction: reverse;
+}
+.marquee-pause-survol:hover .animate-marquee,
+.marquee-pause-survol:hover .animate-marquee-vertical {
+  animation-play-state: paused;
+}
+/* L'inclinaison 3D du groupe de colonnes (composant de référence :
+   translateZ(-100px) + rotateX/rotateY/rotateZ ; le translateX est
+   plus doux sur mobile, où deux colonnes seulement sont visibles). */
+.temoignages-3d {
+  transform: translateX(-40px) translateZ(-100px)
+    rotateX(20deg) rotateY(-10deg) rotateZ(20deg);
+}
+@media (min-width: 768px) {
+  .temoignages-3d {
+    transform: translateX(-100px) translateZ(-100px)
+      rotateX(20deg) rotateY(-10deg) rotateZ(20deg);
+  }
+}
+
 /* ---------- MENU PLEIN ÉCRAN : écrans peu hauts ----------
    Téléphones en paysage et écrans très bas (≤ 440 px de haut,
    ex. 740×360) : liens et marges resserrés pour que TOUTES les

@@ -3,27 +3,40 @@
 import React, { useRef, useState } from "react";
 import { CheckCircle2, Loader2, Star, Upload } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
+import { PageHero } from "@/components/marketing/Marketing";
 import { useT } from "@/i18n";
 
 /**
  * LA PAGE « LAISSER UN AVIS » — le formulaire public du site.
  *
- * DEUX COLONNES (demande de l'éditeur) : le FORMULAIRE à gauche, et
- * À CÔTÉ l'ÉVALUATION DÉTAILLÉE du travail réalisé — communication,
- * professionnalisme, qualité du travail livré, respect des délais —
- * chaque critère noté de 1 à 5 étoiles, avec l'ensemble des
- * évaluations résumé en bas du panneau.
+ * L'ENTÊTE (demande de l'éditeur, volet 54 : « la partie le bloc de
+ * texte qui est avant le formulaire — je veux que tu le mettes avec
+ * un design comme tel que tu l'as fait pour la page de SEO,
+ * Méthode etc. ») : le même PageHero que ces pages — eyebrow, grand
+ * titre, description, fond quadrillé.
+ *
+ * DEUX COLONNES À MÊME HAUTEUR (demande de l'éditeur) : le
+ * FORMULAIRE à gauche, et À CÔTÉ l'ÉVALUATION DÉTAILLÉE du travail
+ * réalisé — communication, professionnalisme, qualité du travail
+ * livré, respect des délais — chaque critère noté de 1 à 5 étoiles,
+ * le panneau TOUJOURS À LA MÊME HAUTEUR que le formulaire, la note
+ * totale ancrée en bas.
+ *
+ * CHAQUE ÉTOILE SE SÉLECTIONNE ET SE DÉSÉLECTIONNE PAR ELLE-MÊME
+ * (demande de l'éditeur, volet 54 : « si on veut sélectionner une
+ * étoile, c'est cette étoile qu'on doit cliquer. Et si on veut
+ * désélectionner une étoile, c'est cette étoile qu'on doit cliquer
+ * pour la désélectionner ») : cliquer la DERNIÈRE étoile active la
+ * retire (5→4→…→0) ; cliquer une étoile au-delà étend la note.
+ *
+ * LE BOUTON « DÉPOSER MON AVIS » N'EST PAS CLIQUABLE tant que les
+ * champs obligatoires (nom, e-mail, témoignage) et la note ne sont
+ * pas remplis (demande de l'éditeur, volet 54).
  *
  * LA NOTE TOTALE, TOUT EN SYNCHRONISATION (demande de l'éditeur) :
- * les étoiles partent VIDES — on les remplit d'un clic, plus jamais
- * présélectionnées. La note publiée est LA MÊME PARTOUT : la
- * moyenne des critères ÉVALUÉS (à une décimale), affichée en direct
- * en première position du formulaire ET au pied de l'évaluation
- * détaillée — c'est exactement elle qui est envoyée, puis publiée
- * sur le site après approbation (4,8 reste 4,8). Tant qu'aucun
- * critère n'est évalué, la note se choisit directement en haut ;
- * dès qu'un critère est noté, la moyenne prend la main et les
- * étoiles du haut la suivent en direct.
+ * la MOYENNE des critères ÉVALUÉS (à une décimale) — c'est exactement
+ * elle qui est envoyée, puis publiée sur le site après approbation
+ * (4,8 reste 4,8) ; les étoiles du haut en sont le miroir en direct.
  *
  * L'E-MAIL (demande de l'éditeur) : OBLIGATOIRE — mais jamais
  * publié sur le site : il sert uniquement à recontacter le client
@@ -36,14 +49,6 @@ import { useT } from "@/i18n";
  *
  * LES ÉTOILES SONT JAUNES (#FACC15 — demande de l'éditeur),
  * cohérentes avec la preuve sociale du site.
- *
- * TERMINOLOGIE (demande de l'éditeur) : « VOUS AVEZ TRAVAILLÉ AVEC
- * MOI ? LAISSEZ VOTRE AVIS ».
- *
- * Après l'envoi : le BOX VERT dit exactement « Votre témoignage est
- * bien reçu. Il paraîtra sur le site après une courte validation »
- * (l'avis naît EN ATTENTE — il paraît une fois approuvé depuis le
- * back-office).
  */
 
 /** Compresse la photo choisie en carré 256 px JPEG (data URL,
@@ -97,7 +102,13 @@ function EtoileProRata({ part, taille }: { part: number; taille: string }) {
  * affichée peut être FRACTIONNAIRE (la note totale calculée, ex.
  * 4,5) : les étoiles se remplissent alors au prorata. Quand
  * `interactive` est faux — la note suit l'évaluation détaillée —
- * les étoiles deviennent un affichage en direct, sans clics. */
+ * les étoiles deviennent un affichage en direct, sans clics.
+ *
+ * CHAQUE ÉTOILE SE SÉLECTIONNE ET SE DÉSÉLECTIONNE PAR ELLE-MÊME
+ * (demande de l'éditeur, volet 54) : cliquer la dernière étoile
+ * active la RETIRE (la note 5 redevient 4, …, la dernière étoile
+ * restante se désélectionne elle aussi) ; cliquer une étoile
+ * au-delà de la note actuelle l'étend. */
 function EntreeEtoiles({
   valeur,
   surChoix,
@@ -129,7 +140,10 @@ function EntreeEtoiles({
           <button
             key={i}
             type="button"
-            onClick={() => surChoix(i)}
+            /* l'étoile cliquée : si elle est la DERNIÈRE active, elle
+             * se désélectionne (la note redescend d'un cran) ; sinon
+             * la note monte jusqu'à elle. */
+            onClick={() => surChoix(valeur === i ? i - 1 : i)}
             role="radio"
             aria-checked={valeur === i}
             aria-label={`${i} ${t("sur 5")}`}
@@ -193,6 +207,18 @@ export function AvisPage() {
       ? noteFinale.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
       : "—";
 
+  /* LE BOUTON « DÉPOSER MON AVIS » N'EST PAS CLIQUABLE tant que
+   * tout n'est pas rempli (demande de l'éditeur, volet 54) : les
+   * champs obligatoires — nom, e-mail valide, témoignage — ET la
+   * note (les étoiles du haut ou les critères, tout est
+   * synchronisé sur la même valeur). */
+  const emailValide = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+  const formulaireValide =
+    nom.trim().length > 0 &&
+    emailValide &&
+    commentaire.trim().length >= 10 &&
+    noteFinale >= 1;
+
   async function deposer(e: React.FormEvent) {
     e.preventDefault();
     if (envoi === "envoi") return;
@@ -249,50 +275,45 @@ export function AvisPage() {
   }
 
   return (
-    <section className="section-dark min-h-svh py-16 sm:py-24">
-      <div className="container-site max-w-5xl">
-        {/* L'ENTÊTE — CENTRÉE (demande de l'éditeur). */}
-        <Reveal direction="up">
-          <p className="text-center text-[13px] font-medium uppercase tracking-[0.22em] text-[#c8c8c8] sm:text-sm">
-            {t("Vous avez travaillé avec moi ? Laissez votre avis")}
-          </p>
-        </Reveal>
-        <Reveal direction="up" delay={0.08}>
-          <h1 className="text-hero-title-viewport mt-[clamp(0.5rem,1.2vw,1.05rem)] text-center text-white">
-            {t("Laisser un avis")}
-          </h1>
-        </Reveal>
-        <Reveal direction="up" delay={0.14}>
-          <p className="mx-auto mt-4 max-w-xl text-center text-body text-[#c8c8c8]">
-            {t(
-              "Votre témoignage aidera les prochains clients à se décider — il apparaîtra sur le site après une courte validation.",
-            )}
-          </p>
-        </Reveal>
+    <>
+      {/* L'ENTÊTE — LE MÊME DESIGN que les pages SEO, Méthode, etc.
+          (demande de l'éditeur, volet 54) : PageHero — eyebrow, grand
+          titre, description, fond quadrillé. */}
+      <PageHero
+        eyebrow={t("Vous avez travaillé avec moi ?")}
+        title={t("Laissez votre avis.")}
+        intro={t(
+          "Votre témoignage aidera les prochains clients à se décider — il apparaîtra sur le site après une courte validation.",
+        )}
+      />
 
-        {/* LE BOX VERT de confirmation — texte exact demandé par
-            l'éditeur (plus de deuxième phrase). */}
-        {envoi === "envoye" ? (
-          <div
-            className="mx-auto mt-8 max-w-xl rounded-2xl border border-[#22c55e]/40 bg-[#22c55e]/10 p-6 sm:p-7"
-            role="status"
-          >
-            <p className="flex items-center gap-3 font-display text-lg font-semibold text-white">
-              <CheckCircle2 className="h-6 w-6 shrink-0 text-[#22c55e]" aria-hidden="true" />
-              {t("Merci pour votre avis !")}
-            </p>
-            <p className="mt-2.5 text-sm leading-relaxed text-[#d9f5e2]">
-              {t("Votre témoignage est bien reçu. Il paraîtra sur le site après une courte validation.")}
-            </p>
-          </div>
-        ) : (
-          <Reveal direction="up" delay={0.2}>
-            {/* LE FORMULAIRE À GAUCHE, L'ÉVALUATION DÉTAILLÉE À
-                DROITE (demande de l'éditeur : « le form peut être à
-                gauche et ce rating, cette évaluation sera à droite »)
-                — très bien organisé, avec un bon spacing, dans le
-                design du site. */}
-            <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
+      <section className="section-dark py-16 sm:py-20 lg:py-24">
+        <div className="container-site max-w-5xl">
+          {/* LE BOX VERT de confirmation — texte exact demandé par
+              l'éditeur (plus de deuxième phrase). */}
+          {envoi === "envoye" ? (
+            <div
+              className="mx-auto mt-8 max-w-xl rounded-2xl border border-[#22c55e]/40 bg-[#22c55e]/10 p-6 sm:p-7"
+              role="status"
+            >
+              <p className="flex items-center gap-3 font-display text-lg font-semibold text-white">
+                <CheckCircle2 className="h-6 w-6 shrink-0 text-[#22c55e]" aria-hidden="true" />
+                {t("Merci pour votre avis !")}
+              </p>
+              <p className="mt-2.5 text-sm leading-relaxed text-[#d9f5e2]">
+                {t("Votre témoignage est bien reçu. Il paraîtra sur le site après une courte validation.")}
+              </p>
+            </div>
+          ) : (
+            <Reveal direction="up" delay={0.2}>
+              {/* LE FORMULAIRE À GAUCHE, L'ÉVALUATION DÉTAILLÉE À
+                  DROITE — LES DEUX PANNEAUX À LA MÊME HAUTEUR
+                  (demande de l'éditeur : « le bloc du rating qui est
+                  à droite du formulaire d'avis doit avoir la même
+                  hauteur que le bloc du formulaire d'avis ») :
+                  lg:items-stretch + panneau flex — la note totale
+                  s'ancre en bas. */}
+              <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
               {/* ---------------- LE FORMULAIRE ---------------- */}
               <form
                 onSubmit={deposer}
@@ -461,10 +482,14 @@ export function AvisPage() {
                   </p>
                 ) : null}
 
+                {/* LE BOUTON — PAS CLIQUABLE tant que les champs
+                    obligatoires et la note ne sont pas remplis
+                    (demande de l'éditeur, volet 54) : la garde JS de
+                    `deposer` reste en renfort (erreurs serveur). */}
                 <button
                   type="submit"
-                  disabled={envoi === "envoi"}
-                  className="mt-6 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#e4e4e4] bg-white px-7 py-2.5 text-sm font-medium text-[#1c1c1c] transition-colors hover:bg-[#e4e4e4] disabled:opacity-60 sm:w-auto"
+                  disabled={envoi === "envoi" || !formulaireValide}
+                  className="mt-6 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-[#e4e4e4] bg-white px-7 py-2.5 text-sm font-medium text-[#1c1c1c] transition-colors hover:bg-[#e4e4e4] enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                   {envoi === "envoi" ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -476,15 +501,15 @@ export function AvisPage() {
               </form>
 
               {/* ---------- L'ÉVALUATION DÉTAILLÉE — À CÔTÉ DU
-                  FORMULAIRE (demande de l'éditeur : « une façon
-                  d'évaluer le travail que j'ai réalisé »). ---------- */}
-              <aside className="rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] p-6 sm:p-7">
+                  FORMULAIRE, À LA MÊME HAUTEUR (h-full + flex : la
+                  note totale s'ancre en bas du panneau). ---------- */}
+              <aside className="flex h-full flex-col rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] p-6 sm:p-7">
                 <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#c8c8c8]">
                   <Star className="h-4 w-4" fill="#FACC15" strokeWidth={0} aria-hidden="true" />
                   {t("Votre évaluation")}
                 </p>
                 <p className="mt-2 text-[13px] leading-relaxed text-[#c8c8c8]">
-                  {t("Évaluez le travail réalisé, critère par critère. Chaque étoile choisie met la note totale à jour en direct.")}
+                  {t("Évaluez le travail réalisé, critère par critère.")}
                 </p>
 
                 <div className="mt-5 space-y-4">
@@ -506,7 +531,23 @@ export function AvisPage() {
                       <div className="mt-1.5">
                         <EntreeEtoiles
                           valeur={criteres[cle]}
-                          surChoix={(n) => setCriteres((c) => ({ ...c, [cle]: n }))}
+                          surChoix={(n) => {
+                            const maj = { ...criteres, [cle]: n };
+                            setCriteres(maj);
+                            /* la note directe du haut suit la moyenne
+                             * des critères : si le client désélectionne
+                             * TOUS les critères (possible désormais —
+                             * chaque étoile se désélectionne par
+                             * elle-même), le formulaire retombe sur
+                             * cette dernière moyenne, jamais sur une
+                             * vielle valeur directe. */
+                            const notees = Object.values(maj).filter((v) => v > 0);
+                            if (notees.length > 0) {
+                              setNote(
+                                Math.round((notees.reduce((s, v) => s + v, 0) / notees.length) * 10) / 10,
+                              );
+                            }
+                          }}
                           taille="h-6 w-6"
                           libelle={`${libelle} — ${t("Votre note sur 5")}`}
                         />
@@ -517,8 +558,10 @@ export function AvisPage() {
 
                 {/* LA NOTE TOTALE — la même qu'en haut du formulaire,
                     en direct (demande de l'éditeur : tout en
-                    synchronisation absolue). */}
-                <div className="mt-6 rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-4">
+                    synchronisation absolue) — ancrée en BAS du
+                    panneau pour que l'évaluation garde la MÊME HAUTEUR
+                    que le formulaire. */}
+                <div className="mt-auto rounded-xl border border-[#e4e4e4]/10 bg-[#1c1c1c] p-4">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#c8c8c8]/80">
                     {t("La note totale de votre avis")}
                   </p>
@@ -534,10 +577,11 @@ export function AvisPage() {
                   </p>
                 </div>
               </aside>
-            </div>
-          </Reveal>
-        )}
-      </div>
-    </section>
+              </div>
+            </Reveal>
+          )}
+        </div>
+      </section>
+    </>
   );
 }
