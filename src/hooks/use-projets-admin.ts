@@ -206,16 +206,24 @@ export function useTousLesProjets(): {
  * définir le mockup du site qui sera affiché au niveau des mockups
  * épinglés du hero »).
  *
- * Le réglage arrive par la même requête que les projets publiés
- * (champ `hero` : { desktop: id, mobile: id }), avec repli
- * PERMANENT sur le projet d'origine — AFRIBAYIT — jamais de mockup
- * vide : le rendu de PREMIÈRE image reste toujours le réglage
- * d'origine, la configuration arrive pendant l'animation
+ * VOLET 56 — LE MODÈLE INDÉPENDANT PAR APPAREIL (demande de
+ * l'éditeur : « on peut mettre un projet sur le mockup desktop
+ * épinglé et mettre un autre projet sur le mockup mobile épinglé.
+ * Et si on désélectionne le projet d'un mockup et on sauvegarde,
+ * puisque aucun projet n'est épinglé dessus, le mockup affichera
+ * un affichage par défaut ») : le réglage porte l'identifiant de
+ * SON projet par appareil — ou NULL (mockup VIDE, ÉCRAN PAR
+ * DÉFAUT). SANS réglage enregistré, le repli reste le projet
+ * d'ORIGINE — AFRIBAYIT — sur les deux appareils (le design
+ * initial du site) : le rendu de PREMIÈRE image reste toujours le
+ * réglage d'origine, la configuration arrive pendant l'animation
  * d'apparition des mockups, sans saut.
  * ------------------------------------------------------------------ */
 
 /** Un mockup épinglé du hero : l'image et ses candidats, le nom du
- * projet (texte alternatif) et l'URL réelle du site. */
+ * projet (texte alternatif) et l'URL réelle du site — `vide`
+ * marque l'ÉCRAN PAR DÉFAUT (aucun projet épinglé sur cet appareil :
+ * le cadre s'affiche, sans capture de site). */
 export type MockupHero = {
   src: string;
   src2x?: string;
@@ -225,10 +233,24 @@ export type MockupHero = {
   url: string;
   width: number;
   height: number;
+  /** Aucun projet épinglé : le mockup affiche l'écran par défaut. */
+  vide?: boolean;
 };
 
-/** Le réglage hero servi par l'API (partagé par les abonnés). */
-let heroPartage: { desktop: string; mobile: string } | null = null;
+/** Le réglage hero servi par l'API (partagé par les abonnés) — chaque
+ * appareil porte SON projet ou null (vide). */
+let heroPartage: { desktop: string | null; mobile: string | null } | null = null;
+
+/** LE MOCKUP VIDE (volet 56) — l'appareil sans projet épinglé : le
+ * cadre reste aux MÊMES dimensions (zéro saut de mise en page) et
+ * l'écran affiche l'ÉCRAN PAR DÉFAUT du hero (quadrillage discret,
+ * voir .mockup-ecran-defaut de globals.css — rendu par
+ * BrowserMockup / PhoneMockup quand `src` est vide). */
+function mockupVide(cle: "desktop" | "mobile"): MockupHero {
+  return cle === "desktop"
+    ? { src: "", nom: "", url: "", width: 640, height: 400, vide: true }
+    : { src: "", nom: "", url: "", width: 290, height: 628, vide: true };
+}
 
 /** Le mockup d'origine du hero : AFRIBAYIT (la plateforme
  * immobilière) — desktop et mobile présentent le MÊME projet. */
@@ -265,28 +287,31 @@ function mockupOrigine(cle: "desktop" | "mobile"): MockupHero {
 
 /** Les DEUX mockups épinglés du hero : bureau (coin bas-gauche) et
  * mobile (coin haut-droit). Le réglage du back-office est appliqué
- * dès qu'il arrive ; sans réglage, AFRIBAYIT — les deux appareils
- * présentent le MÊME projet tant que le même réglage est appliqué
- * aux deux. */
+ * dès qu'il arrive : chaque appareil porte SON projet — ou AUCUN
+ * (null : écran par défaut). Sans réglage enregistré, l'ORIGINE
+ * (AFRIBAYIT) présente le même projet sur les deux appareils. */
 export function useMockupsHero(): { bureau: MockupHero; mobile: MockupHero } {
   const { lang } = useLang();
   const { projets } = useProjetsAdmin();
-  const [reglage, setReglage] = useState<{ desktop: string; mobile: string } | null>(heroPartage);
+  const [reglage, setReglage] = useState<{ desktop: string | null; mobile: string | null } | null>(heroPartage);
 
   /* LE RÉGLAGE HERO, EN TEMPS RÉEL (demande de l'éditeur : «
    * lorsqu'on effectue ce changement, ça doit immédiatement et
-   * automatiquement être vu sur le site ») : le petit endpoint
+   * automatiquement être vu sur le site » — volet 56 : « quand on
+   * sauvegarde, que ça mette à jour automatiquement dans le hero,
+   * c'est-à-dire en temps réel ») : le petit endpoint
    * /api/projects/hero (le réglage SEUL — aucune liste, aucune
    * image) est sondé au montage, toutes les 20 s, et à chaque
-   * retour sur l'onglet — un épinglage changé dans le back-office
-   * apparaît sur le hero du site OUVERT, sans rechargement. */
+   * RETOUR SUR L'ONGLET (visibilité OU focus de la fenêtre) — un
+   * épinglage changé dans le back-office apparaît sur le hero du
+   * site OUVERT, sans rechargement. */
   useEffect(() => {
     let annule = false;
     const sonder = async () => {
       try {
         const res = await fetch("/api/projects/hero", { cache: "no-store" });
         const data = (await res.json().catch(() => null)) as {
-          hero?: { desktop: string; mobile: string } | null;
+          hero?: { desktop: string | null; mobile: string | null } | null;
         } | null;
         if (annule || !data) return;
         if (data.hero) {
@@ -307,17 +332,25 @@ export function useMockupsHero(): { bureau: MockupHero; mobile: MockupHero } {
       if (document.visibilityState === "visible") void sonder();
     };
     document.addEventListener("visibilitychange", auRetour);
+    window.addEventListener("focus", auRetour);
     return () => {
       annule = true;
       clearInterval(minuteur);
       document.removeEventListener("visibilitychange", auRetour);
+      window.removeEventListener("focus", auRetour);
     };
   }, []);
 
   const versMockup = useCallback(
     (cle: "desktop" | "mobile"): MockupHero => {
       const id = reglage?.[cle];
-      if (!id) return mockupOrigine(cle);
+      /* PAS de réglage enregistré : l'ORIGINE (AFRIBAYIT) reste sur
+       * les deux appareils (le design initial du site). */
+      if (!reglage) return mockupOrigine(cle);
+      /* Le réglage existe : un appareil SANS projet (null) affiche
+       * l'ÉCRAN PAR DÉFAUT — la désélection du back-office est
+       * RÉELLE (volet 56). */
+      if (id === null) return mockupVide(cle);
       /* le projet réglé : parmi les projets STATIQUES ou les projets
        * admin publiés (traduits) — sinon repli d'origine. */
       const statique = (PROJECTS as unknown as Record<string, unknown>[]).find((p) => p.id === id);

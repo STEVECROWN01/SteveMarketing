@@ -216,15 +216,30 @@ export function versPublic(p: ProjetAdmin): ProjetPublic {
  * définir le mockup du site qui sera affiché au niveau des mockups
  * épinglés du hero » — ordinateur, smartphone ou les deux).
  *
+ * VOLET 56 — LE MODÈLE INDÉPENDANT PAR APPAREIL (demande de
+ * l'éditeur : « on peut désélectionner l'option mobile ou bien
+ * l'option desktop et sauvegarder. Donc ce projet ne sera plus sur
+ * le mockup qu'on a désélectionné. Et ainsi on peut mettre un
+ * projet sur le mockup desktop épinglé et mettre un autre projet
+ * sur le mockup mobile épinglé ») : chaque appareil porte SON
+ * projet — ou AUCUN (null). Un mockup SANS projet affiche
+ * L'ÉCRAN PAR DÉFAUT du hero (aucun site n'y est épinglé) : la
+ * désélection est RÉELLE et PERSISTANTE (rouvrir la modale du
+ * projet montre l'appareil décoché, plus jamais le retour à
+ * l'état initial).
+ *
  * Le réglage vit dans portfolio-site/hero.json du stockage privé :
- * { desktop: "<id projet>", mobile: "<id projet>" }. Sans fichier,
- * le hero garde son réglage d'ORIGINE : AFRIBAYIT — les DEUX
- * appareils présentent le même projet tant que le même réglage est
- * appliqué aux deux.
+ * { desktop: "<id projet>" | null, mobile: "<id projet>" | null }.
+ * SANS FICHIER, le hero garde son réglage d'ORIGINE : AFRIBAYIT
+ * présenté par les DEUX appareils (le design initial du site).
+ * Avec fichier, un champ null signifie « mockup vide — écran par
+ * défaut » ; l'identifiant d'un projet l'épingle sur cet appareil.
  * ------------------------------------------------------------------ */
 
-/** Le réglage des mockups épinglés du hero. */
-export type ReglageHero = { desktop: string; mobile: string };
+/** Le réglage des mockups épinglés du hero — chaque appareil porte
+ * l'identifiant de SON projet, ou null (mockup VIDE : écran par
+ * défaut, aucun site épinglé dessus). */
+export type ReglageHero = { desktop: string | null; mobile: string | null };
 
 /* MÉMOIRE DU RÉGLAGE HERO (globalThis, TTL court) : le site public
  * SONDOTE le réglage (mise à jour automatique du hero à l'épinglage
@@ -235,8 +250,11 @@ type MemoireHero = { donnees: ReglageHero | null; instant: number };
 const memoireHeroGlobale = globalThis as unknown as { __memoireHero?: MemoireHero };
 const TTL_MEMOIRE_HERO_MS = 15_000;
 
-/** Lit le réglage hero (null si aucun — repli origine AFRIBAYIT).
- * `force` : outrepasse la mémoire (écritures du back-office). */
+/** Lit le réglage hero (null si AUCUN fichier — repli origine
+ * AFRIBAYIT). `force` : outrepasse la mémoire (écritures du
+ * back-office). Un champ null du fichier est un mockup VIDE
+ * (écran par défaut) ; l'ancien format (toujours des chaînes)
+ * reste lisible tel quel — un identifiant épingle le projet. */
 export async function lireHeroSite(force = false): Promise<ReglageHero | null> {
   if (!isStorageConfigured()) return null;
   const memoire = memoireHeroGlobale.__memoireHero;
@@ -257,9 +275,13 @@ export async function lireHeroSite(force = false): Promise<ReglageHero | null> {
   try {
     const json = JSON.parse(
       Buffer.from(data.content, data.encoding === "base64" ? "base64" : "utf8").toString("utf8"),
-    ) as { desktop?: string; mobile?: string };
-    if (typeof json.desktop !== "string" || typeof json.mobile !== "string") return null;
-    const reglage = { desktop: json.desktop, mobile: json.mobile };
+    ) as { desktop?: string | null; mobile?: string | null };
+    /* chaque clé doit être présente (identifiant ou null = vide). */
+    if (!("desktop" in json) || !("mobile" in json)) return null;
+    const reglage: ReglageHero = {
+      desktop: typeof json.desktop === "string" && json.desktop ? json.desktop : null,
+      mobile: typeof json.mobile === "string" && json.mobile ? json.mobile : null,
+    };
     memoireHeroGlobale.__memoireHero = { donnees: reglage, instant: Date.now() };
     return reglage;
   } catch {
@@ -268,7 +290,8 @@ export async function lireHeroSite(force = false): Promise<ReglageHero | null> {
 }
 
 /** Enregistre le réglage hero (idempotent) — la mémoire suit à
- * l'instant. */
+ * l'instant. Un champ null laisse l'appareil VIDE (écran par
+ * défaut). */
 export async function enregistrerHeroSite(reglage: ReglageHero): Promise<void> {
   if (!isStorageConfigured()) throw new Error(messageStockageNonConfigure());
   const { repo, branch } = getConfigStockage();
@@ -276,10 +299,11 @@ export async function enregistrerHeroSite(reglage: ReglageHero): Promise<void> {
   const existant = await gh(`${chemin}?ref=${encodeURIComponent(branch)}`);
   const sha = existant.ok ? ((await existant.json()) as { sha?: string }).sha : undefined;
   const contenu = Buffer.from(JSON.stringify(reglage, null, 2), "utf8").toString("base64");
+  const decrit = (v: string | null) => (v ? v : "vide (écran par défaut)");
   const res = await gh(chemin, {
     method: "PUT",
     body: JSON.stringify({
-      message: `portfolio-site : mockups épinglés du hero (${reglage.desktop} / ${reglage.mobile})`,
+      message: `portfolio-site : mockups épinglés du hero (${decrit(reglage.desktop)} / ${decrit(reglage.mobile)})`,
       content: contenu,
       branch,
       ...(sha ? { sha } : {}),

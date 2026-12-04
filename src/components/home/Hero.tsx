@@ -514,7 +514,11 @@ export function Hero() {
                     src2x={mockupBureau.src2x}
                     srcSmall={mockupBureau.srcSmall}
                     srcSmallWidth={mockupBureau.srcSmallWidth}
-                    alt={tf("Aperçu du site {name}", { name: mockupBureau.nom })}
+                    alt={
+                      mockupBureau.vide
+                        ? t("Aperçu par défaut — aucun projet épinglé")
+                        : tf("Aperçu du site {name}", { name: mockupBureau.nom })
+                    }
                     url={mockupBureau.url}
                     width={mockupBureau.width}
                     height={mockupBureau.height}
@@ -548,7 +552,11 @@ export function Hero() {
                     src2x={mockupMobile.src2x}
                     srcSmall={mockupMobile.srcSmall}
                     srcSmallWidth={mockupMobile.srcSmallWidth}
-                    alt={tf("Aperçu mobile du site {name}", { name: mockupMobile.nom })}
+                    alt={
+                      mockupMobile.vide
+                        ? t("Aperçu par défaut — aucun projet épinglé")
+                        : tf("Aperçu mobile du site {name}", { name: mockupMobile.nom })
+                    }
                     width={mockupMobile.width}
                     height={mockupMobile.height}
                     color

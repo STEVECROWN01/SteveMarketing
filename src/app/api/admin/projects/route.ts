@@ -82,19 +82,22 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
 
   /* --- LES MOCKUPS ÉPINGLÉS DU HERO : L'ÉTAT COMPLET choisi dans
-   * la modale (demande de l'éditeur : « quand on désélectionne puis
-   * on clique sur le bouton, ça devait être sauvegardé… quand on
-   * sauvegarde, le modal se ferme et on voit que la modification
-   * n'est plus là. Corrige-moi ça »). Le réglage vit dans
-   * portfolio-site/hero.json ; sans fichier, le hero garde son
-   * réglage d'origine (AFRIBAYIT).
+   * la modale. VOLET 56 — LE MODÈLE INDÉPENDANT PAR APPAREIL
+   * (demande de l'éditeur : « on peut désélectionner l'option mobile
+   * ou bien l'option desktop et sauvegarder. Donc ce projet ne sera
+   * plus sur le mockup qu'on a désélectionné. Et ainsi on peut mettre
+   * un projet sur le mockup desktop épinglé et mettre un autre
+   * projet sur le mockup mobile épinglé »). Le réglage vit dans
+   * portfolio-site/hero.json : chaque appareil porte l'identifiant
+   * de SON projet, ou NULL (mockup VIDE — le hero y affiche
+   * l'ÉCRAN PAR DÉFAUT, aucun site épinglé). Sans fichier, le hero
+   * garde son réglage d'ORIGINE (AFRIBAYIT sur les deux appareils).
    *
-   * SÉMANTIQUE : l'appareil COCHÉ épingle le projet ; l'appareil
-   * DÉCOCHÉ qui portait CE projet RETOURNE À L'ORIGINE ; les
-   * appareils qui présentent un AUTRE projet restent intacts. Un
-   * projet déjà épinglé peut donc être retiré d'un mockup (ou des
-   * deux) ; un projet jamais épinglé doit choisir AU MOINS un
-   * appareil. */
+   * SÉMANTIQUE : l'appareil COCHÉ épingle CE projet (quitte ou
+   * remplace ce qui s'y trouvait) ; l'appareil DÉCOCHÉ qui portait
+   * CE projet devient VIDE (null) ; l'appareil décoché qui portait
+   * un AUTRE projet reste INTACT. La désélection est donc RÉELLE et
+   * PERSISTANTE — la modale rouverte montre l'appareil décoché. */
   if (body?.action === "hero") {
     const id = typeof body?.id === "string" ? body.id.trim() : "";
     const bureau = body?.bureau === true;
@@ -107,12 +110,15 @@ export async function POST(req: NextRequest) {
     }
     try {
       const { lireHeroSite, enregistrerHeroSite } = await import("@/lib/portfolio/stockage");
+      /* L'état actuel : le réglage enregistré — ou l'ORIGINE
+       * (AFRIBAYIT sur les deux appareils) quand aucun fichier
+       * n'existe encore. */
       const actuel = (await lireHeroSite(true)) ?? { desktop: "afribayit", mobile: "afribayit" };
       const etaitBureau = actuel.desktop === id;
       const etaitMobile = actuel.mobile === id;
       /* un projet JAMAIS épinglé doit choisir au moins un appareil ;
-       * un projet déjà épinglé peut tout décocher (il quitte le hero
-       * et l'origine reprend sa place). */
+       * un projet déjà épinglé peut tout décocher (il quitte les
+       * mockups, qui deviennent VIDE — écran par défaut). */
       if (!bureau && !mobile && !etaitBureau && !etaitMobile) {
         return NextResponse.json(
           { ok: false, error: "Choisissez au moins un appareil (ordinateur ou smartphone)." },
@@ -120,8 +126,8 @@ export async function POST(req: NextRequest) {
         );
       }
       const reglage = {
-        desktop: bureau ? id : etaitBureau ? "afribayit" : actuel.desktop,
-        mobile: mobile ? id : etaitMobile ? "afribayit" : actuel.mobile,
+        desktop: bureau ? id : etaitBureau ? null : actuel.desktop,
+        mobile: mobile ? id : etaitMobile ? null : actuel.mobile,
       };
       await enregistrerHeroSite(reglage);
       return NextResponse.json({ ok: true, hero: reglage });

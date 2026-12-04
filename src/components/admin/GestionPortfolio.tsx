@@ -758,11 +758,13 @@ export function GestionPortfolio({
   const [suppressionSite, setSuppressionSite] = useState<ProjetStatique | null>(null);
   const [depublication, setDepublication] = useState<ProjetAdmin | null>(null);
   const [depublicationSite, setDepublicationSite] = useState<ProjetStatique | null>(null);
-  /* L'ÉPINGLAGE DANS LE HERO : le réglage des DEUX mockups de
-   * l'accueil ({ desktop, mobile } — null = réglage d'origine
-   * AFRIBAYIT) et le projet en cours d'épinglage (modale avec le
-   * choix des appareils). */
-  const [heroReglage, setHeroReglage] = useState<{ desktop: string; mobile: string } | null>(null);
+  /* L'ÉPINGLAGE DANS LE HERO (volet 56 — LE MODÈLE INDÉPENDANT PAR
+   * APPAREIL) : le réglage des DEUX mockups de l'accueil, chaque
+   * appareil portant l'identifiant de SON projet — ou null (mockup
+   * VIDE : le hero y affiche l'écran par défaut). null (l'objet)
+   * signifie qu'AUCUN réglage n'existe : l'origine AFRIBAYIT
+   * présente le même projet sur les deux appareils. */
+  const [heroReglage, setHeroReglage] = useState<{ desktop: string | null; mobile: string | null } | null>(null);
   const [epinglage, setEpinglage] = useState<ProjetAdmin | ProjetStatique | null>(null);
   const [epinglageBureau, setEpinglageBureau] = useState(true);
   const [epinglageMobile, setEpinglageMobile] = useState(true);
@@ -787,10 +789,12 @@ export function GestionPortfolio({
       if (res.ok && data?.ok) {
         setProjets((data.projets ?? []) as ProjetAdmin[]);
         setSiteSupprimes(Array.isArray(data.siteSupprimes) ? (data.siteSupprimes as string[]) : []);
-        /* le réglage des mockups épinglés du hero (null = origine). */
+        /* le réglage des mockups épinglés du hero (null = origine
+         * AFRIBAYIT ; un champ null = mockup vide — écran par
+         * défaut). */
         setHeroReglage(
-          data.hero && typeof data.hero.desktop === "string" && typeof data.hero.mobile === "string"
-            ? (data.hero as { desktop: string; mobile: string })
+          data.hero && "desktop" in data.hero && "mobile" in data.hero
+            ? (data.hero as { desktop: string | null; mobile: string | null })
             : null,
         );
         /* le compteur du tableau de bord suit TOUJOURS
@@ -830,32 +834,38 @@ export function GestionPortfolio({
       : epinglage.id === "afribayit"
     : false;
 
-  /** Ouvre la modale d'épinglage : le choix des APPAREILS du hero
-   * (ordinateur, smartphone ou les deux). */
+  /** Ouvre la modale d'épinglage : les coches reflètent L'ÉTAT
+   * RÉEL du réglage pour CE projet (volet 56 : la désélection est
+   * PERSISTANTE — rouvrir la modale d'un projet décoché montre
+   * l'appareil DÉCOCHÉ, plus jamais le retour à l'état initial).
+   * Sans réglage enregistré, l'origine (AFRIBAYIT) est l'état
+   * affiché : seul le modal D'AFRIBAYIT part coché sur les deux. */
   function ouvrirEpinglage(projet: ProjetAdmin | ProjetStatique) {
-    const id = "statut" in projet ? projet.id : projet.id;
-    setEpinglageBureau(!heroReglage || heroReglage.desktop === id);
-    setEpinglageMobile(!heroReglage || heroReglage.mobile === id);
+    const id = projet.id;
+    const etatActuel = heroReglage ?? { desktop: "afribayit", mobile: "afribayit" };
+    setEpinglageBureau(etatActuel.desktop === id);
+    setEpinglageMobile(etatActuel.mobile === id);
     setEpinglage(projet);
   }
 
   /** CONFIRME L'ÉPINGLAGE — L'ÉTAT COMPLET des deux appareils part au
-   * stockage (portfolio-site/hero.json) : un appareil DÉCOCHÉ qui
-   * portait ce projet RETOURNE À L'ORIGINE (AFRIBAYIT), un appareil
-   * coché épingle le projet. L'ÉTOILE CHANGE DE PROJET à l'instant,
-   * et le hero du site public suit (sondage léger automatique). */
+   * stockage (portfolio-site/hero.json, volet 56) : l'appareil COCHÉ
+   * épingle CE projet (quitte ou remplace ce qui s'y trouvait) ;
+   * l'appareil DÉCOCHÉ qui portait CE projet devient VIDE (null) — le
+   * hero y affiche l'ÉCRAN PAR DÉFAUT ; un appareil décoché qui
+   * portait un AUTRE projet reste INTACT. La désélection est donc
+   * RÉELLE, PERSISTANTE — et le hero du site public suit en temps
+   * réel (sondage léger automatique). */
   async function confirmerEpinglage() {
     if (!epinglage || epinglageEnCours) return;
     const id = epinglage.id;
-    /* le projet est-il DÉJÀ épinglé (ordinateur ou smartphone) ? */
-    const dejaEpingle = heroReglage
-      ? heroReglage.desktop === id || heroReglage.mobile === id
-      : id === "afribayit";
+    /* le projet est-il DÉJÀ épinglé (ordinateur ou smartphone) ?
+     * Sans réglage, l'origine (AFRIBAYIT) est l'état affiché. */
+    const etatActuel = heroReglage ?? { desktop: "afribayit", mobile: "afribayit" };
+    const dejaEpingle = etatActuel.desktop === id || etatActuel.mobile === id;
     /* un projet JAMAIS épinglé doit choisir au moins un appareil ;
      * un projet déjà épinglé peut tout décocher (il quitte le hero,
-     * l'origine reprend sa place) — la modification est SAUVEGARDÉE
-     * (demande de l'éditeur : « quand on désélectionne, ça devait
-     * être sauvegardé »). */
+     * les mockups deviennent vides — écran par défaut). */
     if (!epinglageBureau && !epinglageMobile && !dejaEpingle) {
       toast({ title: "Choisissez au moins un appareil", description: "Ordinateur, smartphone — ou les deux.", variant: "destructive" });
       return;
@@ -881,17 +891,41 @@ export function GestionPortfolio({
         toast({ title: "Épinglage impossible", description: data?.error ?? "Réessayez.", variant: "destructive" });
         return;
       }
-      setHeroReglage(data.hero as { desktop: string; mobile: string });
+      setHeroReglage(data.hero as { desktop: string | null; mobile: string | null });
       const nomProjet = "nom" in epinglage ? epinglage.nom : epinglage.name;
       if (!epinglageBureau && !epinglageMobile) {
         toast({
           title: "Projet retiré du hero",
-          description: `« ${nomProjet} » quitte les mockups de l'accueil — le réglage d'origine reprend sa place, le site suit automatiquement.`,
+          description: `« ${nomProjet} » quitte les mockups de l'accueil — les appareils sans projet affichent l'écran par défaut, le site suit automatiquement.`,
         });
-      } else {
+      } else if (epinglageBureau && epinglageMobile) {
         toast({
           title: "Mockups du hero mis à jour",
           description: `« ${nomProjet} » apparaît désormais dans le hero de l'accueil — le site suit automatiquement.`,
+        });
+      } else {
+        /* UN SEUL appareil (volet 56) : le message dit ce que devient
+         * VRAIMENT l'autre appareil — L'ÉTAT SERVI (data.hero), jamais
+         * une supposition : un AUTRE projet peut y rester épinglé
+         * (« un projet sur le desktop, un autre sur le mobile »),
+         * ou il est VIDE (null : écran par défaut). */
+        const appareil = epinglageBureau ? "l'ordinateur" : "le smartphone";
+        const autreId =
+          (data.hero as { desktop?: string | null; mobile?: string | null } | undefined)?.[
+            epinglageBureau ? "mobile" : "desktop"
+          ] ?? null;
+        const autreNom =
+          projets.find((p) => p.id === autreId)?.nom ??
+          (PROJETS_SITE as readonly unknown[] as readonly ProjetStatique[]).find((p) => p.id === autreId)
+            ?.name ??
+          null;
+        toast({
+          title: "Mockup mis à jour",
+          description: `« ${nomProjet} » est épinglé sur ${appareil} — ${
+            autreId
+              ? `l'autre appareil continue de présenter « ${autreNom ?? "son projet"} »`
+              : "l'autre appareil affiche l'écran par défaut"
+          }, le site suit automatiquement.`,
         });
       }
       setEpinglage(null);

@@ -211,19 +211,33 @@ export function BrowserMockup({
               : `mono-media block ${forceMono ? "mono-locked" : ""}`
         }
       >
-        <img
-          src={src}
-          srcSet={srcSet}
-          sizes={sizes}
-          alt={alt}
-          width={width}
-          height={height}
-          loading={priority ? "eager" : "lazy"}
-          decoding={priority ? "sync" : "async"}
-          fetchPriority={priority ? "high" : "auto"}
-          className="block w-full object-cover"
-          style={{ aspectRatio: `${width} / ${height}` }}
-        />
+        {src ? (
+          <img
+            src={src}
+            srcSet={srcSet}
+            sizes={sizes}
+            alt={alt}
+            width={width}
+            height={height}
+            loading={priority ? "eager" : "lazy"}
+            decoding={priority ? "sync" : "async"}
+            fetchPriority={priority ? "high" : "auto"}
+            className="block w-full object-cover"
+            style={{ aspectRatio: `${width} / ${height}` }}
+          />
+        ) : (
+          /* L'ÉCRAN PAR DÉFAUT (volet 56) — un appareil SANS projet
+           * épinglé : le cadre du mockup reste, l'écran affiche le
+           * fond quadrillé discret du site (aucune capture). Mêmes
+           * dimensions (aspect-ratio) : zéro saut de mise en page. */
+          <span
+            data-ecran-defaut="true"
+            role="img"
+            aria-label={alt}
+            className="mockup-ecran-defaut block w-full"
+            style={{ aspectRatio: `${width} / ${height}` }}
+          />
+        )}
       </span>
     </figure>
   );
@@ -317,19 +331,33 @@ export function PhoneMockup({
               : `mono-media block overflow-hidden ${radiusInner} ${forceMono ? "mono-locked" : ""}`
         }
       >
-        <img
-          src={src}
-          srcSet={srcSet}
-          sizes={sizes}
-          alt={alt}
-          width={width}
-          height={height}
-          loading={priority ? "eager" : "lazy"}
-          decoding={priority ? "sync" : "async"}
-          fetchPriority={priority ? "high" : "auto"}
-          className="block w-full object-cover object-top"
-          style={{ aspectRatio: `${width} / ${height}` }}
-        />
+        {src ? (
+          <img
+            src={src}
+            srcSet={srcSet}
+            sizes={sizes}
+            alt={alt}
+            width={width}
+            height={height}
+            loading={priority ? "eager" : "lazy"}
+            decoding={priority ? "sync" : "async"}
+            fetchPriority={priority ? "high" : "auto"}
+            className="block w-full object-cover object-top"
+            style={{ aspectRatio: `${width} / ${height}` }}
+          />
+        ) : (
+          /* L'ÉCRAN PAR DÉFAUT (volet 56) — l'appareil SANS projet
+           * épinglé : cadre et encoche restent, l'écran affiche le
+           * fond quadrillé discret (aucune capture). Mêmes
+           * dimensions : zéro saut de mise en page. */
+          <span
+            data-ecran-defaut="true"
+            role="img"
+            aria-label={alt}
+            className="mockup-ecran-defaut block w-full"
+            style={{ aspectRatio: `${width} / ${height}` }}
+          />
+        )}
       </span>
     </figure>
   );
