@@ -4,10 +4,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Briefcase,
   ChevronDown,
+  Check,
   Building2,
-  ExternalLink,
   FileText,
   Globe,
+  IdCard,
   Loader2,
   Mail,
   MapPin,
@@ -16,6 +17,7 @@ import {
   Plus,
   RefreshCw,
   Sparkles,
+  SquarePen,
   Trash2,
   UserPlus,
   Users,
@@ -26,6 +28,7 @@ import {
   BoutonIcone,
   Carte,
   Champ,
+  MenuStatut,
   ModaleConfirmation,
   ModaleContenu,
   Pastille,
@@ -33,6 +36,7 @@ import {
   usePositionMenu,
 } from "./elements";
 import { MockupsLive } from "./MockupsLive";
+import { ApercuDocument } from "./ApercuDocument";
 import type { ClientEnregistre, StatutClient } from "@/lib/prospects/types";
 import { STATUTS_CLIENT, statutClientLibelle } from "@/lib/prospects/types";
 import type { ToutDocument } from "@/lib/documents/github";
@@ -81,10 +85,12 @@ const SOURCES_CLIENT = [
   "Autre",
 ] as const;
 
-/** Le formulaire d'ajout manuel. */
+/** Le formulaire d'ajout manuel (ET d'édition — volet 58 : la
+ * fiche client porte un bouton « Éditer »). */
 type FormulaireClient = {
   nom: string;
   entreprise: string;
+  adresse: string;
   ville: string;
   pays: string;
   telephone: string;
@@ -100,6 +106,7 @@ type FormulaireClient = {
 const FORMULAIRE_VIDE: FormulaireClient = {
   nom: "",
   entreprise: "",
+  adresse: "",
   ville: "",
   pays: "France",
   telephone: "",
@@ -111,6 +118,18 @@ const FORMULAIRE_VIDE: FormulaireClient = {
   devisNumero: "",
   notes: "",
 };
+
+/** LES TYPES DE LA COLONNE « DOC » (volet 58 : la colonne
+ * « Devis » devient « Doc » — un menu déroulant qui ouvre le
+ * document en APERÇU, ou propose de le LIER s'il ne l'est pas
+ * encore : document commercial, devis, facture). */
+type TypeDocLiant = "proposition" | "devis" | "facture";
+
+const TYPES_DOC: { cle: TypeDocLiant; libelle: string }[] = [
+  { cle: "proposition", libelle: "Document commercial" },
+  { cle: "devis", libelle: "Devis" },
+  { cle: "facture", libelle: "Facture" },
+];
 
 /** Le travail livré en cours d'édition. */
 type FormulaireTravail = {
@@ -148,6 +167,18 @@ export function EspaceClients({
   const [fiche, setFiche] = useState<ClientEnregistre | null>(null);
   const [suppression, setSuppression] = useState<ClientEnregistre | null>(null);
   const [suppressionEnCours, setSuppressionEnCours] = useState(false);
+
+  /* L'ÉDITION DU CLIENT (volet 58 : « dans ce modal, il doit y
+   * avoir un bouton éditer pour qu'on puisse pouvoir éditer »). */
+  const [edition, setEdition] = useState<ClientEnregistre | null>(null);
+  const [edit, setEdit] = useState<FormulaireClient>(FORMULAIRE_VIDE);
+  const [editionEnCours, setEditionEnCours] = useState(false);
+
+  /* LA COLONNE « DOC » (volet 58) : l'APERÇU du document ouvert,
+   * et la LIAISON demandée (le document n'est pas encore lié — on
+   * choisit lequel lier parmi les documents disponibles). */
+  const [apercuDoc, setApercuDoc] = useState<ToutDocument | null>(null);
+  const [liaisonDoc, setLiaisonDoc] = useState<{ client: ClientEnregistre; type: TypeDocLiant } | null>(null);
 
   /* TRAVAIL LIVRÉ : saisie de l'URL, scraping, double bouton. */
   const [travail, setTravail] = useState<FormulaireTravail | null>(null);
@@ -200,6 +231,141 @@ export function EspaceClients({
         .map((d) => ({ numero: d.numero, client: (d as { client?: { nom?: string } }).client?.nom ?? "" })),
     [documents],
   );
+
+  /** L'ADRESSE CLIQUABLE (volet 58) : Google Maps localise le
+   * client — l'adresse géographique (à défaut la ville, le pays). */
+  function lienMapsClient(c: ClientEnregistre): string | undefined {
+    const ou = [c.adresse, c.ville, c.pays].filter(Boolean).join(" ").trim();
+    if (!ou) return undefined;
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${c.entreprise ?? c.nom} ${ou}`.trim())}`;
+  }
+
+  /** Le document LIÉ d'un type (colonne « Doc », volet 58) : le
+   * document rattaché explicitement (docsLies), à défaut le devis
+   * lié PAR NUMÉRO (l'ancien champ). */
+  function docLie(c: ClientEnregistre, type: TypeDocLiant): ToutDocument | undefined {
+    const id = c.docsLies?.[type];
+    if (id) {
+      const d = documents.find((x) => x.id === id);
+      if (d) return d;
+    }
+    if (type === "devis" && c.devisNumero) {
+      const d = documents.find(
+        (x) => (x as { docType?: string }).docType === "devis" && x.numero === c.devisNumero,
+      );
+      if (d) return d;
+    }
+    return undefined;
+  }
+
+  /** OUVRE LE DOCUMENT D'UN TYPE (colonne « Doc ») : déjà lié →
+   * l'APERÇU s'ouvre ; pas encore lié → la MODALE DE LIAISON
+   * propose les documents disponibles du type (demande de
+   * l'éditeur : « si le document n'est pas encore lié, ça va
+   * demander de lier et on va sélectionner le document… et quand
+   * on sélectionne, ça va ouvrir le document en aperçu »). */
+  function ouvrirDoc(c: ClientEnregistre, type: TypeDocLiant) {
+    const existant = docLie(c, type);
+    if (existant) {
+      setApercuDoc(existant);
+      return;
+    }
+    const candidats = documents.filter((d) => (d as { docType?: string }).docType === type);
+    if (candidats.length === 0) {
+      const libelle = TYPES_DOC.find((t) => t.cle === type)?.libelle ?? "document";
+      toast({
+        title: `Aucun ${libelle.toLowerCase()} disponible`,
+        description: "Créez-le d'abord depuis l'espace Documents — puis revenez le lier ici.",
+      });
+      return;
+    }
+    setLiaisonDoc({ client: c, type });
+  }
+
+  /** LA LIAISON CHOISIE : le document se rattache au client, puis
+   * l'APERÇU s'ouvre aussitôt. */
+  async function lierDoc(client: ClientEnregistre, type: TypeDocLiant, doc: ToutDocument) {
+    try {
+      const res = await fetch("/api/admin/clients", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "maj", id: client.id, client: { docsLies: { [type]: doc.id } } }),
+      });
+      if (res.status === 401) {
+        sessionExpiree();
+        return;
+      }
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !data?.ok) {
+        toast({ title: "Liaison impossible", description: data?.error ?? "Réessayez dans un instant.", variant: "destructive" });
+        return;
+      }
+      setClients((anciens) =>
+        anciens.map((x) => (x.id === client.id ? { ...x, docsLies: { ...x.docsLies, [type]: doc.id } } : x)),
+      );
+      setFiche((f) => (f && f.id === client.id ? { ...f, docsLies: { ...f.docsLies, [type]: doc.id } } : f));
+      setLiaisonDoc(null);
+      setApercuDoc(doc);
+    } catch {
+      toast({ title: "Liaison indisponible", description: "Le serveur n'a pas répondu.", variant: "destructive" });
+    }
+  }
+
+  /** OUVRE L'ÉDITION (bouton « Éditer » de la fiche, volet 58). */
+  function ouvrirEdition(c: ClientEnregistre) {
+    setEdit({
+      nom: c.nom ?? "",
+      entreprise: c.entreprise ?? "",
+      adresse: c.adresse ?? "",
+      ville: c.ville ?? "",
+      pays: c.pays ?? "France",
+      telephone: c.telephone ?? "",
+      email: c.email ?? "",
+      activite: c.activite ?? "",
+      source: c.source ?? SOURCES_CLIENT[0],
+      siteWeb: c.siteWeb ?? "",
+      nouveauSiteWeb: c.nouveauSiteWeb ?? "",
+      devisNumero: c.devisNumero ?? "",
+      notes: c.notes ?? "",
+    });
+    setEdition(c);
+  }
+
+  /** L'ÉDITION CONFIRMÉE : toutes les coordonnées du client se
+   * mettent à jour (même formulaire que l'ajout manuel). */
+  async function enregistrerEdition() {
+    if (!edition || editionEnCours) return;
+    if (!edit.nom.trim()) {
+      toast({ title: "Le nom du client est indispensable", variant: "destructive" });
+      return;
+    }
+    setEditionEnCours(true);
+    try {
+      const res = await fetch("/api/admin/clients", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "maj", id: edition.id, client: { ...edit } }),
+      });
+      if (res.status === 401) {
+        sessionExpiree();
+        return;
+      }
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !data?.ok) {
+        toast({ title: "Édition impossible", description: data?.error ?? "Réessayez dans un instant.", variant: "destructive" });
+        return;
+      }
+      toast({ title: "Client mis à jour", description: "Ses coordonnées sont enregistrées." });
+      const cible = edition;
+      setEdition(null);
+      const liste = await charger(true);
+      setFiche(liste.find((x) => x.id === cible.id) ?? null);
+    } catch {
+      toast({ title: "Édition indisponible", description: "Le serveur n'a pas répondu.", variant: "destructive" });
+    } finally {
+      setEditionEnCours(false);
+    }
+  }
 
   /** Les documents commerciaux d'un client (rapprochement par nom). */
   function docsDuClient(c: ClientEnregistre) {
@@ -471,23 +637,33 @@ export function EspaceClients({
       ) : (
         <Carte className="overflow-hidden">
           <div className="scroll-slim overflow-x-auto">
-            <table className="w-full min-w-[1100px] border-collapse text-left">
+            <table className="w-full min-w-[1080px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-[#e4e4e4]/15 bg-[#1c1c1c] text-[10px] font-semibold uppercase tracking-[0.14em] text-[#c8c8c8]">
                   <th className="px-4 py-3">Client</th>
-                  <th className="px-3 py-3">Ville</th>
+                  {/* L'ADRESSE CLIQUABLE (volet 58 : « au niveau de la
+                      colonne ville, ça doit être la colonne adresse —
+                      l'adresse client sera l'adresse géographique et
+                      ce sera cliquable… Google Maps pour localiser le
+                      client »). */}
+                  <th className="px-3 py-3">Adresse</th>
                   <th className="px-3 py-3">Téléphone</th>
                   <th className="px-3 py-3">Email</th>
                   <th className="px-3 py-3">Activité</th>
-                  <th className="px-3 py-3">Devis</th>
-                  <th className="px-3 py-3">Statut du projet</th>
-                  <th className="px-3 py-3">Projet livré</th>
+                  {/* LA COLONNE « DOC » (volet 58) : le menu déroulant
+                      qui ouvre le document lié en aperçu — ou propose
+                      de le lier (document commercial, devis,
+                      facture). */}
+                  <th className="px-3 py-3">Doc</th>
                   <th className="px-3 py-3 text-right">Actions</th>
+                  {/* LE STATUT EN DERNIÈRE COLONNE (volet 58),
+                      renommé simplement « Statut ». */}
+                  <th className="px-3 py-3">Statut</th>
                 </tr>
               </thead>
               <tbody>
                 {clients.map((c) => {
-                  const couleur = STATUTS_CLIENT.find((s) => s.cle === c.statut)?.couleur ?? "#c8c8c8";
+                  const maps = lienMapsClient(c);
                   return (
                     <tr key={c.id} className="border-b border-[#e4e4e4]/8 align-top hover:bg-[#e4e4e4]/4">
                       {/* Client — cliquable : la fiche complète */}
@@ -509,7 +685,24 @@ export function EspaceClients({
                           )}
                         </button>
                       </td>
-                      <td className="max-w-[130px] px-3 py-3 text-xs text-[#e4e4e4]">{c.ville || "—"}</td>
+                      {/* L'ADRESSE GÉOGRAPHIQUE — CLIQUABLE : Google
+                          Maps localise le client (volet 58). */}
+                      <td className="max-w-[180px] px-3 py-3 text-xs leading-snug">
+                        {maps ? (
+                          <a
+                            href={maps}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Localiser le client dans Google Maps"
+                            className="inline-flex items-start gap-1 text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]"
+                          >
+                            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span className="break-words">{[c.adresse, c.ville].filter(Boolean).join(", ") || "—"}</span>
+                          </a>
+                        ) : (
+                          <span className="italic text-[#c8c8c8]/50">—</span>
+                        )}
+                      </td>
                       <td className="whitespace-nowrap px-3 py-3 text-xs">
                         {c.telephone ? (
                           <a href={`tel:${c.telephone.replace(/\s+/g, "")}`} className="text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]">
@@ -529,45 +722,11 @@ export function EspaceClients({
                         )}
                       </td>
                       <td className="max-w-[170px] px-3 py-3 text-xs leading-snug text-[#c8c8c8]">{c.activite || "—"}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-xs">
-                        {c.devisNumero ? <span className="font-medium text-white">{c.devisNumero}</span> : <span className="text-[#c8c8c8]/50">—</span>}
-                      </td>
-                      {/* Statut du chantier : sélecteur direct */}
+                      {/* LA COLONNE « DOC » — le menu déroulant du
+                          document (volet 58) : ouvre le document lié
+                          en APERÇU, ou propose de le LIER. */}
                       <td className="px-3 py-3">
-                        <select
-                          value={c.statut}
-                          onChange={(e) => void changerStatut(c, e.target.value as StatutClient)}
-                          aria-label={`Statut du projet de ${c.entreprise ?? c.nom}`}
-                          className="cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium focus:outline-none [color-scheme:dark]"
-                          style={{ borderColor: `${couleur}55`, color: couleur, backgroundColor: `${couleur}12` }}
-                        >
-                          {STATUTS_CLIENT.map((s) => (
-                            <option key={s.cle} value={s.cle} className="bg-[#1c1c1c] text-white">
-                              {s.libelle}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      {/* Projet livré */}
-                      <td className="max-w-[190px] px-3 py-3 text-xs">
-                        {c.travail ? (
-                          <span className="leading-snug">
-                            <a href={c.travail.url} target="_blank" rel="noopener noreferrer" className="block break-all text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]">
-                              {c.travail.url.replace(/^https?:\/\//, "").replace(/\/$/, "").slice(0, 28)}
-                            </a>
-                            {c.travail.publiePortfolio ? (
-                              <span className="mt-0.5 block text-[10px] font-medium text-[#86efac]">publié dans le portfolio</span>
-                            ) : null}
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => ouvrirTravail(c)}
-                            className="cursor-pointer text-xs text-[#c8c8c8] underline decoration-[#c8c8c8]/40 underline-offset-2 hover:text-white hover:decoration-white"
-                          >
-                            ajouter le travail livré
-                          </button>
-                        )}
+                        <MenuDocClient client={c} onChoisir={(type) => ouvrirDoc(c, type)} />
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
@@ -576,13 +735,31 @@ export function EspaceClients({
                               <Monitor className="h-4 w-4" aria-hidden="true" />
                             </BoutonIcone>
                           ) : null}
-                          <BoutonIcone titre="Ouvrir la fiche" onClick={() => setFiche(c)}>
-                            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                          {/* L'ICÔNE DE LA FICHE (volet 58 : « l'icône
+                              n'est pas une icône appropriée qui
+                              correspond à sa fonction ») : la CARTE
+                              D'IDENTITÉ du client — plus de flèche
+                              « lien externe ». */}
+                          <BoutonIcone titre="Ouvrir la fiche client" onClick={() => setFiche(c)}>
+                            <IdCard className="h-4 w-4" aria-hidden="true" />
                           </BoutonIcone>
                           <BoutonIcone titre="Supprimer ce client" ton="danger" onClick={() => setSuppression(c)}>
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </BoutonIcone>
                         </div>
+                      </td>
+                      {/* LE STATUT DU PROJET — EN DERNIÈRE COLONNE
+                          (volet 58), organisé comme l'espace
+                          Prospects : le menu déroulant COLORÉ (fond
+                          du statut, texte lisible). */}
+                      <td className="px-3 py-3">
+                        <MenuStatut
+                          valeur={c.statut}
+                          options={STATUTS_CLIENT}
+                          onChoisir={(cle) => void changerStatut(c, cle as StatutClient)}
+                          ariaLabel={`Statut du projet de ${c.entreprise ?? c.nom}`}
+                          largeur="min-w-[112px]"
+                        />
                       </td>
                     </tr>
                   );
@@ -623,6 +800,9 @@ export function EspaceClients({
               avec DRAPEAU, comme l'espace Scanning. */}
           <Champ label="Pays" indicatif="drapeau et indicatif affichés" blocLibre>
             <ComboPaysClient valeur={f.pays} onChange={(p) => maj("pays", p)} />
+          </Champ>
+          <Champ label="Adresse" className="sm:col-span-2" indicatif="l'adresse géographique — cliquable dans le tableau">
+            <input className={styleInput} value={f.adresse} onChange={(e) => maj("adresse", e.target.value)} placeholder="12 rue des Lilas, 83510 Lorgues" />
           </Champ>
           <Champ label="Ville" indicatif={f.pays ? `villes de ${f.pays}` : "s'active après le pays"} blocLibre>
             <ComboVillesClient pays={f.pays} valeur={f.ville} onChange={(v) => maj("ville", v)} />
@@ -697,6 +877,13 @@ export function EspaceClients({
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
                 Supprimer ce client
               </BoutonAction>
+              {/* LE BOUTON ÉDITER (volet 58 : « dans ce modal, il doit
+                  y avoir un bouton éditer pour qu'on puisse pouvoir
+                  éditer ») : toutes les coordonnées du client. */}
+              <BoutonAction onClick={() => fiche && ouvrirEdition(fiche)}>
+                <SquarePen className="h-4 w-4" aria-hidden="true" />
+                Éditer
+              </BoutonAction>
               <BoutonAction variant="principal" onClick={() => fiche && ouvrirTravail(fiche)}>
                 <Monitor className="h-4 w-4" aria-hidden="true" />
                 {fiche.travail ? "Modifier le travail livré" : "Ajouter le travail livré"}
@@ -711,7 +898,7 @@ export function EspaceClients({
             <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
               <MiniDonnee icone={<Building2 className="h-3.5 w-3.5" aria-hidden="true" />} libelle="Nom" valeur={fiche.nom} />
               <MiniDonnee icone={<Building2 className="h-3.5 w-3.5" aria-hidden="true" />} libelle="Entreprise" valeur={fiche.entreprise} />
-              <MiniDonnee icone={<MapPin className="h-3.5 w-3.5" aria-hidden="true" />} libelle="Ville" valeur={[fiche.ville, fiche.pays].filter(Boolean).join(", ")} />
+              <MiniDonnee icone={<MapPin className="h-3.5 w-3.5" aria-hidden="true" />} libelle="Adresse" valeur={[fiche.adresse, fiche.ville, fiche.pays].filter(Boolean).join(", ")} lien={lienMapsClient(fiche)} />
               <MiniDonnee icone={<Phone className="h-3.5 w-3.5" aria-hidden="true" />} libelle="Téléphone" valeur={fiche.telephone} lien={fiche.telephone ? `tel:${fiche.telephone.replace(/\s+/g, "")}` : undefined} />
               <MiniDonnee icone={<Mail className="h-3.5 w-3.5" aria-hidden="true" />} libelle="Email" valeur={fiche.email} lien={fiche.email ? `mailto:${fiche.email}` : undefined} />
               <MiniDonnee icone={<Sparkles className="h-3.5 w-3.5" aria-hidden="true" />} libelle="Activité" valeur={fiche.activite} />
@@ -839,6 +1026,144 @@ export function EspaceClients({
         </div>
       </ModaleContenu>
 
+      {/* ---------- VOLET 58 : MODALE D'ÉDITION DU CLIENT (bouton
+          « Éditer » de la fiche) — le même formulaire que l'ajout
+          manuel, PRÉ-REMPLI. ---------- */}
+      <ModaleContenu
+        ouvert={edition !== null}
+        titre="Éditer ce client"
+        sousTitre={edition ? edition.entreprise ?? edition.nom : undefined}
+        onClose={() => setEdition(null)}
+        large="max-w-2xl"
+        pied={
+          <>
+            <BoutonAction onClick={() => setEdition(null)} disabled={editionEnCours}>
+              Annuler
+            </BoutonAction>
+            <BoutonAction variant="principal" onClick={() => void enregistrerEdition()} disabled={editionEnCours}>
+              {editionEnCours ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <SquarePen className="h-4 w-4" aria-hidden="true" />}
+              Enregistrer les modifications
+            </BoutonAction>
+          </>
+        }
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Champ label="Nom du client *">
+            <input className={styleInput} value={edit.nom} onChange={(e) => setEdit((a) => ({ ...a, nom: e.target.value }))} />
+          </Champ>
+          <Champ label="Entreprise">
+            <input className={styleInput} value={edit.entreprise} onChange={(e) => setEdit((a) => ({ ...a, entreprise: e.target.value }))} />
+          </Champ>
+          <Champ label="Adresse" className="sm:col-span-2" indicatif="l'adresse géographique — cliquable dans le tableau">
+            <input className={styleInput} value={edit.adresse} onChange={(e) => setEdit((a) => ({ ...a, adresse: e.target.value }))} placeholder="12 rue des Lilas, 83510 Lorgues" />
+          </Champ>
+          <Champ label="Pays" blocLibre>
+            <ComboPaysClient valeur={edit.pays} onChange={(p) => setEdit((a) => ({ ...a, pays: p }))} />
+          </Champ>
+          <Champ label="Ville" blocLibre>
+            <ComboVillesClient pays={edit.pays} valeur={edit.ville} onChange={(v) => setEdit((a) => ({ ...a, ville: v }))} />
+          </Champ>
+          <Champ label="Email">
+            <input className={styleInput} type="email" value={edit.email} onChange={(e) => setEdit((a) => ({ ...a, email: e.target.value }))} />
+          </Champ>
+          <Champ label="Téléphone" blocLibre>
+            <div className="flex overflow-hidden rounded-lg border border-[#e4e4e4]/18 bg-[#1c1c1c] focus-within:border-[#e4e4e4]">
+              <span className="flex shrink-0 items-center gap-1.5 border-r border-[#e4e4e4]/15 bg-[#232323] px-3 text-xs text-[#c8c8c8]">
+                <DrapeauClient code={codePays(edit.pays)} />
+                <span className="font-medium">{indicatif(codePays(edit.pays)) || ""}</span>
+              </span>
+              <input
+                className="min-h-[46px] w-full bg-transparent px-3.5 py-2.5 text-sm text-white focus:outline-none"
+                value={edit.telephone}
+                onChange={(e) => setEdit((a) => ({ ...a, telephone: e.target.value }))}
+              />
+            </div>
+          </Champ>
+          <Champ label="Domaine d'activité" className="sm:col-span-2">
+            <input className={styleInput} value={edit.activite} onChange={(e) => setEdit((a) => ({ ...a, activite: e.target.value }))} />
+          </Champ>
+          <Champ label="Où avez-vous trouvé ce client ?">
+            <select className={`${styleInput} cursor-pointer`} value={edit.source} onChange={(e) => setEdit((a) => ({ ...a, source: e.target.value }))}>
+              {SOURCES_CLIENT.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </Champ>
+          <Champ label="Devis lié" indicatif="optionnel">
+            <select className={`${styleInput} cursor-pointer`} value={edit.devisNumero} onChange={(e) => setEdit((a) => ({ ...a, devisNumero: e.target.value }))}>
+              <option value="">Aucun</option>
+              {numerosDevis.map((d) => (
+                <option key={d.numero} value={d.numero}>
+                  {d.numero} — {d.client || "sans nom"}
+                </option>
+              ))}
+            </select>
+          </Champ>
+          <Champ label="Site web actuel du client">
+            <input className={styleInput} value={edit.siteWeb} onChange={(e) => setEdit((a) => ({ ...a, siteWeb: e.target.value }))} placeholder="https://…" />
+          </Champ>
+          <Champ label="Nouveau site web créé">
+            <input className={styleInput} value={edit.nouveauSiteWeb} onChange={(e) => setEdit((a) => ({ ...a, nouveauSiteWeb: e.target.value }))} placeholder="https://…" />
+          </Champ>
+          <Champ label="Notes" className="sm:col-span-2" blocLibre>
+            <textarea className={`${styleInput} min-h-[90px]`} value={edit.notes} onChange={(e) => setEdit((a) => ({ ...a, notes: e.target.value }))} />
+          </Champ>
+        </div>
+      </ModaleContenu>
+
+      {/* ---------- VOLET 58 : MODALE DE LIAISON D'UN DOCUMENT (la
+          colonne « Doc ») — le document du type choisi n'est pas
+          encore lié : on sélectionne lequel lier parmi les documents
+          disponibles, et l'APERÇU s'ouvre aussitôt. ---------- */}
+      <ModaleContenu
+        ouvert={liaisonDoc !== null}
+        titre={`Lier un ${liaisonDoc ? (TYPES_DOC.find((t) => t.cle === liaisonDoc.type)?.libelle ?? "document").toLowerCase() : "document"}`}
+        sousTitre={liaisonDoc ? `${liaisonDoc.client.entreprise ?? liaisonDoc.client.nom} — choisissez le document à rattacher` : undefined}
+        onClose={() => setLiaisonDoc(null)}
+        large="max-w-xl"
+        pied={
+          <BoutonAction onClick={() => setLiaisonDoc(null)}>Annuler</BoutonAction>
+        }
+      >
+        {liaisonDoc ? (
+          <div className="space-y-2">
+            {documents
+              .filter((d) => (d as { docType?: string }).docType === liaisonDoc.type)
+              .map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => void lierDoc(liaisonDoc.client, liaisonDoc.type, d)}
+                  data-doc-lien={d.numero}
+                  className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e4e4e4]/12 bg-[#232323] px-4 py-3 text-left transition-colors hover:border-[#e4e4e4]/40"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium text-white">
+                      {d.numero}
+                      <span className="ml-2 text-xs font-normal text-[#c8c8c8]">
+                        {(d as { client?: { nom?: string } }).client?.nom || "sans nom"}
+                      </span>
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs text-[#c8c8c8]/70">
+                      {(d as { objet?: string }).objet || "—"}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs font-medium text-[#e4e4e4]">{formatTotal(d)}</span>
+                </button>
+              ))}
+          </div>
+        ) : null}
+      </ModaleContenu>
+
+      {/* ---------- VOLET 58 : L'APERÇU DU DOCUMENT (colonne
+          « Doc ») — le même panneau plein écran que l'espace
+          Documents. ---------- */}
+      {apercuDoc ? (
+        <ApercuDocument document={apercuDoc} initialPleinEcran onFermer={() => setApercuDoc(null)} />
+      ) : null}
+
       {/* ---------- CONFIRMATION DE SUPPRESSION — AU-DESSUS DE LA
           FICHE OUVERTE (jamais cachée derrière une autre modale). ---------- */}
       <ModaleConfirmation
@@ -858,6 +1183,100 @@ export function EspaceClients({
         onAnnuler={() => setSuppression(null)}
         onConfirmer={() => void supprimerClient()}
       />
+    </div>
+  );
+}
+
+/** LE MENU DÉROULANT DE LA COLONNE « DOC » (volet 58) — même
+ * gabarit que le menu de statut de l'espace Prospects : un bouton
+ * arrondi (rounded-full) et un panneau au LÉGER BORDER RADIUS. Le
+ * bouton dit « Doc » ; le panneau propose les TROIS types —
+ * document commercial, devis, facture — chaque type déjà LIÉ porte
+ * sa coche ; choisir un type ouvre le document en APERÇU, ou
+ * propose de le LIER (modale) s'il ne l'est pas encore. */
+function MenuDocClient({
+  client,
+  onChoisir,
+}: {
+  client: ClientEnregistre;
+  onChoisir: (type: TypeDocLiant) => void;
+}) {
+  const [ouvert, setOuvert] = useState(false);
+  const racine = useRef<HTMLDivElement>(null);
+  const { versLeHaut, hauteurMax } = usePositionMenu(ouvert, racine);
+
+  useEffect(() => {
+    if (!ouvert) return;
+    const auClic = (e: MouseEvent) => {
+      if (racine.current && !racine.current.contains(e.target as Node)) setOuvert(false);
+    };
+    const auClavier = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOuvert(false);
+    };
+    document.addEventListener("mousedown", auClic);
+    document.addEventListener("keydown", auClavier);
+    return () => {
+      document.removeEventListener("mousedown", auClic);
+      document.removeEventListener("keydown", auClavier);
+    };
+  }, [ouvert]);
+
+  /* les types déjà liés : proposition (docsLies ou rapprochement
+   * de nom), devis (docsLies ou l'ancien numéro), facture. */
+  const lies = {
+    proposition: Boolean(client.docsLies?.proposition),
+    devis: Boolean(client.docsLies?.devis || client.devisNumero),
+    facture: Boolean(client.docsLies?.facture),
+  };
+
+  return (
+    <div ref={racine} className="relative inline-block text-left">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={ouvert}
+        aria-label={`Documents de ${client.entreprise ?? client.nom}`}
+        title="Ouvrir un document en aperçu"
+        onClick={() => setOuvert((o) => !o)}
+        data-doc-bouton="doc"
+        className="flex w-[64px] cursor-pointer items-center justify-between gap-1 rounded-full border border-[#e4e4e4]/25 bg-[#1c1c1c] py-1.5 pl-3 pr-2 text-xs font-medium text-[#e4e4e4] transition-colors hover:border-[#e4e4e4]/60 focus:outline-none"
+      >
+        <span className="truncate">Doc</span>
+        <ChevronDown className={`h-3.5 w-3.5 shrink-0 opacity-70 transition-transform ${ouvert ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      {ouvert ? (
+        <div
+          role="listbox"
+          data-doc-menu="ouvert"
+          aria-label="Type de document"
+          style={{ maxHeight: hauteurMax }}
+          className={`absolute left-0 z-40 ${versLeHaut ? "bottom-full mb-1.5" : "top-full mt-1.5"} w-max min-w-full overflow-y-auto rounded-lg border border-[#e4e4e4]/15 bg-[#1c1c1c] py-1 shadow-[0_16px_50px_-12px_rgba(0,0,0,0.85)]`}
+        >
+          {TYPES_DOC.map((t) => (
+            <button
+              key={t.cle}
+              type="button"
+              role="option"
+              aria-selected={false}
+              data-doc-option={t.cle}
+              onClick={() => {
+                setOuvert(false);
+                onChoisir(t.cle);
+              }}
+              className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-left text-xs text-[#e4e4e4] transition-colors hover:bg-[#e4e4e4]/8"
+            >
+              <FileText className="h-3.5 w-3.5 shrink-0 text-[#c8c8c8]" aria-hidden="true" />
+              <span className="whitespace-nowrap font-medium">{t.libelle}</span>
+              {lies[t.cle] ? (
+                <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[10px] font-medium text-[#86efac]">
+                  <Check className="h-3 w-3" aria-hidden="true" />
+                  lié
+                </span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

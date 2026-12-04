@@ -22,6 +22,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { ToastAction, type ToastActionElement } from "@/components/ui/toast";
 import {
   BoutonAction,
   BoutonIcone,
@@ -29,6 +30,7 @@ import {
   Champ,
   LigneMenu,
   MenuIcone,
+  MenuStatut,
   ModaleConfirmation,
   ModaleContenu,
   Pastille,
@@ -90,7 +92,15 @@ import { VERDICTS_LIBELLES } from "@/lib/scraping/qualite-site";
  * montages du panneau tant que la page est chargée). */
 let cacheLots: LotProspects[] | null = null;
 
-type TypeToast = (t: { title: string; description?: string; variant?: "default" | "destructive" }) => void;
+type TypeToast = (t: {
+  title: string;
+  description?: string;
+  variant?: "default" | "destructive";
+  /* LE BOUTON D'ACTION DU TOAST (volet 58) : « Annuler le
+   * transfert » du prospect devenu client — porté par le système
+   * de toasts du site (ToastAction). */
+  action?: ToastActionElement;
+}) => { dismiss: () => void } | void;
 
 /** Le prospect passé à l'audit (pour l'email personnalisé). */
 export type ProspectAmorce = {
@@ -161,11 +171,18 @@ export function lienGoogleMaps(p: { nom: string; adresse?: string; localisation?
 
 /** LE MENU DÉROULANT DU STATUT — la colonne unique qui remplace les
  * deux colonnes à cocher « Contacté » / « Converti » (demande de
- * l'éditeur, volet 55). Le dropdown PREND LA COULEUR du statut
- * choisi (fond coloré, texte lisible), ses coins sont arrondis AU
- * MÊME RAYON que le bouton « Ajouter un prospect » (rounded-full) et
- * sa largeur, moyenne, est calée sur la colonne : il ne déborde
- * jamais. */
+ * l'éditeur, volet 55). Depuis le volet 58, c'est le VRAI MENU fait
+ * main (MenuStatut partagé avec l'espace Clients) : le bouton prend
+ * la COULEUR du statut choisi (fond coloré, texte lisible), ses
+ * coins sont arrondis AU MÊME RAYON que le bouton « Ajouter un
+ * prospect » (rounded-full), sa LARGEUR reste COMPACTE (demande de
+ * l'éditeur, volet 58 : « les boutons de ces statuts sont trop
+ * larges — réduis la largeur horizontalement légèrement ») et le
+ * PANNEAU OUVERT porte un LÉGER BORDER RADIUS. Le libellé est
+ * TOUJOURS ENTIÈREMENT VISIBLE : largeur minimale compacte, le
+ * bouton s'élargit si le statut est plus long (fin du volet 58 :
+ * « le texte des options doit être entièrement visible sur ce
+ * bouton statut » — plus jamais de « Pas intéressé » rogné). */
 function MenuStatutProspect({
   prospect,
   onChoisir,
@@ -174,20 +191,13 @@ function MenuStatutProspect({
   onChoisir: (statut: StatutProspect) => void;
 }) {
   return (
-    <select
-      value={prospect.statut}
-      onChange={(e) => onChoisir(e.target.value as StatutProspect)}
-      aria-label={`Statut de ${prospect.nom}`}
-      title="Statut du prospect"
-      className="w-[132px] cursor-pointer rounded-full border border-black/25 pl-3 pr-8 py-1.5 text-xs font-medium focus:outline-none [color-scheme:dark]"
-      style={{ backgroundColor: statutCouleur(prospect.statut), color: statutTexte(prospect.statut) }}
-    >
-      {STATUTS_PROSPECT.map((s) => (
-        <option key={s.cle} value={s.cle} className="bg-[#1c1c1c] text-white">
-          {s.libelle}
-        </option>
-      ))}
-    </select>
+    <MenuStatut
+      valeur={prospect.statut}
+      options={STATUTS_PROSPECT}
+      onChoisir={(cle) => onChoisir(cle as StatutProspect)}
+      ariaLabel={`Statut de ${prospect.nom}`}
+      largeur="min-w-[104px]"
+    />
   );
 }
 
@@ -270,12 +280,17 @@ export function EspaceProspects({
   /* la suppression confirmée depuis le rapport : en cours d'envoi. */
   const [suppressionRapportEnCours, setSuppressionRapportEnCours] = useState(false);
 
-  /* LES TRANSFERTS AUTOMATIQUES vers l'espace Clients : le choix de
-   * « Signé » dans le menu déroulant programmae le transfert 2
-   * secondes plus tard (id → minuteur) — un autre statut choisi
-   * avant le délai l'annule ; le démontage de l'espace les arrête
-   * tous. */
+  /* LES TRANSFERTS vers l'espace Clients (volet 58) : le choix de
+   * « Signé » dans le menu déroulant programme — 2 secondes plus
+   * tard — l'ouverture de la MODALE DE CONFIRMATION (« si on veut
+   * vraiment transférer ») ; la CONFIRMATION transfère le prospect
+   * (et un toast permet d'ANNULER le transfert) — un autre statut
+   * choisi avant le délai l'annule ; le démontage de l'espace les
+   * arrête tous. */
   const transferts = React.useRef(new Map<string, number>());
+  /* le prospect dont le TRANSFERT attend la CONFIRMATION (modale). */
+  const [transfertEnAttente, setTransfertEnAttente] = useState<ProspectEnregistre | null>(null);
+  const [transfertEnCours, setTransfertEnCours] = useState(false);
   useEffect(
     () => () => {
       for (const minuteur of transferts.current.values()) window.clearTimeout(minuteur);
@@ -377,19 +392,37 @@ export function EspaceProspects({
 
   /** LE CHOIX DANS LE MENU DÉROULANT DU STATUT (volet 55) : le
    * statut s'enregistre à l'instant (affichage optimiste + classeur
-   * GitHub) ; « Signé » programa le TRANSFERT AUTOMATIQUE du
-   * prospect vers l'espace Clients 2 secondes plus tard — changer
-   * de statut avant le délai l'annule. */
+   * GitHub) ; « Signé » programme — 2 secondes plus tard — la
+   * MODALE DE CONFIRMATION du transfert (volet 58 : plus JAMAIS de
+   * transfert automatique sans confirmation) — changer de statut
+   * avant le délai l'annule. */
   async function choisirStatut(p: ProspectEnregistre, statut: StatutProspect) {
     const ancien = p.statut;
     if (statut === ancien) return;
-    /* un transfert programmaé est ANNULÉ si le statut change avant. */
+    /* un transfert programmé est ANNULÉ si le statut change avant
+     * (et la modale de confirmation se referme aussi). */
     const minuteur = transferts.current.get(p.id);
     if (minuteur) {
       window.clearTimeout(minuteur);
       transferts.current.delete(p.id);
     }
+    setTransfertEnAttente((attente) => (attente?.id === p.id ? null : attente));
     majProspect(p.id, { statut });
+    /* LE MINUTEUR DE LA MODALE part À L'OPTIMISTE (comme l'affichage
+     * du statut) : la modale arrive EXACTEMENT ~2 secondes après le
+     * CHOIX (demande de l'éditeur : « après deux secondes, ça doit
+     * ouvrir un modal de confirmation ») — l'écriture GitHub, elle,
+     * suit en arrière-plan ; si elle ÉCHOUE, le minuteur est ANNULÉ
+     * et la modale se referme (jamais de confirmation pour un statut
+     * non enregistré). */
+    let minuteurModal: number | undefined;
+    if (statut === "signe") {
+      minuteurModal = window.setTimeout(() => {
+        transferts.current.delete(p.id);
+        setTransfertEnAttente(p);
+      }, 2000);
+      transferts.current.set(p.id, minuteurModal);
+    }
     try {
       const res = await fetch("/api/admin/prospects", {
         method: "POST",
@@ -402,6 +435,11 @@ export function EspaceProspects({
       }
       const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!res.ok || !data?.ok) {
+        if (minuteurModal) {
+          window.clearTimeout(minuteurModal);
+          transferts.current.delete(p.id);
+          setTransfertEnAttente(null);
+        }
         majProspect(p.id, { statut: ancien });
         toast({
           title: "Statut impossible",
@@ -410,14 +448,12 @@ export function EspaceProspects({
         });
         return;
       }
-      if (statut === "signe") {
-        const minuteur = window.setTimeout(() => {
-          transferts.current.delete(p.id);
-          void transfererVersClients(p);
-        }, 2000);
-        transferts.current.set(p.id, minuteur);
-      }
     } catch {
+      if (minuteurModal) {
+        window.clearTimeout(minuteurModal);
+        transferts.current.delete(p.id);
+        setTransfertEnAttente(null);
+      }
       majProspect(p.id, { statut: ancien });
       toast({
         title: "Statut indisponible",
@@ -427,9 +463,13 @@ export function EspaceProspects({
     }
   }
 
-  /** LE TRANSFERT AUTOMATIQUE — « Signé » choisi 2 secondes plus
-   * tôt : le prospect devient CLIENT et quitte l'espace. */
+  /** LE TRANSFERT CONFIRMÉ (volet 58) — « Signé » choisi puis
+   * CONFIRMÉ dans la modale : le prospect devient CLIENT et quitte
+   * l'espace — et un TOAST À BOUTON « Annuler le transfert » permet
+   * de le ramener (il reste affiché AU MOINS TROIS SECONDES avant
+   * de partir). */
   async function transfererVersClients(p: ProspectEnregistre) {
+    setTransfertEnCours(true);
     try {
       const res = await fetch("/api/admin/prospects", {
         method: "POST",
@@ -440,7 +480,11 @@ export function EspaceProspects({
         sessionExpiree();
         return;
       }
-      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        client?: { id?: string };
+      } | null;
       if (!res.ok || !data?.ok) {
         toast({
           title: "Transfert impossible",
@@ -449,10 +493,33 @@ export function EspaceProspects({
         });
         return;
       }
-      toast({
+      setTransfertEnAttente(null);
+      const idClient = data.client?.id ?? "";
+      /* LE TOAST AVEC BOUTON D'ANNULATION (demande de l'éditeur,
+       * volet 58 : « même quand ça transfère, il doit y avoir une
+       * toast notification qui doit s'afficher pour dire d'annuler
+       * le transfert — et ce toast doit durer AU MOINS TROIS
+       * SECONDES avant de partir »). */
+      const retour = toast({
         title: "Le prospect est devenu client",
         description: `« ${p.nom} » a rejoint l'espace Clients — le devis se rattache depuis sa fiche.`,
+        action: (
+          <ToastAction
+            altText="Annuler le transfert"
+            onClick={() => {
+              retour?.dismiss();
+              void annulerTransfert(idClient, p.nom);
+            }}
+          >
+            Annuler le transfert
+          </ToastAction>
+        ),
       });
+      /* le toast part de lui-même après 10 secondes — bien au-delà
+       * des trois secondes demandées. */
+      if (retour && typeof retour.dismiss === "function") {
+        window.setTimeout(() => retour.dismiss(), 10_000);
+      }
       await charger(true);
     } catch {
       toast({
@@ -460,6 +527,42 @@ export function EspaceProspects({
         description: "Le serveur n'a pas répondu — réessayez dans un instant.",
         variant: "destructive",
       });
+    } finally {
+      setTransfertEnCours(false);
+    }
+  }
+
+  /** L'ANNULATION DU TRANSFERT (volet 58) — le bouton du toast : le
+   * client RETOURNE dans l'espace Prospects, comme avant la
+   * signature. */
+  async function annulerTransfert(idClient: string, nom: string) {
+    if (!idClient) return;
+    try {
+      const res = await fetch("/api/admin/prospects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "annuler-transfert", id: idClient }),
+      });
+      if (res.status === 401) {
+        sessionExpiree();
+        return;
+      }
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !data?.ok) {
+        toast({
+          title: "Annulation impossible",
+          description: data?.error ?? `Retrouvez « ${nom} » dans l'espace Clients.`,
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: "Transfert annulé",
+        description: `« ${nom} » est de retour dans l'espace Prospects — son statut redevient « A contacter ».`,
+      });
+      await charger(true);
+    } catch {
+      toast({ title: "Annulation indisponible", description: "Le serveur n'a pas répondu.", variant: "destructive" });
     }
   }
 
@@ -1289,6 +1392,35 @@ export function EspaceProspects({
         enCours={suppressionEnCours}
         onAnnuler={() => setModaleSelection(false)}
         onConfirmer={() => void supprimerSelection()}
+      />
+
+      {/* VOLET 58 — LA MODALE DE CONFIRMATION DU TRANSFERT (demande de
+          l'éditeur : « lorsqu'on mentionne signé, après les deux
+          secondes, ça doit ouvrir un modal de confirmation si on veut
+          vraiment transférer ce prospect dans l'espace clients. Et on
+          va confirmer avant que ça ne soit transféré ») : ANNULER
+          garde le prospect ici (statut « Signé » conservé), CONFIRMER
+          le transfère vers l'espace Clients — et un toast permet
+          d'annuler le transfert dans la foulée. */}
+      <ModaleConfirmation
+        ouvert={transfertEnAttente !== null}
+        titre="Transférer ce prospect vers l'espace Clients ?"
+        message={
+          transfertEnAttente ? (
+            <p className="leading-relaxed">
+              <strong className="text-white">{transfertEnAttente.nom}</strong> a été marqué{" "}
+              « Signé ». Confirmez le transfert : il quittera l&apos;espace Prospects pour rejoindre
+              l&apos;espace Clients — vous pourrez encore annuler le transfert depuis la
+              notification qui s&apos;affichera.
+            </p>
+          ) : null
+        }
+        libelleAnnuler="Garder ici"
+        libelleConfirmer="Transférer vers Clients"
+        ton="jaune"
+        enCours={transfertEnCours}
+        onAnnuler={() => setTransfertEnAttente(null)}
+        onConfirmer={() => transfertEnAttente && void transfererVersClients(transfertEnAttente)}
       />
 
       {/* Le bouton éphémère « ouvrir l'espace Clients » après une

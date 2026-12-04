@@ -47,7 +47,11 @@ export const STATUTS_PROSPECT: {
   couleur: string;
   texte: string;
 }[] = [
-  { cle: "a-contacter", libelle: "A contacter", couleur: "#6b7280", texte: "#ffffff" },
+  /* « A contacter » — gris PLUS SOMBRE (demande de l'éditeur,
+   * volet 58 : « cette couleur grise façon blanche, ce qui fait
+   * que le texte n'est pas lisible… rends cette couleur grise-là
+   * un peu plus sombre pour que le texte puisse être lisible »). */
+  { cle: "a-contacter", libelle: "A contacter", couleur: "#4b5563", texte: "#ffffff" },
   { cle: "interesse", libelle: "Intéressé", couleur: "#22c55e", texte: "#0d3b1e" },
   { cle: "pas-interesse", libelle: "Pas intéressé", couleur: "#ef4444", texte: "#ffffff" },
   { cle: "rdv-pris", libelle: "RDV pris", couleur: "#facc15", texte: "#3b2f05" },
@@ -218,17 +222,35 @@ export type ClasseurProspects = {
  * ------------------------------------------------------------------ */
 
 /** Le suivi d'un client : les étapes de la vie du chantier. */
-export type StatutClient = "nouveau" | "en-cours" | "livre" | "termine";
+export type StatutClient = "nouveau" | "demarre" | "en-cours" | "livre" | "termine";
 
-export const STATUTS_CLIENT: { cle: StatutClient; libelle: string; couleur: string }[] = [
-  { cle: "nouveau", libelle: "Nouveau client", couleur: "#86efac" },
-  { cle: "en-cours", libelle: "Chantier en cours", couleur: "#a3c4ff" },
-  { cle: "livre", libelle: "Travail livré", couleur: "#ffe9a3" },
-  { cle: "termine", libelle: "Terminé", couleur: "#e4e4e4" },
+/* LES STATUTS DU PROJET CLIENT (demande de l'éditeur, volet 58) : le
+ * vocabulaire est « PROJET » partout — « Projet en cours » (plus
+ * jamais « Chantier en cours »), « Projet livré » (plus jamais
+ * « Travail livré ») — et une NOUVELLE option « Projet démarré ».
+ * Les BOUTONS sont organisés comme ceux de l'espace Prospects : un
+ * menu déroulant au FOND COLORÉ (texte lisible), couleurs adaptées
+ * au sens de chaque statut. */
+export const STATUTS_CLIENT: { cle: StatutClient; libelle: string; couleur: string; texte: string }[] = [
+  { cle: "nouveau", libelle: "Nouveau client", couleur: "#4b5563", texte: "#ffffff" },
+  { cle: "demarre", libelle: "Projet démarré", couleur: "#3b82f6", texte: "#ffffff" },
+  { cle: "en-cours", libelle: "Projet en cours", couleur: "#facc15", texte: "#3b2f05" },
+  { cle: "livre", libelle: "Projet livré", couleur: "#22c55e", texte: "#0d3b1e" },
+  { cle: "termine", libelle: "Terminé", couleur: "#e4e4e4", texte: "#1c1c1c" },
 ];
 
 export function statutClientLibelle(cle: StatutClient): string {
   return STATUTS_CLIENT.find((s) => s.cle === cle)?.libelle ?? cle;
+}
+
+/** La couleur d'un statut client (le fond du dropdown). */
+export function statutClientCouleur(cle: StatutClient): string {
+  return STATUTS_CLIENT.find((s) => s.cle === cle)?.couleur ?? "#4b5563";
+}
+
+/** La couleur de lisibilité d'un statut client (le texte). */
+export function statutClientTexte(cle: StatutClient): string {
+  return STATUTS_CLIENT.find((s) => s.cle === cle)?.texte ?? "#ffffff";
 }
 
 /** Le travail livré au client (URL + captures + publication). */
@@ -259,6 +281,10 @@ export type ClientEnregistre = {
   nom: string;
   /** Nom de l'entreprise si professionnel. */
   entreprise?: string;
+  /** L'ADRESSE GÉOGRAPHIQUE du client (demande de l'éditeur, volet
+   * 58 : la colonne « Ville » devient la colonne « Adresse » —
+   * cliquable, elle ouvre Google Maps pour localiser le client). */
+  adresse?: string;
   /** Ville (France si possible). */
   ville?: string;
   /** Pays. */
@@ -278,6 +304,12 @@ export type ClientEnregistre = {
   nouveauSiteWeb?: string;
   /** Le numéro du devis signé correspondant. */
   devisNumero?: string;
+  /* LES DOCUMENTS LIÉS par type (demande de l'éditeur, volet 58 :
+   * la colonne « Devis » devient la colonne « Doc » — un menu
+   * déroulant qui ouvre le document en aperçu, ou propose de le
+   * LIER s'il ne l'est pas encore). L'identifiant du document
+   * (documents du back-office) par type. */
+  docsLies?: { proposition?: string; devis?: string; facture?: string };
   /** Le suivi du chantier. */
   statut: StatutClient;
   /** Notes libres. */

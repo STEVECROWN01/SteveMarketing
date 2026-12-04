@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
   Eye,
@@ -116,6 +116,113 @@ function MiniEtoiles({ note }: { note: number }) {
         />
       ))}
     </span>
+  );
+}
+
+/** LE CORPS D'UN AVIS — LE TÉMOIGNAGE EN DEUX LIGNES
+ * EXCLUSIVEMENT (demande de l'éditeur, volet 58 : « les témoignages
+ * seront tous en deux lignes exclusivement. Et les témoignages qui
+ * dépassent deux lignes, ça va finir par point de suspension et on
+ * va appuyer sur un texte lien "Voir détail". Et quand on clique
+ * "Voir détail", ça va se déplier et on va voir TOUT LE CONTENU »)
+ * : le texte rogné à deux lignes avec points de suspension, le
+ * LIEN TEXTE qui déplie — et replie. */
+function CorpsAvis({ avis, dateFr }: { avis: AvisClient; dateFr: (iso: string) => string }) {
+  const [ouvert, setOuvert] = useState(false);
+  const zone = useRef<HTMLParagraphElement>(null);
+
+  return (
+    <div className="mt-3">
+      <p
+        ref={zone}
+        style={
+          ouvert
+            ? undefined
+            : {
+                display: "-webkit-box",
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: "vertical",
+                overflow: "hidden",
+              }
+        }
+        className="text-sm leading-relaxed text-[#d9d9d9]"
+      >
+        {avis.commentaire}
+      </p>
+      {/* LE LIEN TOUJOURS PRÉSENT (demande de l'éditeur : TOUT avis
+          doit pouvoir se déplier pour livrer TOUTES ses
+          informations — même un témoignage court : seuls les textes
+          qui DÉPASSENT deux lignes sont rognés avec points de
+          suspension). */}
+      <button
+        type="button"
+        onClick={() => setOuvert((o) => !o)}
+        data-avis-depliage={avis.id}
+          className="mt-1.5 cursor-pointer text-xs font-medium text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-4 hover:text-white hover:decoration-white"
+        >
+        {ouvert ? "Replier" : "Voir détail"}
+      </button>
+
+      {/* TOUT LE CONTENU DÉPLIÉ (volet 58) — la présentation complète
+          des témoignages ajoutés manuellement : le site réalisé,
+          LA NOTE DES ÉVALUATIONS (les quatre critères) et l'e-mail
+          du client. */}
+      {ouvert ? (
+        <>
+          {avis.site ? (
+            <a
+              href={avis.site}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-block break-all text-xs text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]"
+            >
+              {avis.site.replace(/^https?:\/\//, "")}
+            </a>
+          ) : null}
+          {/* LA NOTE DES ÉVALUATIONS — les quatre critères notés par
+              le client (« note des évaluations », pas
+              « évaluation »). */}
+          {avis.criteres ? (
+            <div className="mt-2.5 rounded-lg border border-[#e4e4e4]/10 bg-[#1c1c1c]/60 px-3.5 py-2.5">
+              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#c8c8c8]/70">
+                Note des évaluations
+              </p>
+              <div className="grid gap-x-5 gap-y-1.5 sm:grid-cols-2">
+                {(
+                  [
+                    ["Communication", avis.criteres.communication],
+                    ["Professionnalisme", avis.criteres.professionnalisme],
+                    ["Qualité du travail", avis.criteres.qualite],
+                    ["Respect des délais", avis.criteres.delais],
+                  ] as [string, number][]
+                ).map(([libelle, note]) => (
+                  <p key={libelle} className="flex items-center justify-between gap-3 text-xs text-[#c8c8c8]">
+                    {libelle}
+                    <MiniEtoiles note={note} />
+                  </p>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {/* L'E-MAIL DE CONTACT — jamais publié, réservé au
+              back-office. */}
+          {avis.email ? (
+            <p className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-[#c8c8c8]">
+              <Mail className="h-3.5 w-3.5 shrink-0 text-[#c8c8c8]/60" aria-hidden="true" />
+              <a
+                href={`mailto:${avis.email}`}
+                className="underline decoration-[#e4e4e4]/30 underline-offset-2 hover:text-white"
+                title="Moyen de recontacter le client — jamais publié sur le site"
+              >
+                {avis.email}
+              </a>
+              <span className="text-[11px] text-[#c8c8c8]/50">— jamais publié</span>
+            </p>
+          ) : null}
+          <p className="mt-2 text-[11px] text-[#c8c8c8]/60">{dateFr(avis.date)}</p>
+        </>
+      ) : null}
+    </div>
   );
 }
 
@@ -418,106 +525,96 @@ export function EspaceAvis({
                   {section.liste.map((a) => {
                     const affichage = STATUTS_AFFICHAGE[a.statut];
                     return (
-                      <Carte key={a.id} className="flex flex-wrap items-start gap-4 p-4 sm:p-5">
-                        {/* La photo de profil — à gauche. */}
-                        <PhotoAvis avis={a} taille={42} />
-                        <div className="min-w-[220px] flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <EtoilesAvis note={a.note} />
-                            <p className="text-sm font-semibold text-white">{a.nom}</p>
-                            {a.entreprise ? (
-                              <span className="text-xs text-[#c8c8c8]">— {a.entreprise}</span>
-                            ) : null}
-                            <Pastille ton={affichage.ton}>{affichage.badge}</Pastille>
-                          </div>
-                          <p className="mt-1.5 text-sm leading-relaxed text-[#d9d9d9]">{a.commentaire}</p>
-                          {a.site ? (
-                            <a
-                              href={a.site}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="mt-1 inline-block break-all text-xs text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]"
-                            >
-                              {a.site.replace(/^https?:\/\//, "")}
-                            </a>
-                          ) : null}
-                          {/* L'ÉVALUATION DÉTAILLÉE — les quatre
-                              critères notés par le client. */}
-                          {a.criteres ? (
-                            <div className="mt-2.5 grid gap-x-5 gap-y-1.5 rounded-lg border border-[#e4e4e4]/10 bg-[#1c1c1c]/60 px-3.5 py-2.5 sm:grid-cols-2">
-                              {(
-                                [
-                                  ["Communication", a.criteres.communication],
-                                  ["Professionnalisme", a.criteres.professionnalisme],
-                                  ["Qualité du travail", a.criteres.qualite],
-                                  ["Respect des délais", a.criteres.delais],
-                                ] as [string, number][]
-                              ).map(([libelle, note]) => (
-                                <p key={libelle} className="flex items-center justify-between gap-3 text-xs text-[#c8c8c8]">
-                                  {libelle}
-                                  <MiniEtoiles note={note} />
-                                </p>
-                              ))}
-                            </div>
-                          ) : null}
-                          {/* L'E-MAIL DE CONTACT — jamais publié,
-                              réservé au back-office. */}
-                          {a.email ? (
-                            <p className="mt-1.5 flex flex-wrap items-center gap-2 text-[13px] text-[#c8c8c8]">
-                              <Mail className="h-3.5 w-3.5 shrink-0 text-[#c8c8c8]/60" aria-hidden="true" />
-                              <a
-                                href={`mailto:${a.email}`}
-                                className="underline decoration-[#e4e4e4]/30 underline-offset-2 hover:text-white"
-                                title="Moyen de recontacter le client — jamais publié sur le site"
-                              >
-                                {a.email}
-                              </a>
-                              <span className="text-[11px] text-[#c8c8c8]/50">— jamais publié</span>
+                      /* LA CARTE COMPLÈTE, UNIFORME POUR TOUS LES AVIS
+                       * (volet 58 : « je veux que tout avis du site
+                       * soit présenté ainsi dans le back-office.
+                       * Forcé ») : l'IDENTITÉ — le nom, le site de
+                       * l'agence (entreprise · site réalisé) — EN HAUT
+                       * DE LA NOTE, le LOGO en dessous, puis la date ;
+                       * ensuite la note, le témoignage en deux lignes
+                       * et le lien « Voir détail » qui déplie TOUT le
+                       * contenu (site, note des évaluations, e-mail). */
+                      <Carte key={a.id} data-avis-carte={a.id} className="p-4 sm:p-5">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          {/* L'IDENTITÉ — le nom, l'entreprise et le
+                              site réalisé, AU-DESSUS DE LA NOTE. */}
+                          <div className="min-w-0 flex-1">
+                            <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                              <span className="text-sm font-semibold text-white">{a.nom}</span>
+                              {a.entreprise ? (
+                                <span className="text-xs text-[#c8c8c8]">— {a.entreprise}</span>
+                              ) : null}
+                              {a.site ? (
+                                <a
+                                  href={a.site}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="break-all text-xs text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]"
+                                >
+                                  {a.site.replace(/^https?:\/\//, "")}
+                                </a>
+                              ) : null}
                             </p>
-                          ) : null}
-                          <p className="mt-1.5 text-[11px] text-[#c8c8c8]/60">{dateFr(a.date)}</p>
-                        </div>
-                        {/* LES ACTIONS — chaque avis peut être
-                            retiré ou supprimé ; un avis non publié
-                            (en attente ou retiré) peut être remis en
-                            ligne. */}
-                        <div className="flex shrink-0 flex-wrap items-center gap-2">
-                          {a.statut !== "publie" ? (
+                            {/* LE LOGO, EN DESSOUS — puis LA DATE qui
+                                suit. */}
+                            <div className="mt-2 flex items-center gap-3">
+                              <PhotoAvis avis={a} taille={36} />
+                              <p className="text-[11px] text-[#c8c8c8]/70">{dateFr(a.date)}</p>
+                            </div>
+                          </div>
+                          {/* LE BADGE ET LES ACTIONS — chaque avis peut
+                              être retiré ou supprimé ; un avis non
+                              publié peut être remis en ligne. */}
+                          <div className="flex shrink-0 flex-wrap items-center gap-2">
+                            <Pastille ton={affichage.ton}>{affichage.badge}</Pastille>
+                            {a.statut !== "publie" ? (
+                              <BoutonIcone
+                                titre={a.statut === "desapprouve" ? "Remettre en ligne" : "Approuver (publier sur le site)"}
+                                ton="valide"
+                                onClick={() => void agir(a, "publier")}
+                                disabled={actionEnCours === a.id}
+                              >
+                                {actionEnCours === a.id ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <Eye className="h-4 w-4" aria-hidden="true" />
+                                )}
+                              </BoutonIcone>
+                            ) : null}
+                            {a.statut !== "desapprouve" ? (
+                              <BoutonIcone
+                                titre="Retirer"
+                                onClick={() => void agir(a, "desapprouver")}
+                                disabled={actionEnCours === a.id}
+                              >
+                                {actionEnCours === a.id ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <EyeOff className="h-4 w-4" aria-hidden="true" />
+                                )}
+                              </BoutonIcone>
+                            ) : null}
                             <BoutonIcone
-                              titre={a.statut === "desapprouve" ? "Remettre en ligne" : "Approuver (publier sur le site)"}
-                              ton="valide"
-                              onClick={() => void agir(a, "publier")}
+                              titre="Supprimer définitivement"
+                              ton="danger"
+                              onClick={() => setSuppression(a)}
                               disabled={actionEnCours === a.id}
                             >
-                              {actionEnCours === a.id ? (
-                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                              ) : (
-                                <Eye className="h-4 w-4" aria-hidden="true" />
-                              )}
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
                             </BoutonIcone>
-                          ) : null}
-                          {a.statut !== "desapprouve" ? (
-                            <BoutonIcone
-                              titre="Retirer"
-                              onClick={() => void agir(a, "desapprouver")}
-                              disabled={actionEnCours === a.id}
-                            >
-                              {actionEnCours === a.id ? (
-                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                              ) : (
-                                <EyeOff className="h-4 w-4" aria-hidden="true" />
-                              )}
-                            </BoutonIcone>
-                          ) : null}
-                          <BoutonIcone
-                            titre="Supprimer définitivement"
-                            ton="danger"
-                            onClick={() => setSuppression(a)}
-                            disabled={actionEnCours === a.id}
-                          >
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                          </BoutonIcone>
+                          </div>
                         </div>
+                        {/* LA NOTE DES AVIS CLIENTS — les cinq étoiles
+                            et la note sur cinq. */}
+                        <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                          <EtoilesAvis note={a.note} />
+                          <span className="text-sm font-semibold text-white">
+                            {a.note.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 1 })}/5
+                          </span>
+                        </div>
+                        {/* LE TÉMOIGNAGE — deux lignes exclusivement,
+                            « Voir détail » déplie tout le contenu. */}
+                        <CorpsAvis avis={a} dateFr={dateFr} />
                       </Carte>
                     );
                   })}

@@ -51,6 +51,17 @@ export const AVIS_DEFAUT: AvisClient[] = [
       "Un site magnifique, livré plus vite que prévu. Mes clientes passent commande directement depuis la page contact et l'agenda des ateliers se remplit tout seul. Le plus beau : j'arrive à le modifier moi-même sans rien casser.",
     photo: "/assets/avis/defaut-1.svg",
     statut: "publie",
+    /* VOLET 58 — LA PRÉSENTATION COMPLÈTE dans le back-office :
+     * l'e-mail de contact (donnée d'exemple, jamais publiée) et la note
+     * des évaluations (les quatre critères), comme les avis déposés
+     * depuis le formulaire du site. */
+    email: "contact@ledouxfour.fr",
+    criteres: {
+      communication: 5,
+      professionnalisme: 5,
+      qualite: 5,
+      delais: 5,
+    },
     date: "2026-11-18T09:12:00.000Z",
   },
   {
@@ -62,6 +73,17 @@ export const AVIS_DEFAUT: AvisClient[] = [
       "Travail sérieux et vraiment professionnel. Stevens a compris mon activité en un seul rendez-vous et m'a livré un site clair, rapide, qui donne confiance dès la première seconde. Mes prospects m'appellent déjà mieux informés.",
     photo: "/assets/avis/defaut-2.svg",
     statut: "publie",
+    /* VOLET 58 — LA PRÉSENTATION COMPLÈTE dans le back-office :
+     * l'e-mail de contact (donnée d'exemple, jamais publiée) et la note
+     * des évaluations (les quatre critères), comme les avis déposés
+     * depuis le formulaire du site. */
+    email: "contact@mdconseils.fr",
+    criteres: {
+      communication: 5,
+      professionnalisme: 5,
+      qualite: 5,
+      delais: 4,
+    },
     date: "2026-10-07T16:40:00.000Z",
   },
   {
@@ -73,6 +95,17 @@ export const AVIS_DEFAUT: AvisClient[] = [
       "Ma boutique en ligne est enfin à la hauteur de mes produits : les commandes ont grimpé dès le premier mois. Un accompagnement patient, du premier croquis à la mise en ligne.",
     photo: "/assets/avis/defaut-3.svg",
     statut: "publie",
+    /* VOLET 58 — LA PRÉSENTATION COMPLÈTE dans le back-office :
+     * l'e-mail de contact (donnée d'exemple, jamais publiée) et la note
+     * des évaluations (les quatre critères), comme les avis déposés
+     * depuis le formulaire du site. */
+    email: "contact@rkstore.fr",
+    criteres: {
+      communication: 5,
+      professionnalisme: 5,
+      qualite: 5,
+      delais: 4,
+    },
     date: "2026-09-12T11:05:00.000Z",
   },
   {
@@ -84,6 +117,17 @@ export const AVIS_DEFAUT: AvisClient[] = [
       "Le site est beau, le menu se met à jour en deux clics et les clients trouvent enfin l'adresse sur Google. Quelques allers-retours sur les photos, mais toujours de bonnes réponses et de vrais conseils.",
     photo: "/assets/avis/defaut-4.svg",
     statut: "publie",
+    /* VOLET 58 — LA PRÉSENTATION COMPLÈTE dans le back-office :
+     * l'e-mail de contact (donnée d'exemple, jamais publiée) et la note
+     * des évaluations (les quatre critères), comme les avis déposés
+     * depuis le formulaire du site. */
+    email: "contact@lemaquis.fr",
+    criteres: {
+      communication: 5,
+      professionnalisme: 5,
+      qualite: 5,
+      delais: 4,
+    },
     date: "2026-07-24T18:30:00.000Z",
   },
   {
@@ -95,6 +139,17 @@ export const AVIS_DEFAUT: AvisClient[] = [
       "Je voulais un site élégant pour mes coachings : c'est bien mieux que ce que j'imaginais. Délais respectés au jour près, des explications simples à chaque étape. Je recommande sans hésiter.",
     photo: "/assets/avis/defaut-5.svg",
     statut: "publie",
+    /* VOLET 58 — LA PRÉSENTATION COMPLÈTE dans le back-office :
+     * l'e-mail de contact (donnée d'exemple, jamais publiée) et la note
+     * des évaluations (les quatre critères), comme les avis déposés
+     * depuis le formulaire du site. */
+    email: "contact@merveillecoaching.fr",
+    criteres: {
+      communication: 5,
+      professionnalisme: 5,
+      qualite: 5,
+      delais: 5,
+    },
     date: "2026-05-30T14:20:00.000Z",
   },
   {
@@ -106,6 +161,17 @@ export const AVIS_DEFAUT: AvisClient[] = [
       "D'un coup, ma marque a l'allure d'une vraie maison de couture. Les photos de mes créations sont mises en valeur et les demandes de devis arrivent chaque semaine. Il a fallu un peu de patience sur les détails, mais le résultat en vaut la peine.",
     photo: "/assets/avis/defaut-6.svg",
     statut: "publie",
+    /* VOLET 58 — LA PRÉSENTATION COMPLÈTE dans le back-office :
+     * l'e-mail de contact (donnée d'exemple, jamais publiée) et la note
+     * des évaluations (les quatre critères), comme les avis déposés
+     * depuis le formulaire du site. */
+    email: "contact@couturejocelyn.fr",
+    criteres: {
+      communication: 5,
+      professionnalisme: 5,
+      qualite: 5,
+      delais: 4,
+    },
     date: "2026-04-15T10:00:00.000Z",
   },
 ];

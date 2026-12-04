@@ -604,6 +604,7 @@ export async function POST(req: NextRequest) {
           prospect,
           nom: prospect.dirigeant || prospect.nom,
           entreprise: prospect.nom,
+          adresse: prospect.adresse,
           ville: prospect.localisation,
           pays: prospect.pays,
           telephone: prospect.telephone,
@@ -624,6 +625,60 @@ export async function POST(req: NextRequest) {
         client: resultat.client,
         restants: resultat.restants,
       });
+    }
+
+    /* --- VOLET 58 — ANNULER LE TRANSFERT (le bouton du toast) : le
+       client REVIENT dans l'espace Prospects, comme avant la
+       signature. Seul un client TRANSFÉRÉ DEPUIS UN PROSPECT peut
+       revenir (son prospect d'origine est conservé en entier) ; il
+       retrouve son lot d'origine (reconstitué s'il a disparu), son
+       statut redevient « A contacter » et les marques de signature
+       sont effacées. --- */
+    if (action === "annuler-transfert") {
+      const idClient = typeof body?.id === "string" ? body.id.trim() : "";
+      if (!idClient) {
+        return NextResponse.json({ ok: false, error: "Client introuvable." }, { status: 422 });
+      }
+      const resultat = await enfile(async () => {
+        const clients = await lireClients(true);
+        const client = clients.find((x) => x.id === idClient);
+        if (!client) throw new Error("Client introuvable.");
+        if (client.origine !== "prospect" || !client.prospect) {
+          throw new Error("Ce client n'a pas été transféré depuis un prospect.");
+        }
+        /* le prospect d'origine, NETTOYÉ des marques de signature :
+         * il redevient un prospect « A contacter » comme avant. */
+        const prospect = { ...client.prospect } as ProspectEnregistre;
+        prospect.statut = "a-contacter";
+        prospect.signe = undefined;
+        prospect.signeLe = undefined;
+        prospect.devisLie = undefined;
+        /* son lot d'origine : l'identifiant du prospect porte celui
+         * du lot (« lot-XXXX-NN ») ; s'il a disparu (vidé puis
+         * retiré), un lot de retour le reçoit. */
+        const lotOrigine = prospect.id.replace(/-[^-]+$/, "");
+        const classeur = await lireClasseur(true);
+        let lot = classeur.lots.find((l) => l.id === lotOrigine);
+        if (!lot) {
+          lot = {
+            id: lotOrigine,
+            importeLe: new Date().toISOString(),
+            intitule: "Retour depuis l'espace Clients",
+            prospects: [],
+          };
+          classeur.lots.unshift(lot);
+        }
+        /* jamais de doublon : si le prospect y figure déjà (par
+         * identifiant), on ne le réajoute pas. */
+        if (!lot.prospects.some((x) => x.id === prospect.id)) {
+          lot.prospects.push(prospect);
+        }
+        await sauvegarderClasseur(classeur);
+        /* le client quitte l'espace Clients. */
+        await sauvegarderClients(clients.filter((x) => x.id !== idClient));
+        return { nom: client.entreprise ?? client.nom };
+      });
+      return NextResponse.json({ ok: true, nom: resultat.nom });
     }
 
     /* --- SUPPRESSION DES PROSPECTS SÉLECTIONNÉS --- */

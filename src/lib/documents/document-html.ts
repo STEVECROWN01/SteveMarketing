@@ -48,7 +48,7 @@ import { formatDate, formatDateCourte, formatCurrency } from "./format";
 import { descriptionOuPoints, decouperHtmlRiche } from "./texte-riche";
 import { fabriquerScriptPagination } from "./pagination-flux";
 import { LABELS_DOC, type DocumentRecord } from "./types";
-import { EMETTEUR, CONDITIONS_GENERALES, CONDITIONS_GENERALES_EN, TEXTES_DEFAUT, NOTE_DEFAUT } from "./defaults";
+import { EMETTEUR, CONDITIONS_GENERALES, CONDITIONS_GENERALES_EN, TEXTES_DEFAUT, NOTE_DEFAUT, BANQUE_DEFAUT } from "./defaults";
 
 function esc(v: string | null | undefined): string {
   if (v === null || v === undefined) return "";
@@ -665,6 +665,13 @@ export function renderDocumentHtml(
    * libellé/valeur), « Mode de paiement : Virement bancaire » en
    * tête, puis IBAN, BIC, titulaire et condition de règlement.
    * FACTURE : ce bloc reste SUPPRIMÉ des factures. */
+  /* Coordonnées bancaires — ROBUSTESSE (volet 58) : un document
+   * créé sans champ `banque` (API, anciens enregistrements) ne
+   * fait PLUS planter l'aperçu (« Cannot read properties of
+   * undefined (reading 'iban') ») : les coordonnées PAR DÉFAUT de
+   * l'éditeur prennent le relais — exactement ce que le formulaire
+   * pré-remplit pour tout nouveau devis. */
+  const banque = { ...BANQUE_DEFAUT, ...(d.banque ?? {}) };
   const blocBanque = !estFacture
     ? `
   <div class="invoice-payment-block invoice-payment-block--devis" data-bloc>
@@ -675,15 +682,15 @@ export function renderDocumentHtml(
     </div>
     <div class="ipb-row">
       <span class="ipb-label">${L.iban}</span>
-      <span class="ipb-value">${esc(d.banque.iban)}</span>
+      <span class="ipb-value">${esc(banque.iban)}</span>
     </div>
     <div class="ipb-row">
       <span class="ipb-label">${L.bic}</span>
-      <span class="ipb-value">${esc(d.banque.bic)}</span>
+      <span class="ipb-value">${esc(banque.bic)}</span>
     </div>
     <div class="ipb-row">
       <span class="ipb-label">${L.titulaireCompte}</span>
-      <span class="ipb-value">${esc(d.banque.titulaire)}</span>
+      <span class="ipb-value">${esc(banque.titulaire)}</span>
     </div>
     <div class="ipb-row">
       <span class="ipb-label">${L.conditionsReglement}</span>

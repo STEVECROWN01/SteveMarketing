@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Check, Copy, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Copy, Loader2 } from "lucide-react";
 
 /**
  * Éléments d'interface partagés du back-office —
@@ -12,6 +12,118 @@ import { AlertTriangle, Check, Copy, Loader2 } from "lucide-react";
 
 export const styleInput =
   "min-h-[46px] w-full rounded-lg border border-[#e4e4e4]/18 bg-[#1c1c1c] px-3.5 py-2.5 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:border-[#e4e4e4] focus:outline-none";
+
+/* ------------------------------------------------------------------
+ * LE MENU DÉROULANT DE STATUT (volet 58) — partagé par l'espace
+ * Prospects et l'espace Clients : un BOUTON au fond COLORÉ du
+ * statut (texte lisible), coins arrondis AU MÊME RAYON que les
+ * boutons d'action (rounded-full), LARGEUR COMPACTE (demande de
+ * l'éditeur : « les boutons de ces statuts sont trop larges —
+ * réduis la largeur horizontalement légèrement ») et le PANNEAU
+ * OUVERT porte un LÉGER BORDER RADIUS (demande de l'éditeur :
+ * « le dropdown qui s'ouvre doit avoir de léger border radius »),
+ * chose impossible avec un <select> natif : c'est un VRAI menu
+ * fait main. Il se referme au clic dehors ou à la touche Échap.
+ *
+ * TEXTE TOUJOURS ENTIÈREMENT VISIBLE (demande de l'éditeur, fin du
+ * volet 58 : « le texte des options doit être entièrement visible
+ * sur ce bouton statut ») : plus AUCUNE largeur FIXE ni rognage —
+ * le bouton garde sa LARGEUR MINIMALE compacte pour les statuts
+ * courts et S'ÉLARGIT pour suivre son libellé (jamais de
+ * « Pas intéressé » ou « Projet démarré » coupés).
+ * ------------------------------------------------------------------ */
+export function MenuStatut({
+  valeur,
+  options,
+  onChoisir,
+  ariaLabel,
+  largeur = "min-w-[104px]",
+}: {
+  valeur: string;
+  options: { cle: string; libelle: string; couleur: string; texte?: string }[];
+  onChoisir: (cle: string) => void;
+  ariaLabel?: string;
+  /** Classes de LARGEUR MINIMALE (min-w-*) : le bouton s'élargit
+   * au-delà si son libellé est plus long. */
+  largeur?: string;
+}) {
+  const [ouvert, setOuvert] = useState(false);
+  const racine = useRef<HTMLDivElement>(null);
+  const { versLeHaut, hauteurMax } = usePositionMenu(ouvert, racine);
+
+  /* le clic dehors (ou Échap) referme le panneau. */
+  useEffect(() => {
+    if (!ouvert) return;
+    const auClic = (e: MouseEvent) => {
+      if (racine.current && !racine.current.contains(e.target as Node)) setOuvert(false);
+    };
+    const auClavier = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOuvert(false);
+    };
+    document.addEventListener("mousedown", auClic);
+    document.addEventListener("keydown", auClavier);
+    return () => {
+      document.removeEventListener("mousedown", auClic);
+      document.removeEventListener("keydown", auClavier);
+    };
+  }, [ouvert]);
+
+  const active = options.find((o) => o.cle === valeur);
+  const fond = active?.couleur ?? "#4b5563";
+  const texte = active?.texte ?? "#ffffff";
+
+  return (
+    <div ref={racine} className="relative inline-block text-left">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={ouvert}
+        aria-label={ariaLabel}
+        title={ariaLabel}
+        onClick={() => setOuvert((o) => !o)}
+        data-statut-bouton={valeur}
+        className={`flex ${largeur} w-auto shrink-0 cursor-pointer items-center justify-between gap-1 rounded-full border border-black/25 py-1.5 pl-2.5 pr-2 text-xs font-medium transition-colors focus:outline-none`}
+        style={{ backgroundColor: fond, color: texte }}
+      >
+        <span className="whitespace-nowrap">{active?.libelle ?? valeur}</span>
+        <ChevronDown className={`h-3.5 w-3.5 shrink-0 opacity-70 transition-transform ${ouvert ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      {ouvert ? (
+        <div
+          role="listbox"
+          data-statut-menu="ouvert"
+          aria-label={ariaLabel}
+          style={{ maxHeight: hauteurMax }}
+          className={`absolute left-0 z-40 ${versLeHaut ? "bottom-full mb-1.5" : "top-full mt-1.5"} w-max min-w-full overflow-y-auto rounded-lg border border-[#e4e4e4]/15 bg-[#1c1c1c] py-1 shadow-[0_16px_50px_-12px_rgba(0,0,0,0.85)]`}
+        >
+          {options.map((o) => {
+            const estActif = o.cle === valeur;
+            return (
+              <button
+                key={o.cle}
+                type="button"
+                role="option"
+                aria-selected={estActif}
+                data-statut-option={o.cle}
+                onClick={() => {
+                  setOuvert(false);
+                  if (!estActif) onChoisir(o.cle);
+                }}
+                className={`flex w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-left text-xs transition-colors hover:bg-[#e4e4e4]/8 ${
+                  estActif ? "bg-[#e4e4e4]/6 text-white" : "text-[#e4e4e4]"
+                }`}
+              >
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/30" style={{ backgroundColor: o.couleur }} aria-hidden="true" />
+                <span className="whitespace-nowrap font-medium">{o.libelle}</span>
+                {estActif ? <Check className="ml-auto h-3.5 w-3.5 shrink-0 text-[#86efac]" aria-hidden="true" /> : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 /* ICÔNE CALENDRIER BLANCHE : les champs
  * type="date" rendent leur pictogramme natif selon le « color
@@ -67,12 +179,16 @@ export function Champ({
 export function Carte({
   children,
   className = "",
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
+  ...reste
+}: React.HTMLAttributes<HTMLDivElement>) {
+  /* Les props supplémentaires (data-*, aria-*, rôle…) sont
+   * TRANSMISES à la <div> — les cartes peuvent porter des marqueurs
+   * de test ou d'accessibilité (volet 58 : data-avis-carte des
+   * cartes d'avis). */
   return (
-    <div className={`rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] ${className}`}>{children}</div>
+    <div className={`rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] ${className}`} {...reste}>
+      {children}
+    </div>
   );
 }
 

@@ -21,7 +21,8 @@ export const maxDuration = 60;
  *   (nom, entreprise, ville, téléphone, email, activité, où il a été
  *   trouvé…) avec rattachement possible à un devis existant ;
  * POST { action: "maj", id, ...champs } → met à jour un client
- *   (statut du chantier, notes…) ;
+ *   (statut du projet, coordonnées, adresse, documents liés,
+ *   notes…) ;
  * POST { action: "travail", id, travail, publierPortfolio? } →
  *   enregistre le travail livré (URL + captures desktop/mobile) et
  *   le PUBLIE OPTIONNELLEMENT dans le portfolio du site public ;
@@ -29,7 +30,7 @@ export const maxDuration = 60;
  *   confirmation côté interface).
  */
 
-const STATUTS_VALIDES: StatutClient[] = ["nouveau", "en-cours", "livre", "termine"];
+const STATUTS_VALIDES: StatutClient[] = ["nouveau", "demarre", "en-cours", "livre", "termine"];
 
 function texte(v: unknown, max = 160): string {
   return typeof v === "string" ? v.trim().slice(0, max) : "";
@@ -100,6 +101,7 @@ export async function POST(req: NextRequest) {
         origine: "manuel",
         nom,
         entreprise: texte(c.entreprise) || undefined,
+        adresse: texte(c.adresse, 300) || undefined,
         ville: texte(c.ville) || undefined,
         pays: texte(c.pays) || undefined,
         telephone: texte(c.telephone) || undefined,
@@ -129,6 +131,22 @@ export async function POST(req: NextRequest) {
         const client = clients.find((x) => x.id === id);
         if (!client) throw new Error("Client introuvable.");
         if (majStatut && STATUTS_VALIDES.includes(majStatut)) client.statut = majStatut;
+        /* L'ÉDITION COMPLÈTE DU CLIENT (volet 58 : « dans ce modal,
+         * il doit y avoir un bouton éditer pour qu'on puisse pouvoir
+         * éditer ») : toutes les coordonnées peuvent changer. */
+        if (typeof c.nom === "string" && c.nom.trim()) client.nom = c.nom.trim().slice(0, 120);
+        if (typeof c.entreprise === "string") client.entreprise = c.entreprise.trim().slice(0, 160) || undefined;
+        if (typeof c.adresse === "string") client.adresse = c.adresse.trim().slice(0, 300) || undefined;
+        if (typeof c.pays === "string") client.pays = c.pays.trim().slice(0, 80) || undefined;
+        if (typeof c.source === "string") client.source = c.source.trim().slice(0, 120) || undefined;
+        if (c.docsLies && typeof c.docsLies === "object") {
+          const brutes = c.docsLies as { proposition?: unknown; devis?: unknown; facture?: unknown };
+          const propres: { proposition?: string; devis?: string; facture?: string } = {};
+          if (typeof brutes.proposition === "string" && brutes.proposition.trim()) propres.proposition = brutes.proposition.trim().slice(0, 80);
+          if (typeof brutes.devis === "string" && brutes.devis.trim()) propres.devis = brutes.devis.trim().slice(0, 80);
+          if (typeof brutes.facture === "string" && brutes.facture.trim()) propres.facture = brutes.facture.trim().slice(0, 80);
+          client.docsLies = Object.keys(propres).length > 0 ? { ...client.docsLies, ...propres } : client.docsLies;
+        }
         if (typeof c.notes === "string") client.notes = c.notes.trim().slice(0, 2000) || undefined;
         if (typeof c.devisNumero === "string")
           client.devisNumero = c.devisNumero.trim().slice(0, 40) || undefined;
