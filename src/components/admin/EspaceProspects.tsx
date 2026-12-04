@@ -36,7 +36,8 @@ import {
 } from "./elements";
 import { ComboPaysClient, ComboVillesClient } from "./EspaceClients";
 import { ModaleRapportEntreprise, type FicheEntreprise } from "./RapportEntreprise";
-import type { LotProspects, ProspectEnregistre } from "@/lib/prospects/types";
+import type { LotProspects, ProspectEnregistre, StatutProspect } from "@/lib/prospects/types";
+import { STATUTS_PROSPECT, statutCouleur, statutTexte } from "@/lib/prospects/types";
 import { VERDICTS_LIBELLES } from "@/lib/scraping/qualite-site";
 
 /**
@@ -48,6 +49,18 @@ import { VERDICTS_LIBELLES } from "@/lib/scraping/qualite-site";
  *   CACHÉES par défaut, « Tout sélectionner » / « Sélectionner un
  *   par un » les affichent — le bouton de SUPPRESSION n'apparaît
  *   SOUS LE SOUS-TITRE qu'une fois des prospects sélectionnés ;
+ * - LE STATUT EN MENU DÉROULANT (demande de l'éditeur, volet 55 :
+ *   « les deux dernières colonnes — cocher, contacter ou signaler —
+ *   je veux qu'on les transforme en une seule colonne nommée
+ *   statut, avec des dropdown au lieu des checkbox ») : UNE SEULE
+ *   colonne « Statut » dont le dropdown prend la COULEUR du statut
+ *   — « A contacter » (gris, par défaut), « Intéressé » (vert pur),
+ *   « Pas intéressé » (rouge), « RDV pris » (jaune), « Signé »
+ *   (vert — le prospect est automatiquement TRANSFÉRÉ vers
+ *   l'espace Clients 2 secondes plus tard) et « A relancer »
+ *   (orange pur) — coins arrondis au MÊME RAYON que le bouton
+ *   « Ajouter un prospect » (rounded-full), largeur calée sur la
+ *   colonne : il ne déborde jamais ;
  * - le NOM DE L'ENTREPRISE ouvre LE RAPPORT COMPLET (modale partagée
  *   avec l'espace Scraping) : données + analyse du site + vues
  *   bureau/mobile À L'ÉCHELLE RÉELLE + responsivité écran par écran
@@ -55,10 +68,9 @@ import { VERDICTS_LIBELLES } from "@/lib/scraping/qualite-site";
  *   Marquer comme signé » (transfert client) + suppression avec
  *   confirmation TOUJOURS VISIBLE ;
  * - l'ADRESSE est CLIQUABLE et ouvre Google Maps localisé ;
- * - deux colonnes de suivi en ICÔNES : CONTACTÉ / CONVERTI — les
- *   coches s'enregistrent seules (espace + classeur Excel GitHub) ;
- * - LE FILTRE (menu) : épinglés, contactés, non contactés, convertis,
- *   AVEC EMAIL, AVEC TÉLÉPHONE (demande de l'éditeur) ;
+ * - LE FILTRE (menu) : épinglés, contactés (tout statut autre que
+ *   « A contacter »), non contactés, signés, AVEC EMAIL, AVEC
+ *   TÉLÉPHONE ;
  * - LE TRI (menu) : ordre alphabétique, anti-alphabétique, plus
  *   récents d'abord.
  *
@@ -147,46 +159,35 @@ export function lienGoogleMaps(p: { nom: string; adresse?: string; localisation?
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.nom} ${ou}`.trim())}`;
 }
 
-/** Une coche de suivi du tableau. */
-function CocheSuivi({
-  active,
-  onBascule,
-  libelle,
-  couleur,
-  enCours,
+/** LE MENU DÉROULANT DU STATUT — la colonne unique qui remplace les
+ * deux colonnes à cocher « Contacté » / « Converti » (demande de
+ * l'éditeur, volet 55). Le dropdown PREND LA COULEUR du statut
+ * choisi (fond coloré, texte lisible), ses coins sont arrondis AU
+ * MÊME RAYON que le bouton « Ajouter un prospect » (rounded-full) et
+ * sa largeur, moyenne, est calée sur la colonne : il ne déborde
+ * jamais. */
+function MenuStatutProspect({
+  prospect,
+  onChoisir,
 }: {
-  active: boolean;
-  onBascule: () => void;
-  libelle: string;
-  couleur: string;
-  enCours?: boolean;
+  prospect: ProspectEnregistre;
+  onChoisir: (statut: StatutProspect) => void;
 }) {
   return (
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={active}
-      aria-label={libelle}
-      title={libelle}
-      onClick={onBascule}
-      className="mx-auto flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-      style={{
-        borderColor: active ? couleur : "rgba(228,228,228,0.35)",
-        backgroundColor: active ? couleur : "transparent",
-      }}
+    <select
+      value={prospect.statut}
+      onChange={(e) => onChoisir(e.target.value as StatutProspect)}
+      aria-label={`Statut de ${prospect.nom}`}
+      title="Statut du prospect"
+      className="w-[132px] cursor-pointer rounded-full border border-black/25 pl-3 pr-8 py-1.5 text-xs font-medium focus:outline-none [color-scheme:dark]"
+      style={{ backgroundColor: statutCouleur(prospect.statut), color: statutTexte(prospect.statut) }}
     >
-      {enCours ? (
-        <Loader2 className="h-3.5 w-3.5 animate-spin text-white" aria-hidden="true" />
-      ) : active ? (
-        <svg viewBox="0 0 20 20" className="h-4 w-4 text-[#1c1c1c]" fill="currentColor" aria-hidden="true">
-          <path
-            fillRule="evenodd"
-            d="M16.7 5.3a1 1 0 0 1 0 1.4l-7.5 7.5a1 1 0 0 1-1.4 0L3.3 9.7a1 1 0 1 1 1.4-1.4l3.8 3.8 6.8-6.8a1 1 0 0 1 1.4 0Z"
-            clipRule="evenodd"
-          />
-        </svg>
-      ) : null}
-    </button>
+      {STATUTS_PROSPECT.map((s) => (
+        <option key={s.cle} value={s.cle} className="bg-[#1c1c1c] text-white">
+          {s.libelle}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -269,8 +270,18 @@ export function EspaceProspects({
   /* la suppression confirmée depuis le rapport : en cours d'envoi. */
   const [suppressionRapportEnCours, setSuppressionRapportEnCours] = useState(false);
 
-  /* les coches de suivi en attente d'écriture (id → champ). */
-  const [suiviEnCours, setSuiviEnCours] = useState<Set<string>>(new Set());
+  /* LES TRANSFERTS AUTOMATIQUES vers l'espace Clients : le choix de
+   * « Signé » dans le menu déroulant programmae le transfert 2
+   * secondes plus tard (id → minuteur) — un autre statut choisi
+   * avant le délai l'annule ; le démontage de l'espace les arrête
+   * tous. */
+  const transferts = React.useRef(new Map<string, number>());
+  useEffect(
+    () => () => {
+      for (const minuteur of transferts.current.values()) window.clearTimeout(minuteur);
+    },
+    [],
+  );
 
   const charger = useCallback(
     async (silencieux = false) => {
@@ -320,11 +331,14 @@ export function EspaceProspects({
       case "epingles":
         return Boolean(p.epingle);
       case "contactes":
-        return Boolean(p.contacte);
+        /* tout statut autre que « A contacter » : le prospect a été
+         * travaillé (intéressé, pas intéressé, RDV, signé, à
+         * relancer). */
+        return p.statut !== "a-contacter";
       case "non-contactes":
-        return !p.contacte;
+        return p.statut === "a-contacter";
       case "convertis":
-        return Boolean(p.converti);
+        return p.statut === "signe";
       case "avec-email":
         return Boolean(p.email);
       case "avec-telephone":
@@ -361,19 +375,26 @@ export function EspaceProspects({
     });
   }
 
-  /** COCHE « CONTACTÉ » / « CONVERTI » : enregistrée
-   * immédiatement (affichage optimiste) dans l'espace ET dans le
-   * classeur Excel GitHub — l'écriture part en file côté serveur. */
-  async function basculerSuivi(p: ProspectEnregistre, champ: "contacte" | "converti") {
-    const valeur = !(champ === "contacte" ? p.contacte : p.converti);
-    const cle = `${p.id}:${champ}`;
-    majProspect(p.id, { [champ]: valeur } as Partial<ProspectEnregistre>);
-    setSuiviEnCours((s) => new Set([...s, cle]));
+  /** LE CHOIX DANS LE MENU DÉROULANT DU STATUT (volet 55) : le
+   * statut s'enregistre à l'instant (affichage optimiste + classeur
+   * GitHub) ; « Signé » programa le TRANSFERT AUTOMATIQUE du
+   * prospect vers l'espace Clients 2 secondes plus tard — changer
+   * de statut avant le délai l'annule. */
+  async function choisirStatut(p: ProspectEnregistre, statut: StatutProspect) {
+    const ancien = p.statut;
+    if (statut === ancien) return;
+    /* un transfert programmaé est ANNULÉ si le statut change avant. */
+    const minuteur = transferts.current.get(p.id);
+    if (minuteur) {
+      window.clearTimeout(minuteur);
+      transferts.current.delete(p.id);
+    }
+    majProspect(p.id, { statut });
     try {
       const res = await fetch("/api/admin/prospects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "suivi", id: p.id, champ, valeur }),
+        body: JSON.stringify({ action: "statut", id: p.id, statut }),
       });
       if (res.status === 401) {
         sessionExpiree();
@@ -381,26 +402,63 @@ export function EspaceProspects({
       }
       const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!res.ok || !data?.ok) {
-        /* échec : la coche revient à sa valeur d'origine */
-        majProspect(p.id, { [champ]: !valeur } as Partial<ProspectEnregistre>);
+        majProspect(p.id, { statut: ancien });
         toast({
-          title: "Enregistrement impossible",
+          title: "Statut impossible",
           description: data?.error ?? "Réessayez dans un instant.",
           variant: "destructive",
         });
+        return;
+      }
+      if (statut === "signe") {
+        const minuteur = window.setTimeout(() => {
+          transferts.current.delete(p.id);
+          void transfererVersClients(p);
+        }, 2000);
+        transferts.current.set(p.id, minuteur);
       }
     } catch {
-      majProspect(p.id, { [champ]: !valeur } as Partial<ProspectEnregistre>);
+      majProspect(p.id, { statut: ancien });
       toast({
-        title: "Enregistrement indisponible",
+        title: "Statut indisponible",
         description: "Le serveur n'a pas répondu — réessayez dans un instant.",
         variant: "destructive",
       });
-    } finally {
-      setSuiviEnCours((s) => {
-        const copie = new Set(s);
-        copie.delete(cle);
-        return copie;
+    }
+  }
+
+  /** LE TRANSFERT AUTOMATIQUE — « Signé » choisi 2 secondes plus
+   * tôt : le prospect devient CLIENT et quitte l'espace. */
+  async function transfererVersClients(p: ProspectEnregistre) {
+    try {
+      const res = await fetch("/api/admin/prospects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "signer", id: p.id, devisNumero: "" }),
+      });
+      if (res.status === 401) {
+        sessionExpiree();
+        return;
+      }
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !data?.ok) {
+        toast({
+          title: "Transfert impossible",
+          description: data?.error ?? "Réessayez dans un instant.",
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: "Le prospect est devenu client",
+        description: `« ${p.nom} » a rejoint l'espace Clients — le devis se rattache depuis sa fiche.`,
+      });
+      await charger(true);
+    } catch {
+      toast({
+        title: "Transfert indisponible",
+        description: "Le serveur n'a pas répondu — réessayez dans un instant.",
+        variant: "destructive",
       });
     }
   }
@@ -622,9 +680,9 @@ export function EspaceProspects({
   }
 
   const nbEpingles = tous.filter((p) => p.epingle).length;
-  const nbContactes = tous.filter((p) => p.contacte).length;
-  const nbNonContactes = tous.filter((p) => !p.contacte).length;
-  const nbConvertis = tous.filter((p) => p.converti).length;
+  const nbContactes = tous.filter((p) => p.statut !== "a-contacter").length;
+  const nbNonContactes = tous.filter((p) => p.statut === "a-contacter").length;
+  const nbConvertis = tous.filter((p) => p.statut === "signe").length;
   const nbAvecEmail = tous.filter((p) => p.email).length;
   const nbAvecTel = tous.filter((p) => p.telephone).length;
 
@@ -882,7 +940,7 @@ export function EspaceProspects({
               rapport. */}
           <Carte className="overflow-hidden">
             <div className="scroll-slim overflow-x-auto">
-              <table className="w-full min-w-[960px] border-collapse text-left">
+              <table className="w-full min-w-[1000px] border-collapse text-left">
                 <thead>
                   <tr className="border-b border-[#e4e4e4]/15 bg-[#1c1c1c] text-[10px] font-semibold uppercase tracking-[0.14em] text-[#c8c8c8]">
                     {modeSelection ? <th className="w-10 px-2 py-3" aria-label="Sélection" /> : null}
@@ -892,15 +950,10 @@ export function EspaceProspects({
                     <th className="px-2.5 py-3">Téléphone</th>
                     <th className="px-2.5 py-3">Adresse</th>
                     <th className="px-2.5 py-3">Site web</th>
-                    {/* Les colonnes de suivi en ICÔNES SEULES (plus de
-                        texte « Contacté » / « Converti », plus de colonne
-                        « Signé » : la signature vit dans le rapport). */}
-                    <th className="px-2 py-3 text-center" title="Contacté">
-                      <Phone className="mx-auto h-3.5 w-3.5" aria-hidden="true" />
-                    </th>
-                    <th className="px-2 py-3 text-center" title="Converti">
-                      <CheckCheck className="mx-auto h-3.5 w-3.5" aria-hidden="true" />
-                    </th>
+                    {/* LA COLONNE UNIQUE « STATUT » (volet 55) — le menu
+                        déroulant coloré qui remplace les deux colonnes à
+                        cocher « Contacté » / « Converti ». */}
+                    <th className="px-2.5 py-3">Statut</th>
                   </tr>
                 </thead>
                 {lotsAffiches.map((lot) => (
@@ -908,7 +961,7 @@ export function EspaceProspects({
                     {/* L'en-tête du lot : plus claire et en gras. */}
                     <tr>
                       <td
-                        colSpan={modeSelection ? 9 : 8}
+                        colSpan={modeSelection ? 8 : 7}
                         className="border-t-[3px] border-t-[#e4e4e4] px-4 py-[5px] text-[11px] font-semibold tracking-[0.08em] text-[#e4e4e4]"
                         style={{ background: "rgba(228,228,228,0.07)" }}
                       >
@@ -1060,24 +1113,15 @@ export function EspaceProspects({
                               <span className="text-[#c8c8c8]/50">Sans site web</span>
                             )}
                           </td>
-                          {/* Contacté */}
-                          <td className="px-2 py-3 text-center">
-                            <CocheSuivi
-                              active={Boolean(p.contacte)}
-                              onBascule={() => void basculerSuivi(p, "contacte")}
-                              libelle={`Contacté — ${p.nom}`}
-                              couleur="#86efac"
-                              enCours={suiviEnCours.has(`${p.id}:contacte`)}
-                            />
-                          </td>
-                          {/* Converti */}
-                          <td className="px-2 py-3 text-center">
-                            <CocheSuivi
-                              active={Boolean(p.converti)}
-                              onBascule={() => void basculerSuivi(p, "converti")}
-                              libelle={`Converti — ${p.nom}`}
-                              couleur="#a3c4ff"
-                              enCours={suiviEnCours.has(`${p.id}:converti`)}
+                          {/* Statut — LE MENU DÉROULANT COLORÉ (volet
+                              55) : la colonne unique qui remplace les
+                              deux coches. « Signé » transfère le
+                              prospect vers l'espace Clients 2 secondes
+                              plus tard. */}
+                          <td className="whitespace-nowrap px-2.5 py-3">
+                            <MenuStatutProspect
+                              prospect={p}
+                              onChoisir={(statut) => void choisirStatut(p, statut)}
                             />
                           </td>
                         </tr>

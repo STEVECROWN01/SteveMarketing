@@ -13,12 +13,18 @@
  * n'apparaît sur le site qu'une fois PUBLIÉ depuis le back-office.
  *
  * LE CYCLE DES AVIS (demande de l'éditeur) : tout avis peut être
- * APPROUVÉ (il paraît sur le site) ou DÉSAPPROUVÉ (il quitte le
- * site mais RESTE dans le back-office, section « Désapprouvés »,
- * réapprouvable à tout moment). La SUPPRESSION est DÉFINITIVE :
- * l'avis disparaît du site ET du back-office, sans retour — elle
- * demande toujours une confirmation. Même un avis désapprouvé peut
- * être supprimé.
+ * APPROUVÉ (il paraît sur le site) ou RETIRÉ (il quitte le site
+ * mais RESTE dans le back-office, section « Retirés », remis en
+ * ligne à tout moment). La SUPPRESSION est DÉFINITIVE : l'avis
+ * disparaît du site ET du back-office, sans retour — elle demande
+ * toujours une confirmation. Même un avis retiré peut être supprimé.
+ *
+ * TERMINOLOGIE (demande de l'éditeur) : le terme « désapprouvé » a
+ * disparu au profit de « RETIRÉ » — le libellé de la section, le
+ * badge, le tooltip du bouton (« Retirer ») et celui des avis
+ * retirés (« Remettre en ligne ») le disent simplement. La valeur
+ * interne du statut (« desapprouve », dans le classeur enregistré)
+ * ne change pas : les données déjà stockées restent lisibles.
  *
  * L'E-MAIL DE CONTACT (demande de l'éditeur) : le formulaire public
  * exige l'adresse e-mail du client — elle ne sert QU'À LE
@@ -31,6 +37,8 @@
  * — l'ensemble de ces évaluations complète la note globale publiée.
  */
 
+/* La valeur « desapprouve » est l'identifiant interne historique du
+ * statut RETIRÉ (affiché « Retiré » partout dans le back-office). */
 export type StatutAvis = "en-attente" | "publie" | "desapprouve";
 
 /** L'évaluation détaillée du travail réalisé — chaque critère noté
@@ -76,6 +84,11 @@ export type AvisClient = {
 /** Le classeur des avis. */
 export type ClasseurAvis = {
   avis: AvisClient[];
+  /** Les TÉMOIGNAGES PAR DÉFAUT ont été intégrés au classeur (une
+   * seule fois) : ils vivent ensuite comme N'IMPORTE QUEL avis —
+   * visibles et manipulables dans le back-office, retirables,
+   * supprimables — et ne REVIENNENT jamais une fois supprimés. */
+  defautsIntegres?: boolean;
 };
 
 /** Le résumé public servi au site (hero + témoignages) — SANS les

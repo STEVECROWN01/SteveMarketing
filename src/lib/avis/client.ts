@@ -7,10 +7,16 @@
  * Une seule requête par chargement de page (cache au niveau du
  * module + abonnés), réutilisée par tous les composants du site : la
  * note du hero, les avatars de la preuve sociale et les cartes
- * témoignages lisent la MÊME source. Le résumé public est servi avec
- * un cache HTTP d'une minute (stale-while-revalidate) : la note et
- * les témoignages suivent les publications du back-office sans
- * jamais ralentir la page.
+ * témoignages lisent la MÊME source.
+ *
+ * EN TEMPS RÉEL (demande de l'éditeur, volet 55 : « j'ai retiré
+ * l'avis depuis le back-office et le site affichait toujours six
+ * clients satisfaits — pourquoi ? Il faut que ça se mette à jour »)
+ * : la requête ne traverse AUCUN cache (côté navigateur comme côté
+ * serveur, servi depuis la mémoire du processus), et le résumé se
+ * RECHARGE DÈS LE RETOUR SUR L'ONGLET — l'éditeur approuve ou
+ * retire un avis dans le back-office, revient sur le site : la
+ * note, le compteur et les témoignages sont à jour à l'instant.
  */
 
 import { useEffect, useState } from "react";
@@ -41,7 +47,9 @@ function notifier() {
 
 async function charger(): Promise<ResumeAvis | null> {
   try {
-    const res = await fetch("/api/avis", { cache: "default" });
+    /* cache: "no-store" — JAMAIS de réponse périmée : la note et le
+     * compteur suivent le back-office à l'instant. */
+    const res = await fetch("/api/avis", { cache: "no-store" });
     const data = (await res.json().catch(() => null)) as ResumeAvis | null;
     resumePartage = res.ok && data?.ok ? data : RESUME_DEFAUT;
   } catch {
@@ -74,8 +82,18 @@ export function useResumeAvis(): ResumeAvisClient {
     } else if (resumePartage !== null) {
       setResume(resumePartage);
     }
+    /* LE RETOUR SUR L'ONGLET recharge le résumé : l'éditeur agit
+     * dans le back-office (autre onglet), revient sur le site — la
+     * preuve sociale est à jour à l'instant (temps réel). */
+    const auRetour = () => {
+      if (document.visibilityState === "visible") rafraichirResumeAvis();
+    };
+    document.addEventListener("visibilitychange", auRetour);
+    window.addEventListener("focus", auRetour);
     return () => {
       abonnes.delete(abonne);
+      document.removeEventListener("visibilitychange", auRetour);
+      window.removeEventListener("focus", auRetour);
     };
   }, []);
 

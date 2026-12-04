@@ -1,29 +1,34 @@
 /**
  * LES AVIS PAR DÉFAUT — la preuve sociale de départ du site.
  *
- * Demande de l'éditeur : « lorsqu'il n'y a pas d'avis, ça ne met
- * aucun nombre d'avis, ça dit "devenez mon premier client" — c'est
- * pas logique. Il faut mettre 4,9 étoiles avec des images de profil
- * par défaut. Tu crées ces cinq à sept avis clients par défaut. Et
- * quand il y aura de vraies données réelles, ça va remplacer : le
- * premier avis client réel remplace le premier avis par défaut, et
- * ainsi de suite. »
+ * Demande de l'éditeur (volet 52) : « lorsqu'il n'y a pas d'avis,
+ * ça ne met aucun nombre d'avis, ça dit "devenez mon premier
+ * client" — c'est pas logique. Il faut mettre 4,9 étoiles avec des
+ * images de profil par défaut. Tu crées ces cinq à sept avis
+ * clients par défaut. »
+ *
+ * Demande de l'éditeur (volet 55) : « Tout ce qui est avis clients
+ * qui s'affichent sur le site doit être dans le back office. Je
+ * dois être manipulable. Ce n'est pas parce que tu as mis ça par
+ * défaut dans le site que je ne vais pas le voir dans le back
+ * office. » — les six témoignages par défaut sont donc INTÉGRÉS AU
+ * CLASSEUR (avis/avis.json) dès la première lecture : ils y vivent
+ * comme N'IMPORTE QUEL avis — visibles et manipulables dans le
+ * back-office (retirer, remettre en ligne, supprimer) — et la note
+ * moyenne comme le compteur « — N clients satisfaits » du site
+ * suivent les avis RÉELLEMENT publiés, en temps réel : chaque retrait
+ * ou approbation se voit à l'instant.
  *
  * SIX témoignages d'exemple (photos de profil par défaut comprises —
  * des avatars à initiales, publics/assets/avis/), dont la moyenne
- * fait EXACTEMENT 4,9/5. Ils complètent l'affichage public tant que
- * les avis PUBLIÉS sont moins de six : chaque avis approuvé en
- * remplace un, jusqu'à ce que les avis réels portent seuls la preuve
- * sociale. Ils ne vivent QUE dans l'affichage (jamais dans le
- * classeur GitHub, jamais dans le back-office, aucun e-mail, aucun
- * critère) — la moyenne et le compteur « — N clients » du hero et de
- * la section témoignages suivent l'ensemble affiché : TOUJOURS la
- * même source, la même note, le même nombre.
+ * fait EXACTEMENT 4,9/5. Intégrés UNE SEULE FOIS (marqueur
+ * `defautsIntegres` du classeur) : une fois supprimés par l'éditeur
+ * depuis le back-office, ils ne reviennent JAMAIS.
  *
- * Ce module est un fichier PUR (aucune dépendance serveur) : le
- * serveur l'utilise dans le résumé public, et le navigateur s'en
- * sert de repli si l'API ne répond pas — le site public n'affiche
- * jamais une preuve sociale vide.
+ * Ce module reste un fichier PUR (aucune dépendance serveur) : le
+ * stockage s'en sert pour l'intégration initiale, et le navigateur
+ * s'en sert de repli si l'API ne répond pas — le site public
+ * n'affiche jamais une preuve sociale vide.
  */
 
 import type { AvisClient, ResumeAvis } from "./types";
@@ -105,19 +110,10 @@ export const AVIS_DEFAUT: AvisClient[] = [
   },
 ];
 
-/** La liste AFFICHÉE : les avis publiés d'abord (du plus récent au
- * plus ancien), complétés par les témoignages par défaut — le
- * premier avis réel remplace le premier témoignage d'exemple, et
- * ainsi de suite, jusqu'à six ; au-delà, les avis réels portent
- * seuls la preuve sociale. */
-export function avecDefauts(publies: AvisClient[]): AvisClient[] {
-  if (publies.length >= AVIS_DEFAUT.length) return publies;
-  return [...publies, ...AVIS_DEFAUT.slice(0, AVIS_DEFAUT.length - publies.length)];
-}
-
-/** Le résumé par défaut — celui servi quand aucun avis réel n'est
- * publié (ou que le stockage ne répond pas) : les six témoignages
- * d'exemple, leur moyenne réelle (4,9) et leur nombre. */
+/** Le résumé par défaut — le REPLI D'URGENCE servi quand le
+ * stockage ne répond pas (ou n'est pas configuré) : les six
+ * témoignages d'exemple, leur moyenne réelle (4,9) et leur nombre.
+ * Le navigateur s'en sert de la même façon si l'API ne répond pas. */
 export function resumeParDefaut(): ResumeAvis {
   const moyenne = arrondi1(AVIS_DEFAUT.reduce((s, a) => s + a.note, 0) / AVIS_DEFAUT.length);
   return { ok: true, moyenne, total: AVIS_DEFAUT.length, avis: AVIS_DEFAUT };

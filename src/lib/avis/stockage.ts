@@ -13,18 +13,28 @@
  * panneau et liste du back-office lisent la MÊME source, l'avis
  * déposé apparaît à l'instant même.
  *
- * LE CYCLE DES AVIS (demande de l'éditeur) : approuvé / désapprouvé
- * (reste dans le back-office, hors du site) — la suppression est
- * DÉFINITIVE (l'avis quitte le classeur entièrement). La lecture
- * MIGRE l'ancien format au passage : les anciens « rejete »
- * deviennent « desapprouve », les anciens « supprime » (corbeille
- * d'avant) disparaissent définitivement — purgés du classeur dès la
- * première écriture.
+ * LE CYCLE DES AVIS (demande de l'éditeur) : approuvé / retiré
+ * (reste dans le back-office, hors du site — remis en ligne à tout
+ * moment) — la suppression est DÉFINITIVE (l'avis quitte le classeur
+ * entièrement). La lecture MIGRE l'ancien format au passage : les
+ * anciens « rejete » deviennent « desapprouve » (le statut RETIRÉ),
+ * les anciens « supprime » (corbeille d'avant) disparaissent
+ * définitivement — purgés du classeur dès la première écriture.
+ *
+ * LES TÉMOIGNAGES PAR DÉFAUT VIVENT DANS LE CLASSEUR (demande de
+ * l'éditeur, volet 55 : « tout ce qui est avis clients qui
+ * s'affiche sur le site doit être dans le back-office, je dois
+ * pouvoir le manipuler ») : à la PREMIÈRE lecture, les six avis
+ * d'exemple sont intégrés au classeur (marqueur `defautsIntegres`)
+ * et y vivent comme n'importe quel avis — retirables, supprimables
+ * depuis le back-office, sans jamais revenir une fois supprimés.
+ * La note moyenne et le compteur du site suivent alors les avis
+ * RÉELLEMENT publiés — en temps réel.
  */
 
 import { enregistrerFichier, lireFichier, isStorageConfigured } from "@/lib/documents/github";
 import type { AvisClient, ClasseurAvis, ResumeAvis } from "./types";
-import { avecDefauts } from "./defauts";
+import { AVIS_DEFAUT, resumeParDefaut } from "./defauts";
 
 const CHEMIN_AVIS = "avis/avis.json";
 const TTL_MEMOIRE_MS = 60_000;
@@ -73,54 +83,79 @@ export async function lireAvis(force = false): Promise<AvisClient[]> {
   }
   if (!isStorageConfigured()) return [];
   const tampon = await lireFichier(CHEMIN_AVIS).catch(() => null);
-  if (!tampon) return [];
+  if (!tampon) {
+    /* Classeur inexistant : les TÉMOIGNAGES PAR DÉFAUT le créent —
+     * ils vivent dès lors dans le back-office comme n'importe quel
+     * avis (l'écriture part en arrière-plan, sans bloquer la
+     * lecture ; les erreurs sont silencieuses : la mémoire tient
+     * déjà la vérité). */
+    const premiers = AVIS_DEFAUT.map((a) => ({ ...a }));
+    globale.__memoireAvis = { donnees: premiers, instant: Date.now() };
+    void sauvegarderAvis(premiers).catch(() => undefined);
+    return premiers;
+  }
   try {
     const classeur = JSON.parse(tampon.toString("utf8")) as ClasseurAvis;
     const bruts = Array.isArray(classeur.avis) ? classeur.avis : [];
     const { propres, change } = migrer(bruts);
-    globale.__memoireAvis = { donnees: propres, instant: Date.now() };
-    if (change) {
-      /* l'ancien format disparaît du dépôt au plus tôt (sans bloquer
-       * la lecture — les erreurs d'écriture sont silencieuses). */
-      void sauvegarderAvis(propres).catch(() => undefined);
+    /* L'INTÉGRATION DES TÉMOIGNAGES PAR DÉFAUT — une seule fois
+     * (marqueur du classeur). Idempotente par identifiant : un
+     * défaut déjà présent n'est jamais dupliqué ; une fois le
+     * marqueur posé, des défauts supprimés ne REVIENNENT jamais. */
+    let avis = propres;
+    let integrales = false;
+    if (classeur.defautsIntegres !== true) {
+      const presents = new Set(propres.map((a) => a.id));
+      avis = [...propres, ...AVIS_DEFAUT.filter((d) => !presents.has(d.id)).map((d) => ({ ...d }))];
+      integrales = true;
     }
-    return propres;
+    globale.__memoireAvis = { donnees: avis, instant: Date.now() };
+    if (change || integrales) {
+      /* le classeur enregistre l'intégration (ou la migration) au
+       * plus tôt — sans bloquer la lecture. */
+      void sauvegarderAvis(avis).catch(() => undefined);
+    }
+    return avis;
   } catch {
     return [];
   }
 }
 
-/** Sauvegarde les avis (mémoire rafraîchie immédiatement). */
+/** Sauvegarde les avis (mémoire rafraîchie immédiatement) — le
+ * marqueur `defautsIntegres` reste posé : les témoignages par
+ * défaut, une fois intégrés (puis éventuellement supprimés), ne
+ * reviennent JAMAIS. */
 export async function sauvegarderAvis(avis: AvisClient[]): Promise<void> {
   globale.__memoireAvis = { donnees: avis, instant: Date.now() };
   await enregistrerFichier(
     CHEMIN_AVIS,
-    Buffer.from(JSON.stringify({ avis }, null, 2), "utf8").toString("base64"),
+    Buffer.from(JSON.stringify({ avis, defautsIntegres: true }, null, 2), "utf8").toString("base64"),
     `avis : mise à jour (${avis.length} avis)`,
   );
 }
 
 /** Le résumé PUBLIC servi au site : note moyenne, total et avis
- * affichés — SANS les adresses e-mail (jamais publiées : elles ne
- * servent qu'à recontacter le client depuis le back-office).
+ * RÉELLEMENT publiés — SANS les adresses e-mail (jamais publiées :
+ * elles ne servent qu'à recontacter le client depuis le back-office).
  *
- * LES AVIS PAR DÉFAUT (demande de l'éditeur) : tant que les avis
- * PUBLIÉS sont moins de six, la liste affichée est COMPLÉTÉE par
- * les témoignages d'exemple — le premier avis réel remplace le
- * premier témoignage d'exemple, et ainsi de suite. La moyenne et le
- * total portent sur l'ensemble AFFICHÉ (réels + exemples
- * restants) : hero et section témoignages lisent la MÊME note, le
- * MÊME nombre — tout est synchronisé. */
+ * EN TEMPS RÉEL (demande de l'éditeur, volet 55) : les témoignages
+ * par défaut vivant désormais dans le classeur, la moyenne et le
+ * compteur portent sur les avis publiés SEULEMENT — chaque retrait
+ * ou approbation dans le back-office se voit sur le site À
+ * L'INSTANT. Si le stockage n'est pas configuré (installation sans
+ * jeton GitHub), le repli d'urgence sert les six témoignages par
+ * défaut : le site public n'affiche jamais une preuve sociale
+ * vide. */
 export async function resumePublic(): Promise<ResumeAvis> {
+  if (!isStorageConfigured()) return resumeParDefaut();
   const tous = await lireAvis();
   const publies = tous
     .filter((a) => a.statut === "publie")
     .sort((a, b) => b.date.localeCompare(a.date))
     .map(({ email: _email, ...sansEmail }) => sansEmail);
-  const affiches = avecDefauts(publies);
   const moyenne =
-    affiches.length > 0
-      ? Math.round((affiches.reduce((s, a) => s + a.note, 0) / affiches.length) * 10) / 10
+    publies.length > 0
+      ? Math.round((publies.reduce((s, a) => s + a.note, 0) / publies.length) * 10) / 10
       : null;
-  return { ok: true, moyenne, total: affiches.length, avis: affiches };
+  return { ok: true, moyenne, total: publies.length, avis: publies };
 }

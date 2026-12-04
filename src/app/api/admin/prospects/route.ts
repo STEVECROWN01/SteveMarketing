@@ -4,7 +4,7 @@ import { enregistrerFichier, lireFichier, isStorageConfigured } from "@/lib/docu
 import { genererXlsx } from "@/lib/xlsx/minimal";
 import type { EntrepriseScraped } from "@/lib/scraping/types";
 import type { ClasseurProspects, LotProspects, ProspectEnregistre, StatutProspect, ClientEnregistre } from "@/lib/prospects/types";
-import { statutLibelle } from "@/lib/prospects/types";
+import { statutLibelle, migrerStatutProspect } from "@/lib/prospects/types";
 import { VERDICTS_LIBELLES } from "@/lib/scraping/qualite-site";
 import { lireClients, sauvegarderClients } from "@/lib/prospects/stockage-clients";
 
@@ -62,11 +62,13 @@ export const maxDuration = 60;
  *
  * GET → { ok, lots } (les lots, du plus récent au plus ancien).
  * POST { action: "importer", prospects, intitule? } → importe un lot.
- * POST { action: "statut", id, statut } → met à jour le suivi d'un
- * prospect (contacté, RDV accepté, RDV tenu, converti…).
+ * POST { action: "statut", id, statut } → met à jour LE STATUT DU
+ * MENU DÉROULANT du prospect (« A contacter », « Intéressé », « Pas
+ * intéressé », « RDV pris », « Signé », « A relancer » — volet 55 :
+ * les deux colonnes à cocher sont devenues cette colonne unique).
  * POST { action: "supprimer", ids } → supprime les prospects
- * SÉLECTIONNÉS (les lots vidés disparaissent) —.
- * POST { action: "tout-supprimer" } → vide TOUT l'espace —.
+ * SÉLECTIONNÉS (les lots vidés disparaissent).
+ * POST { action: "tout-supprimer" } → vide TOUT l'espace.
  */
 
 const CHEMIN_JSON = "prospects/prospects.json";
@@ -88,8 +90,8 @@ function expire(inst: number): boolean {
   return Date.now() - inst > TTL_MEMOIRE_MS;
 }
 
-/* File d'écritures : les coches de suivi (Contacté / Converti)
- * peuvent être rapides et répétées — les écritures GitHub se
+/* File d'écritures : les changements de statut du menu déroulant
+ * peuvent être rapides et répétés — les écritures GitHub se
  * JOUENT UNE À UNE (jamais deux commits simultanés sur le même
  * fichier : l'API Contents rejetterait la seconde avec un conflit
  * de SHA). */
@@ -101,16 +103,19 @@ function enfile<T>(tache: () => Promise<T>): Promise<T> {
 }
 
 const STATUTS_VALIDES: StatutProspect[] = [
-  "non-contacte",
-  "contacte",
-  "rdv-accepte",
-  "rdv-tenu",
-  "converti",
-  "perdu",
+  "a-contacter",
+  "interesse",
+  "pas-interesse",
+  "rdv-pris",
+  "signe",
+  "a-relancer",
 ];
 
 /** Lit le classeur enregistré (vide si aucun) — mémoire d'abord
- * (lecture instantanée), GitHub ensuite. */
+ * (lecture instantanée), GitHub ensuite. Au passage, chaque
+ * prospect est MIGRÉ vers le statut du menu déroulant (volet 55 :
+ * anciens statuts et anciennes coches « Contacté » / « Converti » →
+ * « A contacter », « A relancer », « RDV pris », « Signé »…). */
 async function lireClasseur(force = false): Promise<ClasseurProspects> {
   if (!force && memoireLots && !expire(memoireLots.instant)) {
     return { lots: memoireLots.donnees };
@@ -120,6 +125,9 @@ async function lireClasseur(force = false): Promise<ClasseurProspects> {
   try {
     const classeur = JSON.parse(tampon.toString("utf8")) as ClasseurProspects;
     const lots = Array.isArray(classeur.lots) ? classeur.lots : [];
+    for (const lot of lots) {
+      for (const p of lot.prospects) p.statut = migrerStatutProspect(p);
+    }
     memoireLots = { donnees: lots, instant: Date.now() };
     return { lots };
   } catch {
@@ -157,16 +165,14 @@ function construireXlsx(classeur: ClasseurProspects): Buffer {
     "Priorité",
     "Réseaux sociaux",
     "Niche",
+    /* LE STATUT DU MENU DÉROULANT (volet 55) : « A contacter »,
+       « Intéressé », « Pas intéressé », « RDV pris », « Signé »,
+       « A relancer » — les anciennes colonnes à cocher ont
+       disparu avec les coches du tableau. */
     "Statut",
     "Horaires",
     "Employés",
     "Ancienneté",
-    /* suivi commercial en colonnes : coches Contacté /
-       Converti / Signé + le devis correspondant. */
-    "Contacté",
-    "Converti",
-    "Signé",
-    "Devis signé",
     "Importé le",
   ];
   const lignes: (string | number | { v: string | number; gras?: boolean; fond?: boolean })[][] = [enTete];
@@ -209,10 +215,6 @@ function construireXlsx(classeur: ClasseurProspects): Buffer {
         p.horaires ?? "",
         p.employes ?? "Non trouvé",
         p.anciennete ?? "Non trouvé",
-        p.contacte ? "Oui" : "",
-        p.converti ? "Oui" : "",
-        p.signe ? "Oui" : "",
-        p.devisLie ?? "",
         dateFr(p.importeLe),
       ]);
     }
@@ -221,7 +223,7 @@ function construireXlsx(classeur: ClasseurProspects): Buffer {
     {
       nom: "Prospects",
       lignes,
-      largeurs: [28, 22, 28, 18, 34, 18, 14, 30, 30, 12, 26, 24, 16, 28, 12, 16, 18, 11, 11, 11, 14, 18],
+      largeurs: [28, 22, 28, 18, 34, 18, 14, 30, 30, 12, 26, 24, 16, 28, 12, 16, 18],
     },
   ]);
 }
@@ -284,7 +286,7 @@ function versProspectEnregistre(e: EntrepriseScraped, importeLe: string, id: str
       typeof enrichi.note === "string" && enrichi.note.trim()
         ? enrichi.note.trim().slice(0, 2000)
         : undefined,
-    statut: "non-contacte",
+    statut: "a-contacter",
     source: e.source,
     urlSource: e.urlSource,
     importeLe,
@@ -368,7 +370,7 @@ export async function POST(req: NextRequest) {
         pays: typeof p?.pays === "string" ? p.pays.trim() || undefined : undefined,
         siteWeb: typeof p?.siteWeb === "string" ? p.siteWeb.trim() || undefined : undefined,
         bio: typeof p?.bio === "string" ? p.bio.trim() || undefined : undefined,
-        statut: "non-contacte",
+        statut: "a-contacter",
         source: "manuel",
         note: typeof p?.note === "string" && p.note.trim() ? p.note.trim().slice(0, 2000) : undefined,
         epingle: p?.epingle ? true : undefined,
@@ -547,48 +549,13 @@ export async function POST(req: NextRequest) {
       if (!id || !STATUTS_VALIDES.includes(statut)) {
         return NextResponse.json({ ok: false, error: "Statut inconnu." }, { status: 422 });
       }
-      const classeur = await lireClasseur();
-      let trouve = false;
-      for (const lot of classeur.lots) {
-        const p = lot.prospects.find((x) => x.id === id);
-        if (p) {
-          p.statut = statut;
-          trouve = true;
-          break;
-        }
-      }
-      if (!trouve) {
-        return NextResponse.json({ ok: false, error: "Prospect introuvable." }, { status: 404 });
-      }
-      await sauvegarderClasseur(classeur);
-      return NextResponse.json({ ok: true });
-    }
-
-    /* --- SUIVI EN COLONNES : coche « Contacté » ou « Converti »
-     * d'un prospect — chaque coche est AUTO-ENREGISTRÉE dans
-     * l'espace ET dans le classeur Excel GitHub (demande de
-     * l'éditeur). L'écriture est mise en FILE pour ne jamais
-     * croiser deux commits GitHub sur le même fichier. */
-    if (action === "suivi") {
-      const id = typeof body?.id === "string" ? body.id : "";
-      const champ = body?.champ === "contacte" || body?.champ === "converti" ? body.champ : "";
-      const valeur = Boolean(body?.valeur);
-      if (!id || !champ) {
-        return NextResponse.json({ ok: false, error: "Suivi inconnu." }, { status: 422 });
-      }
       await enfile(async () => {
         const classeur = await lireClasseur(true);
         let trouve = false;
         for (const lot of classeur.lots) {
           const p = lot.prospects.find((x) => x.id === id);
           if (p) {
-            if (champ === "contacte") {
-              p.contacte = valeur;
-              if (valeur) p.statut = "contacte";
-            } else {
-              p.converti = valeur;
-              if (valeur) p.statut = "converti";
-            }
+            p.statut = statut;
             trouve = true;
             break;
           }
@@ -599,10 +566,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
-    /* --- SIGNATURE : le prospect DEVIENT CLIENT — la modale a
-     * demandé le DEVIS correspondant ; le prospect est marqué
-     * signé, retiré de l'espace Prospects et TRANSFÉRÉ vers
-     * l'espace Clients (avec tout son historique). */
+    /* --- SIGNATURE : le prospect DEVIENT CLIENT — choisi dans le
+     * rapport OU automatiquement 2 secondes après le choix de
+     * « Signé » dans le menu déroulant du tableau (volet 55) ; le
+     * prospect est marqué signé, retiré de l'espace Prospects et
+     * TRANSFÉRÉ vers l'espace Clients (avec tout son historique). */
     if (action === "signer") {
       const id = typeof body?.id === "string" ? body.id : "";
       const devisNumero = typeof body?.devisNumero === "string" ? body.devisNumero.trim() : "";
@@ -618,11 +586,9 @@ export async function POST(req: NextRequest) {
         }
         if (!prospect) throw new Error("Prospect introuvable.");
         prospect.signe = true;
-        prospect.converti = true;
-        prospect.contacte = prospect.contacte ?? true;
         prospect.devisLie = devisNumero || undefined;
         prospect.signeLe = new Date().toISOString();
-        prospect.statut = "converti";
+        prospect.statut = "signe";
         /* le prospect SIGNÉ disparaît de l'espace Prospects… */
         for (const lot of classeur.lots) {
           lot.prospects = lot.prospects.filter((x) => x.id !== id);

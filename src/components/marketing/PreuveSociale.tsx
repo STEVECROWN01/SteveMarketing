@@ -31,14 +31,31 @@ import { useResumeAvis } from "@/lib/avis/client";
  * fait vivre le bloc en niveaux de gris — photos ET étoiles — et ses
  * couleurs réelles se révèlent au survol, comme les mockups du site.
  *
- * Mise à jour AUTOMATIQUE dès qu'un avis est publié depuis le
- * back-office (moyenne réelle, compteurs réels) ; sans avis publié,
- * les témoignages d'exemple servis par l'API complètent l'affichage.
+ * LE SURVOL NE CONCERNE QUE LE BLOC LUI-MÊME (demande de
+ * l'éditeur, volet 55 : « il suffit que le curseur soit sur le même
+ * alignement horizontal que le bloc et le bloc révèle sa couleur —
+ * non, il faut que le curseur passe SUR le bloc ») : le bloc vit
+ * en `w-fit` — sa zone de survol est exactement sa largeur
+ * visible, JAMAIS toute la ligne.
+ *
+ * LA NOTE, LE « /5 » ET « — N CLIENTS SATISFAITS » EN BLANC PUR
+ * (demande de l'éditeur, volet 55 : « tu as mis la portion sur cinq
+ * en gris ainsi que le texte du nombre de clients satisfaits,
+ * tandis que la note est pure — la note, le sur cinq et le texte
+ * du nombre de clients doivent être purs comme la note »).
+ *
+ * Sans aucun avis publié, le bloc DISPARAÎT (jamais de fausse
+ * preuve sociale) ; mise à jour AUTOMATIQUE en temps réel dès
+ * qu'un avis est publié, retiré ou supprimé depuis le back-office.
  */
 export function PreuveSocialeAvis({ monochrome = false }: { monochrome?: boolean }) {
   const { tf } = useT();
-  const { resume: resumeAvis } = useResumeAvis();
+  const { resume: resumeAvis, chargement } = useResumeAvis();
   const resume = resumeAvis ?? { ok: true as const, moyenne: null, total: 0, avis: [] };
+
+  /* AUCUN AVIS PUBLIÉ (l'éditeur a tout retiré) : pas de bloc du
+   * tout — jamais un faux nombre, jamais un faux vide qui clignote. */
+  if (!chargement && resume.total === 0) return null;
   const moyenne = resume.moyenne;
 
   /* PENDANT LE CHARGEMENT du résumé : le SQUELETTE du bloc — cinq
@@ -72,12 +89,13 @@ export function PreuveSocialeAvis({ monochrome = false }: { monochrome?: boolean
    * en piles), puis les CINQ ÉTOILES JAUNES (#FACC15) remplies au
    * prorata, la note « X,X/5 » et « — N clients satisfaits » —
    * séparées par de fins traits verticaux (divide-x), 6 px de chaque
-   * côté du trait. */
+   * côté du trait. `w-fit` : la zone de survol (révélation des
+   * couleurs en mode monochrome) est exactement le bloc visible. */
   const noteAffichee = moyenne.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const derniers = resume.avis.slice(0, 5);
   return (
     <div
-      className={`flex flex-wrap items-center divide-x divide-[#e4e4e4]/20 text-[10px] font-medium leading-[1.4] tracking-[0.02em] text-[#c8c8c8] sm:text-[11px]${
+      className={`flex w-fit max-w-full flex-wrap items-center divide-x divide-[#e4e4e4]/20 text-[10px] font-medium leading-[1.4] tracking-[0.02em] text-[#c8c8c8] sm:text-[11px]${
         monochrome ? " grayscale transition-[filter] duration-300 hover:grayscale-0" : ""
       }`}
       aria-label={tf("Note moyenne de {note} sur 5, {total} avis clients", { note: noteAffichee, total: resume.total })}
@@ -148,10 +166,14 @@ export function PreuveSocialeAvis({ monochrome = false }: { monochrome?: boolean
           </span>
           <span className="font-semibold text-white">
             {noteAffichee}
-            <span className="font-medium text-[#c8c8c8]/80">/5</span>
+            {/* le « /5 » porte la MÊME COULEUR PURE que la note
+             * (demande de l'éditeur : plus jamais de gris). */}
+            <span className="font-medium text-white">/5</span>
           </span>
         </span>
-        <span className="mt-0 block text-[9px] font-normal leading-[1.3] text-[#c8c8c8]/80 sm:text-[10px]">
+        {/* le nombre de clients satisfaits — BLANC PUR comme la
+         * note (demande de l'éditeur : plus jamais de gris). */}
+        <span className="mt-0 block text-[9px] font-normal leading-[1.3] text-white sm:text-[10px]">
           {tf(
             resume.total > 1 ? "— {total} clients satisfaits" : "— {total} client satisfait",
             { total: resume.total },

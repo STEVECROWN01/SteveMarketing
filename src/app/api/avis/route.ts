@@ -31,7 +31,11 @@ export async function GET() {
   try {
     const resume = await resumePublic();
     return NextResponse.json(resume, {
-      headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" },
+      /* TEMPS RÉEL (demande de l'éditeur, volet 55) : AUCUN cache —
+       * la note, le compteur « — N clients satisfaits » et les
+       * témoignages suivent le back-office à l'instant (la réponse
+       * part de la mémoire du processus, jamais de GitHub). */
+      headers: { "Cache-Control": "no-store" },
     });
   } catch (e) {
     console.error("[avis] Lecture impossible :", e);

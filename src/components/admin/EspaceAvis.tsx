@@ -32,18 +32,32 @@ import type { AvisClient, StatutAvis } from "@/lib/avis/types";
  * avis peut être :
  * - APPROUVÉ → il paraît sur le site (preuve sociale du hero et
  *   section témoignages), badge « En ligne » ;
- * - DÉSAPPROUVÉ → il quitte le site mais RESTE ICI (section
- *   « Désapprouvés »), réapprouvable à tout moment ;
+ * - RETIRÉ → il quitte le site mais RESTE ICI (section
+ *   « Retirés »), remis en ligne à tout moment ;
  * - SUPPRIMÉ → suppression DÉFINITIVE ET IRRÉVERSIBLE : l'avis
  *   disparaît du site ET du back-office (plus de corbeille). La
- *   confirmation par modale est obligatoire, et même un avis
- *   désapprouvé peut être supprimé.
+ *   confirmation par modale est obligatoire, et même un avis retiré
+ *   peut être supprimé.
+ *
+ * TERMINOLOGIE (demande de l'éditeur, volet 55) : le terme
+ * « désapprouvé » a disparu au profit de « RETIRÉ » — le libellé de
+ * la section, le badge des avis et le tooltip du bouton disent
+ * simplement « Retirer » ; le bouton des avis retirés dit
+ * « Remettre en ligne » (plus jamais « réapprouver »).
+ *
+ * LES TÉMOIGNAGES PAR DÉFAUT (demande de l'éditeur, volet 55 : « tout
+ * ce qui est avis clients qui s'affiche sur le site doit être dans
+ * le back office, je dois être manipulable ») vivent DANS LE
+ * CLASSEUR : ils apparaissent ici comme n'importe quel avis — la
+ * bannière porte donc la VRAIE note du site (celle des avis
+ * RÉELLEMENT publiés, étoiles comprises), et chaque retrait ou
+ * approbation se voit sur le site en temps réel.
  *
  * L'E-MAIL DE CONTACT du client (obligatoire au dépôt, jamais
  * publié) apparaît ici — c'est le moyen de le recontacter.
  *
  * LE FILTRE (bouton icône à côté d'Actualiser) : Tous les avis /
- * En attente / Publiés / Désapprouvés.
+ * En attente / Publiés / Retirés.
  *
  * Le premier bloc affiche le NOMBRE TOTAL D'AVIS de l'espace (« N
  * avis ») avec la moyenne réelle des publiés à gauche.
@@ -58,7 +72,7 @@ type CritereAvis = "tous" | StatutAvis;
 const STATUTS_AFFICHAGE: Record<StatutAvis, { libelle: string; badge: string; ton: "neutre" | "valide" | "alerte" }> = {
   "en-attente": { libelle: "En attente", badge: "En attente", ton: "alerte" },
   publie: { libelle: "Publiés", badge: "En ligne", ton: "valide" },
-  desapprouve: { libelle: "Désapprouvés", badge: "Désapprouvé", ton: "neutre" },
+  desapprouve: { libelle: "Retirés", badge: "Retiré", ton: "neutre" },
 };
 
 /** Les cinq étoiles jaunes d'une note (remplies au prorata). */
@@ -195,7 +209,7 @@ export function EspaceAvis({
     void charger();
   }, [charger]);
 
-  /** approuver / désapprouver / supprimer un avis. */
+  /** approuver / retirer / supprimer un avis. */
   async function agir(avisCible: AvisClient, action: "publier" | "desapprouver" | "supprimer") {
     if (actionEnCours) return;
     setActionEnCours(avisCible.id);
@@ -222,7 +236,7 @@ export function EspaceAvis({
       } else if (action === "publier") {
         toast({ title: "Avis approuvé — en ligne", description: "La preuve sociale du hero et la section témoignages suivent." });
       } else {
-        toast({ title: "Avis désapprouvé", description: "Il a quitté le site — il reste ici, réapprouvable à tout moment." });
+        toast({ title: "Avis retiré", description: "Il a quitté le site — il reste ici, remis en ligne à tout moment." });
       }
       await charger(true);
     } catch {
@@ -298,7 +312,7 @@ export function EspaceAvis({
                       { cle: "tous", libelle: "Tous les avis", compte: avis.length },
                       { cle: "en-attente", libelle: "En attente", compte: groupes["en-attente"].length },
                       { cle: "publie", libelle: "Publiés", compte: groupes.publie.length },
-                      { cle: "desapprouve", libelle: "Désapprouvés", compte: groupes.desapprouve.length },
+                      { cle: "desapprouve", libelle: "Retirés", compte: groupes.desapprouve.length },
                     ] as { cle: CritereAvis; libelle: string; compte: number }[]
                   ).map((option) => (
                     <LigneMenu
@@ -333,9 +347,9 @@ export function EspaceAvis({
         </div>
         <p className="mt-1 max-w-2xl text-sm text-[#c8c8c8]">
           Les témoignages déposés depuis la page « Laisser un avis » du site — approuvés, ils font vivre la
-          preuve sociale du hero et la section témoignages ; désapprouvés, ils restent ici, hors du site.
-          Tant qu'ils sont moins de six, le site public complète l'affichage avec des témoignages
-          d'exemple — chaque avis approuvé en remplace un.
+          preuve sociale du hero et la section témoignages ; retirés, ils restent ici, hors du site, remis
+          en ligne à tout moment. Tout ce qui s'affiche sur le site vit ici, témoignages par défaut
+          compris — chaque action se voit sur le site en temps réel.
         </p>
       </div>
 
@@ -397,7 +411,7 @@ export function EspaceAvis({
                     ? "Aucun avis en attente."
                     : section.cle === "publie"
                       ? "Aucun avis publié."
-                      : "Aucun avis désapprouvé."}
+                      : "Aucun avis retiré."}
                 </Carte>
               ) : (
                 <div className="space-y-3">
@@ -464,13 +478,13 @@ export function EspaceAvis({
                           <p className="mt-1.5 text-[11px] text-[#c8c8c8]/60">{dateFr(a.date)}</p>
                         </div>
                         {/* LES ACTIONS — chaque avis peut être
-                            désapprouvé ou supprimé ; un avis non
-                            publié (en attente ou désapprouvé) peut
-                            être approuvé. */}
+                            retiré ou supprimé ; un avis non publié
+                            (en attente ou retiré) peut être remis en
+                            ligne. */}
                         <div className="flex shrink-0 flex-wrap items-center gap-2">
                           {a.statut !== "publie" ? (
                             <BoutonIcone
-                              titre={a.statut === "desapprouve" ? "Réapprouver (remettre en ligne)" : "Approuver (publier sur le site)"}
+                              titre={a.statut === "desapprouve" ? "Remettre en ligne" : "Approuver (publier sur le site)"}
                               ton="valide"
                               onClick={() => void agir(a, "publier")}
                               disabled={actionEnCours === a.id}
@@ -484,7 +498,7 @@ export function EspaceAvis({
                           ) : null}
                           {a.statut !== "desapprouve" ? (
                             <BoutonIcone
-                              titre="Désapprouver (retirer du site, conservé ici)"
+                              titre="Retirer"
                               onClick={() => void agir(a, "desapprouver")}
                               disabled={actionEnCours === a.id}
                             >
@@ -531,7 +545,7 @@ export function EspaceAvis({
               <p className="mt-3 rounded-lg border border-[#ea384c]/30 bg-[#ea384c]/10 px-3.5 py-2.5 text-[13px] text-[#ffdede]">
                 Cette suppression est <strong>irréversible</strong> : l&apos;avis disparaît entièrement et ne
                 peut plus être retrouvé ni republié. Pour simplement le retirer du site tout en le
-                conservant, utilisez plutôt <strong>« Désapprouver »</strong>.
+                conservant, utilisez plutôt <strong>« Retirer »</strong>.
               </p>
             </>
           ) : null

@@ -14,14 +14,25 @@ import { Marquee } from "@/components/ui/marquee";
  * back-office, présentés selon les DEUX composants de référence de
  * l'éditeur (volet 54) :
  *
- * - SIX AVIS ET PLUS → LE MARQUEE 3D : les cartes défilent en
- *   COLONNES VERTICALES continues (deux vers le bas, deux vers le
- *   haut — pause au survol), le groupe entier incliné en 3D
- *   (perspective + rotation, .temoignages-3d de globals.css), fondu
- *   aux quatre bords ;
+ * - SIX AVIS ET PLUS → LE MARQUEE 3D (la présentation et l'animation
+ *   actuelles) : les cartes défilent en COLONNES VERTICALES continues
+ *   (deux vers le bas, deux vers le haut — pause au survol), le
+ *   groupe entier incliné en 3D (perspective + rotation,
+ *   .temoignages-3d de globals.css), fondu aux quatre bords ;
  * - CINQ AVIS OU MOINS → LE CARROUSEL STAGGER : cartes de même
  *   taille en quinconce autour de la carte centrale (cliquer une
  *   carte l'amène au centre), boutons précédent / suivant.
+ *
+ * LA MISE EN PAGE (demande de l'éditeur, volet 55) :
+ * - SIX AVIS ET PLUS — l'ensemble du TEXTE (nom de la section, titre,
+ *   bloc de résumé d'avis, invitation « Vous avez travaillé avec
+ *   moi ? » et bouton « Laisser un avis ») est RANGÉ À GAUCHE, et le
+ *   bloc de témoignages animé est À DROITE (sur mobile : le texte,
+ *   puis le mur, puis l'invitation) ;
+ * - CINQ AVIS OU MOINS — le bloc de texte (titre, sous-titre, bloc
+ *   d'avis clients, nom de la section) est HORIZONTAL EN HAUT, le
+ *   bloc de témoignages est EN DESSOUS, puis l'invitation et le
+ *   bouton « Laisser un avis » EN DESSOUS DU BLOC DE TÉMOIGNAGES.
  *
  * LES CARTES (demande de l'éditeur) : « peu importe le contenu texte
  * des témoignages, les cartes doivent avoir la même taille. Toutes
@@ -38,10 +49,11 @@ import { Marquee } from "@/components/ui/marquee";
  * 6 px de chaque côté du trait vertical, note « X,X/5 », « — N
  * clients satisfaits »).
  *
- * LES AVIS PAR DÉFAUT : le résumé servi par l'API complète toujours
- * l'affichage — six témoignages d'exemple tant que les avis publiés
- * sont moins de six. La section vit donc en permanence (le garde-fou
- * ci-dessous ne tient plus que le temps du chargement du résumé).
+ * LES AVIS PAR DÉFAUT vivent désormais DANS LE CLASSEUR (volet 55) :
+ * ils comptent dans le résumé comme n'importe quel avis publié, et
+ * chaque retrait ou approbation depuis le back-office se voit ici
+ * EN TEMPS RÉEL — la présentation suit le nombre d'avis publiés
+ * (marquee 3D à six et plus, carrousel stagger en dessous).
  *
  * TERMINOLOGIE (demande de l'éditeur) : « ILS ONT TRAVAILLÉ AVEC
  * MOI », « CE QUE MES CLIENTS DISENT », « VOUS AVEZ TRAVAILLÉ AVEC
@@ -241,7 +253,7 @@ function CarteDefilement({ avis }: { avis: AvisClient }) {
 function Defilement3D({ avis }: { avis: AvisClient[] }) {
   const { t } = useT();
   return (
-    <div className="relative mt-12 flex h-[440px] w-full items-center justify-center overflow-hidden [perspective:300px] sm:h-[480px]">
+    <div className="relative flex h-[440px] w-full items-center justify-center overflow-hidden [perspective:300px] sm:h-[480px]">
       <div className="temoignages-3d relative flex items-center gap-4 sm:gap-6">
         {/* Quatre colonnes : descend, remonte, descend, remonte —
             chacune exactement à la HAUTEUR de la fenêtre visible du
@@ -417,6 +429,28 @@ function CarrouselStagger({ avis }: { avis: AvisClient[] }) {
 
 /* ==================== LA SECTION ==================== */
 
+/** L'invitation — « Vous avez travaillé avec moi ? Laissez votre
+ * avis » + le bouton (terminologie de l'éditeur : MOI). À gauche de
+ * la section quand le mur 3D occupe la droite, centrée sous le
+ * carrousel stagger. */
+function InvitationAvis({ centre = false }: { centre?: boolean }) {
+  const { t } = useT();
+  return (
+    <div className={centre ? "mt-10 text-center sm:mt-12" : "mt-8"}>
+      <p className="text-sm text-[#c8c8c8] sm:text-base">
+        {t("Vous avez travaillé avec moi ? Laissez votre avis")}
+      </p>
+      <a
+        href="/laisser-un-avis"
+        className="mt-4 inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#e4e4e4] bg-white px-7 py-2.5 text-sm font-medium text-[#1c1c1c] transition-colors hover:bg-[#e4e4e4]"
+      >
+        <Star className="h-4 w-4" fill="#FACC15" strokeWidth={1.8} aria-hidden="true" />
+        {t("Laisser un avis")}
+      </a>
+    </div>
+  );
+}
+
 export function TemoignagesSection() {
   const { t } = useT();
   const { resume: resumeAvis } = useResumeAvis();
@@ -426,64 +460,90 @@ export function TemoignagesSection() {
    * elle disparaît de l'accueil (jamais de section vide). */
   if (resume.total === 0 || resume.avis.length === 0) return null;
 
+  /* Six avis et plus → LE MARQUEE 3D à droite, le texte à gauche ;
+   * cinq ou moins → LE CARROUSEL STAGGER sous une entête horizontale. */
+  const auMoinsSix = resume.avis.length >= 6;
+
   return (
     <section
       aria-label="Témoignages de clients"
       className="section-dark relative py-16 sm:py-24"
     >
       <div className="container-site">
-        {/* L'entrée en matière + LE TITRE. */}
-        <Reveal direction="up">
-          <p className="text-[13px] font-medium uppercase tracking-[0.22em] text-[#c8c8c8] sm:text-sm">
-            {t("Ils ont travaillé avec moi")}
-          </p>
-        </Reveal>
-        <RevealText
-          as="h2"
-          text={t("Ce que mes clients disent")}
-          boldText={t("clients")}
-          delay={0.08}
-          className="text-hero-title-viewport mt-[clamp(0.5rem,1.2vw,1.05rem)] text-white"
-        />
-
-        {/* LA PREUVE SOCIALE SOUS LE TITRE — le MÊME bloc que le
-            hero : mêmes dimensions réduites, note « X,X/5 », « — N
-            clients satisfaits ». */}
-        <Reveal direction="up" delay={0.14}>
-          <div className="mt-4">
-            <PreuveSocialeAvis />
+        {auMoinsSix ? (
+          /* ============== SIX AVIS ET PLUS ==============
+           * Le bloc de textes et de boutons RANGÉ À GAUCHE (nom de
+           * la section, titre, résumé d'avis, invitation et bouton),
+           * le bloc de témoignages animé À DROITE. Sur mobile : le
+           * texte, puis le mur 3D, puis l'invitation. */
+          <div className="flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-x-8">
+            {/* Le texte — colonne de gauche. */}
+            <div className="order-1 lg:col-start-1 lg:row-start-1">
+              <Reveal direction="up">
+                <p className="text-[13px] font-medium uppercase tracking-[0.22em] text-[#c8c8c8] sm:text-sm">
+                  {t("Ils ont travaillé avec moi")}
+                </p>
+              </Reveal>
+              <RevealText
+                as="h2"
+                text={t("Ce que mes clients disent")}
+                boldText={t("clients")}
+                delay={0.08}
+                className="text-hero-title-viewport mt-[clamp(0.5rem,1.2vw,1.05rem)] text-white"
+              />
+              <Reveal direction="up" delay={0.14}>
+                <div className="mt-4">
+                  <PreuveSocialeAvis />
+                </div>
+              </Reveal>
+            </div>
+            {/* Le mur de témoignages 3D — À DROITE (les deux rangées
+                de la grille, centré verticalement). */}
+            <Reveal direction="up" delay={0.1} className="order-2 lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1">
+              <Defilement3D avis={resume.avis} />
+            </Reveal>
+            {/* L'invitation et le bouton — colonne de gauche, sous le
+                résumé d'avis. */}
+            <Reveal direction="up" delay={0.1} className="order-3 lg:order-none lg:col-start-1 lg:row-start-2">
+              <InvitationAvis />
+            </Reveal>
           </div>
-        </Reveal>
-
-        {/* LES CARTES — SIX AVIS ET PLUS : le marquee 3D (colonnes
-            verticales en continu) ; CINQ OU MOINS : le carrousel
-            stagger. Toutes les cartes gardent la MÊME TAILLE, coins
-            arrondis rounded-2xl, « Lire plus » déplie les longs
-            témoignages. */}
-        <Reveal direction="up" delay={0.1}>
-          {resume.avis.length >= 6 ? (
-            <Defilement3D avis={resume.avis} />
-          ) : (
-            <CarrouselStagger avis={resume.avis} />
-          )}
-        </Reveal>
-
-        {/* L'INVITATION — « Vous avez travaillé avec moi ? Laissez
-            votre avis » (terminologie de l'éditeur : MOI). */}
-        <Reveal direction="up" delay={0.1}>
-          <div className="mt-10 text-center sm:mt-12">
-            <p className="text-sm text-[#c8c8c8] sm:text-base">
-              {t("Vous avez travaillé avec moi ? Laissez votre avis")}
-            </p>
-            <a
-              href="/laisser-un-avis"
-              className="mt-4 inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#e4e4e4] bg-white px-7 py-2.5 text-sm font-medium text-[#1c1c1c] transition-colors hover:bg-[#e4e4e4]"
-            >
-              <Star className="h-4 w-4" fill="#FACC15" strokeWidth={1.8} aria-hidden="true" />
-              {t("Laisser un avis")}
-            </a>
-          </div>
-        </Reveal>
+        ) : (
+          /* ============== CINQ AVIS OU MOINS ==============
+           * Le bloc de texte HORIZONTAL EN HAUT (nom de la section,
+           * titre — puis le bloc de résumé d'avis à droite), le bloc
+           * de témoignages EN DESSOUS, puis l'invitation et le
+           * bouton EN DESSOUS DU BLOC DE TÉMOIGNAGES. */
+          <>
+            <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+              <div>
+                <Reveal direction="up">
+                  <p className="text-[13px] font-medium uppercase tracking-[0.22em] text-[#c8c8c8] sm:text-sm">
+                    {t("Ils ont travaillé avec moi")}
+                  </p>
+                </Reveal>
+                <RevealText
+                  as="h2"
+                  text={t("Ce que mes clients disent")}
+                  boldText={t("clients")}
+                  delay={0.08}
+                  className="text-hero-title-viewport mt-[clamp(0.5rem,1.2vw,1.05rem)] text-white"
+                />
+              </div>
+              <Reveal direction="up" delay={0.14}>
+                <div className="pb-1">
+                  <PreuveSocialeAvis />
+                </div>
+              </Reveal>
+            </div>
+            <Reveal direction="up" delay={0.1}>
+              <CarrouselStagger avis={resume.avis} />
+            </Reveal>
+            <Reveal direction="up" delay={0.1}>
+              <InvitationAvis centre />
+            </Reveal>
+          </>
+        )}
       </div>
     </section>
   );

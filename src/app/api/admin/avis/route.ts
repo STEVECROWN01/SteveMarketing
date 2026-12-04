@@ -10,21 +10,24 @@ export const maxDuration = 30;
  * GESTION DES AVIS (back-office).
  *
  * GET → TOUS les avis actifs (en attente d'abord, puis publiés,
- * puis désapprouvés). Il n'y a PLUS DE CORBEILLE (demande de
- * l'éditeur) : la suppression est définitive — l'avis disparaît du
- * site ET du back-office.
+ * puis retirés — le terme « désapprouvé » a disparu au profit de
+ * « RETIRÉ », demande de l'éditeur). Il n'y a PLUS DE CORBEILLE
+ * (demande de l'éditeur) : la suppression est définitive — l'avis
+ * disparaît du site ET du back-office. Les TÉMOIGNAGES PAR DÉFAUT
+ * vivent dans le classeur (volet 55) : ils arrivent ici comme
+ * n'importe quel avis, manipulables pareillement.
  *
  * GET ?compte=1 → le COMPTEUR du panneau vertical : { total, attente }
  * — le total compte TOUS les avis du classeur (en attente + publiés
- * + désapprouvés) ; « attente » est le nombre d'avis qui demandent
+ * + retirés) ; « attente » est le nombre d'avis qui demandent
  * une action.
  *
  * LE CYCLE DES AVIS (demande de l'éditeur) :
  * POST { action: "publier", id } → l'avis paraît sur le site (hero +
  * section témoignages) immédiatement ;
- * POST { action: "desapprouver", id } → l'avis QUITTE LE SITE mais
- * RESTE dans le back-office (section « Désapprouvés ») —
- * réapprouvable à tout moment ;
+ * POST { action: "desapprouver", id } → l'avis est RETIRÉ du site
+ * mais RESTE dans le back-office (section « Retirés ») — remis en
+ * ligne à tout moment ;
  * POST { action: "supprimer", id } → SUPPRESSION DÉFINITIVE ET
  * IRRÉVERSIBLE : l'avis est retiré du classeur ENTIEREMENT — du
  * site public ET du back-office. La confirmation par modale est
@@ -56,7 +59,7 @@ export async function GET(req: NextRequest) {
       });
     }
     /* ordre d'affichage : en attente (à traiter) → publiés →
-     * désapprouvés. */
+     * retirés. */
     const ordre: Record<string, number> = { "en-attente": 0, publie: 1, desapprouve: 2 };
     const tries = [...avis].sort(
       (a, b) => ordre[a.statut] - ordre[b.statut] || b.date.localeCompare(a.date),

@@ -18,23 +18,41 @@
 import type { EntrepriseScraped } from "@/lib/scraping/types";
 import type { QualiteSite } from "@/lib/scraping/qualite-site";
 
-/** Le suivi d'un prospect : contacté, rendez-vous, conversion. */
+/** Le suivi d'un prospect — LE STATUT DU TABLEAU (demande de
+ * l'éditeur, volet 55 : les deux colonnes à cocher « Contacté » /
+ * « Converti » sont devenues UNE SEULE COLONNE « Statut » avec un
+ * menu déroulant) :
+ * - « A contacter » (par défaut) — le dropdown prend la COULEUR
+ *   GRISE ;
+ * - « Intéressé » — VERT PUR ;
+ * - « Pas intéressé » — ROUGE ;
+ * - « RDV pris » — JAUNE ;
+ * - « Signé » — VERT, et après 2 secondes le prospect est
+ *   automatiquement TRANSFÉRÉ dans l'espace Clients ;
+ * - « A relancer » — ORANGE PUR. */
 export type StatutProspect =
-  | "non-contacte"
-  | "contacte"
-  | "rdv-accepte"
-  | "rdv-tenu"
-  | "converti"
-  | "perdu";
+  | "a-contacter"
+  | "interesse"
+  | "pas-interesse"
+  | "rdv-pris"
+  | "signe"
+  | "a-relancer";
 
-/** Les statuts du suivi, dans l'ordre du travail de prospection. */
-export const STATUTS_PROSPECT: { cle: StatutProspect; libelle: string; couleur: string }[] = [
-  { cle: "non-contacte", libelle: "Non contacté", couleur: "#c8c8c8" },
-  { cle: "contacte", libelle: "Contacté", couleur: "#86efac" },
-  { cle: "rdv-accepte", libelle: "RDV accepté", couleur: "#a3c4ff" },
-  { cle: "rdv-tenu", libelle: "RDV tenu", couleur: "#ffe9a3" },
-  { cle: "converti", libelle: "Converti", couleur: "#22c55e" },
-  { cle: "perdu", libelle: "Perdu", couleur: "#ff8080" },
+/** Les statuts du menu déroulant, dans l'ordre du travail de
+ * prospection — `texte` est la couleur de lisibilité posée sur le
+ * fond coloré du dropdown. */
+export const STATUTS_PROSPECT: {
+  cle: StatutProspect;
+  libelle: string;
+  couleur: string;
+  texte: string;
+}[] = [
+  { cle: "a-contacter", libelle: "A contacter", couleur: "#6b7280", texte: "#ffffff" },
+  { cle: "interesse", libelle: "Intéressé", couleur: "#22c55e", texte: "#0d3b1e" },
+  { cle: "pas-interesse", libelle: "Pas intéressé", couleur: "#ef4444", texte: "#ffffff" },
+  { cle: "rdv-pris", libelle: "RDV pris", couleur: "#facc15", texte: "#3b2f05" },
+  { cle: "signe", libelle: "Signé", couleur: "#22c55e", texte: "#0d3b1e" },
+  { cle: "a-relancer", libelle: "A relancer", couleur: "#f97316", texte: "#3b1d05" },
 ];
 
 /** Le libellé affiché d'un statut. */
@@ -42,9 +60,44 @@ export function statutLibelle(cle: StatutProspect): string {
   return STATUTS_PROSPECT.find((s) => s.cle === cle)?.libelle ?? cle;
 }
 
-/** La couleur d'un statut (points, pastilles). */
+/** La couleur d'un statut (le fond du dropdown). */
 export function statutCouleur(cle: StatutProspect): string {
-  return STATUTS_PROSPECT.find((s) => s.cle === cle)?.couleur ?? "#c8c8c8";
+  return STATUTS_PROSPECT.find((s) => s.cle === cle)?.couleur ?? "#6b7280";
+}
+
+/** La couleur de lisibilité d'un statut (le texte du dropdown). */
+export function statutTexte(cle: StatutProspect): string {
+  return STATUTS_PROSPECT.find((s) => s.cle === cle)?.texte ?? "#ffffff";
+}
+
+/** LA MIGRATION d'un prospect lu dans le classeur vers le statut
+ * du menu déroulant : les ANCIENS statuts et les anciennes coches
+ * « Contacté » / « Converti » (avant le volet 55) deviennent le
+ * statut équivalent — un prospect contacté sans suite est « A
+ * relancer », un RDV accepté ou tenu est « RDV pris », un perdu est
+ * « Pas intéressé », un signé ou converti est « Signé ». */
+export function migrerStatutProspect(p: {
+  statut?: string;
+  contacte?: boolean;
+  converti?: boolean;
+  signe?: boolean;
+}): StatutProspect {
+  const brut = p.statut as string | undefined;
+  if (
+    brut === "a-contacter" ||
+    brut === "interesse" ||
+    brut === "pas-interesse" ||
+    brut === "rdv-pris" ||
+    brut === "signe" ||
+    brut === "a-relancer"
+  ) {
+    return brut;
+  }
+  if (p.signe || p.converti || brut === "converti") return "signe";
+  if (brut === "rdv-accepte" || brut === "rdv-tenu") return "rdv-pris";
+  if (brut === "perdu") return "pas-interesse";
+  if (p.contacte || brut === "contacte") return "a-relancer";
+  return "a-contacter";
 }
 
 /** Un prospect enregistré dans l'espace Prospects. */
@@ -87,7 +140,10 @@ export type ProspectEnregistre = {
   siteProtege?: boolean;
   /** Ce que fait l'entreprise (bio). */
   bio?: string;
-  /** Le suivi du prospect. */
+  /** Le suivi du prospect — LE STATUT DU MENU DÉROULANT du tableau
+   * (volet 55) : « A contacter » par défaut, « Intéressé », « Pas
+   * intéressé », « RDV pris », « Signé » (transfert automatique vers
+   * l'espace Clients après 2 secondes) ou « A relancer ». */
   statut: StatutProspect;
   /** Outil d'origine du scraping — ou « manuel » pour un prospect
    * ajouté à la main depuis l'espace. */
@@ -107,15 +163,16 @@ export type ProspectEnregistre = {
   /** SCORE PROSPECT composite (0-100) au moment de
    * l'import : la priorité de prospection du prospect. */
   scoreProspect?: number;
-  /** SUIVI COMMERCIAL EN COLONNES DU TABLEAU : « Contacté »
-   * (premier contact effectué) et « Converti » (le prospect a
-   * accepté le projet). Chaque coche est auto-enregistrée dans
-   * l'espace ET dans le classeur Excel GitHub. */
+  /** ANCIEN SUIVI COMMERCIAL EN COCHES (avant le volet 55 : les deux
+   * colonnes « Contacté » / « Converti » sont devenues la colonne
+   * « Statut ») — ces champs ne servent plus qu'à la MIGRATION des
+   * données historiques (migrerStatutProspect) et à l'historique du
+   * prospect devenu client. */
   contacte?: boolean;
   converti?: boolean;
-  /** SIGNÉ : le prospect est devenu CLIENT — la coche passe
-   * par la modale de choix du devis correspondant, puis le
-   * prospect QUITTE l'espace pour l'ESPACE CLIENTS. */
+  /** SIGNÉ : le prospect est devenu CLIENT — il est TRANSFÉRÉ vers
+   * l'espace Clients (depuis le rapport, ou automatiquement 2
+   * secondes après le choix de « Signé » dans le menu déroulant). */
   signe?: boolean;
   /** Le numéro du devis correspondant à la signature. */
   devisLie?: string;
