@@ -110,14 +110,22 @@ export function PreuveSocialeAvis({ onClicPhotos }: { onClicPhotos?: () => void 
           INITIALES (jamais d'image cassée). VOLET 59 : quand
           `onClicPhotos` est fourni, le GROUPE ENTIER devient un
           BOUTON qui mène à la section témoignages (le tooltip du
-          nom reste). */}
+          nom reste).
+          CORRECTIF VOLET 59 : le bouton reste STRICTEMENT aux
+          dimensions du groupe qu'il remplace (même gabarit que le
+          span ci-dessous) — JAMAIS de rounded-full ni de padding :
+          le trait vertical de séparation (divide-x) vit sur CE
+          PREMIER ENFANT en Tailwind v4 (border-inline-end), donc
+          tout arrondi du bouton COURBERAIT le trait en arc
+          circulaire (demande de l'éditeur : « Ramène les barres
+          verticales de séparation dans l'état normal »). */}
       {onClicPhotos ? (
         <button
           type="button"
           onClick={onClicPhotos}
           data-avis-photos="cliquables"
           aria-label="Voir les témoignages de clients"
-          className="flex -space-x-1.5 cursor-pointer rounded-full pr-1.5 pt-1 focus-visible:outline-2 focus-visible:outline-offset-4"
+          className="flex -space-x-1.5 cursor-pointer pr-1.5 focus-visible:outline-2 focus-visible:outline-offset-4"
         >
           {derniers.map((avis, i) => {
             const initiales = avis.nom
