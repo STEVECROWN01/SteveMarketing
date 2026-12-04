@@ -23,20 +23,15 @@ import { useResumeAvis } from "@/lib/avis/client";
  * lignes (note / nombre de clients) est resserré (demande du même
  * volet).
  *
- * NOIR ET BLANC DANS LE HERO (demande de l'éditeur, volet 54 : « je
- * veux que tu remplaces le bloc entier d'avis clients, avec même les
- * photos de profil, en blanc noir. Et c'est au survol que leurs
- * vraies couleurs seront révélées — que ce soit les couleurs des
- * photos de profil ou bien des étoiles ») : la prop `monochrome`
- * fait vivre le bloc en niveaux de gris — photos ET étoiles — et ses
- * couleurs réelles se révèlent au survol, comme les mockups du site.
- *
- * LE SURVOL NE CONCERNE QUE LE BLOC LUI-MÊME (demande de
- * l'éditeur, volet 55 : « il suffit que le curseur soit sur le même
- * alignement horizontal que le bloc et le bloc révèle sa couleur —
- * non, il faut que le curseur passe SUR le bloc ») : le bloc vit
- * en `w-fit` — sa zone de survol est exactement sa largeur
- * visible, JAMAIS toute la ligne.
+ * EXCLUSIVEMENT DANS SA COULEUR ORIGINALE (demande de
+ * l'éditeur, volet 57 : « je veux que le bloc d'avis au-dessus du
+ * titre du hero soit exclusivement dans sa couleur originale ») :
+ * fini le noir et blanc du volet 54 (niveaux de gris + couleurs
+ * révélées au survol) — les photos de profil ET les étoiles
+ * jaunes vivent TOUJOURS dans leurs vraies couleurs, dans le hero
+ * comme dans la section témoignages, SANS AUCUN filtre.
+ * Le bloc reste en `w-fit` (sa largeur est exactement son
+ * contenu visible).
  *
  * LA NOTE, LE « /5 » ET « — N CLIENTS SATISFAITS » EN BLANC PUR
  * (demande de l'éditeur, volet 55 : « tu as mis la portion sur cinq
@@ -48,7 +43,7 @@ import { useResumeAvis } from "@/lib/avis/client";
  * preuve sociale) ; mise à jour AUTOMATIQUE en temps réel dès
  * qu'un avis est publié, retiré ou supprimé depuis le back-office.
  */
-export function PreuveSocialeAvis({ monochrome = false }: { monochrome?: boolean }) {
+export function PreuveSocialeAvis() {
   const { tf } = useT();
   const { resume: resumeAvis, chargement } = useResumeAvis();
   const resume = resumeAvis ?? { ok: true as const, moyenne: null, total: 0, avis: [] };
@@ -89,15 +84,13 @@ export function PreuveSocialeAvis({ monochrome = false }: { monochrome?: boolean
    * en piles), puis les CINQ ÉTOILES JAUNES (#FACC15) remplies au
    * prorata, la note « X,X/5 » et « — N clients satisfaits » —
    * séparées par de fins traits verticaux (divide-x), 6 px de chaque
-   * côté du trait. `w-fit` : la zone de survol (révélation des
-   * couleurs en mode monochrome) est exactement le bloc visible. */
+   * côté du trait. `w-fit` : la largeur du bloc est exactement son
+   * contenu visible. */
   const noteAffichee = moyenne.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const derniers = resume.avis.slice(0, 5);
   return (
     <div
-      className={`flex w-fit max-w-full flex-wrap items-center divide-x divide-[#e4e4e4]/20 text-[10px] font-medium leading-[1.4] tracking-[0.02em] text-[#c8c8c8] sm:text-[11px]${
-        monochrome ? " grayscale transition-[filter] duration-300 hover:grayscale-0" : ""
-      }`}
+      className="flex w-fit max-w-full flex-wrap items-center divide-x divide-[#e4e4e4]/20 text-[10px] font-medium leading-[1.4] tracking-[0.02em] text-[#c8c8c8] sm:text-[11px]"
       aria-label={tf("Note moyenne de {note} sur 5, {total} avis clients", { note: noteAffichee, total: resume.total })}
     >
       {/* LES AVATARS EMPILÉS — un avis sans photo retombe sur ses

@@ -4,9 +4,10 @@ import React from "react";
 import { Reveal, RevealText } from "@/components/motion/Reveal";
 import { CTAButton, CTAIcons, ReassuranceBar } from "@/components/marketing/Marketing";
 /* La preuve sociale du hero (bloc d'avis au-dessus du titre) — le
- * composant PARTAGÉ avec la section témoignages : il vit EN NOIR ET
- * BLANC ici (photos et étoiles en niveaux de gris, vraies couleurs
- * révélées au survol) et suit les AVIS CLIENTS publiés (moyenne
+ * composant PARTAGÉ avec la section témoignages : il vit
+ * EXCLUSIVEMENT DANS SA COULEUR ORIGINALE (photos de profil et
+ * étoiles jaunes — demande de l'éditeur, volet 57 : fini le noir et
+ * blanc du volet 54) et suit les AVIS CLIENTS publiés (moyenne
  * réelle) — sans avis publié, il garde le MÊME design avec des
  * PLACEHOLDERS (cercles gris à l'icône de profil, étoiles vides). */
 import { PreuveSocialeAvis } from "@/components/marketing/PreuveSociale";
@@ -313,13 +314,13 @@ export function Hero() {
             {/* LA PREUVE SOCIALE — la note suit les AVIS CLIENTS
                 publiés (moyenne réelle, mise à jour automatique) ;
                 sans avis publié, elle reste affichée avec des
-                placeholders. LE BLOC ENTIER VIT EN NOIR ET BLANC
-                (photos et étoiles en niveaux de gris) : ses VRAIES
-                COULEURS se révèlent AU SURVOL (demande de
-                l'éditeur). aboveFold : voir le commentaire
-                d'en-tête (LCP). */}
+                placeholders. LE BLOC VIT EXCLUSIVEMENT DANS SA
+                COULEUR ORIGINALE (photos et étoiles jaunes —
+                demande de l'éditeur, volet 57 : plus AUCUN niveau de
+                gris, plus de révélation au survol). aboveFold : voir
+                le commentaire d'en-tête (LCP). */}
             <Reveal direction="up" aboveFold>
-              <PreuveSocialeAvis monochrome />
+              <PreuveSocialeAvis />
             </Reveal>
 
             {/* titre TOUJOURS en TROIS LIGNES imposées
