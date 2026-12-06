@@ -5,6 +5,12 @@ import { projetCapturable, rafraichirCaptureLive } from "@/lib/portfolio/capture
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+/* La recapture part APRÈS la réponse (after()) mais PARTAGE la
+ * durée de vie de l'invocation : sans cette marge, l'hébergeur
+ * tuerait la capture Chromium au délai par défaut (10 s) — elle
+ * demande 20 à 40 s (même marge que la capture manuelle du
+ * back-office). */
+export const maxDuration = 60;
 
 /**
  * GET /api/projects/<id>/live — L'ÉTAT DE LA CAPTURE AUTOMATIQUE
