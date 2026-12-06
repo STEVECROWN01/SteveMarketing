@@ -29,9 +29,17 @@ const nextConfig: NextConfig = {
      Vérifié sur le build local : route.js.nft.json de la route PDF
      listait 7 fichiers @sparticuz (JS seulement), ZÉRO fichier de
      bin/. outputFileTracingIncludes force l'inclusion du répertoire
-     binaire pour CETTE route (seule à lancer Puppeteer). */
+     binaire pour CHAQUE ROUTE QUI LANCE PUPPETEER :
+     - /api/documents/pdf — la génération des documents ;
+     - /api/admin/projects/capture — la capture manuelle des mockups
+       d'un projet (back-office) ;
+     - /api/projects/[id]/live — LA RECAPTURE AUTOMATIQUE EN DIRECT
+       des projets (volet 60 : sans le binaire, la recapture
+       échouait silencieusement en production). */
   outputFileTracingIncludes: {
     "/api/documents/pdf": ["./node_modules/@sparticuz/chromium/bin/**"],
+    "/api/admin/projects/capture": ["./node_modules/@sparticuz/chromium/bin/**"],
+    "/api/projects/*/live": ["./node_modules/@sparticuz/chromium/bin/**"],
   },
   reactStrictMode: false,
   // Indicateur « N » de développement désactivé (n'apparaît pas en production)
