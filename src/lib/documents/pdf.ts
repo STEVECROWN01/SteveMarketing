@@ -361,15 +361,17 @@ export async function capturerMockupsLive(
   const vue = async (largeur: number, hauteur: number) => {
     await page.setViewport({ width: largeur, height: hauteur, deviceScaleFactor: 1 });
     await page
-      .goto(url, { waitUntil: "domcontentloaded", timeout: 20_000 })
+      .goto(url, { waitUntil: "domcontentloaded", timeout: 16_000 })
       .catch(() => undefined);
     await page
       .evaluate(
-        "(() => Promise.race([(document.fonts && document.fonts.ready) || Promise.resolve(), new Promise((r) => setTimeout(r, 2000))]))()",
+        "(() => Promise.race([(document.fonts && document.fonts.ready) || Promise.resolve(), new Promise((r) => setTimeout(r, 1500))]))()",
       )
       .catch(() => undefined);
-    /* stabilisation du rendu : images, CSS, animations d'apparition. */
-    await new Promise((r) => setTimeout(r, 2500));
+    /* stabilisation du rendu : images, CSS, animations d'apparition
+     * (1,8 s — la marge de la fonction serverless est mesurée à
+     * ~58 s à froid : chaque seconde compte). */
+    await new Promise((r) => setTimeout(r, 1800));
     const png = await page.screenshot({ type: "png", captureBeyondViewport: false });
     const sharp = (await import("sharp")).default;
     const webp = await sharp(Buffer.from(png)).webp({ quality: 82 }).toBuffer();
