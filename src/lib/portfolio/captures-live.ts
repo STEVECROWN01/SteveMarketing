@@ -23,7 +23,7 @@
  *   actuelle reste affichée — jamais de page cassée).
  */
 
-import { capturerMockups } from "@/lib/documents/pdf";
+import { capturerMockupsLive } from "@/lib/documents/pdf";
 import { PROJECTS } from "@/lib/site";
 import { lireProjet, lireSupprimesSite, lireCapturesLive, enregistrerCaptureLive, isStorageConfigured } from "./stockage";
 import type { CaptureLive } from "./stockage";
@@ -102,9 +102,11 @@ export async function rafraichirCaptureLive(id: string, url: string): Promise<Ca
       etats[id] = { enCours: false, derniereTentative: tentative, derniereErreur: null };
       return actuelle;
     }
-    /* LA RECAPTURE : Chromium ouvre le site réel et prend les DEUX
-     * vues (ordinateur + mobile), comme la capture manuelle. */
-    const prises = await capturerMockups(url);
+    /* LA RECAPTURE RAPIDE : Chromium ouvre le site réel et prend
+     * les DEUX vues (ordinateur + mobile) avec des attentes
+     * légères — la capture « complète » dépasse la marge de la
+     * fonction serverless en production (mesuré : tuée à 60 s). */
+    const prises = await capturerMockupsLive(url);
     const nouvelle: CaptureLive = {
       desktop: prises.desktop,
       mobile: prises.mobile,

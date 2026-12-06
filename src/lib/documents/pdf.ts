@@ -341,3 +341,45 @@ export async function capturerMockups(
   ]);
   return { desktop, mobile };
 }
+
+/** LA CAPTURE RAPIDE « EN DIRECT » (volet 60) : la même prise que
+ * capturerMockups, avec des attentes LÉGÈRES — mesuré en
+ * production : « networkidle2 » attend les beacons d'analyse et les
+ * requêtes longues du site jusqu'au timeout de 45 s, et la
+ * recapture dépassait la marge de la fonction serverless (tuée à
+ * 60 s en plein vol). Ici : « domcontentloaded » + polices (course
+ * de 2 s) + 2,5 s de stabilisation du rendu — le site est chargé,
+ * les images et le CSS ont le temps de se poser, SANS attendre le
+ * silence réseau total. Le même onglet enchaîne les DEUX vues (une
+ * seule page chargée, le viewport change) : ~15 à 20 s au lieu de
+ * 45+. */
+export async function capturerMockupsLive(
+  url: string,
+): Promise<{ desktop: { data: string; mime: string; largeur: number; hauteur: number }; mobile: { data: string; mime: string; largeur: number; hauteur: number } }> {
+  const browser = await getBrowser();
+  const page = await browser.newPage();
+  const vue = async (largeur: number, hauteur: number) => {
+    await page.setViewport({ width: largeur, height: hauteur, deviceScaleFactor: 1 });
+    await page
+      .goto(url, { waitUntil: "domcontentloaded", timeout: 20_000 })
+      .catch(() => undefined);
+    await page
+      .evaluate(
+        "(() => Promise.race([(document.fonts && document.fonts.ready) || Promise.resolve(), new Promise((r) => setTimeout(r, 2000))]))()",
+      )
+      .catch(() => undefined);
+    /* stabilisation du rendu : images, CSS, animations d'apparition. */
+    await new Promise((r) => setTimeout(r, 2500));
+    const png = await page.screenshot({ type: "png", captureBeyondViewport: false });
+    const sharp = (await import("sharp")).default;
+    const webp = await sharp(Buffer.from(png)).webp({ quality: 82 }).toBuffer();
+    return { data: webp.toString("base64"), mime: "image/webp", largeur, hauteur };
+  };
+  try {
+    const desktop = await vue(1280, 800);
+    const mobile = await vue(390, 844);
+    return { desktop, mobile };
+  } finally {
+    await page.close();
+  }
+}
