@@ -260,10 +260,16 @@ function LoginPanel({ onSuccess }: { onSuccess: () => void }) {
               {error}
             </p>
           )}
+          {/* VOLET 61 — VERT CITRON PUR comme les CTA principaux du
+              site (demande de l'éditeur : « Je veux que tu le fasses
+              pour le back-office également ») : fond #BFFF00, texte
+              noir, bordure citron soutenu ; le balayage au survol
+              (btn-fill, du bas) descend d'un cran — #a9d400, la même
+              couleur un peu moins intense. */}
           <button
             type="submit"
             disabled={loading}
-            className="btn-fill flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-full border border-[#e4e4e4] bg-white px-6 py-4 font-medium text-[#1c1c1c] hover:border-[#c9baac] disabled:opacity-60 [&::before]:bg-[#e4e4e4]"
+            className="btn-fill flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-full border border-[#a9d400] bg-[#BFFF00] px-6 py-4 font-medium text-[#1c1c1c] hover:border-[#c9baac] disabled:opacity-60 [&::before]:bg-[#a9d400]"
           >
             {loading ? (
               <>

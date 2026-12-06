@@ -217,8 +217,14 @@ export function BoutonAction({
   className?: string;
 }) {
   const styles: Record<string, string> = {
+    /* VOLET 61 — VERT CITRON PUR (#BFFF00), comme les CTA principaux
+     * du site (demande de l'éditeur : « Je veux que tu le fasses
+     * pour le back-office également ») : fond citron, texte noir,
+     * bordure citron soutenu #a9d400 ; le survol DESCEND D'UN CRAN
+     * (#a9d400 — la même couleur, un peu moins intense, le même
+     * langage que le balayage des CTA du site). */
     principal:
-      "border-[#e4e4e4] bg-white text-[#1c1c1c] hover:bg-[#e4e4e4] font-medium",
+      "border-[#a9d400] bg-[#BFFF00] text-[#1c1c1c] hover:bg-[#a9d400] font-medium",
     secondaire:
       "border-[#e4e4e4]/25 text-white hover:border-[#e4e4e4] font-normal",
     danger:

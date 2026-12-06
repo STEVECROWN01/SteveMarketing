@@ -94,12 +94,16 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
             <DirectionalIcon className="hidden shrink-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 sm:flex" />
           </div>
 
-          {/* Bouton « Voir Le Projet » — même style que le bouton
-              blanc du hero. */}
+          {/* Bouton « Voir Le Projet » — VOLET 61, chasse aux ghost
+              buttons : la carte vit sur une section CLAIRE
+              (section-bright) — le bouton blanc devenait invisible ;
+              il porte désormais le style NOIR (corps #000000, texte
+              blanc, remplissage #3c3c3c au survol), comme toutes les
+              actions secondaires des sections claires. */}
           <div className="mt-auto pt-6">
             <span
               aria-hidden="true"
-              className="group/btn btn-fill inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-full border border-[#e4e4e4] bg-white px-6 py-3.5 text-sm font-medium tracking-[0.01em] text-[#1c1c1c] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-[#c9baac] [&::before]:bg-[#e4e4e4]"
+              className="group/btn btn-fill inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-full border border-[#e4e4e4]/30 bg-[#000000] px-6 py-3.5 text-sm font-medium tracking-[0.01em] text-white transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 [&::before]:bg-[#3c3c3c]"
             >
               {t("Voir Le Projet")}
               <ArrowRight

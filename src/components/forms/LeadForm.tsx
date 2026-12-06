@@ -433,9 +433,13 @@ export function LeadForm({ kind, service = "site" }: { kind: FormKind; service?:
               mountedAt.current = Date.now();
             }}
             className={
+              /* VOLET 61 — chasse aux ghost buttons : le bouton de
+                 succès a un CORPS — NOIR sur fond clair (devis), BLANC
+                 sur fond sombre (contact, audit) — plus aucun bouton
+                 transparent. */
               isLight
-                ? "btn-fill min-h-[44px] rounded-full border border-[#1c1c1c]/25 bg-transparent px-6 py-3 text-sm font-medium text-[#1c1c1c] [&::before]:bg-[#e4e4e4]"
-                : "btn-fill min-h-[44px] rounded-full border border-[#e4e4e4]/30 px-6 py-3 text-sm font-medium text-white [&::before]:bg-[#3c3c3c]"
+                ? "btn-fill min-h-[44px] rounded-full border border-[#e4e4e4]/30 bg-[#000000] px-6 py-3 text-sm font-medium text-white [&::before]:bg-[#3c3c3c]"
+                : "btn-fill min-h-[44px] rounded-full border border-[#e4e4e4] bg-white px-6 py-3 text-sm font-medium text-[#1c1c1c] hover:border-[#c9baac] [&::before]:bg-[#e4e4e4]"
             }
           >
             <span className="inline-flex items-center">{t("Envoyer Une Autre Demande")}</span>

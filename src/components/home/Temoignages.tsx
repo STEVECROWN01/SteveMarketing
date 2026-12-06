@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Star, X } from "lucide-react";
 import { Reveal, RevealText } from "@/components/motion/Reveal";
 import { useT } from "@/i18n";
@@ -35,7 +36,7 @@ import { Marquee } from "@/components/ui/marquee";
  *    survol) ;
  * 3. LE CLIC D'UNE CARTE OUvre LA FENÊTRE PLEIN ÉCRAN — le
  *    CARROUSEL STAGGER (le « deuxième design » : cartes en quinconce
- *    autour de la carte centrale blanche, boutons précédent / suivant,
+ *    autour de la carte centrale, boutons précédent / suivant,
  *    clic d'une carte latérale qui l'amène au centre) présentant
  *    L'ENSEMBLE DES TÉMOIGNAGES, OUVERT SUR LA CARTE CLIQUÉE ;
  * 4. LA CROIX (ou Échap, ou un clic sur le fond) REFERME la fenêtre
@@ -44,18 +45,46 @@ import { Marquee } from "@/components/ui/marquee";
  * (demande explicite) : le texte y est simplement rogné — il se lit
  * en entier dans la fenêtre, qui garde son « Lire plus ».
  *
+ * VOLET 61 — LA FENÊTRE REFAITE (retours de l'éditeur) :
+ * • L'OUVERTURE EST IMMÉDIATE : plus AUCUN backdrop-blur sur le fond
+ *   (le flou de tout l'écran au-dessus du mur 3D coûtait plusieurs
+ *   secondes de composition — « ça bug, ça fait quelques secondes
+ *   avant d'ouvrir le modal ») : le fond est un voile noir opaque à
+ *   90 %, la fenêtre s'ouvre en un clin d'œil ;
+ * • PLUS AUCUNE BARRE DE DÉFILEMENT (« comment est-ce qu'on peut
+ *   avoir de barres de scroll dans le modal ? C'est pas possible »)
+ *   : le panneau est overflow-hidden et TOUJOURS dans l'écran — la
+ *   scène entière se RÉDUIT DOUCEMENT D'ÉCHELLE quand la carte
+ *   centrale dépliée dépasse la fenêtre ; jamais de barre, jamais de
+ *   rognage ;
+ * • LA CARTE CENTRALE EST EN VERRE TRANSPARENT (elle était blanche
+ *   — « ça blesse l'œil ») : translucide, floutée, texte clair et
+ *   lisible, même famille que les cartes « ice » du site ;
+ * • « LIRE PLUS » VIT INLINE, juste après les points de suspension
+ *   (« ça doit être juste après le point de fin du témoignage et
+ *   non en dessous. Et en dessous ça chevauche le trait ») et le
+ *   dépliage est MÉCANIQUE (« ça ne se déplie pas de façon
+ *   mécanique… le lien lit moins se superpose au contenu de la
+ *   photo de profil ») : la hauteur de la zone s'anime, le lien
+ *   reste à la fin du texte, le pied de carte suit le flux — plus
+ *   aucun chevauchement ;
+ * • La navigation (précédent / suivant) vit SOUS la scène, en flux
+ *   — elle ne bouge plus quand la carte grandit.
+ *
  * LA MISE EN PAGE : l'ensemble du TEXTE (nom de la section, titre,
  * bloc de résumé d'avis, invitation « Vous avez travaillé avec
  * moi ? » et bouton « Laisser un avis ») est RANGÉ À GAUCHE, le
  * bloc de témoignages animé À DROITE (sur mobile : le texte, puis
  * le mur, puis l'invitation).
  *
- * LES CARTES (demande de l'éditeur) : « peu importe le contenu
- * texte des témoignages, les cartes doivent avoir la même taille »
- * → hauteur FIXE, coins arrondis rounded-2xl (le border-radius du
- * site), JAMAIS de coins coupés. VOLET 60 : le bloc est UN PEU
- * PLUS HAUT (cartes 310 → 350 px, fenêtre du mur 440/480 →
- * 500/540 px).
+ * LES CARTES — VOLET 61 : LA TAILLE JUSTE (demande de l'éditeur :
+ * « la taille de carte ne correspond pas au contenu témoignage que
+ * ça contient. Il y a souvent des espaces en dessous du contenu sur
+ * la carte. C'est pas bien. Il faut que ce soit une taille juste » —
+ * elle supplante l'ancienne hauteur fixe « même taille pour
+ * toutes ») : chaque carte du marquee épouse SON contenu, le texte
+ * long reste rogné à huit lignes ; coins arrondis rounded-2xl, le
+ * border-radius du site, JAMAIS de coins coupés.
  *
  * LA PREUVE SOCIALE SOUS LE TITRE — le MÊME bloc que le hero
  * (composant partagé PreuveSocialeAvis, mêmes dimensions réduites :
@@ -130,96 +159,140 @@ function metaLigne(avis: AvisClient): string {
     .join(" · ");
 }
 
-/** LE DÉPLIAGE « LIRE PLUS » — utilisé par les cartes du CARROUSEL
- * STAGGER (la fenêtre plein écran) : le texte est rogné au-delà de
- * `lignes` lignes ; dès qu'il déborde, le lien « Lire plus »
- * apparaît et déplie l'entièreté. (VOLET 60 : les cartes du MARQUEE
- * n'ont PLUS ce lien — « le savoir plus ne sera plus cliquable dans
- * l'animation de défilement ».) */
-function useTemoignageDeplie(
-  texte: string,
-): [React.RefObject<HTMLParagraphElement | null>, { ouvert: boolean; basculer: () => void; deborde: boolean }] {
-  const [ouvert, setOuvert] = React.useState(false);
-  const zone = React.useRef<HTMLParagraphElement>(null);
-  const [deborde, setDeborde] = React.useState(false);
-  React.useLayoutEffect(() => {
-    /* la mesure ne se fait qu'en repos (replié) : une fois déplié,
-     * le lien reste « Lire moins » jusqu'au repli. */
-    if (ouvert) return;
-    const el = zone.current;
-    setDeborde(!!el && el.scrollHeight > el.clientHeight + 4);
-  }, [ouvert, texte]);
-  return [zone, { ouvert, basculer: () => setOuvert((o) => !o), deborde }];
-}
-
-/** Le paragraphe rogné + le lien « Lire plus / Lire moins ». */
-function TexteTemoignage({
+/** LE DÉPLIAGE « LIRE PLUS » INLINE — VOLET 61 : le texte rogné
+ * se termine par des points de suspension et le lien « Lire plus »
+ * vit À CETTE EXACTE EXTREMITÉ, DANS LE FLUX DU TEXTE (demande de
+ * l'éditeur : « ça doit être juste après le point de fin du
+ * témoignage et non en dessous. Et en dessous ça chevauche le
+ * trait ») ; le dépliage est MÉCANIQUE : la hauteur de la zone
+ * s'anime de la hauteur d'avant le clic vers celle d'après
+ * (demande : « ça ne se déplie pas de façon mécanique… le lien lit
+ * moins se superpose au contenu de la photo de profil ») — le lien
+ * « Lire moins » reste à la fin du texte déplié et le pied de
+ * carte suit le flux, plus aucun chevauchement. Utilisé par LA
+ * CARTE CENTRALE de la fenêtre. (Les cartes du marquee n'ont pas
+ * ce lien ; les cartes latérales non plus — le clic les amène au
+ * centre.) */
+function TexteDepliableInline({
   texte,
   lignes,
   classe,
-  zone,
-  deplie,
-  surClair = false,
 }: {
   texte: string;
+  /** nombre de lignes au-delà duquel le texte est rogné (lien
+   * « Lire plus » posé juste après les points de suspension). */
   lignes: number;
   classe: string;
-  zone: React.RefObject<HTMLParagraphElement | null>;
-  deplie: { ouvert: boolean; basculer: () => void; deborde: boolean };
-  surClair?: boolean;
 }) {
   const { t } = useT();
+  const [ouvert, setOuvert] = React.useState(false);
+  /** la coupe en caractères (null = le texte tient, pas de lien). */
+  const [coupe, setCoupe] = React.useState<number | null>(null);
+  const refZone = React.useRef<HTMLDivElement>(null);
+  const refP = React.useRef<HTMLParagraphElement>(null);
+
+  /* La mesure se fait UNE FOIS, en repos, texte ENTIER rendu : si
+   * le paragraphe dépasse `lignes` lignes, la coupe en caractères
+   * est déduite au prorata (les points de suspension tombent au
+   * voisinage de la fin de la dernière ligne visible). */
+  React.useLayoutEffect(() => {
+    if (ouvert || coupe !== null) return;
+    const p = refP.current;
+    if (!p) return;
+    const lh = parseFloat(getComputedStyle(p).lineHeight) || 24;
+    const lignesReelles = p.scrollHeight / lh;
+    if (lignesReelles > lignes + 0.3) {
+      setCoupe(Math.max(60, Math.floor((texte.length * lignes) / lignesReelles) - 12));
+    } else {
+      setCoupe(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [texte, lignes]);
+
+  /* LE DÉPLIAGE MÉCANIQUE : on capture la hauteur AVANT le clic,
+   * on rend le nouvel état, puis on anime la hauteur de la zone de
+   * l'ancienne valeur à la nouvelle (transition CSS) — le texte se
+   * déplie comme un accordéon ; à la fin du mouvement, la hauteur
+   * revient à « auto » (la zone suit à nouveau son contenu). */
+  const basculer = () => {
+    const zone = refZone.current;
+    const avant = zone ? zone.offsetHeight : 0;
+    setOuvert((o) => !o);
+    requestAnimationFrame(() => {
+      const z = refZone.current;
+      if (!z) return;
+      const apres = z.scrollHeight;
+      if (!apres || apres === avant) return;
+      z.style.height = `${avant}px`;
+      void z.offsetHeight; /* reflow forcé : le point de départ est posé */
+      z.style.height = `${apres}px`;
+    });
+  };
+
+  const lienClasse =
+    "ms-1 align-baseline text-[13px] font-medium text-white underline decoration-[#e4e4e4]/40 underline-offset-4 transition-colors hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2";
   return (
-    <>
-      <p
-        ref={zone}
-        style={
-          deplie.ouvert
-            ? undefined
-            : {
-                display: "-webkit-box",
-                WebkitLineClamp: lignes,
-                WebkitBoxOrient: "vertical",
-                overflow: "hidden",
-              }
+    <div
+      ref={refZone}
+      onTransitionEnd={(e) => {
+        /* le mouvement fini, la hauteur revient à « auto » — la
+         * zone redevient indépendante de tout redimensionnement. */
+        if (e.propertyName === "height" && e.target === refZone.current) {
+          const z = refZone.current;
+          if (z) z.style.height = "";
         }
-        className={classe}
-      >
+      }}
+      className="overflow-hidden transition-[height] duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)]"
+    >
+      <p ref={refP} className={classe}>
         <span aria-hidden="true" className="mr-1 font-display text-lg leading-none">
           “
         </span>
-        {texte}
+        {ouvert || coupe === null ? texte : `${texte.slice(0, coupe).trimEnd()}…`}
+        {ouvert ? (
+          <button
+            type="button"
+            data-lire-temoignage="moins"
+            onClick={(e) => {
+              e.stopPropagation();
+              basculer();
+            }}
+            className={lienClasse}
+          >
+            {t("Lire moins")}
+          </button>
+        ) : coupe !== null ? (
+          <button
+            type="button"
+            data-lire-temoignage="plus"
+            onClick={(e) => {
+              e.stopPropagation();
+              basculer();
+            }}
+            className={lienClasse}
+          >
+            {t("Lire plus")}
+          </button>
+        ) : null}
       </p>
-      {deplie.deborde || deplie.ouvert ? (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            deplie.basculer();
-          }}
-          className={`mt-2 self-start text-xs font-medium underline underline-offset-4 ${
-            surClair
-              ? "text-[#1c1c1c]/70 decoration-[#1c1c1c]/30 hover:text-[#1c1c1c]"
-              : "text-[#e4e4e4] decoration-[#e4e4e4]/40 hover:text-white"
-          }`}
-        >
-          {deplie.ouvert ? t("Lire moins") : t("Lire plus")}
-        </button>
-      ) : null}
-    </>
+    </div>
   );
 }
 
 /* ==================== LA CARTE DU MARQUEE (compacte) ==================== */
 
 /** La carte qui défile dans les colonnes du marquee 3D — TAILLE
- * FIXE (même hauteur pour toutes, demande de l'éditeur), fond noir,
- * coins arrondis rounded-2xl. VOLET 60 : PLUS de lien « Lire plus »
- * dans le défilement (le texte est rogné — il se lit en entier dans
- * la fenêtre) ; la carte réagit au clic du cycle ARRÊT → FENÊTRE :
- * tant que le mur défile, le clic FIGE le mur ; une fois figée, la
- * carte est CLIQUABLE (curseur main, liseré au survol) et ouvre la
- * fenêtre des témoignages SUR SON AVIS. */
+ * JUSTE (volet 61 : « la taille de carte ne correspond pas au
+ * contenu témoignage… il y a souvent des espaces en dessous du
+ * contenu sur la carte… il faut que ce soit une taille juste » —
+ * fini la hauteur fixe qui laissait du vide sous les textes
+ * courts) : la carte épouse SON contenu, fond noir, coins arrondis
+ * rounded-2xl ; le texte long reste rogné à huit lignes. VOLET 60 :
+ * PLUS de lien « Lire plus » dans le défilement ; la carte réagit
+ * au clic du cycle ARRÊT → FENÊTRE : tant que le mur défile, le clic
+ * FIGE le mur ; une fois figée, la carte est CLIQUABLE (curseur
+ * main, liseré au survol) et ouvre la fenêtre des témoignages SUR
+ * SON AVIS. */
 function CarteDefilement({
   avis,
   figee,
@@ -249,7 +322,7 @@ function CarteDefilement({
       tabIndex={figee ? 0 : undefined}
       aria-label={figee ? tf("Ouvrir le témoignage de {nom}", { nom: avis.nom }) : undefined}
       data-carte-temoignage={avis.id}
-      className={`flex h-[350px] w-52 flex-col rounded-2xl bg-black p-5 shadow-[0_24px_70px_-24px_rgba(0,0,0,0.85)] sm:w-56 ${
+      className={`flex w-52 flex-col rounded-2xl bg-black p-5 shadow-[0_24px_70px_-24px_rgba(0,0,0,0.85)] sm:w-56 ${
         figee
           ? "cursor-pointer border-2 border-transparent transition-colors hover:border-[#e4e4e4]/40 focus-visible:outline-2 focus-visible:outline-offset-2"
           : ""
@@ -353,84 +426,132 @@ function Defilement3D({ avis }: { avis: AvisClient[] }) {
       </div>
       {/* LA FENÊTRE DES TÉMOIGNAGES — refermée, le défilement REPREND
           (demande de l'éditeur : la fenêtre présentée, naviguée puis
-          fermée par la croix). */}
-      {ouvertId ? (
-        <FenetreTemoignages
-          avis={avis}
-          idInitial={ouvertId}
-          onFermer={() => {
-            setOuvertId(null);
-            setFige(false);
-          }}
-        />
-      ) : null}
+          fermée par la croix). VOLET 61 : la fenêtre vit dans un
+          PORTAL (document.body) — elle est position:fixed : si elle
+          restait dans l'arbre de la section, le TRANSFORM du Reveal
+          d'apparition (rejoué quand le mur sort du viewport, p.ex. au
+          redimensionnement de la fenêtre du navigateur) la
+          repositionnerait contre CE parent au lieu de l'écran —
+          mesuré : la fenêtre sautait à 4 632 px sous le haut du
+          document au passage en 390 px. */}
+      {ouvertId
+        ? createPortal(
+            <FenetreTemoignages
+              avis={avis}
+              idInitial={ouvertId}
+              onFermer={() => {
+                setOuvertId(null);
+                setFige(false);
+              }}
+            />,
+            document.body
+          )
+        : null}
     </>
   );
 }
 
 /* ==================== LE CARROUSEL STAGGER (la fenêtre plein écran) ==================== */
 
-/** Une carte du carrousel stagger — TAILLE FIXE (carré), coins
- * arrondis rounded-2xl (le border-radius du site, JAMAIS de coins
- * coupés). La carte centrale est mise en avant (fond blanc) ; les
- * autres l'entourent en quinconce, légèrement pivotées. Cliquer une
- * carte l'amène au centre. */
+/** Une carte du carrousel stagger — coins arrondis rounded-2xl (le
+ * border-radius du site, JAMAIS de coins coupés). VOLET 61 : la
+ * carte centrale est en VERRE TRANSPARENT (elle était blanche —
+ * « ça blesse l'œil » — demande de l'éditeur : « je ne veux pas que
+ * ce soit du blanc. Il faut que ce soit de l'effet verre
+ * transparent tout en laissant bien sûr le contenu du témoignage
+ * lisible ») : translucide, floutée, texte clair ; sa hauteur
+ * épouse le contenu (hauteur auto, plancher `taille` : un texte
+ * court garde la carrure du stagger) et SON PIED (photo, nom) vit
+ * EN FLUX sous le texte — plus de position absolue : le dépliage
+ * du texte pousse naturellement le pied, plus AUCUN
+ * chevauchement. Les cartes latérales gardent la taille fixe
+ * carrée, le texte y est rogné (six lignes, pas de lien — le clic
+ * les amène au centre). Cliquer une carte l'amène au centre. */
 function CarteStagger({
   avis,
   position,
   taille,
   auCentre,
   onDeplacer,
+  refCentre,
 }: {
   avis: AvisClient;
   position: number;
   taille: number;
   auCentre: boolean;
   onDeplacer: (pas: number) => void;
+  /** le ref de la carte centrale — le carrousel mesure sa hauteur
+   * pour dimensionner la scène (elle grandit au dépliage). */
+  refCentre: (el: HTMLElement | null) => void;
 }) {
   const { t } = useT();
-  const [zoneTexte, deplie] = useTemoignageDeplie(avis.commentaire);
   const texte = t(avis.commentaire);
   return (
     <figure
+      ref={auCentre ? refCentre : undefined}
+      data-carte-centre={auCentre ? avis.id : undefined}
       onClick={() => onDeplacer(position)}
-      className={`absolute left-1/2 top-1/2 cursor-pointer rounded-2xl border-2 p-6 transition-all duration-500 ease-in-out sm:p-7 ${
+      className={`absolute left-1/2 top-1/2 cursor-pointer rounded-2xl border p-6 transition-all duration-500 ease-in-out sm:p-7 ${
         auCentre
-          ? "z-10 border-[#e4e4e4] bg-white text-[#1c1c1c] shadow-[0_24px_70px_-24px_rgba(0,0,0,0.9)]"
+          ? "z-10 flex flex-col border-[#e4e4e4]/40 bg-[#e4e4e4]/10 text-white shadow-[0_24px_70px_-24px_rgba(0,0,0,0.9)] backdrop-blur-xl"
           : "z-0 border-[#e4e4e4]/15 bg-black text-[#e4e4e4] hover:border-[#e4e4e4]/40"
       }`}
       style={{
         width: taille,
-        /* même taille pour toutes ; seule la carte dépliée grandit
-         * le temps de la lecture. */
-        height: deplie.ouvert && auCentre ? "auto" : taille,
+        /* La centrale épouse son contenu (plancher `taille`) ; les
+         * latérales restent carrées. La centrale est parfaitement
+         * centrée dans la scène (translateY 0) : la scène suit sa
+         * hauteur — plus aucun décalage qui la ferait sortir du
+         * cadre (volet 61). */
+        height: auCentre ? "auto" : taille,
+        minHeight: auCentre ? taille : undefined,
         transform: `translate(-50%, -50%) translateX(${(taille / 1.5) * position}px) translateY(${
-          auCentre ? -55 : position % 2 ? 15 : -15
+          auCentre ? 0 : position % 2 ? 15 : -15
         }px) rotate(${auCentre ? 0 : position % 2 ? 2.5 : -2.5}deg)`,
       }}
     >
       <EtoilesTemoignage note={avis.note} taille="h-4 w-4" />
-      <TexteTemoignage
-        texte={texte}
-        lignes={auCentre ? 8 : 6}
-        classe={`mt-4 text-[15px] leading-relaxed sm:text-base ${auCentre ? "text-[#1c1c1c]" : "text-[#e4e4e4]"}`}
-        zone={zoneTexte}
-        deplie={deplie}
-        surClair={auCentre}
-      />
+      {auCentre ? (
+        /* La carte centrale : le texte dépliable INLINE (« Lire plus »
+         * juste après les points de suspension — volet 61). */
+        <TexteDepliableInline
+          texte={texte}
+          lignes={8}
+          classe="mt-4 text-[15px] leading-relaxed text-[#e4e4e4] sm:text-base"
+        />
+      ) : (
+        /* Les cartes latérales : texte simplement rogné — le clic
+         * amène la carte au centre, c'est là que tout se lit. */
+        <p
+          className="mt-4 text-[15px] leading-relaxed text-[#e4e4e4]"
+          style={{
+            display: "-webkit-box",
+            WebkitLineClamp: 6,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
+          }}
+        >
+          <span aria-hidden="true" className="mr-1 font-display text-lg leading-none">
+            “
+          </span>
+          {texte}
+        </p>
+      )}
+      {/* Le pied de la carte centrale vit EN FLUX (mt-auto : il
+          descend au plancher quand le texte est court, suit le texte
+          quand il se déplie) ; celui des latérales reste posé au
+          plancher de la carte carrée. */}
       <figcaption
-        className={`absolute bottom-6 left-6 right-6 mt-2 flex items-center gap-3 border-t pt-4 ${
-          auCentre ? "border-[#1c1c1c]/10" : "border-[#e4e4e4]/10"
-        }`}
+        className={
+          auCentre
+            ? "mt-auto flex items-center gap-3 border-t border-[#e4e4e4]/15 pt-4"
+            : "absolute bottom-6 left-6 right-6 flex items-center gap-3 border-t border-[#e4e4e4]/10 pt-4"
+        }
       >
         <PhotoTemoignage nom={avis.nom} photo={avis.photo} classe="h-9 w-9 text-xs" />
         <span className="min-w-0">
-          <p className={`truncate text-sm font-medium leading-tight ${auCentre ? "text-[#1c1c1c]" : "text-white"}`}>
-            — {avis.nom}
-          </p>
-          <p className={`truncate text-xs leading-tight ${auCentre ? "text-[#1c1c1c]/60" : "text-[#c8c8c8]"}`}>
-            {metaLigne(avis)}
-          </p>
+          <p className="truncate text-sm font-medium leading-tight text-white">— {avis.nom}</p>
+          <p className="truncate text-xs leading-tight text-[#c8c8c8]">{metaLigne(avis)}</p>
         </span>
       </figcaption>
     </figure>
@@ -442,7 +563,12 @@ function CarteStagger({
  * répondent autour de la carte centrale, boutons précédent / suivant
  * et clic d'une carte latérale pour faire tourner. `idInitial` :
  * l'avis OUVERT (la carte cliquée du marquee) est placé AU CENTRE
- * dès l'ouverture. */
+ * dès l'ouverture. VOLET 61 : LA SCÈNE EST TOUJOURS DANS L'ÉCRAN —
+ * sa hauteur suit la carte centrale (transition douce : le dépliage
+ * « Lire plus » fait GRANDIR la scène mécaniquement) et si le tout
+ * dépasse la fenêtre, la scène se RÉDUIT D'ÉCHELLE (jamais de barre
+ * de défilement, jamais de rognage) ; la navigation vit SOUS la
+ * scène, en flux. */
 function CarrouselStagger({ avis, idInitial = null }: { avis: AvisClient[]; idInitial?: string | null }) {
   const { t } = useT();
   /* La liste INITIALE tournée pour que l'avis cliqué soit AU CENTRE
@@ -459,6 +585,13 @@ function CarrouselStagger({ avis, idInitial = null }: { avis: AvisClient[]; idIn
   }, [avis, idInitial]);
   const [liste, setListe] = React.useState(listeInitiale);
   const [taille, setTaille] = React.useState(340);
+  /* La hauteur de la scène = la hauteur de la carte centrale (auto,
+   * mesurée) ; l'échelle réduit la scène si elle dépasse le cadre. */
+  const [hauteurScene, setHauteurScene] = React.useState(340);
+  const [echelle, setEchelle] = React.useState(1);
+  const refCadre = React.useRef<HTMLDivElement>(null);
+  const refScene = React.useRef<HTMLDivElement>(null);
+  const carteCentre = React.useRef<HTMLElement | null>(null);
 
   React.useEffect(() => {
     const maj = () => setTaille(window.matchMedia("(min-width: 640px)").matches ? 340 : 272);
@@ -466,6 +599,41 @@ function CarrouselStagger({ avis, idInitial = null }: { avis: AvisClient[]; idIn
     window.addEventListener("resize", maj);
     return () => window.removeEventListener("resize", maj);
   }, []);
+
+  /* La scène suit la carte centrale : sa hauteur est mesurée à
+   * chaque rotation, à chaque dépliage, à chaque redimensionnement
+   * (ResizeObserver) — la transition CSS du conteneur fait le
+   * mouvement MÉCANIQUE. */
+  React.useLayoutEffect(() => {
+    const majHauteur = () => {
+      const el = carteCentre.current;
+      if (el && el.offsetHeight > 0) setHauteurScene(el.offsetHeight);
+    };
+    const majEchelle = () => {
+      const cadre = refCadre.current;
+      const scene = refScene.current;
+      if (!cadre || !scene) return;
+      const kH =
+        scene.offsetHeight > cadre.clientHeight && scene.offsetHeight > 0
+          ? cadre.clientHeight / scene.offsetHeight
+          : 1;
+      const kW =
+        scene.offsetWidth > cadre.clientWidth && scene.offsetWidth > 0
+          ? cadre.clientWidth / scene.offsetWidth
+          : 1;
+      setEchelle(Math.max(0.5, Math.min(kH, kW)));
+    };
+    const maj = () => {
+      majHauteur();
+      majEchelle();
+    };
+    maj();
+    const ro = new ResizeObserver(maj);
+    if (refCadre.current) ro.observe(refCadre.current);
+    if (refScene.current) ro.observe(refScene.current);
+    if (carteCentre.current) ro.observe(carteCentre.current);
+    return () => ro.disconnect();
+  }, [liste, taille]);
 
   const deplacer = (pas: number) => {
     setListe((actuelle) => {
@@ -488,24 +656,51 @@ function CarrouselStagger({ avis, idInitial = null }: { avis: AvisClient[]; idIn
   };
 
   return (
-    <div className="relative h-[480px] w-full overflow-hidden sm:h-[600px]">
-      {liste.map((avis, index) => {
-        /* position autour du centre — voir listeInitiale : le centre
-         * est TOUJOURS un index entier (floor((n − 1) / 2)). */
-        const position = index - Math.floor((liste.length - 1) / 2);
-        return (
-          <CarteStagger
-            key={avis.id}
-            avis={avis}
-            position={position}
-            taille={taille}
-            auCentre={position === 0}
-            onDeplacer={deplacer}
-          />
-        );
-      })}
+    <div className="flex min-h-0 w-full flex-1 flex-col">
+      {/* LE CADRE — la place disponible (le panneau est
+          overflow-hidden : les cartes latérales qui dépassent sont
+          recadrées aux bords, effet stagger) ; la scène y est
+          centrée et réduite d'échelle si elle dépasse. */}
+      <div
+        ref={refCadre}
+        className="relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden"
+      >
+        <div
+          ref={refScene}
+          style={{ transform: `scale(${echelle})` }}
+          className="transition-transform duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)]"
+        >
+          {/* La scène : sa hauteur suit la carte centrale (transition
+              douce — le dépliage « Lire plus » la fait grandir). */}
+          <div
+            className="relative transition-[height] duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)]"
+            style={{ height: hauteurScene, width: taille }}
+          >
+            {liste.map((avis, index) => {
+              /* position autour du centre — voir listeInitiale : le
+               * centre est TOUJOURS un index entier (floor((n − 1) / 2)). */
+              const position = index - Math.floor((liste.length - 1) / 2);
+              return (
+                <CarteStagger
+                  key={avis.id}
+                  avis={avis}
+                  position={position}
+                  taille={taille}
+                  auCentre={position === 0}
+                  onDeplacer={deplacer}
+                  refCentre={(el) => {
+                    if (position === 0) carteCentre.current = el;
+                  }}
+                />
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      {/* LA NAVIGATION — SOUS la scène, en flux : elle ne bouge pas
+          quand la carte centrale grandit. */}
       {liste.length > 1 ? (
-        <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2">
+        <div className="relative z-20 flex shrink-0 items-center justify-center gap-2 pt-1">
           <button
             type="button"
             onClick={() => deplacer(-1)}
@@ -541,7 +736,16 @@ function CarrouselStagger({ avis, idInitial = null }: { avis: AvisClient[]; idIn
  * modale sombre — la CROIX en angle supérieur droit, Échap ou un
  * clic sur le fond la referment (et le défilement du mur reprend).
  * Le défilement de la page derrière est bloqué le temps de la
- * lecture. */
+ * lecture. VOLET 61 : PLUS AUCUN BACKDROP-BLUR SUR LE FOND (le
+ * flou de tout l'écran au-dessus du mur 3D figeait l'ouverture
+ * plusieurs secondes — demande de l'éditeur : « ça bug, ça fait
+ * quelques secondes avant d'ouvrir le modal ») : le voile est un
+ * noir opaque à 90 % ; le PANNEAU est overflow-hidden et TOUJOURS
+ * à la taille de l'écran (max-h calé sur la fenêtre, plus
+ * AUCUNE barre de défilement — demande : « comment est-ce qu'on
+ * peut avoir de barres de scroll dans le modal ? C'est pas
+ * possible ») : c'est la scène du carrousel qui se réduit
+ * d'échelle quand il le faut. */
 function FenetreTemoignages({
   avis,
   idInitial,
@@ -573,21 +777,28 @@ function FenetreTemoignages({
       className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
     >
       {/* Le fond : un clic referme la fenêtre (div décoratif — la
-          CROIX est le contrôle étiqueté, Échap le raccourci clavier). */}
+          CROIX est le contrôle étiqueté, Échap le raccourci clavier).
+          VOLET 61 : voile OPAQUE sans AUCUN backdrop-blur — le flou
+          de l'écran entier au-dessus du mur 3D coûtait plusieurs
+          secondes de composition à l'ouverture. */}
       <div
         onClick={onFermer}
         aria-hidden="true"
-        className="absolute inset-0 h-full w-full bg-black/80 backdrop-blur-sm"
+        className="absolute inset-0 h-full w-full bg-black/90"
       />
-      {/* Le panneau : le carrousel stagger (le deuxième design). */}
-      <div className="relative max-h-[calc(100svh-3rem)] w-full max-w-5xl overflow-y-auto rounded-2xl border border-[#e4e4e4]/15 bg-[#1c1c1c] p-4 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] sm:p-6">
+      {/* Le panneau : le carrousel stagger (le deuxième design).
+          VOLET 61 : overflow-hidden, JAMAIS de barre de défilement
+          (ni horizontale ni verticale) — la scène se réduit
+          d'échelle quand le contenu dépasse ; le panneau s'ajuste à
+          son contenu, plafonné à la fenêtre. */}
+      <div className="relative flex max-h-[calc(100svh-2rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#e4e4e4]/15 bg-[#1c1c1c] p-4 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] sm:max-h-[calc(100svh-3rem)] sm:p-6">
         {/* La CROIX de fermeture — bouton icône, angle supérieur
             droit (demande de l'éditeur). */}
         <button
           type="button"
           onClick={onFermer}
           aria-label={t("Fermer la fenêtre des témoignages")}
-          className="absolute right-3 top-3 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-[#e4e4e4]/25 bg-black/60 text-white transition-colors hover:border-[#e4e4e4] hover:bg-[#e4e4e4] hover:text-[#1c1c1c] focus-visible:outline-2 focus-visible:outline-offset-2 sm:right-4 sm:top-4 sm:h-12 sm:w-12"
+          className="absolute right-3 top-3 z-30 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#e4e4e4]/25 bg-black/60 text-white transition-colors hover:border-[#e4e4e4] hover:bg-[#e4e4e4] hover:text-[#1c1c1c] focus-visible:outline-2 focus-visible:outline-offset-2 sm:right-4 sm:top-4 sm:h-12 sm:w-12"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>

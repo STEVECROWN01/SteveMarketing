@@ -121,29 +121,40 @@ export function SectionHeading({
 
 /* ============================ Boutons d'action ============================ */
 /*
- * Deux styles canoniques :
+ * Trois styles canoniques :
  * - VERT CITRON PUR (volet 60, demande de l'éditeur : « je veux
  *   qu'au niveau des CTA uniquement et exclusivement au niveau des
  *   CTA et qu'on utilise pour diriger le prospect, pour captiver
  *   l'attention du prospect. Il faut qu'on utilise une couleur
  *   verte citron. Une couleur verte citron pur […] tous les CTA
- *   principaux du site sur toutes les pages […] tout en gardant le
- *   même style de hover, le même style d'animation hover et la
- *   couleur hover qui entre et couvre le bouton façon hover ») : fond
- *   #BFFF00 exact, texte #1c1c1c — les variantes PRIMARY et SECONDARY
- *   (les CTA PRINCIPAUX de toutes les pages : « Réserver Un Appel »,
+ *   principaux du site sur toutes les pages ») : fond #BFFF00
+ *   exact, texte #1c1c1c — les variantes PRIMARY et SECONDARY (les
+ *   CTA PRINCIPAUX de toutes les pages : « Réserver Un Appel »,
  *   « Voir Le Site », « Voir Mes Réalisations »…) portent TOUS cette
- *   couleur. Le survol est inchangé : le remplissage progressif
- *   #e4e4e4 entre du bas et COUVRE le bouton (btn-fill), la bordure
- *   vire au beige #c9baac, l'élévation et le glissement de flèche
- *   demeurent.
- * - NOIR : fond #000000 exact — les actions SECONDAIRES qui
- *   accompagnent le CTA principal (« Audit gratuit… », « Demander
- *   un devis ») : texte blanc, bordure claire discrète,
- *   remplissage progressif #3c3c3c au survol, légère élévation,
- *   flèche qui glisse. Les variantes « dark » et « ghostLight »
- *   (transparent sur fond sombre) portent ce style noir unifié ;
- *   « ghostDark » (transparent sur fond clair) reste discret.
+ *   couleur. VOLET 61 — LE SURVOL RESTE CITRON : demande de
+ *   l'éditeur (« la couleur du hover sera une couleur légèrement
+ *   inférieure, un peu inférieure à la couleur citron vert pur…
+ *   afin que l'intensité de la couleur se réduise ») : le
+ *   remplissage progressif qui entre du bas et COUVRE le bouton
+ *   (btn-fill) passe du gris #e4e4e4 au CITRON SOUTENU #a9d400 —
+ *   la même couleur, un cran moins intense ; la bordure vire au
+ *   beige #c9baac, l'élévation et le glissement de flèche demeurent.
+ * - BLANC (volet 61, chasse aux ghost buttons — demande de
+ *   l'éditeur : « les boutons de couleur noire qui sont dans les
+ *   sections de couleur sombre… doivent être en couleur blanche »)
+ *   : fond #ffffff, texte #1c1c1c, bordure #e4e4e4 → beige au
+ *   survol, remplissage progressif #e4e4e4 — les variantes DARK et
+ *   GHOSTLIGHT (actions secondaires en SECTION SOMBRE : « Voir Mes
+ *   Réalisations » du hero, « Demander un devis » des finales,
+ *   « Voir Mes Travaux » de la solution…).
+ * - NOIR (volet 61 : « les boutons de couleur sans couleur,
+ *   c'est-à-dire transparents qui sont dans les sections blanches…
+ *   doivent être en couleur noire ») : fond #000000, texte blanc,
+ *   bordure claire discrète, remplissage progressif #3c3c3c au
+ *   survol — la variante GHOSTDARK (actions secondaires en SECTION
+ *   CLAIRE : « Voir Le Projet » des cartes, « Voir Comment Je
+ *   Travaille », « Discuter De Mon Projet »…) n'est plus
+ *   transparente : le bouton a un corps.
  */
 
 type CTAAction =
@@ -242,18 +253,32 @@ export function CTAButton({
   const variants: Record<Variant, string> = {
     /* VOLET 60 — VERT CITRON PUR (#BFFF00) sur les CTA PRINCIPAUX
      * (primary + secondary, identiques) : la bordure #a9d400 (citron
-     * soutenu) dessine le contour sans le souligner ; le survol est
-     * INTACT : remplissage #e4e4e4 qui entre du bas et couvre le
-     * bouton, bordure → beige #c9baac. */
+     * soutenu) dessine le contour sans le souligner. VOLET 61 — LE
+     * BALAYAGE AU SURVOL DEVIENT CITRON MOINS INTENSE (demande de
+     * l'éditeur : « la couleur du hover sera une couleur légèrement
+     * inférieure à la couleur citron vert pur ») : le remplissage
+     * passe de #e4e4e4 à #a9d400 — même balayage du bas, même
+     * couverture, couleur un cran en dessous. */
     primary:
-      "bg-[#BFFF00] text-[#1c1c1c] border border-[#a9d400] hover:border-[#c9baac] [&::before]:bg-[#e4e4e4]",
+      "bg-[#BFFF00] text-[#1c1c1c] border border-[#a9d400] hover:border-[#c9baac] [&::before]:bg-[#a9d400]",
     secondary:
-      "bg-[#BFFF00] text-[#1c1c1c] border border-[#a9d400] hover:border-[#c9baac] [&::before]:bg-[#e4e4e4]",
-    dark: "bg-[#000000] text-white border border-[#e4e4e4]/30 [&::before]:bg-[#3c3c3c]",
+      "bg-[#BFFF00] text-[#1c1c1c] border border-[#a9d400] hover:border-[#c9baac] [&::before]:bg-[#a9d400]",
+    /* VOLET 61 — CHASSE AUX GHOST BUTTONS : en SECTION SOMBRE, le
+     * bouton secondaire est BLANC (il était noir — demande de
+     * l'éditeur : « les boutons de couleur noire qui sont dans les
+     * sections de couleur sombre doivent être en couleur blanche »)
+     * ; le style du survol d'origine est conservé (remplissage
+     * #e4e4e4 du bas, bordure → beige, élévation). */
+    dark: "bg-white text-[#1c1c1c] border border-[#e4e4e4] hover:border-[#c9baac] [&::before]:bg-[#e4e4e4]",
     ghostLight:
-      "bg-[#000000] text-white border border-[#e4e4e4]/30 [&::before]:bg-[#3c3c3c]",
-    ghostDark:
-      "bg-transparent text-[#1c1c1c] border border-[#1c1c1c]/25 [&::before]:bg-[#e4e4e4]",
+      "bg-white text-[#1c1c1c] border border-[#e4e4e4] hover:border-[#c9baac] [&::before]:bg-[#e4e4e4]",
+    /* VOLET 61 — en SECTION CLAIRE, le bouton secondaire a un CORPS
+     * NOIR (il était transparent — demande de l'éditeur : « les
+     * boutons de couleur sans couleur, c'est-à-dire transparents
+     * qui sont dans les sections blanches doivent être en couleur
+     * noire ») : le style noir historique (texte blanc, bordure
+     * claire discrète, remplissage #3c3c3c au survol). */
+    ghostDark: "bg-[#000000] text-white border border-[#e4e4e4]/30 [&::before]:bg-[#3c3c3c]",
   };
 
   const external = action.kind === "external";

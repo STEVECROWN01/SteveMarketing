@@ -1510,11 +1510,13 @@ input:checked + .sher-choice-dot--check::before {
    point de vue au-dessus), transform-style: preserve-3d, faces
    avant / flanc / coque arrière pour l'ÉPAISSEUR réelle de la
    coque, matériaux en dégradés (aluminium anodisé, écran allumé
-   avec reflet). VOLET 60 : l'appareil bureau est un LAPTOP (écran
-   articulé sur sa base clavier — l'ancien moniteur posé a été
-   retiré, demande de l'éditeur : « plutôt laptop »). Au survol
-   (appareils qui le peuvent seulement — html.hoverable),
-   l'appareil SE REDRESSE face au visiteur : la preuve du volume.
+   avec reflet), pied et plaque posés au sol, ombre portée au
+   sol. VOLET 61 : RETOUR AU MONITEUR POSÉ — l'intermède « laptop »
+   du volet 60 (écran articulé sur sa base clavier) est retiré à
+   la demande de l'éditeur : « ramène-les à le mockup desktop qui
+   était là ». Au survol (appareils qui le peuvent seulement —
+   html.hoverable), l'appareil SE REDRESSE face au visiteur : la
+   preuve du volume.
    Aucune image supplémentaire, aucune librairie 3D : tout est CSS
    composited sur GPU.
 
@@ -1625,8 +1627,7 @@ input:checked + .sher-choice-dot--check::before {
   z-index: 2;
 }
 /* Menton : bandeau sous l'écran, MUET (aucun texte ni URL —
-   demande de l'éditeur) ; le portable le réduit à un filet
-   (.mock3d-menton--fin). */
+   demande de l'éditeur), portant une graveur muette. */
 .mock3d-menton {
   display: block;
   height: 15px;
@@ -1658,38 +1659,31 @@ input:checked + .sher-choice-dot--check::before {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03);
 }
 
-/* ============================================================
-   VOLET 60 — LE LAPTOP EN RELIEF (pages de présentation des
-   projets et page Réalisations, demande de l'éditeur : « il faut
-   que les mockups des desktops ne soient pas comme écran
-   bureautique mais plutôt laptop ») : l'ÉCRAN (bezel fin, menton
-   réduit à un filet, coque + flanc, caméra, reflet) articulé sur
-   sa BASE CLAVIER — un vrai plan 3D tourné vers le visiteur
-   (rotateX autour de l'arête inférieure de l'écran), touches
-   suggérées par un quadrillage, trackpad, chant avant épais, ombre
-   au sol. Même redressement face au visiteur au survol.
-   ============================================================ */
-
-/* La scène du portable : perspective + réserve (mêmes règles que
-   l'ancien moniteur — les coins tournés restent dans le flux).
-   VOLET 60 : la réserve BASSE vit sur l'ASSEMBLAGE (padding-bottom
-   en %) — un % de padding sur la SCÈNE se résoudrait contre la
-   largeur du PARENT (la colonne de page), pas contre celle de la
-   scène plafonnée : la réserve serait fausse dès que le plafond
-   d'écran s'applique. Sur l'assemblage, le % se résout contre la
-   LARGEUR UTILE de la scène — la réserve suit exactement
-   l'appareil. */
-.mock3d-scene-portable {
-  --m3d-tourne: 12deg;
-  --m3d-bascul: 12deg;
-  --m3d-prof: 18px;
+/* ---------- Scène ordinateur : perspective + redressement ---------- */
+/* VOLET 34 — SOCLE REFAIT « À PLAT » : l'ancien pied + base
+   elliptique dessinait des demi-cercles peu réalistes (retour de
+   l'éditeur). L'ordinateur repose sur une PLAQUE HORIZONTALE
+   épaisse (vrai pied de moniteur, face supérieure en 3D + chant
+   avant), la vue est à 12°/12°. VOLET 61 : retour de ce moniteur
+   posé (l'intermède laptop du volet 60 est retiré). */
+.mock3d-scene {
+  --m3d-tourne: 12deg;   /* rotation Y de la vue de trois-quarts */
+  --m3d-bascul: 12deg;   /* rotation X : assez haut pour LIRE la
+                            plaque à plat, assez bas pour garder
+                            l'écran parfaitement net */
+  --m3d-prof: 20px;      /* épaisseur de la coque */
   display: block;
-  position: relative;
   perspective: 900px;
+  /* Réserve horizontale ET verticale : les coins de l'écran
+     tourné dépassent la boîte de quelques px — le padding les
+     garde dans le flux (aucun débordement de page, mobile
+     compris). Fixe (pas de %) : un padding en pourcentage sur un
+     ancêtre de l'img à aspect-ratio crée une circularité de mise
+     en page (hauteur verrouillée sur une largeur périmée). */
   padding-inline: 12px;
-  padding-block: 10px 10px;
+  padding-block: 10px 12px;
 }
-.mock3d-assemblage-portable {
+.mock3d-assemblage {
   display: block;
   position: relative;
   transform-style: preserve-3d;
@@ -1697,127 +1691,112 @@ input:checked + .sher-choice-dot--check::before {
   transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
-/* La RÉSERVE BASSE de l'assemblage — un bloc muet en flux, haut de
-   ~35 % de la largeur (aspect-ratio, donc proportionnel à la
-   LARGEUR et jamais au parent de page) : la base trapèze (27 % en
-   fixation) se projette ~15 % plus grande sous la perspective — la
-   réserve la couvre avec son ombre, sans chevauchement avec la
-   suite de la page. */
-.mock3d-assemblage-portable::after {
-  content: "";
-  display: block;
-  width: 100%;
-  aspect-ratio: 100 / 35;
-}
-.mock3d-scene-portable--face-droite .mock3d-assemblage-portable {
+/* Variante « face à droite » : même vue de trois-quarts, miroir
+   (le flanc visible passe à gauche, l'ombre glisse à droite). */
+.mock3d-scene--face-droite .mock3d-assemblage {
   transform: rotateX(var(--m3d-bascul)) rotateY(var(--m3d-tourne));
 }
-/* Le flanc du LAPTOP « face à droite » passe à GAUCHE (miroir de
-   la vue de trois-quarts — même règle que l'ancien moniteur). */
-.mock3d-scene-portable--face-droite .mock3d-flanc {
+/* Redressement au survol (périphériques capables de survoler
+   uniquement — même porte que .mockup-zoom). */
+html.hoverable .mock3d-scene:where(:hover, :focus-within) .mock3d-assemblage {
+  transform: rotateX(0deg) rotateY(0deg);
+}
+/* Le flanc « face à droite » passe à GAUCHE (miroir de la vue de
+   trois-quarts). */
+.mock3d-scene--face-droite .mock3d-flanc {
   right: auto;
   left: 0;
   transform: rotateY(90deg);
   transform-origin: left center;
   background: linear-gradient(270deg, #424242 0%, #2e2e2e 45%, #1b1b1b 100%);
 }
-html.hoverable .mock3d-scene-portable:where(:hover, :focus-within) .mock3d-assemblage-portable {
-  transform: rotateX(0deg) rotateY(0deg);
-}
-/* L'écran du portable : bezel plus fin que le moniteur, MENTON
-   réduit à un filet (un portable n'a pas de bavette). */
-.mock3d-ecran--portable {
-  padding: 8px;
-  border-radius: clamp(8px, 1.9%, 14px);
-}
-.mock3d-menton--fin {
-  height: 9px;
-}
-/* LA BASE CLAVIER — un TRAPÈZE PLAT dans le plan de l'écran,
-   articulé à l'arête INFÉRIEURE DE L'ÉCRAN (il vit DANS la figure :
-   top: 100 % = le bas de l'écran) : charnière à la largeur exacte
-   de l'écran, bord avant élargi de ~3 % de chaque côté (clip-path),
-   profondeur ≈ 27 % de la largeur (aspect-ratio). L'assemblage
-   entier pivote en 3D (rotateX/rotateY + perspective) : la base
-   suit l'écran comme un vrai portable vu de trois-quarts — SANS
-   le délirement de perspective d'un plan tourné à 75° (mesuré :
-   la base s'étalait à 1,7× la largeur de l'écran). */
-.mock3d-clavier {
+
+/* Graveur muet du menton (aucun texte ni URL — demande de
+   l'éditeur). */
+.mock3d-graveur {
   position: absolute;
   left: 50%;
-  top: 100%;
-  width: 106%;
-  aspect-ratio: 100 / 27;
-  transform: translateX(-50%);
-  clip-path: polygon(2.9% 0, 97.1% 0, 100% 100%, 0 100%);
-  /* Le dessus de la base : alu mat, arête de charnière éclairée.
-     (Ombres INTERNES uniquement : le clip-path rogne les ombres
-     extérieures.) */
-  background: linear-gradient(180deg, #5b5b54 0%, #454541 42%, #33332f 100%);
-  border-top: 1px solid rgba(255, 255, 255, 0.26);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 26px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.04));
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
 }
-/* La zone des touches : quadrillage muet (aucun glyphe) — rangées
-   discrètes + barre d'espace suggérée. */
-.mock3d-clavier-touches {
-  position: absolute;
-  left: 7%;
-  right: 7%;
-  top: 7%;
-  height: 56%;
-  border-radius: 6px;
-  background:
-    /* barre d'espace */ linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0.34) 0%,
-      rgba(0, 0, 0, 0.34) 100%
-    ) left 28% right 28% bottom 6% / 44% 9% no-repeat,
-    /* rangées de touches */ repeating-linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0.3) 0px,
-      rgba(0, 0, 0, 0.3) 7px,
-      rgba(255, 255, 255, 0.05) 8px,
-      rgba(255, 255, 255, 0.05) 12px,
-      rgba(0, 0, 0, 0.22) 13px,
-      rgba(0, 0, 0, 0.22) 21px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.22) 0px,
-      rgba(0, 0, 0, 0.22) 22px,
-      rgba(255, 255, 255, 0.05) 23px,
-      rgba(255, 255, 255, 0.05) 27px,
-      rgba(0, 0, 0, 0.22) 28px,
-      rgba(0, 0, 0, 0.22) 50px
-    );
-  background-color: rgba(0, 0, 0, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28);
-  opacity: 0.92;
+
+/* ---------- Pied + PLAQUE HORIZONTALE (VOLET 34) ---------- */
+/* L'ordinateur est POSÉ À PLAT SUR UN SUPPORT — une plaque épaisse
+   et large dont la face SUPÉRIEURE est un vrai plan horizontal en
+   3D (rotateX(90°) autour de l'arête avant) et le chant AVANT est
+   vertical (épaisseur réelle). Le col court et trapézoïdal relie
+   le menton à la plaque. */
+/* Pied : hauteur du col au-dessus de la plaque. */
+.mock3d-pied {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 24px; /* fixe : hauteur du col au-dessus de la plaque */
+  /* Le col est RECULÉ derrière le plan de l'écran (mi-épaisseur
+     de la coque) : il sort de DERRIÈRE le moniteur, comme sur un
+     vrai écran — la profondeur se lit d'un coup d'œil. */
+  transform: translateZ(calc(-1 * var(--m3d-prof) / 2));
 }
-/* Le trackpad : pierre sourde centrée sous le clavier. */
-.mock3d-clavier-trackpad {
+/* Col trapézoïdal — épaules larges sous le menton, base étroite
+   sur la plaque (profil de pied d'iMac). S'arrête SUR la
+   surface de la plaque (10 px : le chant avant). */
+.mock3d-col {
+  display: block;
   position: absolute;
   left: 50%;
-  bottom: 6%;
-  width: 34%;
-  height: 22%;
+  top: -2px;
+  bottom: 10px;
+  width: clamp(34px, 8%, 60px);
   transform: translateX(-50%);
-  border-radius: 8px;
-  background: linear-gradient(180deg, #34342f 0%, #2a2a27 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.32);
+  clip-path: polygon(5% 0, 95% 0, 72% 100%, 28% 100%);
+  /* Col aluminium : arête centrale éclairée, flancs denses. */
+  background: linear-gradient(
+    90deg,
+    #212121 0%,
+    #3d3d3d 32%,
+    #57574f 50%,
+    #363636 68%,
+    #1c1c1c 100%
+  );
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
 }
-/* Le chant avant de la base : le bord le plus proche du visiteur,
-   assombri — l'épaisseur du châssis. */
-.mock3d-clavier-chant {
+/* PLAQUE À PLAT — le support : face supérieure horizontale,
+   profondeur vers l'arrière, coins doux. Posée sur le chant
+   avant (bottom: 10 px = hauteur du chant). L'arête ARRIÈRE
+   (bord haut) accroche la lumière : liseré clair qui dessine
+   la profondeur du plateau. */
+.mock3d-plaque-haut {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: 50%;
+  bottom: 10px;
+  width: min(88%, 560px);
+  height: 38px; /* profondeur de la plaque (vers l'arrière) */
+  transform: translateX(-50%) rotateX(90deg);
+  transform-origin: bottom center;
+  border-radius: 0 0 12px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  /* Dessus mat éclairé du bord avant vers l'arrière. */
+  background: linear-gradient(180deg, #5b5b54 0%, #484844 45%, #2e2e2c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+/* Chant avant vertical de la plaque : l'épaisseur réelle. */
+.mock3d-plaque-avant {
+  position: absolute;
+  left: 50%;
   bottom: 0;
-  height: 13px;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.32) 0%, rgba(0, 0, 0, 0.52) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13);
+  width: min(88%, 560px);
+  height: 10px;
+  transform: translateX(-50%);
+  border-radius: 3px 3px 6px 6px;
+  background: linear-gradient(180deg, #4a4a46 0%, #212120 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 5px 12px rgba(0, 0, 0, 0.6);
 }
 
 /* ---------- VOLET 60 — L'APPAREIL JAMAIS PLUS GRAND QUE L'ÉCRAN ----------
@@ -1827,25 +1806,28 @@ html.hoverable .mock3d-scene-portable:where(:hover, :focus-within) .mock3d-assem
    espace entre le top de l'écran et le mockup ainsi qu'entre le
    bottom de l'écran et le mockup » — sur les PAGES DE PRÉSENTATION
    D'UN PROJET, la largeur de chaque appareil est PLAFONNÉE pour
-   que sa hauteur totale (capture + châssis + clavier) reste dans
+   que sa hauteur totale (capture + châssis + socle) reste dans
    la fenêtre du visiteur :
      largeur ≤ (100svh − marges) ÷ (1/ratio + part des châssis)
    Le ratio de la capture est posé en variable inline
-   (--m3d-ratio, LaptopMockup3D / PhoneMockup3D). CONSTANTES
-   CALIBRÉES PAR MESURE NAVIGATEUR HEADLESS (écart résiduel ≤ 1 px) :
-   - laptop : h = 0,8783·w + 18,6 → sup 0,2533, marges 189 px
-     (l'appareil occupe 100svh − 170 px, ~85 px de léger espace en
-     haut et en bas) ;
+   (--m3d-ratio, ComputerMockup3D / PhoneMockup3D). CONSTANTES
+   CALIBRÉES PAR MESURE NAVIGATEUR HEADLESS (écart résiduel ≤ 2 px) :
+   - ORDINATEUR POSÉ (volet 61, retour du moniteur) : la hauteur
+     hors capture est TOUTE EN PIXELS FIXES (bezels, menton, col,
+     réserves de scène) → h = 0,625·w + 54 (mesuré) → sup 0,
+     marges 224 px = 170 px de léger espace haut/bas + 54 px de
+     châssis fixes (l'appareil occupe 100svh − 170 px, ~85 px de
+     léger espace en haut et en bas) ;
    - téléphone : h = 2,187·w − 27 → sup 0,0225, marges 143 px
-     (MÊME cible de hauteur 100svh − 170 px) : plafonnés ensemble,
-   les DEUX appareils gardent LA MÊME HAUTEUR (demande permanente
-   de l'éditeur) ; en dessous des plafonds, la mise en page
-   naturelle s'applique (la part lg du téléphone — 28,65 % + 1 px —
-   est l'équation d'égalité des hauteurs à taille naturelle). */
+     (MÊME cible de hauteur 100svh − 170 px) : quand un plafond
+     s'applique (fenêtre basse), il recale les DEUX appareils à la
+     MÊME hauteur ; à taille naturelle, la part lg du téléphone
+     (l'équation d'égalité de la mise en page, ProjectPage) garde
+     les DEUX appareils à hauteur égale. */
 .mockup-ajuste-ecran {
   --m3d-ratio: 1.6; /* ratio de la capture (inline par composant) */
-  --m3d-sup: 0.3527; /* part des châssis (clavier + bezel + réserves) */
-  --m3d-marges: 180px; /* léger espace haut/bas (calibré) */
+  --m3d-sup: 0; /* le socle du moniteur est tout en pixels fixes */
+  --m3d-marges: 224px; /* 170 px d'espace léger haut/bas + 54 px de châssis fixes (calibré) */
   width: min(100%, calc((100svh - var(--m3d-marges)) / (1 / var(--m3d-ratio) + var(--m3d-sup))));
   margin-inline: auto;
 }

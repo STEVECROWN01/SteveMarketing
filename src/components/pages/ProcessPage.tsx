@@ -323,9 +323,13 @@ export function ProcessPage() {
               />
               <Reveal direction="up" delay={0.16}>
                 <div className="mt-8">
+                  {/* VOLET 61 — section CLAIRE (section-bright) : le
+                      bouton secondaire porte le style NOIR (la
+                      variante « dark » est devenue le style BLANC des
+                      sections sombres — chasse aux ghost buttons). */}
                   <CTAButton
                     action={{ kind: "page", page: "realisations" }}
-                    variant="dark"
+                    variant="ghostDark"
                     size="lg"
                   >
                     {t("Voir Plus De Projets")}

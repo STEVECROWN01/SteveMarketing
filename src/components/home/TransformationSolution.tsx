@@ -154,9 +154,10 @@ export function SolutionSection() {
                   onClick={goToDevis}
                   className="min-h-[52px]"
                 />
-                {/* Bouton noir « Voir Mes Travaux » — exactement comme le
-                    bouton « Parlons De Votre Projet » (pastille noire,
-                    remplissage #3c3c3c au survol) ; mène aux réalisations. */}
+                {/* Bouton BLANC « Voir Mes Travaux » — VOLET 61 (chasse
+                    aux ghost buttons : le bouton secondaire d'une section
+                    sombre devient blanc, il était noir) ; mène aux
+                    réalisations. */}
                 <CTAButton
                   action={{ kind: "page", page: "realisations" }}
                   variant="dark"

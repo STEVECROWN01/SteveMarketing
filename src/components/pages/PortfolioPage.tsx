@@ -4,13 +4,13 @@ import React from "react";
 import { ArrowRight, Star } from "lucide-react";
 import { PageHero, CTAButton, CTAIcons, ReassuranceBar } from "@/components/marketing/Marketing";
 import { Reveal, RevealText } from "@/components/motion/Reveal";
-/* MOCKUP 3D RÉEL — VOLET 60 : la grande capture de chaque projet
-   devient un VRAI LAPTOP 3D (demande de l'éditeur : « il faut que
-   les mockups des desktops ne soient pas comme écran bureautique
-   mais plutôt laptop ») : écran en perspective articulé sur sa base
-   clavier, ombre au sol, redressement face au visiteur au survol.
-   Voir Media/Mockups3D.tsx. */
-import { LaptopMockup3D } from "@/components/media/Mockups3D";
+/* MOCKUP 3D RÉEL — VOLET 61 : RETOUR à l'ORDINATEUR POSÉ
+   d'origine (demande de l'éditeur : « ramène-les à leur style de
+   mockup précédent… le mockup desktop qui était là » — l'intermède
+   laptop du volet 60 est retiré) : moniteur en perspective sur son
+   pied et sa plaque, ombre au sol, redressement face au visiteur
+   au survol. Voir Media/Mockups3D.tsx. */
+import { ComputerMockup3D } from "@/components/media/Mockups3D";
 import { useRouter } from "@/components/router-context";
 /* i18n : CTA_LABELS / WORKS via useContenu, textes
    inline et attributs interpolés via t()/tf().
@@ -153,7 +153,7 @@ export function PortfolioPage() {
                     aria-label={tf("Aperçu du site {name} — Voir Le Projet", { name: project.name })}
                     className="block"
                   >
-                    <LaptopMockup3D
+                    <ComputerMockup3D
                       src={project.desktop}
                       src2x={project.desktop2x}
                       srcSmall={project.desktopSmall}
