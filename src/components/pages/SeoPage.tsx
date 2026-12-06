@@ -289,7 +289,7 @@ export function SeoPage() {
     <CTAButton action={{ kind: "calendly" }} variant="primary" size="lg" icon={CTAIcons.calendar} arrow="up-right">
                 {CTA_LABELS.appel}
               </CTAButton>
-              <CTAButton action={{ kind: "page", page: "devisSeo" }} variant="secondary" size="lg" icon={CTAIcons.quote}>
+              <CTAButton action={{ kind: "page", page: "devisSeo" }} variant="ghostLight" size="lg" icon={CTAIcons.quote}>
                 {CTA_LABELS.devis}
               </CTAButton>
             </div>

@@ -4,12 +4,13 @@ import React from "react";
 import { ArrowRight, Star } from "lucide-react";
 import { PageHero, CTAButton, CTAIcons, ReassuranceBar } from "@/components/marketing/Marketing";
 import { Reveal, RevealText } from "@/components/motion/Reveal";
-/* MOCKUP 3D RÉEL : la grande capture de
-   chaque projet devient un VRAI ORDINATEUR POSÉ — moniteur en
-   perspective (coque avec épaisseur, écran allumé montrant le
-   site, pied et base elliptiques, ombre au sol) qui se redresse
-   face au visiteur au survol. Voir Media/Mockups3D.tsx. */
-import { ComputerMockup3D } from "@/components/media/Mockups3D";
+/* MOCKUP 3D RÉEL — VOLET 60 : la grande capture de chaque projet
+   devient un VRAI LAPTOP 3D (demande de l'éditeur : « il faut que
+   les mockups des desktops ne soient pas comme écran bureautique
+   mais plutôt laptop ») : écran en perspective articulé sur sa base
+   clavier, ombre au sol, redressement face au visiteur au survol.
+   Voir Media/Mockups3D.tsx. */
+import { LaptopMockup3D } from "@/components/media/Mockups3D";
 import { useRouter } from "@/components/router-context";
 /* i18n : CTA_LABELS / WORKS via useContenu, textes
    inline et attributs interpolés via t()/tf().
@@ -152,7 +153,7 @@ export function PortfolioPage() {
                     aria-label={tf("Aperçu du site {name} — Voir Le Projet", { name: project.name })}
                     className="block"
                   >
-                    <ComputerMockup3D
+                    <LaptopMockup3D
                       src={project.desktop}
                       src2x={project.desktop2x}
                       srcSmall={project.desktopSmall}
@@ -177,7 +178,7 @@ export function PortfolioPage() {
                 {WORKS.cta}
               </p>
               <div className="mt-8 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
-                <CTAButton action={{ kind: "calendly" }} variant="dark" size="lg" icon={CTAIcons.calendar} arrow="up-right">
+                <CTAButton action={{ kind: "calendly" }} variant="secondary" size="lg" icon={CTAIcons.calendar} arrow="up-right">
                   {CTA_LABELS.appel}
                 </CTAButton>
                 <CTAButton action={{ kind: "page", page: "devis" }} variant="ghostDark" size="lg" icon={CTAIcons.quote}>

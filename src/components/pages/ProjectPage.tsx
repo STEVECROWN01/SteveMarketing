@@ -5,9 +5,11 @@ import { Loader2 } from "lucide-react";
 import { PageHero, SectionHeading, CTAButton, CTAIcons, ReassuranceBar } from "@/components/marketing/Marketing";
 import { Reveal } from "@/components/motion/Reveal";
 /* L'APERÇU BUREAU DEVIENT UN VRAI
-   ORDINATEUR 3D : ComputerMockup3D — écran posé sur sa
-   plaque horizontale, même famille que la page Réalisations. */
-import { ComputerMockup3D, PhoneMockup3D } from "@/components/media/Mockups3D";
+   LAPTOP 3D : LaptopMockup3D — écran articulé sur sa base clavier
+   (demande de l'éditeur, volet 60 : « il faut que les mockups des
+   desktops ne soient pas comme écran bureautique mais plutôt
+   laptop »), même famille que la page Réalisations. */
+import { LaptopMockup3D, PhoneMockup3D } from "@/components/media/Mockups3D";
 import { ProjectCard } from "@/components/marketing/ProjectCard";
 /* i18n : CTA_LABELS via useContenu, textes inline et
    attributs interpolés via t()/tf().
@@ -17,7 +19,7 @@ import { ProjectCard } from "@/components/marketing/ProjectCard";
    largeur) ; la grille « autres projets » suit la même règle que
    l'accueil (trois → trois colonnes, quatre ou plus → deux). */
 import { useContenu, useT } from "@/i18n";
-import { useTousLesProjets } from "@/hooks/use-projets-admin";
+import { useTousLesProjets, useCaptureLive } from "@/hooks/use-projets-admin";
 import { PortfolioPage } from "./PortfolioPage";
 import { SITE } from "@/lib/site";
 
@@ -49,6 +51,30 @@ export function ProjectPage({ projectId }: { projectId: string }) {
   }
   const project = PROJECTS[index];
   const others = PROJECTS.filter((p) => p.id !== projectId);
+
+  /* VOLET 60 — LES MOCKUPS EN TEMPS RÉEL (demande de l'éditeur :
+   * « j'ai récemment effectué des modifications sur le site [d'un
+   * projet]… je vois que ça garde la version ancienne. Ça doit être
+   * automatisé en temps réel ») : le serveur recapture
+   * périodiquement le site réel du projet ; cette page sonde son
+   * état (au montage, toutes les 20 s, au retour sur l'onglet) et
+   * sert la capture automatique dès qu'elle existe — par l'API,
+   * avec le JETON de fraîcheur ?v=<instant> : quand une recapture
+   * atterrit, l'image change SANS RECHARGEMENT. Les projets
+   * STATIQUES comme les projets admin y passent ; sans capture
+   * automatique, les images d'origine du projet sont servies. */
+  const captureLive = useCaptureLive(project.id);
+  const srcDesktop = captureLive
+    ? `/api/projects/${encodeURIComponent(project.id)}/desktop?v=${captureLive.instant}`
+    : project.desktop;
+  const srcMobile =
+    project.mobile && captureLive
+      ? `/api/projects/${encodeURIComponent(project.id)}/mobile?v=${captureLive.instant}`
+      : project.mobile;
+  const largeurDesktop = captureLive?.largeurDesktop ?? project.largeurDesktop ?? 1440;
+  const hauteurDesktop = captureLive?.hauteurDesktop ?? project.hauteurDesktop ?? 900;
+  const largeurMobile = captureLive?.largeurMobile ?? project.largeurMobile ?? 390;
+  const hauteurMobile = captureLive?.hauteurMobile ?? project.hauteurMobile ?? 844;
 
   return (
     <>
@@ -98,95 +124,78 @@ export function ProjectPage({ projectId }: { projectId: string }) {
             </p>
           </Reveal>
 
-          {/* Bureau et smartphone CÔTE À CÔTE, À LA MÊME HAUTEUR
-              (demande de l'éditeur, : « la hauteur du
-              mockup téléphone doit être à la même hauteur que le
-              mockup desktop »). le mockup
-              téléphone devient un VRAI SMARTPHONE 3D (« la version
-              téléphone aussi sur la page dédiée à la présentation
-              de chaque projet », demande de l'éditeur) — cadre métal
-              en relief, tranche visible avec boutons, îlot muet,
-              reflet d'écran, ombre au sol ; il se redresse face au
-              visiteur au survol (bureau).
-              Le téléphone garde son ratio 390×844 : c'est sa
-              LARGEUR qui est calculée pour que sa hauteur
-              naturelle égale celle du mockup bureau.
-              Mise en équation (bureau = figcaption c = 21 px mesurés
-              + 2 px de bordure + image 1440×900 ; téléphone 3D =
-              image 390×844, cadre FIXE p = 7 px de chaque côté + la
-              réserve horizontale de la scène, 8 px — paddings FIXES
-              et non en % : un padding en pourcentage crée une
-              circularité de mise en page avec l'aspect-ratio, et le
-              ratio est porté par le WRAPPER de l'img, pas l'img
-              elle-même : un élément remplacé avec srcset+sizes subit
-              un dimensionnement fantôme de +1,7 % sous Chromium) :
-                (X − 30)·2,1641 + 14 = 23 + 0,625·(C − g − X − 2)
-              avec C = largeur de la rangée et g = gouttière
-              (48 px, lg:gap-12) — d'où, calibré par mesure
-              navigateur headless :
-                X = (62,5 % + 43 px) / 2,789
-              MESURE FINALE : écart résiduel 0 px sur
-              1024, 1180, 1280, 1440, 1600 et 1920 — les DEUX
-              appareils ont exactement la même hauteur et le même
-              sommet (top 395 px / h 549 px à 1440).
-              constante calibrée au pixel par mesure navigateur
-              headless.
-              En dessous de lg, la colonne empilée d'origine est
-              conservée (téléphone sous le bureau, pleine largeur
-              puis 1/3). */}
+              {/* VOLET 60 — LE LAPTOP ET LE SMARTPHONE, JAMAIS PLUS GRANDS
+              QUE L'ÉCRAN DU VISITEUR (demande de l'éditeur : « il faut
+              que la taille du mockup ne dépasse pas la taille de
+              l'écran… il faut que ça suffise exactement à la taille
+              d'écran mais quand même avec de léger espace entre le
+              top de l'écran et le mockup ainsi qu'entre le bottom de
+              l'écran et le mockup ») : chaque scène porte sa classe
+              .mockup-ajuste-ecran / -tel (globals.css) — la largeur
+              de l'appareil est plafonnée pour que sa hauteur totale
+              (capture + châssis + clavier) tienne dans la fenêtre du
+              visiteur (100svh − 170 px, ~85 px de léger espace en
+              haut et en bas) ; plafonnés ensemble, les DEUX appareils
+              gardent LA MÊME HAUTEUR (demande permanente de
+              l'éditeur : « la hauteur du mockup téléphone doit être
+              à la même hauteur que le mockup desktop »). Sur bureau,
+              la part du téléphone (30,6 %) est l'équation
+              d'égalité des hauteurs pour le LAPTOP — constante
+              calibrée par mesure navigateur headless (voir
+              .mockup-ajuste-ecran de globals.css). En dessous de lg,
+              la colonne empilée d'origine est conservée (téléphone
+              sous le laptop, pleine largeur puis 1/3, plafonné à la
+              fenêtre). */}
           <div
             className={`mt-12 flex flex-col gap-8 ${
               project.mobile ? "lg:flex-row lg:items-center lg:gap-12" : ""
             }`}
           >
             <Reveal direction="up" delay={0.1} className="min-w-0 flex-1">
-              {/* Aperçu bureau — VRAI ORDINATEUR 3D : écran en relief sur sa plaque
-                  horizontale, tourné vers le smartphone qui
+              {/* Aperçu bureau — VRAI LAPTOP 3D (volet 60 : « plutôt
+                  laptop » qu'écran bureautique) : écran articulé sur
+                  sa base clavier, tourné vers le smartphone qui
                   l'accompagne, redressement face au visiteur au
-                  survol. Capture en COULEUR permanente.
-                  dimensions réelles du projet (admin)
-                  pour la réserve de place. */}
-              <ComputerMockup3D
-                src={project.desktop}
-                src2x={project.desktop2x}
+                  survol. Capture en COULEUR permanente — TEMPS RÉEL
+                  (volet 60) : l'API sert la capture automatique la
+                  plus récente du site réel, dimensions comprises. */}
+              <LaptopMockup3D
+                src={srcDesktop}
                 alt={tf("Aperçu desktop du site {name}", { name: project.name })}
-                width={project.largeurDesktop ?? 1440}
-                height={project.hauteurDesktop ?? 900}
+                width={largeurDesktop}
+                height={hauteurDesktop}
                 face="droite"
                 priority
                 sizes="(max-width: 640px) 92vw, (max-width: 1024px) 80vw, 760px"
+                className="mockup-ajuste-ecran"
               />
             </Reveal>
             {project.mobile ? (
               <Reveal
                 direction="left"
                 delay={0.2}
-                /* PLAFONNÉ sur mobile : le téléphone
-                   pleine largeur atteignait 706 px de haut en 390 px
-                   (débordement vertical ressenti) — max 300 px,
-                   centré. largeur calibrée pour que la
-                   hauteur du téléphone égale celle de l'ORDINATEUR
-                   3D (éq. recalibrée pour ComputerMockup3D par mesure
-                   menton 15 + paddings 20 + pied 22 + chant 8 vs
-                   figcaption 21 + bordure 2 de l'ancien
-                   BrowserMockup — voir le commentaire de mise en
-                   équation ci-dessus, constante vérifiée par
-                   mesure headless). */
-                className="mx-auto w-full max-w-[300px] sm:mx-0 sm:w-1/3 sm:max-w-none lg:w-[calc((62.5%_+_40px)/2.789)]"
+                /* PLAFONNÉ partout (volet 60) :
+                   .mockup-ajuste-ecran-tel borne la hauteur du
+                   téléphone à la fenêtre du visiteur ; la part de
+                   largeur (30,6 %) est calibrée pour que la
+                   hauteur du téléphone égale celle du LAPTOP
+                   (équation recalibrée pour LaptopMockup3D par
+                   mesure headless — voir le commentaire ci-dessus). */
+                className="mx-auto w-full max-w-[300px] sm:mx-0 sm:w-1/3 sm:max-w-none lg:w-[30.6%]"
               >
-                {/* Aperçu mobile — VRAI SMARTPHONE 3D.
-                    Il fait face au mockup bureau qui l'accompagne et
-                    se redresse au survol. OPTIONNEL (projet admin
-                    sans capture mobile → seul l'aperçu bureau est
-                    affiché). */}
+                {/* Aperçu mobile — VRAI SMARTPHONE 3D, lui aussi EN
+                    TEMPS RÉEL (volet 60). Il fait face au laptop qui
+                    l'accompagne et se redresse au survol. OPTIONNEL
+                    (projet admin sans capture mobile → seul l'aperçu
+                    bureau est affiché). */}
                 <PhoneMockup3D
-                  src={project.mobile}
-                  src2x={project.mobile2x}
+                  src={srcMobile ?? ""}
                   alt={tf("Aperçu mobile du site {name}", { name: project.name })}
-                  width={project.largeurMobile ?? 390}
-                  height={project.hauteurMobile ?? 844}
+                  width={largeurMobile}
+                  height={hauteurMobile}
                   face="gauche"
                   sizes="(max-width: 640px) 92vw, (max-width: 1023px) 32vw, 250px"
+                  className="mockup-ajuste-ecran-tel"
                 />
               </Reveal>
             ) : null}

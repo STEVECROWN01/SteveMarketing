@@ -42,7 +42,7 @@ export function FaqSection() {
                 </p>
                 <CTAButton
                   action={{ kind: "calendly" }}
-                  variant="dark"
+                  variant="secondary"
                   className="mt-5"
                   icon={CTAIcons.calendar}
           arrow="up-right"
@@ -132,7 +132,7 @@ export function FinalCtaSection() {
             </CTAButton>
             <CTAButton
               action={{ kind: "page", page: "devis" }}
-              variant="secondary"
+              variant="ghostLight"
               size="lg"
               icon={CTAIcons.quote}
             >

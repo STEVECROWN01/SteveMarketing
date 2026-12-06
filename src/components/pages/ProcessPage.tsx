@@ -362,7 +362,7 @@ export function ProcessPage() {
               <CTAButton action={{ kind: "calendly" }} variant="primary" size="lg" arrow="up-right">
                 {CTA_LABELS.appel}
               </CTAButton>
-              <CTAButton action={{ kind: "page", page: "devis" }} variant="secondary" size="lg">
+              <CTAButton action={{ kind: "page", page: "devis" }} variant="ghostLight" size="lg">
                 {CTA_LABELS.devis}
               </CTAButton>
             </div>

@@ -51,9 +51,16 @@ function AudienceStrip() {
 }
 
 /** Page d'accueil — composition des sections.
- * : traits de séparation à extrémités fondues entre
- * « POUR QUI JE CONÇOIS CES SITES » ↔ « VOTRE ACTIVITÉ MÉRITE… »
- * et « COMMENT JE TRAVAILLE » ↔ « DAVANTAGE DE VALEUR… ». */
+ * : la bande de mots-clés défilante remplace le trait de
+ * séparation entre « COMMENT JE TRAVAILLE » et « DAVANTAGE DE
+ * VALEUR… » (demande de l'éditeur, volet 60 : « je veux que tu
+ * remplaces le trait horizontal de séparation qui est entre la
+ * section “Comment Je Travaille” et la section “DAVANTAGE DE
+ * VALEUR, SANS FRAIS SUPPLÉMENTAIRES” par la bande de mots-clés de
+ * défilement ») — la MÊME bande (composant partagé MarqueeBand)
+ * que celle qui vit entre « Projets Réalisés » et « QUI SUIS-JE ? »,
+ * qui reste en place ; le trait demi-largeur reste lui aussi entre
+ * « POUR QUI JE CONÇOIS CES SITES » et « VOTRE ACTIVITÉ MÉRITE… ». */
 export function HomePage() {
   return (
     <>
@@ -69,16 +76,18 @@ export function HomePage() {
       {/* « COMMENT JE TRAVAILLE » : grand titre, trait
           vertical à hauteur de la liste, espaces symétriques. */}
       <SolutionSection />
-      {/* Demi-largeur à la demande de l'éditeur : ce
-          trait-là aussi était trop long — réduit de moitié, centré. */}
-      <FadeSeparator className="separator-fade-half" />
+      {/* VOLET 60 — la bande de mots-clés défilante remplace le
+          trait de séparation : la MÊME bande noire qui défile entre
+          « Projets Réalisés » et « QUI SUIS-JE ? » (demande de
+          l'éditeur). */}
+      <MarqueeBand />
       <IncludedSection />
       <WorksSection />
       {/* LES TÉMOIGNAGES des clients publiés (design stagger) — la
           section vit uniquement avec des avis publiés. */}
       <TemoignagesSection />
       {/* Bande noire défilante (droite → gauche) : mots-clés SEO copywriting en blanc, séparés par de gros points — entre
-          « Projets Réalisés » et la section qui suit . */}
+          la section témoignages « ILS ONT TRAVAILLÉ AVEC MOI » et « QUI SUIS-JE ? » (emplacement d'origine de la bande). */}
       <MarqueeBand />
       <AboutSection />
       <FaqSection />

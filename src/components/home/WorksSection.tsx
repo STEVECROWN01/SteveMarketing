@@ -54,7 +54,7 @@ export function WorksSection() {
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <CTAButton
                 action={{ kind: "page", page: "devis" }}
-                variant="dark"
+                variant="secondary"
                 size="lg"
                 icon={CTAIcons.quote}
               >

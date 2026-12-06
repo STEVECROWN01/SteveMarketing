@@ -556,6 +556,11 @@ export const TRAD_UI: Record<string, string> = {
   "Témoignage précédent": "Previous testimonial",
   "Témoignage suivant": "Next testimonial",
   "Témoignages de clients — défilement continu, pause au survol": "Client testimonials — continuous scrolling, pause on hover",
+  /* VOLET 60 — la fenêtre plein écran des témoignages (le carrousel
+     stagger ouvert au clic d'une carte du mur figé). */
+  "Ouvrir le témoignage de {nom}": "Open {nom}'s testimonial",
+  "Tous les témoignages de clients": "All client testimonials",
+  "Fermer la fenêtre des témoignages": "Close the testimonials window",
   "Votre témoignage est bien reçu. Il paraîtra sur le site après une courte validation.":
     "Your testimonial has been received. It will appear on the site after a short review.",
   "Votre témoignage aidera les prochains clients à se décider — il apparaîtra sur le site après une courte validation.":

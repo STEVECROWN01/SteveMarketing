@@ -121,18 +121,29 @@ export function SectionHeading({
 
 /* ============================ Boutons d'action ============================ */
 /*
- * Deux styles canoniques, conformes à la demande de l'éditeur :
- * - BLANC : fond #ffffff exact — même design que le bouton hero
- * « Réserver Un Appel » : texte #1c1c1c, bordure #e4e4e4
- * qui devient beige au survol, remplissage progressif #e4e4e4,
- * légère élévation, flèche qui glisse. L'ancienne variante beige
- * #c9baac a été convertie au blanc exact (demande du ).
- * - NOIR : fond #000000 exact — même design que le bouton hero
- * « Audit gratuit de votre site actuel » : texte blanc, bordure
- * claire discrète, remplissage progressif #3c3c3c au survol,
- * légère élévation, flèche qui glisse. Les variantes « dark » et
- * « ghostLight » (transparent sur fond sombre) portent désormais
- * toutes deux ce style noir unifié.
+ * Deux styles canoniques :
+ * - VERT CITRON PUR (volet 60, demande de l'éditeur : « je veux
+ *   qu'au niveau des CTA uniquement et exclusivement au niveau des
+ *   CTA et qu'on utilise pour diriger le prospect, pour captiver
+ *   l'attention du prospect. Il faut qu'on utilise une couleur
+ *   verte citron. Une couleur verte citron pur […] tous les CTA
+ *   principaux du site sur toutes les pages […] tout en gardant le
+ *   même style de hover, le même style d'animation hover et la
+ *   couleur hover qui entre et couvre le bouton façon hover ») : fond
+ *   #BFFF00 exact, texte #1c1c1c — les variantes PRIMARY et SECONDARY
+ *   (les CTA PRINCIPAUX de toutes les pages : « Réserver Un Appel »,
+ *   « Voir Le Site », « Voir Mes Réalisations »…) portent TOUS cette
+ *   couleur. Le survol est inchangé : le remplissage progressif
+ *   #e4e4e4 entre du bas et COUVRE le bouton (btn-fill), la bordure
+ *   vire au beige #c9baac, l'élévation et le glissement de flèche
+ *   demeurent.
+ * - NOIR : fond #000000 exact — les actions SECONDAIRES qui
+ *   accompagnent le CTA principal (« Audit gratuit… », « Demander
+ *   un devis ») : texte blanc, bordure claire discrète,
+ *   remplissage progressif #3c3c3c au survol, légère élévation,
+ *   flèche qui glisse. Les variantes « dark » et « ghostLight »
+ *   (transparent sur fond sombre) portent ce style noir unifié ;
+ *   « ghostDark » (transparent sur fond clair) reste discret.
  */
 
 type CTAAction =
@@ -229,10 +240,15 @@ export function CTAButton({
       : "px-6 py-3.5 text-sm min-h-[48px]";
 
   const variants: Record<Variant, string> = {
+    /* VOLET 60 — VERT CITRON PUR (#BFFF00) sur les CTA PRINCIPAUX
+     * (primary + secondary, identiques) : la bordure #a9d400 (citron
+     * soutenu) dessine le contour sans le souligner ; le survol est
+     * INTACT : remplissage #e4e4e4 qui entre du bas et couvre le
+     * bouton, bordure → beige #c9baac. */
     primary:
-      "bg-white text-[#1c1c1c] border border-[#e4e4e4] hover:border-[#c9baac] [&::before]:bg-[#e4e4e4]",
+      "bg-[#BFFF00] text-[#1c1c1c] border border-[#a9d400] hover:border-[#c9baac] [&::before]:bg-[#e4e4e4]",
     secondary:
-      "bg-white text-[#1c1c1c] border border-[#e4e4e4] hover:border-[#c9baac] [&::before]:bg-[#e4e4e4]",
+      "bg-[#BFFF00] text-[#1c1c1c] border border-[#a9d400] hover:border-[#c9baac] [&::before]:bg-[#e4e4e4]",
     dark: "bg-[#000000] text-white border border-[#e4e4e4]/30 [&::before]:bg-[#3c3c3c]",
     ghostLight:
       "bg-[#000000] text-white border border-[#e4e4e4]/30 [&::before]:bg-[#3c3c3c]",

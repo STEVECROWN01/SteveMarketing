@@ -460,3 +460,89 @@ export function useImagesHero(): ImagesHeroSite | null {
 
   return images;
 }
+
+/* ------------------------------------------------------------------
+ * LA CAPTURE AUTOMATIQUE « EN DIRECT » D'UN PROJET (volet 60,
+ * demande de l'éditeur : « sur un de mes projets réalisés, j'ai
+ * récemment effectué des modifications sur le site. Mais quand je
+ * viens sur mon portfolio… ça garde la version ancienne. Ça doit
+ * être automatisé en temps réel ») : le serveur RECAPTURE
+ * périodiquement le site réel (portfolio-site/captures-live.json)
+ * et la page de présentation du projet suit SANS RECHARGEMENT.
+ *
+ * Le petit endpoint /api/projects/<id>/live (l'ÉTAT seul — aucun
+ * octet d'image : l'instant de prise et les dimensions) est sondé
+ * au montage, toutes les 20 s, et à chaque RETOUR SUR L'ONGLET
+ * (visibilité OU focus) — exactement comme les mockups épinglés et
+ * les images du hero. Quand `instant` change (une recapture a
+ * atterri), la page sert l'image par /api/projects/<id>/<slot>?v=
+ * <instant> : l'image change en direct.
+ * ------------------------------------------------------------------ */
+
+/** L'état de la capture automatique d'un projet — null : aucune
+ * capture automatique (la page garde les images d'origine). */
+export type CaptureLiveSite = {
+  /** Instant de la prise (epoch ms) — jeton de fraîcheur des URLs. */
+  instant: number;
+  largeurDesktop: number | null;
+  hauteurDesktop: number | null;
+  largeurMobile: number | null;
+  hauteurMobile: number | null;
+};
+
+/* état partagé par identifiant de projet (une sonde par page ouverte). */
+const capturesLivePartagees: Record<string, CaptureLiveSite | null> = {};
+
+/** LA CAPTURE AUTOMATIQUE D'UN PROJET, EN TEMPS RÉEL : sonde
+ * /api/projects/<id>/live (20 s + retour sur l'onglet) et expose
+ * l'instant de prise — la page s'en sert pour ses URLs d'images
+ * (?v=<instant>) et leurs dimensions réelles. */
+export function useCaptureLive(id: string): CaptureLiveSite | null {
+  const [etat, setEtat] = useState<CaptureLiveSite | null>(capturesLivePartagees[id] ?? null);
+
+  useEffect(() => {
+    let annule = false;
+    const sonder = async () => {
+      try {
+        const res = await fetch(`/api/projects/${encodeURIComponent(id)}/live`, {
+          cache: "no-store",
+        });
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          instant?: number | null;
+          desktop?: { largeur?: number; hauteur?: number } | null;
+          mobile?: { largeur?: number; hauteur?: number } | null;
+        } | null;
+        if (annule || !data?.ok) return;
+        const nouvelle: CaptureLiveSite | null = data.instant
+          ? {
+              instant: data.instant,
+              largeurDesktop: data.desktop?.largeur ?? null,
+              hauteurDesktop: data.desktop?.hauteur ?? null,
+              largeurMobile: data.mobile?.largeur ?? null,
+              hauteurMobile: data.mobile?.hauteur ?? null,
+            }
+          : null;
+        capturesLivePartagees[id] = nouvelle;
+        setEtat(nouvelle);
+      } catch {
+        /* silencieux : l'état courant reste affiché */
+      }
+    };
+    void sonder();
+    const minuteur = setInterval(() => void sonder(), 20_000);
+    const auRetour = () => {
+      if (document.visibilityState === "visible") void sonder();
+    };
+    document.addEventListener("visibilitychange", auRetour);
+    window.addEventListener("focus", auRetour);
+    return () => {
+      annule = true;
+      clearInterval(minuteur);
+      document.removeEventListener("visibilitychange", auRetour);
+      window.removeEventListener("focus", auRetour);
+    };
+  }, [id]);
+
+  return etat;
+}

@@ -9,7 +9,7 @@
  */
 
 import { gh, isStorageConfigured, getConfigStockage } from "@/lib/documents/github";
-import type { ProjetAdmin, ProjetPublic } from "./types";
+import type { ImageProjet, ProjetAdmin, ProjetPublic } from "./types";
 
 const DOSSIER = "portfolio";
 
@@ -424,4 +424,107 @@ export async function enregistrerImagesHero(images: ImagesHero): Promise<void> {
   });
   if (!res.ok) throw new Error(`GitHub (enregistrement images hero) : ${res.status}`);
   memoireImagesHeroGlobale.__memoireImagesHero = { donnees: images, instant: Date.now() };
+}
+
+/* ------------------------------------------------------------------
+ * LES CAPTURES AUTOMATIQUES « EN DIRECT » DES PROJETS (volet 60,
+ * demande de l'éditeur : « sur un de mes projets réalisés, j'ai
+ * récemment effectué des modifications sur le site. Mais quand je
+ * viens sur mon portfolio… je vois que ça garde la version ancienne.
+ * Ça ne s'est pas actualisé. Ça doit être automatisé en temps
+ * réel ») : le serveur RECAPTURE PÉRIODIQUEMENT les sites réels des
+ * projets (Chromium — même moteur que la capture manuelle du
+ * back-office) et range le résultat dans portfolio-site/
+ * captures-live.json. La page de présentation d'un projet sert
+ * TOUJOURS la capture la plus récente (automatique ou manuelle) et
+ * l'échange SANS RECHARGEMENT (sondage léger de /api/projects/<id>/
+ * live, comme les mockups épinglés du hero).
+ *
+ * Le fichier mappe chaque identifiant de projet à SES captures
+ * automatiques — les projets STATIQUES (réalisations du code) comme
+ * les projets admin : les mockups des pages de présentation
+ * reflètent ainsi le site RÉEL, automatiquement.
+ * ------------------------------------------------------------------ */
+
+/** Les captures automatiques d'un projet — l'heure de prise
+ * (`instant`, epoch ms) départage capture auto et capture manuelle. */
+export type CaptureLive = {
+  desktop: ImageProjet | null;
+  mobile: ImageProjet | null;
+  /** Instant de la prise (epoch ms). */
+  instant: number;
+};
+
+/** Le fichier complet : identifiant du projet → ses captures auto. */
+export type FichierCapturesLive = Record<string, CaptureLive>;
+
+/* MÉMOIRE DES CAPTURES LIVE (globalThis, TTL court) : la page de
+ * projet sonde /api/projects/<id>/live toutes les 20 s ; la mémoire
+ * évite de relire GitHub à chaque sondage. Les écritures
+ * rafraîchissent la mémoire à l'instant même. */
+type MemoireCapturesLive = { donnees: FichierCapturesLive; instant: number };
+const memoireCapturesLiveGlobale = globalThis as unknown as {
+  __memoireCapturesLive?: MemoireCapturesLive;
+};
+const TTL_MEMOIRE_CAPTURES_LIVE_MS = 20_000;
+
+/** Lit le fichier des captures automatiques (objet VIDE si aucun
+ * fichier ou illisible — jamais de page cassée). `force` :
+ * outrepasse la mémoire (écritures). */
+export async function lireCapturesLive(force = false): Promise<FichierCapturesLive> {
+  if (!isStorageConfigured()) return {};
+  const memoire = memoireCapturesLiveGlobale.__memoireCapturesLive;
+  if (!force && memoire && Date.now() - memoire.instant <= TTL_MEMOIRE_CAPTURES_LIVE_MS) {
+    return memoire.donnees;
+  }
+  const { repo, branch } = getConfigStockage();
+  const res = await gh(
+    `/repos/${repo}/contents/${DOSSIER_SITE}/captures-live.json?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
+  );
+  if (res.status === 404) {
+    memoireCapturesLiveGlobale.__memoireCapturesLive = { donnees: {}, instant: Date.now() };
+    return {};
+  }
+  if (!res.ok) throw new Error(`GitHub (lecture captures live) : ${res.status}`);
+  const data = (await res.json()) as { content?: string; encoding?: string };
+  if (!data.content) return {};
+  try {
+    const json = JSON.parse(
+      Buffer.from(data.content, data.encoding === "base64" ? "base64" : "utf8").toString("utf8"),
+    ) as FichierCapturesLive;
+    const captures =
+      json && typeof json === "object" && !Array.isArray(json)
+        ? Object.fromEntries(
+            Object.entries(json).filter(([, v]) => v && typeof v === "object" && typeof v.instant === "number"),
+          )
+        : {};
+    memoireCapturesLiveGlobale.__memoireCapturesLive = { donnees: captures, instant: Date.now() };
+    return captures;
+  } catch {
+    return {};
+  }
+}
+
+/** Enregistre (fusionne) les captures automatiques d'UN projet — la
+ * mémoire suit à l'instant. */
+export async function enregistrerCaptureLive(id: string, capture: CaptureLive): Promise<void> {
+  if (!isStorageConfigured()) throw new Error(messageStockageNonConfigure());
+  const { repo, branch } = getConfigStockage();
+  const chemin = `/repos/${repo}/contents/${DOSSIER_SITE}/captures-live.json`;
+  const existant = await gh(`${chemin}?ref=${encodeURIComponent(branch)}`);
+  const sha = existant.ok ? ((await existant.json()) as { sha?: string }).sha : undefined;
+  const actuelles = await lireCapturesLive(true);
+  const fusion: FichierCapturesLive = { ...actuelles, [id]: capture };
+  const contenu = Buffer.from(JSON.stringify(fusion, null, 2), "utf-8").toString("base64");
+  const res = await gh(chemin, {
+    method: "PUT",
+    body: JSON.stringify({
+      message: `portfolio-site : capture automatique en direct du projet ${id}`,
+      content: contenu,
+      branch,
+      ...(sha ? { sha } : {}),
+    }),
+  });
+  if (!res.ok) throw new Error(`GitHub (enregistrement capture live) : ${res.status}`);
+  memoireCapturesLiveGlobale.__memoireCapturesLive = { donnees: fusion, instant: Date.now() };
 }

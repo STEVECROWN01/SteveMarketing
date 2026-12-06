@@ -56,7 +56,7 @@ export function AboutSection() {
               <div className="mt-9">
                 <CTAButton
                   action={{ kind: "calendly" }}
-                  variant="ghostDark"
+                  variant="secondary"
                   size="lg"
                   icon={CTAIcons.calendar}
           arrow="up-right"

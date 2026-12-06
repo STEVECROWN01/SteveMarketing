@@ -87,7 +87,7 @@ export function ServicesSection() {
           <div className="mt-12 sm:mt-14">
             <CTAButton
               action={{ kind: "page", page: "devis" }}
-              variant="ghostDark"
+              variant="secondary"
               size="lg"
               icon={CTAIcons.quote}
             >
