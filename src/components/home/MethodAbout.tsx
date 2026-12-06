@@ -82,20 +82,28 @@ export function AboutSection() {
               className="absolute -inset-2 rotate-[2deg] rounded-[2rem] bg-[#e4e4e4] opacity-[0.25] sm:-inset-3"
             />
             <Reveal direction="right">
+              {/* VOLET 62 — COULEURS D'ORIGINE sur TOUS les écrans
+                  (section « QUI SUIS-JE ? ») : plus AUCUN noir et
+                  blanc au repos — voir la demande citée dans
+                  TransformationSolution.tsx. */}
               <MonoImage
                 src={ASSETS.portrait}
                 alt={t("Portrait professionnel de Stevens Akpovi, concepteur de sites web")}
                 width={1024}
                 height={1536}
+                color
                 className="relative rounded-2xl border border-[#e4e4e4] shadow-[0_30px_60px_-30px_rgba(28,28,28,0.4)]"
               />
             </Reveal>
             <Reveal direction="up" delay={0.2} className="absolute -bottom-12 -left-3 w-[72%] sm:-left-6 lg:-left-8">
+              {/* VOLET 62 — COULEURS D'ORIGINE sur TOUS les écrans
+                  (image épinglée de la section « QUI SUIS-JE ? »). */}
               <MonoImage
                 src={ASSETS.workspace}
                 alt={t("Espace de travail de Stevens Akpovi — conception web en situation réelle")}
                 width={1536}
                 height={1024}
+                color
                 className="rotate-[3deg] rounded-2xl border border-[#e4e4e4] bg-white shadow-[0_25px_50px_-20px_rgba(28,28,28,0.5)]"
               />
             </Reveal>

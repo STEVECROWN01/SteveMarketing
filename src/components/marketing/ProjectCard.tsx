@@ -35,7 +35,24 @@ export interface Project {
   hauteurDesktop?: number;
 }
 
-export function ProjectCard({ project, index }: { project: Project; index: number }) {
+export function ProjectCard({
+  project,
+  index,
+  couleurOriginale = false,
+}: {
+  project: Project;
+  index: number;
+  /** VOLET 62 — la capture s'affiche dans ses COULEURS
+   * D'ORIGINE sur tous les écrans, mobile et bureau (demande de
+   * l'éditeur : « dans toutes les sections restantes de l'accueil
+   * là où il y a des images, les images doivent être en couleur
+   * originale… exclusivement leurs couleurs originales sur tous
+   * les appareils ») — posé par la section Réalisations de
+   * L'ACCUEIL ; les autres pages qui réutilisent la carte gardent
+   * le comportement d'origine (noir et blanc au repos, couleur au
+   * survol). */
+  couleurOriginale?: boolean;
+}) {
   const router = useRouter();
   const { t, tf } = useT();
 
@@ -68,7 +85,10 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
             sans marge ni arrondi propre (la carte rogne les coins
             hauts). Sur bureau : noir et blanc au repos, la couleur
             se révèle + zoom léger au survol de la carte ; sur
-            tablette et mobile : couleur d'origine directe. */}
+            tablette et mobile : couleur d'origine directe.
+            VOLET 62 : `couleurOriginale` (section Réalisations de
+            l'accueil) affiche la capture dans ses couleurs
+            d'origine sur TOUS les écrans. */}
         <MonoImage
           src={project.desktop}
           src2x={project.desktop2x}
@@ -77,6 +97,7 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
           height={project.hauteurDesktop ?? 900}
           sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 420px"
           src2xWidth={1920}
+          color={couleurOriginale}
           className="border-b border-[#e4e4e4]/60"
         />
 

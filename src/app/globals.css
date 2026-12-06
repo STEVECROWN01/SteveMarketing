@@ -1009,18 +1009,25 @@ html.hoverable .mockup-zoom:where(:hover, :focus-within) > span > img {
   /* CTA resserrés : les deux boutons tiennent sur une seule ligne
      même à 280 px de large (demande de l'éditeur, 18/11/2026 :
      « les deux CTA du hero restent sur une seule ligne peu importe
-     la taille d'écran »). Le libellé unifié « Voir Mes
-     Réalisations » étant plus long que l'ancien « Voir Mes
-     Travaux », cette règle passe à 10 px / 6 px de padding — elle
-     accompagne la police fluide clamp(10px, 3vw, 12px) posée par
-     Hero.tsx, qu'elle remplace ici car les sélecteurs d'ID
-     l'emportent sur les classes utilitaires. (Sélecteur
-     « .hero-cta » — la rangée de boutons du hero, ex-.order-3,
-     restructurée le 16/11/2026.) */
+     la taille d'écran »). VOLET 62 — L'INTÉRIEUR DES BOUTONS
+     RESPIRE (demande de l'éditeur : « les deux CTA du hero sont
+     compressés vertical et horizontalement… le texte des CTA
+     n'a pas d'espace interne gauche, interne droite. Pourtant à
+     la droite des CTA il y a de l'espace dans le hero sur
+     mobile ») : le couple figé 10 px / 6 px devient FLUIDE
+     (clamp) — la police suit la largeur de l'écran et le padding
+     interne grandit avec elle, calibrés pour que la rangée tienne
+     toujours sur UNE ligne jusqu'à 280 px ; la hauteur reste
+     44 px sur ces écrans courts (le budget vertical du hero y est
+     mesuré). Ces sélecteurs d'ID l'emportent sur les classes
+     utilitaires posées par Hero.tsx. (Sélecteur « .hero-cta » —
+     la rangée de boutons du hero, ex-.order-3, restructurée le
+     16/11/2026.) */
   #hero .hero-cta a {
-    font-size: 10px;
-    padding-left: 6px;
-    padding-right: 6px;
+    font-size: clamp(10px, 2.9vw, 11.5px);
+    padding-left: clamp(6px, 2.2vw, 12px);
+    padding-right: clamp(6px, 2.2vw, 12px);
+    min-height: 44px;
   }
 }
 
@@ -1291,10 +1298,30 @@ html[data-boot="deep"] body::before {
 }
 /* L'inclinaison 3D du groupe de colonnes (composant de référence :
    translateZ(-100px) + rotateX/rotateY/rotateZ ; le translateX est
-   plus doux sur mobile, où deux colonnes seulement sont visibles). */
+   plus doux sur mobile, où TROIS colonnes doivent rester
+   ENTIÈREMENT visibles). VOLET 62 — L'INCLINAISON EST ALLÉGÉE SOUS
+   768 px (demande de l'éditeur : « sur mobile on ne voit que
+   presque deux colonnes, deux colonnes et demie… on doit pouvoir
+   voir entièrement trois colonnes qui défilent. Réduis un peu les
+   tailles ») : la forte rotation (20°) projetait la HAUTEUR du mur
+   (500 px) dans sa largeur ET grossissait le bord proche par la
+   perspective — les colonnes des bords étaient rognées. Sous
+   640 px, le coin BAS-GAUCHE (proche, grossi) déportait l'ensemble
+   de ~17 px vers la gauche : le translateX POSITIF (+15 px)
+   RECENTRE les trois colonnes dans le mur (mesuré à 320/360/390/
+   430 px : les trois colonnes entières dans le mur, marges
+   positives). Dès 640 px (cartes fixes w-52) le déport s'annule —
+   l'ancien léger retrait (−8 px) est conservé ; le bureau (≥ 768
+   px) garde l'inclinaison d'origine. */
 .temoignages-3d {
-  transform: translateX(-40px) translateZ(-100px)
-    rotateX(20deg) rotateY(-10deg) rotateZ(20deg);
+  transform: translateX(15px) translateZ(-110px)
+    rotateX(12deg) rotateY(-5deg) rotateZ(6deg);
+}
+@media (min-width: 640px) {
+  .temoignages-3d {
+    transform: translateX(-8px) translateZ(-110px)
+      rotateX(12deg) rotateY(-5deg) rotateZ(6deg);
+  }
 }
 @media (min-width: 768px) {
   .temoignages-3d {

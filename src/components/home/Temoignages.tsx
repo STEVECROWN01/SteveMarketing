@@ -45,6 +45,28 @@ import { Marquee } from "@/components/ui/marquee";
  * (demande explicite) : le texte y est simplement rogné — il se lit
  * en entier dans la fenêtre, qui garde son « Lire plus ».
  *
+ * VOLET 62 — LA FENÊTRE SANS MODAL, L'ARRIÈRE SEUL ASSOMBI
+ * (demandes de l'éditeur) :
+ * • SUR MOBILE ET TABLETTE le clic d'une carte n'ouvre PLUS un
+ *   modal : le deuxième design s'ouvre DIRECTEMENT À L'ÉCRAN ; sur
+ *   desktop le mécanisme de la fenêtre demeure (Échap, clic du
+ *   fond, verrou du défilement) ;
+ * • PLUS DE PANNEAU sur AUCUN écran (« Même sur desktop aussi
+ *   fais pareil. Donc l'arrière sera juste assombri pour qu'on
+ *   puisse voir les cartes de témoignages sur tous les écrans ») :
+ *   seul l'ARRIÈRE EST ASSOMBI, les cartes vivent en plein air sur
+ *   le voile noir ;
+ * • LA CROIX devient le BOUTON CIRCULAIRE du panneau plein écran
+ *   du hamburger, posé en plein air en haut à droite des cartes ;
+ * • LES CARTES DU STAGGER sont UN PEU PLUS PETITES pour qu'on
+ *   SENTE les cartes derrière la principale, à gauche et à droite ;
+ * • LES FLÈCHES restent TOUJOURS SOUS la scène ;
+ * • LE MUR passe à TROIS COLONNES ENTIÈREMENT VISIBLES sur mobile
+ *   (« on ne voit que presque deux colonnes, deux colonnes et
+ *   demie… on doit pouvoir voir entièrement trois colonnes qui
+ *   défilent. Réduis un peu les tailles ») : cartes compactes et
+ *   inclinaison 3D allégée sous 768 px.
+ *
  * VOLET 61 — LA FENÊTRE REFAITE (retours de l'éditeur) :
  * • L'OUVERTURE EST IMMÉDIATE : plus AUCUN backdrop-blur sur le fond
  *   (le flou de tout l'écran au-dessus du mur 3D coûtait plusieurs
@@ -322,34 +344,37 @@ function CarteDefilement({
       tabIndex={figee ? 0 : undefined}
       aria-label={figee ? tf("Ouvrir le témoignage de {nom}", { nom: avis.nom }) : undefined}
       data-carte-temoignage={avis.id}
-      className={`flex w-52 flex-col rounded-2xl bg-black p-5 shadow-[0_24px_70px_-24px_rgba(0,0,0,0.85)] sm:w-56 ${
+      /* VOLET 62 — TROIS COLONNES ENTIÈRES SUR MOBILE (demande :
+         « réduis un peu les tailles, légèrement les tailles pour
+         qu'on puisse voir au moins trois colonnes défilantes ») :
+         largeur FLUIDE sous 640 px (80 px sur le plus étroit des
+         téléphones, ~26 % de l'écran), pleine taille dès 640 px —
+         et contenu COMPACT sous sm (padding, photo, polices) pour
+         rester lisible à cette échelle. */
+      className={`flex w-[clamp(80px,26vw,208px)] flex-col rounded-2xl bg-black p-3 shadow-[0_24px_70px_-24px_rgba(0,0,0,0.85)] sm:w-52 sm:p-5 md:w-56 ${
         figee
           ? "cursor-pointer border-2 border-transparent transition-colors hover:border-[#e4e4e4]/40 focus-visible:outline-2 focus-visible:outline-offset-2"
           : ""
       }`}
     >
-      <div className="flex items-center gap-2.5">
-        <PhotoTemoignage nom={avis.nom} photo={avis.photo} classe="h-9 w-9 text-xs" />
+      <div className="flex items-center gap-2 sm:gap-2.5">
+        <PhotoTemoignage nom={avis.nom} photo={avis.photo} classe="h-7 w-7 text-[10px] sm:h-9 sm:w-9 sm:text-xs" />
         <span className="min-w-0">
-          <p className="truncate text-[13px] font-medium leading-tight text-white">{avis.nom}</p>
-          <p className="truncate text-[11px] leading-tight text-[#c8c8c8]">{metaLigne(avis)}</p>
+          <p className="truncate text-[11px] font-medium leading-tight text-white sm:text-[13px]">{avis.nom}</p>
+          {/* La ligne entreprise · site se cache sur les toutes
+              petites cartes du mobile (volet 62) : l'espace y est
+              compté, le nom et le texte priment. */}
+          <p className="hidden truncate text-[11px] leading-tight text-[#c8c8c8] sm:block">{metaLigne(avis)}</p>
         </span>
       </div>
-      <div className="mt-3">
-        <EtoilesTemoignage note={avis.note} taille="h-3 w-3" />
+      <div className="mt-2 sm:mt-3">
+        <EtoilesTemoignage note={avis.note} taille="h-2.5 w-2.5 sm:h-3 sm:w-3" />
       </div>
-      {/* Le texte, simplement rogné à HUIT lignes — plus de lien
-          « Lire plus » dans le défilement (volet 60) : la fenêtre
-          présente le témoignage en entier. */}
-      <p
-        className="mt-2.5 text-[13px] leading-relaxed text-[#e4e4e4]"
-        style={{
-          display: "-webkit-box",
-          WebkitLineClamp: 8,
-          WebkitBoxOrient: "vertical",
-          overflow: "hidden",
-        }}
-      >
+      {/* Le texte, simplement rogné — SIX lignes sur les petites
+          cartes mobiles, HUIT au-delà — plus de lien « Lire plus »
+          dans le défilement (volet 60) : la fenêtre présente le
+          témoignage en entier. */}
+      <p className="mt-2 line-clamp-6 text-[10.5px] leading-snug text-[#e4e4e4] sm:mt-2.5 sm:line-clamp-8 sm:text-[13px] sm:leading-relaxed">
         <span aria-hidden="true" className="mr-1 font-display text-lg leading-none">
           “
         </span>
@@ -363,8 +388,9 @@ function CarteDefilement({
 
 /** Les cartes en COLONNES VERTICALES qui défilent en continu — deux
  * colonnes descendent, deux remontent, pause au survol — le groupe
- * entier incliné en 3D. Sur mobile, deux colonnes seulement restent
- * visibles. VOLET 60 : LE CLIC FIGE LE DÉFILEMENT (premier clic sur
+ * entier incliné en 3D. VOLET 62 : sur mobile, TROIS colonnes
+ * restent ENTIÈREMENT visibles (la quatrième se joint au mur dès
+ * 768 px). VOLET 60 : LE CLIC FIGE LE DÉFILEMENT (premier clic sur
  * le mur ou une carte) ; figé, les cartes sont CLIQUABLES et ouvrent
  * LA FENÊTRE des témoignages (le carrousel stagger, ouvert sur la
  * carte cliquée) ; la fenêtre refermée, le défilement REPREND. */
@@ -396,12 +422,18 @@ function Defilement3D({ avis }: { avis: AvisClient[] }) {
           fige ? "" : "cursor-pointer"
         }`}
       >
-        <div className="temoignages-3d relative flex items-center gap-4 sm:gap-6">
+        {/* VOLET 62 : écart resserré sous 768 px (les trois colonnes
+            doivent tenir ENTIÈREMENT dans le mur) — l'écran large
+            retrouve son ancienne gouttière. */}
+        <div className="temoignages-3d relative flex items-center gap-2.5 md:gap-6">
           {/* Quatre colonnes : descend, remonte, descend, remonte —
               chacune exactement à la HAUTEUR de la fenêtre visible du
               mur (le reste de la piste défile dedans, recadré).
-              VOLET 60 : la classe .marquee-arrete (globals.css) FIGE
-              les pistes quand le mur est cliqué. */}
+              VOLET 62 : TROIS colonnes visibles sur mobile et petite
+              tablette (demande : « on doit pouvoir voir entièrement
+              trois colonnes qui défilent »), la quatrième se joint
+              au mur dès 768 px. VOLET 60 : la classe .marquee-arrete
+              (globals.css) FIGE les pistes quand le mur est cliqué. */}
           {[false, true, false, true].map((inverse, i) => (
             <Marquee
               key={i}
@@ -409,7 +441,7 @@ function Defilement3D({ avis }: { avis: AvisClient[] }) {
               pauseOnHover
               reverse={inverse}
               repeat={3}
-              className={`h-[500px] sm:h-[540px]${i > 1 ? " hidden md:flex" : ""}${fige ? " marquee-arrete" : ""}`}
+              className={`h-[500px] sm:h-[540px]${i > 2 ? " hidden md:flex" : ""}${fige ? " marquee-arrete" : ""}`}
               ariaLabel={t("Témoignages de clients — défilement continu, pause au survol")}
             >
               {avis.map((a) => (
@@ -563,13 +595,28 @@ function CarteStagger({
  * répondent autour de la carte centrale, boutons précédent / suivant
  * et clic d'une carte latérale pour faire tourner. `idInitial` :
  * l'avis OUVERT (la carte cliquée du marquee) est placé AU CENTRE
- * dès l'ouverture. VOLET 61 : LA SCÈNE EST TOUJOURS DANS L'ÉCRAN —
+ * dès l'ouverture. VOLET 62 : les cartes sont UN PEU PLUS PETITES
+ * (demande : « réduis un peu la taille des cartes pour qu'on sente
+ * au moins qu'il y a des cartes derrière la carte principale à
+ * gauche et à droite ») — 300 px de large à partir de 640 px,
+ * 235 px en dessous. VOLET 61 : LA SCÈNE EST TOUJOURS DANS L'ÉCRAN —
  * sa hauteur suit la carte centrale (transition douce : le dépliage
  * « Lire plus » fait GRANDIR la scène mécaniquement) et si le tout
  * dépasse la fenêtre, la scène se RÉDUIT D'ÉCHELLE (jamais de barre
  * de défilement, jamais de rognage) ; la navigation vit SOUS la
  * scène, en flux. */
-function CarrouselStagger({ avis, idInitial = null }: { avis: AvisClient[]; idInitial?: string | null }) {
+function CarrouselStagger({
+  avis,
+  idInitial = null,
+  onClicFond,
+}: {
+  avis: AvisClient[];
+  idInitial?: string | null;
+  /** VOLET 62 : plus de panneau — TOUT l'écran est la scène ; le
+   * clic du FOND (hors cartes, hors navigation) referme la
+   * fenêtre, comme le clic du voile. */
+  onClicFond?: () => void;
+}) {
   const { t } = useT();
   /* La liste INITIALE tournée pour que l'avis cliqué soit AU CENTRE
    * (position 0). Le centre d'une liste de n cartes est l'index
@@ -594,7 +641,10 @@ function CarrouselStagger({ avis, idInitial = null }: { avis: AvisClient[]; idIn
   const carteCentre = React.useRef<HTMLElement | null>(null);
 
   React.useEffect(() => {
-    const maj = () => setTaille(window.matchMedia("(min-width: 640px)").matches ? 340 : 272);
+    /* VOLET 62 : cartes UN PEU PLUS PETITES (340 → 300, 272 → 235)
+     * pour que les cartes DERRIÈRE la principale se sentent à
+     * gauche et à droite, même sur téléphone. */
+    const maj = () => setTaille(window.matchMedia("(min-width: 640px)").matches ? 300 : 235);
     maj();
     window.addEventListener("resize", maj);
     return () => window.removeEventListener("resize", maj);
@@ -663,6 +713,12 @@ function CarrouselStagger({ avis, idInitial = null }: { avis: AvisClient[]; idIn
           centrée et réduite d'échelle si elle dépasse. */}
       <div
         ref={refCadre}
+        onClick={(e) => {
+          /* VOLET 62 : plus de panneau, tout l'écran est la scène —
+           * le clic qui n'atteint NI une carte NI la navigation
+           * referme la fenêtre (même geste que le clic du voile). */
+          if (e.target === e.currentTarget) onClicFond?.();
+        }}
         className="relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden"
       >
         <div
@@ -769,40 +825,65 @@ function FenetreTemoignages({
     };
   }, [onFermer]);
   return (
+    /* VOLET 62 — PLUS DE PANNEAU, SUR AUCUN ÉCRAN (demandes de
+     * l'éditeur : « je ne veux pas que ce soit un modal qui
+     * s'ouvre [sur mobile et tablette], mais plutôt que ce soit le
+     * deuxième design […] qui s'ouvre simplement à l'écran, sans
+     * modal… Mais sur desktop on garde. Même sur desktop aussi
+     * fais pareil. Donc l'arrière sera juste assombri pour qu'on
+     * puisse voir les cartes de témoignages sur tous les écrans »)
+     * : la FENÊTRE reste une fenêtre (fixed, Échap, clic du fond,
+     * verrou du défilement — « sur desktop on garde ») mais elle
+     * n'est PLUS une boîte — seul l'ARRIÈRE EST ASSOMBI, et les
+     * cartes vivent en plein air dessus, sur mobile, tablette ET
+     * bureau. JAMAIS de barre de défilement : la racine est
+     * overflow-hidden, la scène se réduit d'échelle (volet 61). */
     <div
       role="dialog"
       aria-modal="true"
       aria-label={t("Tous les témoignages de clients")}
       data-fenetre-temoignages="ouverte"
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
+      className="fixed inset-0 z-[100] flex flex-col overflow-hidden"
     >
       {/* Le fond : un clic referme la fenêtre (div décoratif — la
           CROIX est le contrôle étiqueté, Échap le raccourci clavier).
-          VOLET 61 : voile OPAQUE sans AUCUN backdrop-blur — le flou
-          de l'écran entier au-dessus du mur 3D coûtait plusieurs
-          secondes de composition à l'ouverture. */}
+          Voile OPAQUE sans AUCUN backdrop-blur (volet 61 : le flou
+          coûtait plusieurs secondes à l'ouverture) — l'arrière
+          ASSOMBI sur lequel les cartes se détachent (volet 62). */}
       <div
         onClick={onFermer}
         aria-hidden="true"
         className="absolute inset-0 h-full w-full bg-black/90"
       />
-      {/* Le panneau : le carrousel stagger (le deuxième design).
-          VOLET 61 : overflow-hidden, JAMAIS de barre de défilement
-          (ni horizontale ni verticale) — la scène se réduit
-          d'échelle quand le contenu dépasse ; le panneau s'ajuste à
-          son contenu, plafonné à la fenêtre. */}
-      <div className="relative flex max-h-[calc(100svh-2rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#e4e4e4]/15 bg-[#1c1c1c] p-4 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] sm:max-h-[calc(100svh-3rem)] sm:p-6">
-        {/* La CROIX de fermeture — bouton icône, angle supérieur
-            droit (demande de l'éditeur). */}
-        <button
-          type="button"
-          onClick={onFermer}
-          aria-label={t("Fermer la fenêtre des témoignages")}
-          className="absolute right-3 top-3 z-30 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#e4e4e4]/25 bg-black/60 text-white transition-colors hover:border-[#e4e4e4] hover:bg-[#e4e4e4] hover:text-[#1c1c1c] focus-visible:outline-2 focus-visible:outline-offset-2 sm:right-4 sm:top-4 sm:h-12 sm:w-12"
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
-        <CarrouselStagger avis={avis} idInitial={idInitial} />
+      {/* LA CROIX CIRCULAIRE EN PLEIN AIR — LE MÊME BOUTON que le
+          panneau plein écran du hamburger (demande de l'éditeur :
+          « on veut juste un bouton circulaire comme celui du panneau
+          plein écran du hamburger, un bouton de fermeture comme cela
+          qui se rajoute à l'air libre en haut des cartes ») : elle
+          flotte en angle supérieur droit, au-dessus des cartes. */}
+      <button
+        type="button"
+        onClick={onFermer}
+        aria-label={t("Fermer la fenêtre des témoignages")}
+        className="absolute right-4 top-4 z-30 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#e4e4e4]/25 bg-[#232323] text-white transition-colors duration-300 hover:border-[#c9baac] hover:bg-[#e4e4e4] hover:text-[#1c1c1c] focus-visible:outline-2 focus-visible:outline-offset-4 sm:right-6 sm:top-6 sm:h-14 sm:w-14"
+      >
+        <X className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+      </button>
+      {/* La scène : le carrousel stagger (le deuxième design)
+          DIRECTEMENT À L'ÉCRAN — le cadre recadre les cartes
+          latérales aux bords de l'écran (effet stagger) et la scène
+          se réduit d'échelle quand la carte centrale dépliée
+          dépasse (volet 61) ; le rembourrage supérieur dégage la
+          croix flottante, les flèches vivent SOUS la scène. Le clic
+          qui n'atteint NI une carte NI la navigation (le fond de la
+          scène, comme le voile) REFERME la fenêtre. */}
+      <div
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onFermer();
+        }}
+        className="relative z-10 flex min-h-0 w-full flex-1 flex-col p-4 pt-16 sm:p-6 sm:pt-20"
+      >
+        <CarrouselStagger avis={avis} idInitial={idInitial} onClicFond={onFermer} />
       </div>
     </div>
   );

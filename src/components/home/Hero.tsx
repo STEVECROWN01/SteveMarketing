@@ -659,7 +659,21 @@ export function Hero() {
                   hideArrowBelowSm
                   arrow="up-right"
                   ariaLabel={t("Réserver Un Appel — 30 minutes, gratuit et sans engagement")}
-                  className="px-2 text-[length:clamp(10px,3vw,12px)] sm:px-7 sm:text-[15px]"
+                  /* VOLET 62 — L'INTÉRIEUR RESPIRE (demande de
+                     l'éditeur : « les deux CTA du hero sont
+                     compressés vertical et horizontalement… le texte
+                     des CTA n'a pas d'espace interne gauche,
+                     interne droite. Pourtant à la droite des CTA il
+                     y a de l'espace dans le hero sur mobile ») : le
+                     padding horizontal devient FLUIDE (8 → 18 px
+                     selon l'écran), la police monte d'un cran
+                     (11 → 13 px) et la hauteur de pastille avec —
+                     l'espace libre à droite de la rangée est
+                     utilisé ; la rangée tient toujours sur UNE
+                     ligne (les écrans courts et très étroits
+                     gardent leurs règles compactes de
+                     globals.css). */
+                  className="min-h-[46px] px-[clamp(8px,3.4vw,18px)] py-3 text-[length:clamp(11px,3.2vw,13px)] sm:min-h-[52px] sm:px-7 sm:py-4 sm:text-[15px]"
                 >
                   {HERO.ctaPrimary}
                 </CTAButton>
@@ -674,7 +688,7 @@ export function Hero() {
                     <span className="hidden sm:inline-flex">{CTAIcons.works}</span>
                   }
                   hideArrow
-                  className="px-2 text-[length:clamp(10px,3vw,12px)] sm:px-4 sm:py-3 sm:text-sm"
+                  className="min-h-[46px] px-[clamp(8px,3.4vw,18px)] py-3 text-[length:clamp(11px,3.2vw,13px)] sm:min-h-[52px] sm:px-4 sm:py-3 sm:text-sm"
                 >
                   {HERO.ctaTertiary}
                 </CTAButton>

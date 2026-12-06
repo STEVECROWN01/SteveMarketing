@@ -100,7 +100,12 @@ export function WorksSection() {
           }`}
         >
           {PROJECTS.map((project, i) => (
-            <ProjectCard key={project.id} project={project} index={i} />
+            /* VOLET 62 — captures en COULEURS D'ORIGINE sur tous les
+               écrans (demande de l'éditeur : « dans toutes les
+               sections restantes de l'accueil là où il y a des
+               images, les images doivent être en couleur originale,
+               que ce soit sur mobile ou sur desktop »). */
+            <ProjectCard key={project.id} project={project} index={i} couleurOriginale />
           ))}
         </div>
       </div>

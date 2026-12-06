@@ -50,11 +50,21 @@ export function TransformationSection() {
               className="absolute -inset-3 -rotate-[2.5deg] rounded-[2rem] bg-[#e4e4e4] opacity-[0.12]"
             />
             <Reveal direction="right">
+              {/* VOLET 62 — COULEURS D'ORIGINE sur TOUS les écrans
+                  (demande de l'éditeur : « dans toutes les sections
+                  restantes de l'accueil là où il y a des images, les
+                  images doivent être en couleur originale, que ce
+                  soit sur mobile ou sur desktop. Exclusivement leurs
+                  couleurs originales sur tous les appareils ») —
+                  seule l'image du hero et celle de la section qui
+                  suit le hero gardent leur traitement ; plus AUCUN
+                  noir et blanc ici. */}
               <MonoImage
                 src={ASSETS.benefitGrowth}
                 alt={t("Illustration : croissance de l'activité grâce à une présence professionnelle en ligne")}
                 width={1280}
                 height={853}
+                color
                 className="relative rounded-2xl border border-[#e4e4e4]/12 shadow-[0_30px_70px_-30px_rgba(0,0,0,0.7)]"
               />
             </Reveal>
