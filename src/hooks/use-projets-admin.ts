@@ -493,14 +493,60 @@ export type CaptureLiveSite = {
 /* état partagé par identifiant de projet (une sonde par page ouverte). */
 const capturesLivePartagees: Record<string, CaptureLiveSite | null> = {};
 
+/* Le DÉCLENCHEMENT de la recapture synchrone (?capturer=1) : une
+ * seule requête par session et par projet — la capture demande 20 à
+ * 40 s au serveur (Chromium à froid) ; le sondage continue pendant
+ * qu'elle vole, et le résultat y est vu dès qu'il atterrit. Le
+ * travail APRÈS la réponse (after()) a été mesuré en production :
+ * l'hébergeur le coupe ~30 s après la réponse — c'est donc la PAGE
+ * qui maintient la requête ouverte, la fonction garde sa marge. */
+const capturesDeclenchees = new Set<string>();
+function declencherCapture(id: string) {
+  if (capturesDeclenchees.has(id)) return;
+  capturesDeclenchees.add(id);
+  fetch(`/api/projects/${encodeURIComponent(id)}/live?capturer=1`, { cache: "no-store" })
+    .then((r) => r.json().catch(() => null))
+    .then((data) => {
+      /* La capture a répondu : si elle a réussi, l'état est
+       * immédiatement propagé (pas besoin d'attendre le sondage) ;
+       * si elle a échoué, la session ne la relancera pas (le
+       * marqueur reste — la prochaine visite réessaiera). */
+      if (data?.ok && typeof data.instant === "number") {
+        capturesLivePartagees[id] = {
+          instant: data.instant,
+          largeurDesktop: data.desktop?.largeur ?? null,
+          hauteurDesktop: data.desktop?.hauteur ?? null,
+          largeurMobile: data.mobile?.largeur ?? null,
+          hauteurMobile: data.mobile?.hauteur ?? null,
+        };
+        abonnesCaptureLive();
+      }
+    })
+    .catch(() => {
+      /* réseau coupé (onglet fermé…) : la prochaine visite
+       * réessaiera. */
+      capturesDeclenchees.delete(id);
+    });
+}
+
+/* Les abonnés du hook — notifiés quand la capture synchrone
+ * atterrit avant le prochain sondage. */
+const abonnesCapturesLive = new Set<() => void>();
+function abonnesCaptureLive() {
+  for (const abonne of abonnesCapturesLive) abonne();
+}
+
 /** LA CAPTURE AUTOMATIQUE D'UN PROJET, EN TEMPS RÉEL : sonde
- * /api/projects/<id>/live (20 s + retour sur l'onglet) et expose
- * l'instant de prise — la page s'en sert pour ses URLs d'images
- * (?v=<instant>) et leurs dimensions réelles. */
+ * /api/projects/<id>/live (20 s + retour sur l'onglet), DÉCLENCHE la
+ * recapture quand elle manque ou périmée, et expose l'instant de
+ * prise — la page s'en sert pour ses URLs d'images (?v=<instant>) et
+ * leurs dimensions réelles. */
 export function useCaptureLive(id: string): CaptureLiveSite | null {
   const [etat, setEtat] = useState<CaptureLiveSite | null>(capturesLivePartagees[id] ?? null);
 
   useEffect(() => {
+    const abonne = () => setEtat(capturesLivePartagees[id] ?? null);
+    abonnesCapturesLive.add(abonne);
     let annule = false;
     const sonder = async () => {
       try {
@@ -509,6 +555,7 @@ export function useCaptureLive(id: string): CaptureLiveSite | null {
         });
         const data = (await res.json().catch(() => null)) as {
           ok?: boolean;
+          capturable?: boolean;
           instant?: number | null;
           desktop?: { largeur?: number; hauteur?: number } | null;
           mobile?: { largeur?: number; hauteur?: number } | null;
@@ -525,6 +572,10 @@ export function useCaptureLive(id: string): CaptureLiveSite | null {
           : null;
         capturesLivePartagees[id] = nouvelle;
         setEtat(nouvelle);
+        /* Aucune capture (ou périmée) sur un projet recapturable :
+         * LA PAGE DÉCLENCHE la recapture synchrone — une fois par
+         * session. */
+        if (!nouvelle && data.capturable) declencherCapture(id);
       } catch {
         /* silencieux : l'état courant reste affiché */
       }
@@ -539,6 +590,7 @@ export function useCaptureLive(id: string): CaptureLiveSite | null {
     return () => {
       annule = true;
       clearInterval(minuteur);
+      abonnesCapturesLive.delete(abonne);
       document.removeEventListener("visibilitychange", auRetour);
       window.removeEventListener("focus", auRetour);
     };
