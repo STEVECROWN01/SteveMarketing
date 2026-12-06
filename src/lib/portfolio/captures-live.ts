@@ -40,6 +40,26 @@ export const TTL_CAPTURES_LIVE_MS = 60 * 60 * 1000;
 const verrousGlobaux = globalThis as unknown as { __capturesLiveEnCours?: Set<string> };
 const enCours: Set<string> = (verrousGlobaux.__capturesLiveEnCours ??= new Set<string>());
 
+/* OBSERVABILITÉ DE LA RECAPTURE (par instance) : la route /live
+ * expose l'état de la DERNIÈRE tentative de chaque projet (en
+ * cours, instant de départ, erreur éventuelle) — sans cela, un
+ * échec silencieux côté serveur est indétectable depuis le site
+ * (l'instant resterait null sans explication). */
+export type EtatRecapture = {
+  enCours: boolean;
+  /** Instant de départ de la dernière tentative (epoch ms). */
+  derniereTentative: number | null;
+  /** Message de la dernière erreur (null si réussie ou jamais lancée). */
+  derniereErreur: string | null;
+};
+const etatsGlobaux = globalThis as unknown as { __etatsRecapture?: Record<string, EtatRecapture> };
+const etats: Record<string, EtatRecapture> = (etatsGlobaux.__etatsRecapture ??= {});
+
+/** L'état de la dernière tentative de recapture d'un projet. */
+export function lireEtatRecapture(id: string): EtatRecapture {
+  return etats[id] ?? { enCours: false, derniereTentative: null, derniereErreur: null };
+}
+
 /** L'URL réelle du projet `id`, ou null (inconnu / brouillon /
  * réalisation statique supprimée ou dépubliée : jamais rafraîchie). */
 export async function projetCapturable(id: string): Promise<{ url: string } | null> {
@@ -71,12 +91,17 @@ export async function rafraichirCaptureLive(id: string, url: string): Promise<Ca
   if (!isStorageConfigured()) return null;
   if (enCours.has(id)) return null;
   enCours.add(id);
+  const tentative = Date.now();
+  etats[id] = { enCours: true, derniereTentative: tentative, derniereErreur: null };
   try {
     /* La dernière prise est-elle encore fraîche ? (lecture forcée :
      * la décision doit voir la TOUTE dernière écriture.) */
     const captures = await lireCapturesLive(true).catch(() => ({}) as Record<string, CaptureLive>);
     const actuelle = captures[id];
-    if (actuelle && Date.now() - actuelle.instant < TTL_CAPTURES_LIVE_MS) return actuelle;
+    if (actuelle && Date.now() - actuelle.instant < TTL_CAPTURES_LIVE_MS) {
+      etats[id] = { enCours: false, derniereTentative: tentative, derniereErreur: null };
+      return actuelle;
+    }
     /* LA RECAPTURE : Chromium ouvre le site réel et prend les DEUX
      * vues (ordinateur + mobile), comme la capture manuelle. */
     const prises = await capturerMockups(url);
@@ -86,15 +111,15 @@ export async function rafraichirCaptureLive(id: string, url: string): Promise<Ca
       instant: Date.now(),
     };
     await enregistrerCaptureLive(id, nouvelle);
+    etats[id] = { enCours: false, derniereTentative: tentative, derniereErreur: null };
     return nouvelle;
   } catch (e) {
-    /* SILENCIEUX : site injoignable, Chromium indisponible… la
+    /* L'erreur est ENREGISTRÉE (visible par /live) puis avalée : la
      * capture précédente reste affichée — le prochain passage
      * (TTL dépassé) réessaiera. */
-    console.warn(
-      `[captures-live] recapture impossible (${id}) :`,
-      e instanceof Error ? e.message : e,
-    );
+    const message = e instanceof Error ? e.message : String(e);
+    etats[id] = { enCours: false, derniereTentative: tentative, derniereErreur: message.slice(0, 300) };
+    console.warn(`[captures-live] recapture impossible (${id}) :`, message);
     return null;
   } finally {
     enCours.delete(id);

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { after } from "next/server";
 import { isStorageConfigured, lireCapturesLive } from "@/lib/portfolio/stockage";
-import { projetCapturable, rafraichirCaptureLive } from "@/lib/portfolio/captures-live";
+import { projetCapturable, rafraichirCaptureLive, lireEtatRecapture } from "@/lib/portfolio/captures-live";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,6 +56,10 @@ export async function GET(
     });
     return NextResponse.json({
       ok: true,
+      /* L'état de la dernière tentative de recapture (par instance)
+       * — la raison d'un instant qui reste null, quand il y en a
+       * une. */
+      recapture: lireEtatRecapture(id),
       instant: typeof capture?.instant === "number" ? capture.instant : null,
       desktop: capture?.desktop
         ? { largeur: capture.desktop.largeur, hauteur: capture.desktop.hauteur }
