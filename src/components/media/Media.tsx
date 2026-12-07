@@ -78,13 +78,24 @@ export function MonoImage({
   // `color` : pas de classe mono-media — donc ni filtre noir et
   // blanc ni zoom au survol, la couleur d'origine s'affiche
   // directement (mockups projets en couleur).
+  // VOLET 63 — LE ROGNAGE DES COINS REVIENT EN MODE COULEUR : le
+  // porteur portait uniquement « block », donc PAS le
+  // overflow: hidden de .mono-media — l'image (rectangulaire)
+  // peignait PAR-DESSUS les coins arrondis (rounded-2xl) du
+  // porteur, et les border-radius des images de l'accueil
+  // (portrait + espace de travail de « QUI SUIS-JE ? »,
+  // illustration croissance de la section transformation)
+  // disparaissaient visuellement (demande de l'éditeur : « tu as
+  // enlevé les border radius des images… ramène-les à leur
+  // état ») ; « overflow-hidden » rétablit exactement la découpe
+  // qu'assurait .mono-media, SANS le filtre ni le zoom.
   // `forceMono` : mono-media + mono-locked — noir et blanc
   // verrouillé sur TOUS les écrans, aucune couleur au survol
   // (image épinglée de la section problème) ; le
   // zoom léger au survol de .mono-media reste actif.
   return (
     <span
-      className={`${color ? "block" : "mono-media block"} ${
+      className={`${color ? "block overflow-hidden" : "mono-media block"} ${
         forceMono ? "mono-locked" : ""
       } ${className}`}
     >
