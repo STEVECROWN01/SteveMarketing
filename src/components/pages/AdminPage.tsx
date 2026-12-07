@@ -516,16 +516,23 @@ function PanneauDemandes({
         </div>
       ) : (
         <>
-        <div className="scroll-slim mt-8 hidden overflow-x-auto rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] lg:block">
+        {/* VOLET 64 — PLUS JAMAIS DE DÉFILEMENT HORIZONTAL (demande
+            de l'éditeur : « en aucun cas, aucun des tableaux du
+            back-office ne doit être débordé jusqu'à besoin de
+            scroller ») : la carte porte overflow-x-clip et la table
+            s'arrête sur sa largeur réelle ; les colonnes Type et
+            Contact se replient sous xl (elles restent dans le
+            détail dépliable et sur les cartes mobiles). */}
+        <div className="mt-8 hidden overflow-x-clip rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] lg:block">
           {/* le tableau des demandes ne vit que sur grand
               écran (≥ lg) ; en dessous, chaque demande devient une
               carte complète (voir sous le tableau). */}
-          <table className="w-full min-w-[900px] text-left text-sm">
+          <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-[#e4e4e4]/10 text-[11px] tracking-widest text-[#c8c8c8] uppercase">
                 <th className="px-5 py-4">Demande</th>
-                <th className="px-5 py-4">Type</th>
-                <th className="px-5 py-4">Contact</th>
+                <th className="hidden px-5 py-4 xl:table-cell">Type</th>
+                <th className="hidden px-5 py-4 xl:table-cell">Contact</th>
                 <th className="px-5 py-4">Statut</th>
                 <th className="px-5 py-4">Reçue le</th>
                 <th className="px-5 py-4" aria-label="Détails" />
@@ -541,12 +548,12 @@ function PanneauDemandes({
                         {lead.serviceType ?? lead.website ?? lead.message.slice(0, 60) + "…"}
                       </p>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="hidden px-5 py-4 xl:table-cell">
                       <span className="rounded-full bg-[#e4e4e4]/12 px-3 py-1 text-xs font-medium text-[#e4e4e4]">
                         {lead.type === "audit" ? "Audit" : lead.type === "contact" ? "Message" : "Devis"}
                       </span>
                     </td>
-                    <td className="max-w-[220px] px-5 py-4 text-[#c8c8c8]">
+                    <td className="hidden max-w-[220px] px-5 py-4 text-[#c8c8c8] xl:table-cell">
                       <p className="break-all">{lead.email}</p>
                       {lead.phone && <p className="mt-0.5 text-xs">{lead.phone}</p>}
                     </td>

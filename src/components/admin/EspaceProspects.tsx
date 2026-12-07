@@ -1040,25 +1040,37 @@ export function EspaceProspects({
           {/* Le tableau des prospects — chaque lot d'import commence
               par sa ligne d'en-tête ; les cases à cocher n'apparaissent
               QU'EN MODE SÉLECTION ; le nom de l'entreprise ouvre son
-              rapport. */}
-          <Carte className="overflow-hidden">
-            <div className="scroll-slim overflow-x-auto">
-              <table className="w-full min-w-[1000px] border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-[#e4e4e4]/15 bg-[#1c1c1c] text-[10px] font-semibold uppercase tracking-[0.14em] text-[#c8c8c8]">
-                    {modeSelection ? <th className="w-10 px-2 py-3" aria-label="Sélection" /> : null}
-                    <th className="px-3 py-3">Entreprise</th>
-                    <th className="px-2.5 py-3">Dirigeant</th>
-                    <th className="px-2.5 py-3">Email</th>
-                    <th className="px-2.5 py-3">Téléphone</th>
-                    <th className="px-2.5 py-3">Adresse</th>
-                    <th className="px-2.5 py-3">Site web</th>
-                    {/* LA COLONNE UNIQUE « STATUT » (volet 55) — le menu
-                        déroulant coloré qui remplace les deux colonnes à
-                        cocher « Contacté » / « Converti ». */}
-                    <th className="px-2.5 py-3">Statut</th>
-                  </tr>
-                </thead>
+              rapport.
+
+              VOLET 64 — PLUS JAMAIS DE DÉFILEMENT HORIZONTAL (demande
+              de l'éditeur : « en aucun cas, aucun des tableaux du
+              back-office ne doit être débordé jusqu'à besoin de
+              scroller ») : le tableau ne vit QUE sur grand écran
+              (≥ lg) ; en dessous, chaque prospect devient une CARTE
+              complète (voir sous le tableau). La carte porte
+              overflow-x-clip — le tableau s'arrête sur la largeur
+              réelle de la carte, AUCUNE barre de défilement, et le
+              menu de statut se cale dedans (hook usePositionMenu).
+              Entre lg et xl, les colonnes Dirigeant et Adresse se
+              replient (elles reviennent au rapport complet) pour que
+              les colonnes restantes respirent sans jamais déborder. */}
+          <Carte className="hidden overflow-x-clip lg:block">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[#e4e4e4]/15 bg-[#1c1c1c] text-[10px] font-semibold uppercase tracking-[0.14em] text-[#c8c8c8]">
+                  {modeSelection ? <th className="w-10 px-2 py-3" aria-label="Sélection" /> : null}
+                  <th className="px-3 py-3">Entreprise</th>
+                  <th className="hidden px-2.5 py-3 xl:table-cell">Dirigeant</th>
+                  <th className="px-2.5 py-3">Email</th>
+                  <th className="px-2.5 py-3">Téléphone</th>
+                  <th className="hidden px-2.5 py-3 xl:table-cell">Adresse</th>
+                  <th className="px-2.5 py-3">Site web</th>
+                  {/* LA COLONNE UNIQUE « STATUT » (volet 55) — le menu
+                      déroulant coloré qui remplace les deux colonnes à
+                      cocher « Contacté » / « Converti ». */}
+                  <th className="px-2.5 py-3">Statut</th>
+                </tr>
+              </thead>
                 {lotsAffiches.map((lot) => (
                   <tbody key={lot.id}>
                     {/* L'en-tête du lot : plus claire et en gras. */}
@@ -1127,8 +1139,10 @@ export function EspaceProspects({
                               </p>
                             ) : null}
                           </td>
-                          {/* Dirigeant */}
-                          <td className="max-w-[120px] px-2.5 py-3 text-xs">
+                          {/* Dirigeant — replié sous xl (volet 64 : la
+                              table tient sans défilement) ; la donnée
+                              vit aussi dans le rapport complet. */}
+                          <td className="hidden max-w-[120px] px-2.5 py-3 text-xs xl:table-cell">
                             {p.dirigeant ? (
                               <span className="leading-snug text-white">{p.dirigeant}</span>
                             ) : (
@@ -1161,8 +1175,10 @@ export function EspaceProspects({
                               <span className="italic text-[#c8c8c8]/50">Non trouvé</span>
                             )}
                           </td>
-                          {/* Adresse — CLIQUABLE : Google Maps localisé */}
-                          <td className="max-w-[160px] px-2.5 py-3 text-xs leading-snug">
+                          {/* Adresse — CLIQUABLE : Google Maps localisé
+                              (repliée sous xl, volet 64 : la table
+                              tient sans défilement). */}
+                          <td className="hidden max-w-[160px] px-2.5 py-3 text-xs leading-snug xl:table-cell">
                             {maps ? (
                               <a
                                 href={maps}
@@ -1230,11 +1246,153 @@ export function EspaceProspects({
                         </tr>
                       );
                     })}
-                  </tbody>
-                ))}
-              </table>
-            </div>
+                </tbody>
+              ))}
+            </table>
           </Carte>
+
+          {/* ---------- CARTES MOBILE / TABLETTE (< lg) — volet 64 ----------
+              Chaque prospect devient une CARTE complète : étoile, nom
+              (rapport), métier, contacts cliquables, menu de statut —
+              AUCUN défilement horizontal, mêmes fonctionnalités que la
+              table. Les lots gardent leur en-tête « IMPORT DU … ». */}
+          <div className="space-y-6 lg:hidden">
+            {lotsAffiches.map((lot) => (
+              <div key={lot.id}>
+                <p className="mb-2.5 rounded-lg border-l-[3px] border-[#e4e4e4] bg-[#e4e4e4]/7 px-3 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-[#e4e4e4]">
+                  IMPORT DU {dateLotFr(lot.importeLe)}
+                  {lot.intitule ? ` · ${lot.intitule}` : ""} · {lot.prospects.length} prospect
+                  {lot.prospects.length > 1 ? "s" : ""}
+                </p>
+                <div className="space-y-3">
+                  {lot.prospects.map((p) => {
+                    const maps = lienGoogleMaps(p);
+                    return (
+                      <Carte key={p.id} data-prospect-carte={p.id} className="p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start gap-1.5">
+                              {modeSelection ? (
+                                <input
+                                  type="checkbox"
+                                  checked={selection.has(p.id)}
+                                  onChange={() => basculerSelection(p.id)}
+                                  aria-label={`Sélectionner ${p.nom}`}
+                                  className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-[#e4e4e4]"
+                                />
+                              ) : null}
+                              <button
+                                type="button"
+                                onClick={() => void basculerEpingle(p)}
+                                aria-label={p.epingle ? `Retirer l'étoile de ${p.nom}` : `Épingler ${p.nom}`}
+                                title={p.epingle ? "Retirer l'étoile (désépingler)" : "Épingler ce prospect (étoile)"}
+                                className={`mt-0.5 shrink-0 cursor-pointer rounded transition-transform hover:scale-110 ${
+                                  p.epingle ? "text-[#f5b700]" : "text-[#c8c8c8]/35 hover:text-[#c8c8c8]"
+                                }`}
+                              >
+                                <Star
+                                  className="h-4 w-4"
+                                  fill={p.epingle ? "currentColor" : "none"}
+                                  strokeWidth={1.8}
+                                  aria-hidden="true"
+                                />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setRapport(versFiche(p))}
+                                className="cursor-pointer text-left"
+                                title={`Ouvrir le rapport de ${p.nom}`}
+                              >
+                                <p className="text-sm font-medium leading-snug text-white underline decoration-[#e4e4e4]/30 underline-offset-4 transition-colors hover:decoration-[#e4e4e4]">
+                                  {p.nom}
+                                </p>
+                              </button>
+                            </div>
+                            <p className="mt-0.5 text-[11px] text-[#c8c8c8]/70">{p.niche}</p>
+                            {p.note ? (
+                              <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-[#ffe9a3]" title={p.note}>
+                                <PenLine className="h-3 w-3" aria-hidden="true" />
+                                note perso
+                              </p>
+                            ) : null}
+                          </div>
+                          <div className="shrink-0">
+                            <MenuStatutProspect prospect={p} onChoisir={(statut) => void choisirStatut(p, statut)} />
+                          </div>
+                        </div>
+                        {/* Les contacts de la carte — les mêmes liens
+                            cliquables que la table. */}
+                        <div className="mt-3 space-y-1.5 border-t border-[#e4e4e4]/10 pt-3 text-xs">
+                          {p.dirigeant ? <p className="text-white">{p.dirigeant}</p> : null}
+                          {p.telephone ? (
+                            <a
+                              href={`tel:${p.telephone.replace(/\s+/g, "")}`}
+                              className="block text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]"
+                            >
+                              {p.telephone}
+                            </a>
+                          ) : null}
+                          {p.email ? (
+                            <a
+                              href={`mailto:${p.email}`}
+                              className="block break-words text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]"
+                            >
+                              {p.email}
+                            </a>
+                          ) : null}
+                          {maps ? (
+                            <a
+                              href={maps}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Ouvrir dans Google Maps"
+                              className="flex items-start gap-1 text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]"
+                            >
+                              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <span className="break-words">{p.adresse ?? p.localisation}</span>
+                            </a>
+                          ) : null}
+                          {p.siteWeb ? (
+                            <div>
+                              <a
+                                href={p.siteWeb}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 break-all text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]"
+                              >
+                                {p.siteWeb.replace(/^https?:\/\//, "").replace(/\/$/, "").slice(0, 34)}
+                              </a>
+                              {p.qualiteSite ? (
+                                <span
+                                  className="mt-0.5 block text-[10px] font-medium"
+                                  style={{
+                                    color:
+                                      p.qualiteSite.verdict === "a-refaire"
+                                        ? "#ff8080"
+                                        : p.qualiteSite.verdict === "moyen"
+                                          ? "#ffe9a3"
+                                          : "#86efac",
+                                  }}
+                                  title={p.qualiteSite.problemes.join(" · ")}
+                                >
+                                  {p.qualiteSite.score}/100 — {VERDICTS_LIBELLES[p.qualiteSite.verdict].replace(/^Site /, "")}
+                                  {p.qualiteSite.plateforme ? ` · ${p.qualiteSite.plateforme}` : ""}
+                                </span>
+                              ) : p.siteMuet ? (
+                                <span className="mt-0.5 block text-[10px] font-medium text-[#ff8080]">
+                                  Site muet — il ne répond pas
+                                </span>
+                              ) : null}
+                            </div>
+                          ) : null}
+                        </div>
+                      </Carte>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
         </>
       )}
 

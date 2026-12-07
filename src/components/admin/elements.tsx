@@ -49,7 +49,8 @@ export function MenuStatut({
 }) {
   const [ouvert, setOuvert] = useState(false);
   const racine = useRef<HTMLDivElement>(null);
-  const { versLeHaut, hauteurMax } = usePositionMenu(ouvert, racine);
+  const panneau = useRef<HTMLDivElement>(null);
+  const { versLeHaut, hauteurMax, decalageX } = usePositionMenu(ouvert, racine, panneau);
 
   /* le clic dehors (ou Échap) referme le panneau. */
   useEffect(() => {
@@ -90,11 +91,16 @@ export function MenuStatut({
       </button>
       {ouvert ? (
         <div
+          ref={panneau}
           role="listbox"
           data-statut-menu="ouvert"
           aria-label={ariaLabel}
-          style={{ maxHeight: hauteurMax }}
-          className={`absolute left-0 z-40 ${versLeHaut ? "bottom-full mb-1.5" : "top-full mt-1.5"} w-max min-w-full overflow-y-auto rounded-lg border border-[#e4e4e4]/15 bg-[#1c1c1c] py-1 shadow-[0_16px_50px_-12px_rgba(0,0,0,0.85)]`}
+          /* LE CALAGE HORIZONTAL (volet 64) : left est posé par le
+           * hook — le panneau reste TOUJOURS dans la carte du
+           * tableau, même sur la colonne Statut collée au bord
+           * droit. */
+          style={{ maxHeight: hauteurMax, left: decalageX }}
+          className={`absolute z-40 ${versLeHaut ? "bottom-full mb-1.5" : "top-full mt-1.5"} w-max min-w-full overflow-y-auto rounded-lg border border-[#e4e4e4]/15 bg-[#1c1c1c] py-1 shadow-[0_16px_50px_-12px_rgba(0,0,0,0.85)]`}
         >
           {options.map((o) => {
             const estActif = o.cle === valeur;
@@ -282,10 +288,32 @@ export function Pastille({
  * l'espace disponible SOUS son déclencheur ; si cet espace est
  * insuffisant, il s'ouvre VERS LE HAUT et sa hauteur s'ajuste à la
  * place réelle. Le clic À CÔTÉ le referme.
+ *
+ * VOLET 64 — LE CALAGE HORIZONTAL (demande de l'éditeur : « quand
+ * le dropdown s'ouvre, ça déborde à droite dans le tableau, ce qui
+ * fait qu'une partie se cache et on est obligé de scroller à
+ * droite… le tableau s'allonge et s'élargit. Le dropdown ne doit
+ * pas être débordé ») : le menu mesure AUSSI sa largeur et se
+ * DÉCALE pour rester ENTIÈREMENT dans la carte qui porte le
+ * tableau (l'ancêtre .overflow-x-clip) — s'il dépasserait à
+ * droite, il se cale sur le bord droit de la carte ; s'il
+ * dépasserait à gauche, sur le bord gauche ; à défaut de carte, il
+ * reste dans la fenêtre. Le tableau n'est PLUS JAMAIS élargi par
+ * l'ouverture d'un menu.
  * ------------------------------------------------------------------ */
-export function usePositionMenu(ouvert: boolean, racine: React.RefObject<HTMLDivElement | null>) {
+export function usePositionMenu(
+  ouvert: boolean,
+  racine: React.RefObject<HTMLDivElement | null>,
+  /* Le panneau ouvert (absolu, w-max) : transmis pour mesurer sa
+   * largeur réelle et lecaler horizontalement. Les panneaux
+   * w-full (listes déroulantes de formulaires) n'en ont pas
+   * besoin — leur largeur suit leur bouton, ils ne débordent
+   * jamais. */
+  panneau?: React.RefObject<HTMLDivElement | null>,
+) {
   const [versLeHaut, setVersLeHaut] = useState(false);
   const [hauteurMax, setHauteurMax] = useState(300);
+  const [decalageX, setDecalageX] = useState(0);
   React.useLayoutEffect(() => {
     if (!ouvert || !racine.current) return;
     const rect = racine.current.getBoundingClientRect();
@@ -298,8 +326,33 @@ export function usePositionMenu(ouvert: boolean, racine: React.RefObject<HTMLDiv
       setVersLeHaut(false);
       setHauteurMax(Math.max(180, Math.min(320, dessous - 20)));
     }
+    /* LE CALAGE HORIZONTAL (volet 64) : la borne est la CARTE du
+     * tableau (premier ancêtre .overflow-x-clip) — à défaut, la
+     * fenêtre entière. Le panneau garde sa largeur naturelle
+     * (w-max) mais son bord droit ne dépasse JAMAIS la borne. */
+    if (panneau?.current) {
+      const largeur = panneau.current.getBoundingClientRect().width;
+      let borneGauche = 8;
+      let borneDroite = window.innerWidth - 8;
+      let el: HTMLElement | null = racine.current.parentElement;
+      while (el) {
+        if (String(el.className).includes("overflow-x-clip")) {
+          const r = el.getBoundingClientRect();
+          borneGauche = r.left + 4;
+          borneDroite = r.right - 4;
+          break;
+        }
+        el = el.parentElement;
+      }
+      let gauche = rect.left; /* position naturelle (left-0) */
+      if (gauche + largeur > borneDroite) gauche = borneDroite - largeur;
+      if (gauche < borneGauche) gauche = borneGauche;
+      setDecalageX(Math.round(gauche - rect.left));
+    } else {
+      setDecalageX(0);
+    }
   }, [ouvert]);
-  return { versLeHaut, hauteurMax };
+  return { versLeHaut, hauteurMax, decalageX };
 }
 
 /** Menu déroulant générique en BOUTON ICÔNE. */

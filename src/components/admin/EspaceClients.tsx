@@ -635,9 +635,18 @@ export function EspaceClients({
           </p>
         </Carte>
       ) : (
-        <Carte className="overflow-hidden">
-          <div className="scroll-slim overflow-x-auto">
-            <table className="w-full min-w-[1080px] border-collapse text-left">
+        <>
+        {/* VOLET 64 — PLUS JAMAIS DE DÉFILEMENT HORIZONTAL (demande
+            de l'éditeur : « en aucun cas, aucun des tableaux du
+            back-office ne doit être débordé jusqu'à besoin de
+            scroller ») : le tableau ne vit QUE sur grand écran (≥ lg)
+            — en dessous, chaque client devient une CARTE complète
+            (voir sous le tableau) ; la carte porte overflow-x-clip,
+            la table s'arrête sur sa largeur réelle, et les colonnes
+            Adresse et Activité se replient sous xl (la donnée vit
+            aussi dans la fiche complète). */}
+        <Carte className="hidden overflow-x-clip lg:block">
+            <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-[#e4e4e4]/15 bg-[#1c1c1c] text-[10px] font-semibold uppercase tracking-[0.14em] text-[#c8c8c8]">
                   <th className="px-4 py-3">Client</th>
@@ -645,11 +654,11 @@ export function EspaceClients({
                       colonne ville, ça doit être la colonne adresse —
                       l'adresse client sera l'adresse géographique et
                       ce sera cliquable… Google Maps pour localiser le
-                      client »). */}
-                  <th className="px-3 py-3">Adresse</th>
+                      client ») — repliée sous xl (volet 64). */}
+                  <th className="hidden px-3 py-3 xl:table-cell">Adresse</th>
                   <th className="px-3 py-3">Téléphone</th>
                   <th className="px-3 py-3">Email</th>
-                  <th className="px-3 py-3">Activité</th>
+                  <th className="hidden px-3 py-3 xl:table-cell">Activité</th>
                   {/* LA COLONNE « DOC » (volet 58) : le menu déroulant
                       qui ouvre le document lié en aperçu — ou propose
                       de le lier (document commercial, devis,
@@ -686,8 +695,10 @@ export function EspaceClients({
                         </button>
                       </td>
                       {/* L'ADRESSE GÉOGRAPHIQUE — CLIQUABLE : Google
-                          Maps localise le client (volet 58). */}
-                      <td className="max-w-[180px] px-3 py-3 text-xs leading-snug">
+                          Maps localise le client (volet 58) ; repliée
+                          sous xl (volet 64 : la table tient sans
+                          défilement). */}
+                      <td className="hidden max-w-[180px] px-3 py-3 text-xs leading-snug xl:table-cell">
                         {maps ? (
                           <a
                             href={maps}
@@ -721,7 +732,7 @@ export function EspaceClients({
                           <span className="text-[#c8c8c8]/50">—</span>
                         )}
                       </td>
-                      <td className="max-w-[170px] px-3 py-3 text-xs leading-snug text-[#c8c8c8]">{c.activite || "—"}</td>
+                      <td className="hidden max-w-[170px] px-3 py-3 text-xs leading-snug text-[#c8c8c8] xl:table-cell">{c.activite || "—"}</td>
                       {/* LA COLONNE « DOC » — le menu déroulant du
                           document (volet 58) : ouvre le document lié
                           en APERÇU, ou propose de le LIER. */}
@@ -766,8 +777,97 @@ export function EspaceClients({
                 })}
               </tbody>
             </table>
-          </div>
         </Carte>
+
+        {/* ---------- CARTES MOBILE / TABLETTE (< lg) — volet 64 ----------
+            Chaque client devient une CARTE complète : fiche cliquable,
+            contacts, menu Doc, actions et menu de statut — AUCUN
+            défilement horizontal, mêmes fonctionnalités que la table. */}
+        <div className="space-y-3 lg:hidden">
+          {clients.map((c) => {
+            const maps = lienMapsClient(c);
+            return (
+              <Carte key={c.id} data-client-carte={c.id} className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setFiche(c)}
+                    className="cursor-pointer min-w-0 flex-1 text-left"
+                    title={`Ouvrir la fiche de ${c.entreprise ?? c.nom}`}
+                  >
+                    <p className="text-sm font-medium leading-snug text-white underline decoration-[#e4e4e4]/30 underline-offset-4 transition-colors hover:decoration-[#e4e4e4]">
+                      {c.entreprise ?? c.nom}
+                    </p>
+                    {c.entreprise ? <p className="mt-0.5 text-[11px] text-[#c8c8c8]/70">{c.nom}</p> : null}
+                    {c.origine === "prospect" ? (
+                      <span className="mt-1 inline-block text-[10px] font-medium text-[#86efac]">prospect signé</span>
+                    ) : (
+                      <span className="mt-1 inline-block text-[10px] font-medium text-[#c8c8c8]/60">ajouté à la main</span>
+                    )}
+                  </button>
+                  <div className="shrink-0">
+                    <MenuStatut
+                      valeur={c.statut}
+                      options={STATUTS_CLIENT}
+                      onChoisir={(cle) => void changerStatut(c, cle as StatutClient)}
+                      ariaLabel={`Statut du projet de ${c.entreprise ?? c.nom}`}
+                      largeur="min-w-[112px]"
+                    />
+                  </div>
+                </div>
+                {/* Les coordonnées — les mêmes liens cliquables que
+                    la table. */}
+                <div className="mt-3 space-y-1.5 border-t border-[#e4e4e4]/10 pt-3 text-xs">
+                  {maps ? (
+                    <a
+                      href={maps}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Localiser le client dans Google Maps"
+                      className="flex items-start gap-1 text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]"
+                    >
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="break-words">{[c.adresse, c.ville].filter(Boolean).join(", ") || "—"}</span>
+                    </a>
+                  ) : null}
+                  {c.telephone ? (
+                    <a
+                      href={`tel:${c.telephone.replace(/\s+/g, "")}`}
+                      className="block text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]"
+                    >
+                      {c.telephone}
+                    </a>
+                  ) : null}
+                  {c.email ? (
+                    <a
+                      href={`mailto:${c.email}`}
+                      className="block break-words text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]"
+                    >
+                      {c.email}
+                    </a>
+                  ) : null}
+                  {c.activite ? <p className="leading-snug text-[#c8c8c8]">{c.activite}</p> : null}
+                </div>
+                {/* Doc + actions — la même rangée que la table. */}
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#e4e4e4]/10 pt-3">
+                  <MenuDocClient client={c} onChoisir={(type) => ouvrirDoc(c, type)} />
+                  {c.travail ? (
+                    <BoutonIcone titre="Modifier le travail livré" onClick={() => ouvrirTravail(c)}>
+                      <Monitor className="h-4 w-4" aria-hidden="true" />
+                    </BoutonIcone>
+                  ) : null}
+                  <BoutonIcone titre="Ouvrir la fiche client" onClick={() => setFiche(c)}>
+                    <IdCard className="h-4 w-4" aria-hidden="true" />
+                  </BoutonIcone>
+                  <BoutonIcone titre="Supprimer ce client" ton="danger" onClick={() => setSuppression(c)}>
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </BoutonIcone>
+                </div>
+              </Carte>
+            );
+          })}
+        </div>
+        </>
       )}
 
       {/* ---------- MODALE : AJOUTER UN CLIENT À LA MAIN ---------- */}
@@ -1203,7 +1303,10 @@ function MenuDocClient({
 }) {
   const [ouvert, setOuvert] = useState(false);
   const racine = useRef<HTMLDivElement>(null);
-  const { versLeHaut, hauteurMax } = usePositionMenu(ouvert, racine);
+  const panneau = useRef<HTMLDivElement>(null);
+  /* VOLET 64 — le calage horizontal : le panneau w-max reste dans
+   * la carte du tableau (voir usePositionMenu). */
+  const { versLeHaut, hauteurMax, decalageX } = usePositionMenu(ouvert, racine, panneau);
 
   useEffect(() => {
     if (!ouvert) return;
@@ -1246,11 +1349,12 @@ function MenuDocClient({
       </button>
       {ouvert ? (
         <div
+          ref={panneau}
           role="listbox"
           data-doc-menu="ouvert"
           aria-label="Type de document"
-          style={{ maxHeight: hauteurMax }}
-          className={`absolute left-0 z-40 ${versLeHaut ? "bottom-full mb-1.5" : "top-full mt-1.5"} w-max min-w-full overflow-y-auto rounded-lg border border-[#e4e4e4]/15 bg-[#1c1c1c] py-1 shadow-[0_16px_50px_-12px_rgba(0,0,0,0.85)]`}
+          style={{ maxHeight: hauteurMax, left: decalageX }}
+          className={`absolute z-40 ${versLeHaut ? "bottom-full mb-1.5" : "top-full mt-1.5"} w-max min-w-full overflow-y-auto rounded-lg border border-[#e4e4e4]/15 bg-[#1c1c1c] py-1 shadow-[0_16px_50px_-12px_rgba(0,0,0,0.85)]`}
         >
           {TYPES_DOC.map((t) => (
             <button
