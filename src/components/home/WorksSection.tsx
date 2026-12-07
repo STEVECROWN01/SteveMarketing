@@ -37,9 +37,13 @@ export function WorksSection() {
       aria-labelledby="realisations-titre"
       className="section-bright relative scroll-mt-20 py-20 pb-16 sm:py-24 sm:pb-20 lg:py-32 lg:pb-24"
     >
-      {/* ambiance derrière la grille : la matière que
-          le verre « ice » des cartes réfracte (halos très doux). */}
-      <div className="glace-halo" aria-hidden="true" />
+      {/* VOLET 64 — LA LUEUR « GLACE » EST RETIRÉE (demande de
+          l'éditeur : les mockups des cartes projet paraissaient
+          FLOUS à cause de la lueur bleue/blanche — halos beige et
+          gris-bleu — posée derrière la grille) : le fond de la
+          section redevient NET, uni, sans aucune couche ; seule la
+          ZONE BASSE des cartes garde son verre dépoli
+          (.carte-ice-bas). */}
       <div className="container-site">
         {/* Titre + double CTA — comme la colonne gauche de la référence */}
         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">

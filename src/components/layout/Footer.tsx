@@ -39,11 +39,16 @@ const FOOTER_SERVICES: LienService[] = [
 * : le nom de colonne ne doit plus évoquer une
  * entreprise — Stevens Akpovi est un professionnel indépendant
  * freelance, concepteur et vendeur de sites web. « Portfolio »
- * (conservé, comme la référence), « Contact » et « À propos ». */
+ * (conservé, comme la référence), « Contact » et « À propos ».
+ * VOLET 64 — « Mentions légales » rejoint la colonne (demande de
+ * l'éditeur) : le lien du BAS DU PIED devient la « Politique de
+ * confidentialité », les mentions légales restent accessibles
+ * depuis cette colonne. */
 const FOOTER_PROFESSIONAL = [
   { label: "Portfolio", page: "realisations" },
   { label: "Contact", page: "contact" },
   { label: "À propos", page: "aPropos" },
+  { label: "Mentions légales", page: "legal" },
 ] as const;
 
 /** Liens internes du pied de page — clés du routeur applicatif.
@@ -57,6 +62,8 @@ const FOOTER_LINK_PAGES: Record<string, string> = {
   contact: "/contact",
   aPropos: "/a-propos",
   legal: "/mentions-legales",
+  /* VOLET 64 — la page politique de confidentialité (RGPD). */
+  confidentialite: "/politique-de-confidentialite",
 };
 
 /** Classe commune des liens des colonnes : AUCUN changement de
@@ -270,20 +277,23 @@ export function Footer() {
         </div>
 
         {/* ---------- Barre copyright (comme la référence) ----------
-            « © Stevens Akpovi - {année} » à gauche, « Mentions
-            légales » à droite — TOUJOURS sur la même ligne
-            horizontale, quelle que soit la taille d'écran : le premier totalement à
-            gauche, le second totalement à droite ; sur mobile, la
-            taille de police est réduite (13 px) pour que les deux
-            restent alignés sans retour à la ligne. */}
+            « © Stevens Akpovi - {année} » à gauche, et à droite —
+            VOLET 64 (demande de l'éditeur) — le lien « Politique de
+            confidentialité » (les mentions légales ont rejoint la
+            colonne « Professionnel ») ; TOUJOURS sur la même ligne
+            horizontale, quelle que soit la taille d'écran : le
+            premier totalement à gauche, le second totalement à
+            droite ; sur mobile, la taille de police est réduite
+            (13 px) pour que les deux restent alignés sans retour à
+            la ligne. */}
         <div className="flex items-center justify-between gap-3 py-[15px] text-[13px] sm:text-[18px]">
           <p className="whitespace-nowrap text-[#f5f5f5]">{tf("© Stevens Akpovi - {annee}", { annee: new Date().getFullYear() })}</p>
           <a
-            href={FOOTER_LINK_PAGES.legal}
-            onClick={(e) => go(e, "legal")}
+            href={FOOTER_LINK_PAGES.confidentialite}
+            onClick={(e) => go(e, "confidentialite")}
             className="relative inline-block w-fit whitespace-nowrap text-white after:absolute after:bottom-0 after:left-1/2 after:h-px after:w-0 after:bg-white after:transition-all after:duration-300 hover:after:left-0 hover:after:w-full focus-visible:outline-2 focus-visible:outline-offset-4"
           >
-            {t("Mentions légales")}
+            {t("Politique de confidentialité")}
           </a>
         </div>
       </div>

@@ -427,6 +427,84 @@ export async function enregistrerImagesHero(images: ImagesHero): Promise<void> {
 }
 
 /* ------------------------------------------------------------------
+ * VOLET 64 — LES IMAGES DU HERO « PAR DÉFAUT » (demande de
+ * l'éditeur : un bouton « Restaurer l'image par défaut » dans la
+ * modale du visuel du hero — « l'image actuelle sera définie par
+ * défaut, et on pourra la restaurer à tout moment », y compris
+ * après plusieurs enregistrements).
+ *
+ * Le réglage vit dans portfolio-site/hero-images-defaut.json : la
+ * PAIRE d'images (desktop, mobile — data URL ou null = image
+ * d'origine du site) figée comme référence. La PREMIÈRE ouverture
+ * de la modale après ce volet PERSISTE les images alors en place
+ * (les « images actuelles » de l'éditeur) : le bouton les restaure
+ * d'un clic, quels que soient les enregistrements intermédiaires.
+ * ------------------------------------------------------------------ */
+
+/* MÉMOIRE des images par défaut (globalThis, TTL court) — la
+ * modale les relit à chaque ouverture sans marteler GitHub. */
+type MemoireImagesHeroDefaut = { donnees: ImagesHero | null; instant: number };
+const memoireImagesDefautGlobale = globalThis as unknown as {
+  __memoireImagesHeroDefaut?: MemoireImagesHeroDefaut;
+};
+
+/** Lit les images du hero PAR DÉFAUT (null si aucun fichier —
+ * aucune référence figée). `force` : outrepasse la mémoire. */
+export async function lireImagesHeroDefaut(force = false): Promise<ImagesHero | null> {
+  if (!isStorageConfigured()) return null;
+  const memoire = memoireImagesDefautGlobale.__memoireImagesHeroDefaut;
+  if (!force && memoire && Date.now() - memoire.instant <= TTL_MEMOIRE_IMAGES_HERO_MS) {
+    return memoire.donnees;
+  }
+  const { repo, branch } = getConfigStockage();
+  const res = await gh(
+    `/repos/${repo}/contents/${DOSSIER_SITE}/hero-images-defaut.json?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
+  );
+  if (res.status === 404) {
+    memoireImagesDefautGlobale.__memoireImagesHeroDefaut = { donnees: null, instant: Date.now() };
+    return null;
+  }
+  if (!res.ok) throw new Error(`GitHub (lecture images hero par défaut) : ${res.status}`);
+  const data = (await res.json()) as { content?: string; encoding?: string };
+  if (!data.content) return null;
+  try {
+    const json = JSON.parse(
+      Buffer.from(data.content, data.encoding === "base64" ? "base64" : "utf8").toString("utf8"),
+    ) as { desktop?: string | null; mobile?: string | null };
+    const images: ImagesHero = {
+      desktop: typeof json.desktop === "string" && json.desktop ? json.desktop : null,
+      mobile: typeof json.mobile === "string" && json.mobile ? json.mobile : null,
+    };
+    memoireImagesDefautGlobale.__memoireImagesHeroDefaut = { donnees: images, instant: Date.now() };
+    return images;
+  } catch {
+    return null;
+  }
+}
+
+/** Enregistre les images du hero PAR DÉFAUT — la mémoire suit à
+ * l'instant. */
+export async function enregistrerImagesHeroDefaut(images: ImagesHero): Promise<void> {
+  if (!isStorageConfigured()) throw new Error(messageStockageNonConfigure());
+  const { repo, branch } = getConfigStockage();
+  const chemin = `/repos/${repo}/contents/${DOSSIER_SITE}/hero-images-defaut.json`;
+  const existant = await gh(`${chemin}?ref=${encodeURIComponent(branch)}`);
+  const sha = existant.ok ? ((await existant.json()) as { sha?: string }).sha : undefined;
+  const contenu = Buffer.from(JSON.stringify(images, null, 2), "utf8").toString("base64");
+  const res = await gh(chemin, {
+    method: "PUT",
+    body: JSON.stringify({
+      message: `portfolio-site : images du hero par défaut (${images.desktop ? "ordinateur personnalisée" : "ordinateur d'origine"} / ${images.mobile ? "mobile personnalisée" : "mobile d'origine"})`,
+      content: contenu,
+      branch,
+      ...(sha ? { sha } : {}),
+    }),
+  });
+  if (!res.ok) throw new Error(`GitHub (enregistrement images hero par défaut) : ${res.status}`);
+  memoireImagesDefautGlobale.__memoireImagesHeroDefaut = { donnees: images, instant: Date.now() };
+}
+
+/* ------------------------------------------------------------------
  * LES CAPTURES AUTOMATIQUES « EN DIRECT » DES PROJETS (volet 60,
  * demande de l'éditeur : « sur un de mes projets réalisés, j'ai
  * récemment effectué des modifications sur le site. Mais quand je

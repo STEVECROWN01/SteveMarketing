@@ -160,16 +160,25 @@ export function Hero() {
    * section témoignages (volet 59). */
   const router = useRouter();
   /* LES IMAGES DU HERO CONFIGURABLES (volet 59) : le portrait de
-   * l'éditeur existe en deux versions — ORDINATEUR (format
-   * vertical) et MOBILE/TABLETTE (format horizontal) — configurées
-   * depuis le bouton « Synthèse » de l'espace Portfolio du
-   * back-office ; chaque version configurée (data URL) REMPLACE
-   * l'image d'origine, un champ null la garde. Mise à jour
-   * AUTOMATIQUE en temps réel (sondage — comme les mockups
-   * épinglés). */
+   * l'éditeur existe en deux versions, configurées depuis le bouton
+   * « Visuel du hero » de l'espace Portfolio du back-office ; chaque
+   * version configurée (data URL) REMPLACE l'image d'origine, un
+   * champ null la garde. Mise à jour AUTOMATIQUE en temps réel
+   * (sondage — comme les mockups épinglés).
+   *
+   * VOLET 64 — LES DEUX VERSIONS SONT REMISES À LEUR SENS (demande
+   * de l'éditeur : « la version mobile, c'est l'image en format
+   * vertical ; la version desktop, c'est l'image en format
+   * horizontal » — les colonnes étaient inversées) : le portrait
+   * VERTICAL (stevens-akpovi-portrait.webp) est désormais l'image
+   * MOBILE/TABLETTE, la photo HORIZONTALE
+   * (stevens-akpovi-portrait-long.webp) l'image ORDINATEUR. Le
+   * champ `mobile` du réglage alimente toujours le hero mobile, le
+   * champ `desktop` le hero bureau — seuls les DÉFAUTS échangent
+   * leur place (la modale du back-office suit le même sens). */
   const imagesHero = useImagesHero();
-  const srcPortraitBureau = imagesHero?.desktop || ASSETS.portrait;
-  const srcPortraitMobile = imagesHero?.mobile || ASSETS.portraitLong;
+  const srcPortraitBureau = imagesHero?.desktop || ASSETS.portraitLong;
+  const srcPortraitMobile = imagesHero?.mobile || ASSETS.portrait;
   /* les deux mockups épinglés (configurables depuis le back-office,
    * repli AFRIBAYIT — le rendu de PREMIÈRE image est toujours le
    * réglage d'origine : la configuration, quand elle existe, arrive
@@ -317,7 +326,7 @@ export function Hero() {
               le bloc titre est aligné en BAS de sa rangée — l'écart
               titre → description vaut EXACTEMENT le gap fluide de la
               grille, quelle que soit la hauteur de l'écran. */}
-          <div className="order-1 flex flex-1 flex-col justify-center lg:col-start-1 lg:row-start-1 lg:relative lg:z-10 lg:block lg:self-end">
+          <div className="order-1 flex flex-1 flex-col justify-end lg:col-start-1 lg:row-start-1 lg:relative lg:z-10 lg:block lg:self-end">
             {/* RYTHME VERTICAL RESPONSIVE : les
                 espacements du bloc texte (étoiles→titre, titre→description,
                 description→CTA) sont des marges FLUIDES en clamp(), sans
@@ -356,29 +365,33 @@ export function Hero() {
               boldText={HERO.h1Bold}
               delay={0.08}
               aboveFold
-              className="text-hero-title-viewport mt-[clamp(0.375rem,1.2vw,1.05rem)] text-white"
+              className="text-hero-title-viewport mt-[clamp(1.125rem,2.8vw,1.875rem)] text-white"
             />
           </div>
 
           {/* ---------- Bloc visuel : plaque + image + mockups épinglés ---------- */}
-          {/* Bureau : colonne droite sur les deux rangées de la grille,
-              hauteur du portrait plafonnée en svh pour que le hero
-              tienne dans l'écran.
-              précision — CENTRAGE VERTICAL :
-              la marge haute de bureau du (clamp en svh,
-              « respiration au-dessus de l'image ») est SUPPRIMÉE au
-              profit du centrage exact — lg:items-center sur la grille
-              centre l'image dans SA colonne, justify-center sur le
-              conteneur centre l'ensemble sous le header : conserver
-              une marge haute décalerait l'image d'autant sous son
-              axe central. Sur MOBILE/TABLETTE, le rythme autour de
-              l'image passe sur le bloc visuel lui-même — mt-5/mb-5
-              (sm:mt-6/mb-6), strictement symétrique : la colonne
-              flex répartit l'air restant à parts égales au-dessus et
-              en-dessous de l'image, qui reste centrée dans l'espace.
+          {/* Bureau : colonne droite sur les deux rangées de la grille.
+              VOLET 64 — l'image bureau est désormais la PHOTO
+              HORIZONTALE : pleine largeur de colonne, hauteur
+              naturelle (plus de portrait vertical plafonné en svh).
+              Sur MOBILE/TABLETTE, le PORTRAIT VERTICAL est plafonné
+              en HAUTEUR (h-[min(38svh,340px)]) : il garde ses marges
+              gauche/droite sur TOUTES les tailles verticales — le
+              bloc entier (photo + plaque + mockups épinglés) reste
+              DANS l'écran, mockups compris, avec un air visible de
+              chaque côté (demande de l'éditeur, y compris 480×1040).
+              précision — CENTRAGE VERTICAL : lg:items-center sur la
+              grille centre l'image dans SA colonne, justify-center
+              sur le conteneur centre l'ensemble sous le header.
+              Rythme resserré autour de l'image (VOLET 64 : marges
+              hautes/basses du bloc visuel réduites) : mt-4/mb-4
+              (sm:mt-5/mb-5), strictement symétrique — l'air restant
+              se répartit aux extrémités du hero (au-dessus de la
+              note, sous la réassurance), le bloc texte+image forme
+              un ensemble équilibré et centré.
               shrink-0 : l'image ne peut jamais être comprimée. */}
           <div
-            className="hero-visual order-2 relative mx-auto mt-5 mb-5 w-full max-w-md shrink-0 sm:mt-6 sm:mb-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:mb-0 lg:max-w-none"
+            className="hero-visual order-2 relative mx-auto mt-4 mb-4 w-full max-w-md shrink-0 sm:mt-5 sm:mb-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:mb-0 lg:max-w-none"
           >
             {/* Enveloppe « w-fit » : exactement la largeur de l'image —
                 les pourcentages des mockups épinglés (largeur,
@@ -387,32 +400,30 @@ export function Hero() {
               {/* PLAQUE GRISE derrière l'image — animation 0-1 s :
                   elle surgit sur place depuis un petit point, en
                   grossissant subitement (rebond croissant).
-                  BUREAU : FORMAT CARRÉ — l'enveloppe
-                  externe occupe exactement la surface de l'image et
-                  centre son contenu (flex) ; la plaque animée a pour
-                  côté la hauteur de l'image + 24 px (aspect-square),
-                  elle déborde donc à gauche et à droite du portrait
-                  vertical sans jamais être découpée. Le centrage se
-                  fait en flex — AUCUN translate sur l'élément animé,
-                  dont l'animation (transform: scale) resterait
-                  sinon en conflit avec lui. TABLETTE/MOBILE :
-                  débord uniforme de 12 px autour de la photo
-                  horizontale, comme à l'origine. */}
+                  VOLET 64 : la plaque redevient RECTANGULAIRE sur
+                  TOUS les écrans — débord uniforme de 12 px autour
+                  de l'image, qu'elle soit le portrait vertical
+                  (mobile/tablette) ou la photo horizontale
+                  (bureau) : plus de format carré desktop, la plaque
+                  suit simplement la forme de l'image qu'elle porte. */}
               <div
                 aria-hidden="true"
-                className="absolute -inset-3 lg:inset-0 lg:flex lg:items-center lg:justify-center"
+                className="absolute -inset-3"
               >
-                <div className="hero-anim-plate h-full w-full lg:aspect-square lg:h-[calc(100%+1.5rem)] lg:w-auto lg:shrink-0">
+                <div className="hero-anim-plate h-full w-full">
                   <div className="h-full w-full rotate-[2.5deg] rounded-[2rem] bg-[#e4e4e4]/90 opacity-[0.16] sm:rotate-[3deg]" />
                 </div>
               </div>
 
               {/* IMAGE — animation 1-2 s : elle arrive depuis la
                   droite et se pose sur la plaque. Deux figures, une
-                  seule visible : le PORTRAIT VERTICAL de l'éditeur
-                  (stevens-akpovi-portrait.webp) sur bureau, la PHOTO
-                  HORIZONTALE (stevens-akpovi-portrait-long.webp) sur
-                  mobile/tablette .
+                  seule visible — VOLET 64, SENS RESTAURÉ (demande de
+                  l'éditeur : « la version mobile, c'est le format
+                  vertical ; la version desktop, le format
+                  horizontal ») : le PORTRAIT VERTICAL
+                  (stevens-akpovi-portrait.webp) sur MOBILE/TABLETTE,
+                  la PHOTO HORIZONTALE (stevens-akpovi-portrait-long.webp)
+                  sur BUREAU.
                   Les deux sont enveloppées dans .mono-media : noir
                   et blanc par défaut sur TOUS les ÉCRANS,
                   couleur au survol (bureau) ou à
@@ -424,36 +435,44 @@ export function Hero() {
                   masquée en display:none
                   avec loading="lazy" n'est jamais téléchargée. */}
               <div className="hero-anim-img">
-                {/* Portrait vertical — BUREAU EXCLUSIVEMENT. Classe
-                    « hero-portrait » : cible des adaptations CSS aux
-                    téléphones courts (règles sans objet sur ces
-                    écrans, la figure y est masquée). */}
+                {/* Photo horizontale — BUREAU EXCLUSIVEMENT (VOLET
+                    64 : la version desktop est l'image HORIZONTALE).
+                    Classe « hero-portrait » : cible des adaptations
+                    CSS aux écrans courts (règles sans objet sur ces
+                    écrans, la figure y est masquée). Pleine largeur
+                    de colonne, hauteur naturelle (1672×941). */}
                 <figure className="hero-portrait relative hidden overflow-hidden rounded-[1.75rem] border border-[#e4e4e4]/15 bg-[#232323] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.7)] lg:block">
                   <span className="mono-media block">
                     <img
                       src={srcPortraitBureau}
-                      alt={HERO.portraitAlt}
-                      width={1024}
-                      height={1536}
+                      alt={HERO.portraitLongAlt}
+                      width={1672}
+                      height={941}
                       loading="lazy"
                       fetchPriority="high"
                       decoding="async"
-                      className="block h-[min(72svh,640px)] w-auto object-cover object-top"
+                      className="block h-auto w-full object-cover"
                     />
                   </span>
                 </figure>
 
-                {/* Photo horizontale — MOBILE ET TABLETTE : plaque
-                    rectangulaire horizontale. Pleine largeur,
-                    hauteur naturelle (1672×941) : le hero reste
-                    entièrement visible sans défilement. */}
+                {/* Portrait vertical — MOBILE ET TABLETTE (VOLET 64 :
+                    la version mobile est l'image VERTICALE). Hauteur
+                    plafonnée en svh (min(40svh,360px)) pour que le
+                    hero reste entièrement visible SANS défilement ;
+                    la largeur suit le ratio — le portrait garde ainsi
+                    ses marges gauche/droite sur TOUTES les tailles
+                    verticales (demande de l'éditeur, y compris
+                    480×1040), mockups épinglés compris. Les paliers
+                    de compacité (globals.css) resserrent ce plafond
+                    sur les téléphones courts. */}
                 <figure className="relative overflow-hidden rounded-[1.25rem] border border-[#e4e4e4]/15 bg-[#232323] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.7)] lg:hidden">
                   <span className="mono-media block">
                     <img
                       src={srcPortraitMobile}
-                      alt={HERO.portraitLongAlt}
-                      width={1672}
-                      height={941}
+                      alt={HERO.portraitAlt}
+                      width={1024}
+                      height={1536}
                       /* PAS DE SRCSET SUR CETTE IMAGE — décision mesurée
                          du : ajouter des candidats responsives
                          (836w/1170w/1672w + sizes) ici provoquait un
@@ -475,7 +494,7 @@ export function Hero() {
                       loading="lazy"
                       fetchPriority="high"
                       decoding="async"
-                      className="block h-auto w-full object-cover"
+                      className="block h-[min(38svh,340px)] w-auto object-cover"
                     />
                   </span>
                 </figure>
@@ -514,7 +533,7 @@ export function Hero() {
                   PERMANENTES (prop `color`). RÉDUIT sur mobile : 36 %
                   de la largeur de l'image sur mobile, 40 % sur
                   tablette, 52 % sur bureau (portrait vertical). */}
-              <div className="hero-anim-browser absolute -bottom-2 -left-[4%] z-10 w-[36%] sm:-bottom-4 sm:-left-[10%] sm:w-[40%] lg:-bottom-5 lg:-left-[13%] lg:w-[52%]">
+              <div className="hero-anim-browser absolute -bottom-2 -left-[4%] z-10 w-[44%] sm:-bottom-4 sm:-left-[10%] sm:w-[40%] lg:-bottom-5 lg:-left-[13%] lg:w-[52%]">
                 <div className="mockup-sway">
                   {/* ATTRIBUTS 640×400 (ratio 1.6 IDENTIQUE à 1440×900 —
                       correctif du ) : cet img est
@@ -561,7 +580,7 @@ export function Hero() {
                   sur mobile, 20 % sur tablette (l'image horizontale
                   étant courte), 24 % sur bureau (portrait
                   vertical). */}
-              <div className="hero-anim-phone absolute -top-2 -right-[4%] z-10 w-[19%] sm:-top-4 sm:-right-[8%] sm:w-[20%] lg:-top-5 lg:-right-[10%] lg:w-[24%]">
+              <div className="hero-anim-phone absolute -top-2 -right-[4%] z-10 w-[24%] sm:-top-4 sm:-right-[8%] sm:w-[20%] lg:-top-5 lg:-right-[10%] lg:w-[24%]">
                 <div className="mockup-sway mockup-sway--phone">
                   {/* ATTRIBUTS 290×628 (correctif du , même mécanisme que le mockup navigateur ci-dessus) :
                       290×628 conserve le ratio du cadre 390×844 à 0,07 %
@@ -601,7 +620,7 @@ export function Hero() {
               boutons la marge fluide du CTA, sur TOUTES les tailles
               d'écran de bureau ; l'air restant se répartit au-dessus
               du titre et sous la réassurance. */}
-          <div className="order-3 flex flex-1 flex-col justify-center lg:col-start-1 lg:row-start-2 lg:relative lg:z-10 lg:block lg:self-start">
+          <div className="order-3 flex flex-1 flex-col justify-start lg:col-start-1 lg:row-start-2 lg:relative lg:z-10 lg:block lg:self-start">
             {/* aboveFold="rise" — translation sans fondu : ce
                 paragraphe est l'ÉLÉMENT LCP du site, il doit être
                 PEINT dès la première frame (voir Reveal.tsx et
@@ -650,7 +669,7 @@ export function Hero() {
                 Calendly) + découverte des réalisations (noir). */}
             <Reveal direction="up" delay={0.24} aboveFold>
               <div
-                className="hero-cta mt-[clamp(0.625rem,2vw,1.4rem)] flex flex-nowrap items-center gap-2 sm:gap-3"
+                className="hero-cta mt-[clamp(1.25rem,3vw,2.25rem)] flex flex-nowrap items-center gap-2 sm:gap-3"
               >
                 <CTAButton
                   action={{ kind: "calendly" }}
@@ -696,7 +715,7 @@ export function Hero() {
             </Reveal>
 
             <Reveal direction="up" delay={0.3} aboveFold>
-              <ReassuranceBar mention={HERO.reassurance} className="mt-[clamp(0.5rem,1.6vw,1.25rem)]" />
+              <ReassuranceBar mention={HERO.reassurance} className="mt-[clamp(0.75rem,1.8vw,1.5rem)]" />
             </Reveal>
           </div>
         </div>

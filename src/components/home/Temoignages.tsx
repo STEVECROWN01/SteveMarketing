@@ -351,7 +351,7 @@ function CarteDefilement({
          téléphones, ~26 % de l'écran), pleine taille dès 640 px —
          et contenu COMPACT sous sm (padding, photo, polices) pour
          rester lisible à cette échelle. */
-      className={`flex w-[clamp(80px,26vw,208px)] flex-col rounded-2xl bg-black p-3 shadow-[0_24px_70px_-24px_rgba(0,0,0,0.85)] sm:w-52 sm:p-5 md:w-56 ${
+      className={`flex w-[clamp(88px,28vw,208px)] flex-col rounded-2xl bg-black p-3 shadow-[0_24px_70px_-24px_rgba(0,0,0,0.85)] sm:w-52 sm:p-5 md:w-56 ${
         figee
           ? "cursor-pointer border-2 border-transparent transition-colors hover:border-[#e4e4e4]/40 focus-visible:outline-2 focus-visible:outline-offset-2"
           : ""
@@ -399,10 +399,28 @@ function Defilement3D({ avis }: { avis: AvisClient[] }) {
   const [fige, setFige] = React.useState(false);
   const [ouvertId, setOuvertId] = React.useState<string | null>(null);
 
-  /* LE CYCLE DU CLIC : mur qui défile → le clic FIGE ; mur figé →
+  /* VOLET 64 — LES APPAREILS CAPABLES DE SURVOLER (bureau) : le mur
+     y est DÉJÀ figé par le survol (pause au survol) — le premier
+     clic qui ne faisait que FIGER était vécu comme un « retard »
+     (« il faut cliquer plusieurs fois avant que ça s'ouvre »,
+     signalé par l'éditeur). Sur ces appareils, le clic d'une carte
+     ouvre DONC DIRECTEMENT la fenêtre ; le cycle complet ARRÊT →
+     CARTE CLIQUABLE reste réservé aux écrans tactiles. Détection
+     au montage : la classe .hoverable posée par le script inline
+     du <head>, doublée de la media query standard. */
+  const [peutSurvoler, setPeutSurvoler] = React.useState(false);
+  React.useEffect(() => {
+    setPeutSurvoler(
+      document.documentElement.classList.contains("hoverable") ||
+        window.matchMedia("(hover: hover) and (pointer: fine)").matches,
+    );
+  }, []);
+
+  /* LE CYCLE DU CLIC : mur qui défile → le clic FIGE (écran
+   * tactile) ou OUVERT DIRECT (bureau) ; mur figé →
    * le clic d'une carte OUvre la fenêtre sur son témoignage. */
   const clicCarte = (avisClique: AvisClient) => {
-    if (!fige) {
+    if (!fige && !peutSurvoler) {
       setFige(true);
       return;
     }
@@ -445,7 +463,16 @@ function Defilement3D({ avis }: { avis: AvisClient[] }) {
               ariaLabel={t("Témoignages de clients — défilement continu, pause au survol")}
             >
               {avis.map((a) => (
-                <CarteDefilement key={`${a.id}-col${i}`} avis={a} figee={fige} onClic={clicCarte} />
+                <CarteDefilement
+                  key={`${a.id}-col${i}`}
+                  avis={a}
+                  /* Sur les appareils à survol, les cartes sont
+                     IMMÉDIATEMENT présentées cliquables (curseur
+                     main, liseré au survol) — leur clic ouvre
+                     directement la fenêtre (VOLET 64). */
+                  figee={fige || peutSurvoler}
+                  onClic={clicCarte}
+                />
               ))}
             </Marquee>
           ))}
@@ -932,7 +959,9 @@ export function TemoignagesSection() {
     <section
       id="temoignages"
       aria-label="Témoignages de clients"
-      className="section-dark relative scroll-mt-20 py-16 sm:py-24"
+      /* VOLET 64 — MARGES HAUTES ET BASSES RÉDUITES DE MOITIÉ
+         (demande de l'éditeur) : py-16 sm:py-24 → py-8 sm:py-12. */
+      className="section-dark relative scroll-mt-20 py-8 sm:py-12"
     >
       <div className="container-site">
         <div className="flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-x-8">

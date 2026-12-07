@@ -52,6 +52,7 @@ export function MenuStatut({
   const panneau = useRef<HTMLDivElement>(null);
   const { versLeHaut, hauteurMax, decalageX } = usePositionMenu(ouvert, racine, panneau);
 
+
   /* le clic dehors (ou Échap) referme le panneau. */
   useEffect(() => {
     if (!ouvert) return;
@@ -658,7 +659,12 @@ export function ModaleContenu({
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className={`flex max-h-[86vh] w-full ${large} flex-col rounded-2xl border border-[#e4e4e4]/15 bg-[#232323] shadow-[0_24px_80px_rgba(0,0,0,0.6)]`}>
-        <div className="flex items-start justify-between gap-3 border-b border-[#e4e4e4]/10 px-6 py-5">
+        {/* VOLET 64 — ENTÊTE ET PIED DE MODALE RÉDUITS EN HAUTEUR
+            (demande de l'éditeur sur la modale du visuel du hero :
+            py-5 → py-3 sur l'entête, py-4 → py-2.5 sur le pied) :
+            davantage de place au CONTENU, toutes les modales du
+            back-office suivent le même rythme. */}
+        <div className="flex items-start justify-between gap-3 border-b border-[#e4e4e4]/10 px-6 py-3">
           <div className="min-w-0">
             <h3 className="font-display text-lg font-semibold text-white">{titre}</h3>
             {sousTitre ? <p className="mt-0.5 text-sm text-[#c8c8c8]">{sousTitre}</p> : null}
@@ -674,7 +680,7 @@ export function ModaleContenu({
         </div>
         <div className="scroll-slim flex-1 overflow-y-auto px-6 py-5">{children}</div>
         {pied ? (
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#e4e4e4]/10 px-6 py-4">
+          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#e4e4e4]/10 px-6 py-2.5">
             {pied}
           </div>
         ) : null}

@@ -77,18 +77,19 @@ export function HomePage() {
           vertical à hauteur de la liste, espaces symétriques. */}
       <SolutionSection />
       {/* VOLET 60 — la bande de mots-clés défilante remplace le
-          trait de séparation : la MÊME bande noire qui défile entre
-          « Projets Réalisés » et « QUI SUIS-JE ? » (demande de
-          l'éditeur). */}
-      <MarqueeBand />
+          trait de séparation. VOLET 64 — elle passe en VERT CITRON
+          PUR, mots-clés et points NOIRS (demande de l'éditeur), sur
+          TOUS les appareils. */}
+      <MarqueeBand variante="citron" />
       <IncludedSection />
       <WorksSection />
       {/* LES TÉMOIGNAGES des clients publiés (design stagger) — la
           section vit uniquement avec des avis publiés. */}
       <TemoignagesSection />
-      {/* Bande noire défilante (droite → gauche) : mots-clés SEO copywriting en blanc, séparés par de gros points — entre
-          la section témoignages « ILS ONT TRAVAILLÉ AVEC MOI » et « QUI SUIS-JE ? » (emplacement d'origine de la bande). */}
-      <MarqueeBand />
+      {/* VOLET 64 — LA BANDE DÉFILANTE QUI VIVAIT ICI (entre les
+          témoignages et « QUI SUIS-JE ? ») est SUPPRIMÉE à la
+          demande de l'éditeur : la section « QUI SUIS-JE » commence
+          directement, son portrait ouvrant la section sur mobile. */}
       <AboutSection />
       <FaqSection />
       <FinalCtaSection />

@@ -429,6 +429,39 @@ html.hoverable .mockup-zoom:where(:hover, :focus-within) > span > img {
   transform: scale(1.035);
 }
 
+/* ---------- VOLET 64 — Variante .couleur-zoom : couleurs
+   d'origine + ZOOM au survol ----------
+   Demande de l'éditeur : les images passées en COULEURS D'ORIGINE
+   (MonoImage prop `color`, volet 62) avaient perdu l'effet de zoom
+   du survol — la classe .mono-media (qui porte le zoom) était
+   retirée en mode couleur. .couleur-zoom rétablit EXACTEMENT ce
+   zoom (scale 1.035, même courbe) SANS aucun filtre : l'image
+   garde ses couleurs d'origine sur tous les écrans, et le zoom
+   léger revient au survol — y compris depuis une CARTE entière
+   (.media-group), comme les cartes de réalisations. */
+.couleur-zoom {
+  overflow: hidden;
+  -webkit-overflow: hidden;
+}
+.couleur-zoom > img,
+.couleur-zoom > .media-fill {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .couleur-zoom:where(:hover, :focus-within) > img,
+  .couleur-zoom:where(:hover, :focus-within) > .media-fill,
+  .media-group:where(:hover, :focus-within) .couleur-zoom > img,
+  .media-group:where(:hover, :focus-within) .couleur-zoom > .media-fill {
+    transform: scale(1.035);
+  }
+}
+html.hoverable .couleur-zoom:where(:hover, :focus-within) > img,
+html.hoverable .couleur-zoom:where(:hover, :focus-within) > .media-fill,
+html.hoverable .media-group:where(:hover, :focus-within) .couleur-zoom > img,
+html.hoverable .media-group:where(:hover, :focus-within) .couleur-zoom > .media-fill {
+  transform: scale(1.035);
+}
+
 /* ---------- Icône directionnelle sur visuels cliquables ---------- */
 .dir-icon {
   transition:
@@ -509,24 +542,13 @@ html.hoverable .mockup-zoom:where(:hover, :focus-within) > span > img {
   );
   pointer-events: none;
 }
-/* Ambiance derrière les grilles : le VERRE n'est perceptible que
-   s'il y a du DÉTAIL à réfracter (mesuré : un dégradé lissé reste
-   identique une fois flouté) — donc un MOTIF DE GRILLE fin (celui
-   du site, 64 px) + des halos beige/gris-bleu positionnés sur la
-   zone de la grille. À travers la carte, les lignes s'estompent
-   (flou) et les teintes se devinent : l'effet « ice ». */
-.glace-halo {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    radial-gradient(38% 30% at 28% 36%, rgba(201, 186, 172, 0.52) 0%, transparent 70%),
-    radial-gradient(36% 30% at 74% 58%, rgba(122, 134, 152, 0.42) 0%, transparent 70%),
-    radial-gradient(30% 22% at 50% 88%, rgba(201, 186, 172, 0.3) 0%, transparent 72%),
-    linear-gradient(rgba(28, 28, 28, 0.075) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(28, 28, 28, 0.075) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 64px 64px, 64px 64px;
-}
+/* VOLET 64 — LES AMBIANCES .glace-halo SONT RETIRÉES : la lueur
+   beige/gris-bleu (radial-gradients + motif de grille) posée
+   derrière les grilles de cartes projet rendait les captures
+   FLOUES aux yeux de l'éditeur (« une vignette blanche qui rend
+   ça flou ») ; plus AUCUNE couche derrière les grilles — le fond
+   des sections reste NET et uni. La règle .glace-halo est
+   supprimée du code (aucune utilisation restante). */
 /* ---------- VOLET 42 — VERRE « ICE » DE LA ZONE BASSE SEULEMENT ----------
    Demande de l'éditeur, 30/11/2026 : l'effet de verre couvrant la
    CARTE ENTIÈRE rendait le MOCKUP flou (« une vignette blanche qui
@@ -930,17 +952,26 @@ html.hoverable .mockup-zoom:where(:hover, :focus-within) > span > img {
     margin-top: 0.75rem;
     margin-bottom: 0.9rem;
   }
-  /* Portrait seul — pas les images des mockups épinglés. */
-  #hero figure.hero-portrait img {
-    height: 36svh;
-  }
-  /* Photo horizontale resserrée (volet 13) : la description
-     étant passée à la taille des sections (.text-body), la place
-     se libère sur la PHOTO — 78 % de la largeur, centrée, la
-     plaque grise (w-fit) et les mockups épinglés suivent. */
+  /* VOLET 64 — le portrait VERTICAL mobile (figure non-bureau) :
+     plafond de hauteur resserré sur les téléphones courts pour
+     que le hero tienne intégralement à l'écran. La figure bureau
+     (photo horizontale, pleine largeur de colonne) n'a plus de
+     plafond svh — sa hauteur suit son ratio. */
   #hero figure:not(.hero-portrait) img {
-    width: 78%;
-    margin-inline: auto;
+    height: min(27svh, 250px);
+  }
+  /* VOLET 64 — les ESPACES DU BLOC TEXTE suivent : note→titre et
+     description→CTA resserrés pour que l'ensemble tienne à
+     l'écran (les marges fluides de Hero.tsx ont des planchers
+     trop généreux pour ces hauteurs). */
+  #hero h1 {
+    margin-top: 0.625rem;
+  }
+  #hero .hero-cta {
+    margin-top: 0.75rem;
+  }
+  #hero .order-3 > div:last-child {
+    margin-top: 0.5rem;
   }
   /* Interligne resserré (1,75 → 1,5) : la TAILLE de police reste
      strictement celle des sections (contrôlée par la sonde) —
@@ -980,16 +1011,11 @@ html.hoverable .mockup-zoom:where(:hover, :focus-within) > span > img {
     margin-top: 8px;
     margin-bottom: 10px;
   }
-  /* Portrait seul — voir la remarque ci-dessus. */
-  #hero figure.hero-portrait img {
-    height: 31svh;
-  }
-  /* Deuxième palier (volet 13) : photo à 70 %, interligne 1,45,
-     marge image → description minimale — la taille de police
-     reste .text-body, seule la densité se resserre au maximum. */
+  /* VOLET 64 — portrait vertical mobile resserré (voir le
+     premier palier) ; la figure bureau (photo horizontale)
+     n'a plus de plafond. */
   #hero figure:not(.hero-portrait) img {
-    width: 70%;
-    margin-inline: auto;
+    height: min(25svh, 225px);
   }
   #hero .hero-desc {
     line-height: 1.45;
@@ -1047,7 +1073,7 @@ html.hoverable .mockup-zoom:where(:hover, :focus-within) > span > img {
     margin-bottom: 8px;
   }
   #hero figure:not(.hero-portrait) img {
-    width: 60%;
+    height: min(19svh, 200px);
   }
   #hero .hero-desc {
     line-height: 1.35;

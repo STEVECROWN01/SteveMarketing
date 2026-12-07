@@ -1692,7 +1692,11 @@ export function AdminPage() {
                   section: "clients",
                 },
                 {
-                  label: "Portfolio du site",
+                  /* VOLET 64 — bloc du tableau de bord renommé
+                     « Portfolio » (demande de l'éditeur : « renomme
+                     "portfolio du site" en "portfolio" »), comme
+                     l'espace auquel il mène. */
+                  label: "Portfolio",
                   valeur: formatBloc(nb.portfolio),
                   note: "projets présentés sur le site",
                   section: "portfolio",

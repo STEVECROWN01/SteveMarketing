@@ -60,6 +60,10 @@ const CallBookingPage = React.lazy(() =>
 const LegalPage = React.lazy(() =>
   import("@/components/pages/LegalPage").then((m) => ({ default: m.LegalPage })),
 );
+/* VOLET 64 — LA PAGE POLITIQUE DE CONFIDENTIALITÉ (RGPD). */
+const PolitiquePage = React.lazy(() =>
+  import("@/components/pages/PolitiquePage").then((m) => ({ default: m.PolitiquePage })),
+);
 const AvisPage = React.lazy(() =>
   import("@/components/pages/AvisPage").then((m) => ({ default: m.AvisPage })),
 );
@@ -81,6 +85,7 @@ const PREFETCH_PAGES = [
   () => import("@/components/pages/AuditPage"),
   () => import("@/components/pages/CallBookingPage"),
   () => import("@/components/pages/LegalPage"),
+  () => import("@/components/pages/PolitiquePage"),
 ];
 
 function PageSwitch() {
@@ -125,6 +130,9 @@ function PageSwitch() {
         return <CallBookingPage />;
       case "legal":
         return <LegalPage />;
+      /* VOLET 64 — la politique de confidentialité (RGPD). */
+      case "confidentialite":
+        return <PolitiquePage />;
       case "avis":
         return <AvisPage />;
       case "admin":

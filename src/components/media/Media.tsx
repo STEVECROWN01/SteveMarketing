@@ -75,9 +75,13 @@ export function MonoImage({
       : src2x
         ? `${src} 1x, ${src2x} 2x`
         : undefined;
-  // `color` : pas de classe mono-media — donc ni filtre noir et
-  // blanc ni zoom au survol, la couleur d'origine s'affiche
-  // directement (mockups projets en couleur).
+  // `color` : couleurs d'origine sur tous les écrans + le ZOOM
+  // léger au survol rétabli (VOLET 64 — demande de l'éditeur :
+  // l'effet de zoom du survol, perdu au passage aux couleurs
+  // d'origine du volet 62, revient sur toutes les images de
+  // sections) — la classe .couleur-zoom de globals.css porte le
+  // rognage des coins (overflow hidden, comme .mono-media) et le
+  // zoom scale 1.035, SANS aucun filtre.
   // VOLET 63 — LE ROGNAGE DES COINS REVIENT EN MODE COULEUR : le
   // porteur portait uniquement « block », donc PAS le
   // overflow: hidden de .mono-media — l'image (rectangulaire)
@@ -87,15 +91,15 @@ export function MonoImage({
   // illustration croissance de la section transformation)
   // disparaissaient visuellement (demande de l'éditeur : « tu as
   // enlevé les border radius des images… ramène-les à leur
-  // état ») ; « overflow-hidden » rétablit exactement la découpe
-  // qu'assurait .mono-media, SANS le filtre ni le zoom.
+  // état ») ; l'overflow:hidden de .couleur-zoom rétablit
+  // exactement la découpe qu'assurait .mono-media.
   // `forceMono` : mono-media + mono-locked — noir et blanc
   // verrouillé sur TOUS les écrans, aucune couleur au survol
   // (image épinglée de la section problème) ; le
   // zoom léger au survol de .mono-media reste actif.
   return (
     <span
-      className={`${color ? "block overflow-hidden" : "mono-media block"} ${
+      className={`${color ? "couleur-zoom block" : "mono-media block"} ${
         forceMono ? "mono-locked" : ""
       } ${className}`}
     >

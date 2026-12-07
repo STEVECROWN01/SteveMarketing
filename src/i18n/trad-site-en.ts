@@ -290,6 +290,54 @@ export const TRAD_SITE: Record<string, string> = {
   "Mentions légales | Stevens Akpovi": "Legal Notice | Stevens Akpovi",
   "Mentions légales, éditeur du site, données personnelles et cookies.": "Legal notice, site publisher, personal data, and cookies.",
 
+  /* ==================== VOLET 64 — PAGE POLITIQUE DE
+     CONFIDENTIALITÉ (RGPD) ==================== */
+  "Politique de confidentialité": "Privacy Policy",
+  "Politique de confidentialité | Stevens Akpovi": "Privacy Policy | Stevens Akpovi",
+  "Données collectées, finalités, durée de conservation, destinataires et vos droits sur vos données personnelles.": "Data collected, purposes, retention period, recipients, and your rights over your personal data.",
+  "VOS DONNÉES PERSONNELLES": "YOUR PERSONAL DATA",
+  "Ce que ce site collecte, pourquoi, combien de temps — et les droits que vous avez sur vos données.": "What this site collects, why, for how long — and the rights you hold over your data.",
+  "Dernière mise à jour : décembre 2026": "Last updated: December 2026",
+  "Responsable du traitement": "Data controller",
+  "Le responsable du traitement des données personnelles collectées sur ce site est Stevens Akpovi, concepteur de sites web professionnels.": "The controller of the personal data collected on this website is Stevens Akpovi, professional website designer.",
+  "Données collectées": "Data collected",
+  "Ce site collecte uniquement les données strictement nécessaires au traitement de vos demandes, via ses formulaires :": "This site only collects the data strictly necessary to process your requests, through its forms:",
+  "Formulaires de demande (devis, audit gratuit, contact) : nom, adresse email, éventuellement téléphone, site web concerné et contenu de votre message.": "Request forms (quote, free audit, contact): name, email address, possibly phone number, relevant website, and the content of your message.",
+  "Formulaire d'avis client : nom, adresse email (jamais publiée), entreprise et site livré (facultatifs), témoignage, note attribuée et photo de profil (facultative).": "Review form: name, email address (never published), company and delivered website (optional), testimonial, rating, and profile photo (optional).",
+  "Réservation de rendez-vous : les données saisies sur Calendly relèvent de la politique de confidentialité de cette plateforme.": "Appointment booking: data entered on Calendly is governed by that platform's privacy policy.",
+  "Aucune donnée n'est collectée à votre insu : tout part d'un formulaire que vous remplissez vous-même.": "No data is collected without your knowledge: everything starts with a form you fill in yourself.",
+  "Finalités et base légale": "Purposes and legal basis",
+  "Répondre à votre demande : réponse commerciale, suivi de projet et communication pratique — base légale : votre demande (mesures précontractuelles).": "Answering your request: commercial response, project follow-up, and practical communication — legal basis: your request (pre-contractual steps).",
+  "Publier votre témoignage : présentation des avis clients sur le site — base légale : votre consentement, matérialisé par l'envoi volontaire du formulaire d'avis.": "Publishing your testimonial: presenting client reviews on the site — legal basis: your consent, given by voluntarily submitting the review form.",
+  "Gestion du back-office : suivi des prospects, clients et documents commerciaux — base légale : intérêt légitime à gérer son activité.": "Back-office management: tracking prospects, clients, and business documents — legal basis: legitimate interest in running the business.",
+  "Destinataires et sous-traitants": "Recipients and processors",
+  "Vos données ne sont ni vendues, ni louées, ni partagées à des tiers à des fins commerciales. Elles sont traitées par Stevens Akpovi, avec le concours de :": "Your data is never sold, rented, or shared with third parties for commercial purposes. It is processed by Stevens Akpovi, with the help of:",
+  "Hébergement : Vercel (vercel.com) — stockage et diffusion du site.": "Hosting: Vercel (vercel.com) — storage and delivery of the site.",
+  "Stockage des documents et réglages : un dépôt GitHub privé dédié.": "Document and settings storage: a dedicated private GitHub repository.",
+  "Réservation de rendez-vous : Calendly, selon sa propre politique de confidentialité.": "Appointment booking: Calendly, under its own privacy policy.",
+  "Durée de conservation": "Retention period",
+  "Les données des demandes commerciales sont conservées le temps nécessaire au traitement, puis archivées selon la durée légale applicable à l'activité. Les avis publiés restent en ligne tant qu'ils ne sont pas retirés (vous pouvez demander leur retrait à tout moment).": "Commercial request data is kept for as long as needed for processing, then archived according to the legally applicable period for the business. Published reviews stay online until they are withdrawn (you can request their removal at any time).",
+  "Vos droits": "Your rights",
+  "Vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, d'opposition et de retrait de votre consentement à tout moment.": "You have the right to access, rectify, erase, and restrict the processing of your data, to object to it, and to withdraw your consent at any time.",
+  "Pour les exercer, écrivez à {email} en précisant votre demande — elle est traitée rapidement.": "To exercise them, write to {email} stating your request — it is handled promptly.",
+  "Vous pouvez également introduire une réclamation auprès de l'autorité de contrôle compétente.": "You may also lodge a complaint with the competent supervisory authority.",
+  "Sécurité": "Security",
+  "Les échanges avec le site sont chiffrés (HTTPS). L'accès au back-office est protégé par mot de passe, et les documents commerciaux sont conservés dans un dépôt privé inaccessible au public.": "Exchanges with the site are encrypted (HTTPS). Back-office access is password-protected, and business documents are kept in a private repository inaccessible to the public.",
+  "Pour l'éditeur du site, l'hébergement et la propriété intellectuelle, consultez la page": "For the site publisher, hosting, and intellectual property, see the",
+
+  /* ==================== VOLET 64 — PAGE AVIS :
+     étoiles miroir + SECTION RECOMMANDATIONS ==================== */
+  "Attribuez une note : les critères de l'évaluation détaillée.": "Rate the review: use the detailed evaluation criteria.",
+  "RECOMMANDATIONS": "RECOMMENDATIONS",
+  "Recommandez-moi autour de vous.": "Recommend me to the people around you.",
+  "autour": "around",
+  "Un professionnel de votre entourage a besoin d'un site web qui valorise son activité ? Partagez mon travail en un geste : le lien mène à ma page de contact, où il pourra me découvrir et prendre directement contact.": "A professional in your circle needs a website that showcases their business? Share my work in one tap: the link leads to my contact page, where they can discover my work and get in touch directly.",
+  "Partager la page de contact de Stevens Akpovi": "Share Stevens Akpovi's contact page",
+  "Lien copié !": "Link copied!",
+  "Partager mon travail": "Share my work",
+  "Stevens Akpovi — création de sites web professionnels": "Stevens Akpovi — professional website design",
+  "Un professionnel qui crée des sites web qui génèrent des ventes — je le recommande.": "A professional who builds websites that drive sales — I recommend him.",
+
   /* ==================== lib/site.ts — NAV_ITEMS (libellés de menu) ====================
      « Accueil », « Méthode », « À propos » sont couverts par PAGES ci-dessus.
      « Portfolio » et « Contact » sont identiques en anglais (voir notes finales). */

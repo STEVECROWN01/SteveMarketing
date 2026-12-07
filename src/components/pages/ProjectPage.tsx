@@ -229,8 +229,9 @@ export function ProjectPage({ projectId }: { projectId: string }) {
         aria-labelledby="autres-projets-titre"
         className="section-bright relative py-16 sm:py-20 lg:py-24"
       >
-        {/* ambiance derrière la grille (verre « ice »). */}
-        <div className="glace-halo" aria-hidden="true" />
+        {/* VOLET 64 — la lueur « glace » est retirée ici aussi : le
+            fond de la grille des autres projets redevient NET (la
+            lueur bleue/blanche rendait les captures floues). */}
         <div className="container-site">
           <SectionHeading
             eyebrow={t("PROJETS RÉALISÉS")}

@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { CheckCircle2, Loader2, Star, Upload } from "lucide-react";
-import { Reveal } from "@/components/motion/Reveal";
+import { Check, CheckCircle2, Link2, Loader2, Share2, Star, Upload } from "lucide-react";
+import { Reveal, RevealText } from "@/components/motion/Reveal";
 import { PageHero } from "@/components/marketing/Marketing";
+import { BrowserMockup, PhoneMockup } from "@/components/media/Media";
+import { PROJECTS, SITE } from "@/lib/site";
 import { useT } from "@/i18n";
 
 /**
@@ -168,6 +170,167 @@ function EtoilesAffichage({ note, taille = "h-[18px] w-[18px]" }: { note: number
   );
 }
 
+/** VOLET 64 — LA SECTION « RECOMMANDATIONS » (demande de
+ * l'éditeur : avant le footer de la page « Laisser un avis », une
+ * section qui invite à RECOMMANDER le concepteur — design soigné,
+ * animations d'entrée, titre, description, visuel, texte, et un
+ * bouton PARTAGER / COPIER LE LIEN qui mène les visiteurs vers le
+ * site, où ils peuvent prendre contact).
+ *
+ * LE LIEN PARTAGÉ : la page CONTACT du site (SITE.url/contact) — la
+ * personne qui le reçoit découvre le travail de Stevens Akpovi et
+ * peut lui écrire directement.
+ *
+ * LE BOUTON : l'API navigator.share quand elle existe (mobile,
+ * partage natif) ; à défaut le lien est COPIÉ dans le presse-papiers
+ * et le bouton confirme « Lien copié » ; l'URL reste affichée en
+ * petit sous le bouton (copiable à la main sur les navigateurs
+ * anciens).
+ *
+ * LE VISUEL : la même composition de MOCKUPS ÉPINGLÉS que le hero
+ * (navigateur + téléphone, projet AFRIBAYIT — le réglage d'origine)
+ * sur sa plaque inclinée — le produit partagé se voit littéralement. */
+function SectionRecommandations() {
+  const { t, tf } = useT();
+  const [copie, setCopie] = useState(false);
+  const lienContact = `${SITE.url}/contact`;
+  const afribayit = PROJECTS.find((p) => p.id === "afribayit") ?? PROJECTS[0];
+
+  async function partager() {
+    const donnees = {
+      title: t("Stevens Akpovi — création de sites web professionnels"),
+      text: t("Un professionnel qui crée des sites web qui génèrent des ventes — je le recommande."),
+      url: lienContact,
+    };
+    /* Partage natif quand disponible (mobile)… */
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share(donnees);
+        return;
+      } catch {
+        /* partage annulé — on retombe sur la copie */
+      }
+    }
+    /* …sinon COPIE du lien dans le presse-papiers. */
+    try {
+      await navigator.clipboard.writeText(lienContact);
+      setCopie(true);
+      window.setTimeout(() => setCopie(false), 2600);
+    } catch {
+      /* presse-papiers indisponible : l'URL affichée sous le
+       * bouton reste copiable à la main. */
+    }
+  }
+
+  return (
+    <section
+      aria-labelledby="recommandations-titre"
+      className="section-deep relative overflow-hidden py-16 sm:py-20 lg:py-24"
+    >
+      {/* Décor : la grille discrète du site + un halo citron très
+          doux — la section célèbre le bouche-à-oreille. */}
+      <div className="bg-grid-dark absolute inset-0" aria-hidden="true" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-24 top-1/3 h-[420px] w-[420px] rounded-full bg-[#BFFF00] opacity-[0.05] blur-[120px]"
+      />
+      <div className="container-site relative">
+        <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 xl:gap-20">
+          {/* ---------- Le texte ---------- */}
+          <div>
+            <Reveal direction="up">
+              <p className="text-eyebrow">{t("RECOMMANDATIONS")}</p>
+            </Reveal>
+            <RevealText
+              as="h2"
+              text={t("Recommandez-moi autour de vous.")}
+              boldText={t("autour")}
+              delay={0.08}
+              className="text-section-title mt-4 max-w-xl text-white"
+            />
+            <Reveal direction="up" delay={0.15}>
+              <p className="text-body mt-5 max-w-xl text-[#c8c8c8]">
+                {t(
+                  "Un professionnel de votre entourage a besoin d'un site web qui valorise son activité ? Partagez mon travail en un geste : le lien mène à ma page de contact, où il pourra me découvrir et prendre directement contact.",
+                )}
+              </p>
+            </Reveal>
+            <Reveal direction="up" delay={0.2}>
+              <div className="mt-8 flex flex-col items-start gap-3.5">
+                <button
+                  type="button"
+                  onClick={() => void partager()}
+                  aria-label={t("Partager la page de contact de Stevens Akpovi")}
+                  className="btn-fill inline-flex min-h-[52px] cursor-pointer items-center justify-center gap-2.5 rounded-full border border-[#a9d400] bg-[#BFFF00] px-8 py-4 text-sm font-medium text-[#1c1c1c] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-18px_rgba(191,255,0,0.45)] [&::before]:bg-[#a9d400]"
+                >
+                  {copie ? (
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Share2 className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  {copie ? t("Lien copié !") : t("Partager mon travail")}
+                </button>
+                {/* L'URL partagée, visible et copiable — le lien mène à
+                    la page contact du site. */}
+                <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#e4e4e4]/15 bg-[#232323] px-4 py-2 text-xs text-[#c8c8c8]">
+                  <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{lienContact}</span>
+                </span>
+              </div>
+            </Reveal>
+          </div>
+
+          {/* ---------- Le visuel : la composition de mockups du hero
+              (navigateur + téléphone épinglés, AFRIBAYIT — le réglage
+              d'origine), sur sa plaque inclinée. ---------- */}
+          <Reveal direction="left" delay={0.12} className="relative mx-auto w-full max-w-md lg:max-w-none">
+            <div className="relative mx-auto flex w-fit rotate-[2deg] justify-center py-6">
+              {/* La plaque grise inclinée. */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 -rotate-[2.5deg] rounded-[2rem] bg-[#e4e4e4] opacity-[0.12]"
+              />
+              {/* Le mockup NAVIGATEUR — la version ordinateur du
+                  projet, couleurs d'origine. */}
+              <div className="relative w-[78%]">
+                {afribayit ? (
+                  <BrowserMockup
+                    src={afribayit.desktop}
+                    src2x={afribayit.desktop2x}
+                    srcSmall={afribayit.desktopSmall}
+                    srcSmallWidth={640}
+                    alt={tf("Aperçu du site {name}", { name: afribayit.name })}
+                    url={afribayit.url}
+                    width={1440}
+                    height={900}
+                    color
+                    sizes="(max-width: 640px) 70vw, (max-width: 1023px) 340px, 420px"
+                  />
+                ) : null}
+              </div>
+              {/* Le mockup TÉLÉPHONE épinglé par-dessus, en bas à
+                  droite — la version mobile du même projet. */}
+              <div className="absolute -bottom-3 -right-2 z-10 w-[26%] sm:-right-4 sm:w-[24%]">
+                {afribayit ? (
+                  <PhoneMockup
+                    src={afribayit.mobile}
+                    src2x={afribayit.mobile2x}
+                    alt={tf("Aperçu mobile du site {name}", { name: afribayit.name })}
+                    width={390}
+                    height={844}
+                    color
+                    sizes="(max-width: 640px) 90px, 110px"
+                  />
+                ) : null}
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function AvisPage() {
   const { t } = useT();
   const [nom, setNom] = useState("");
@@ -187,11 +350,10 @@ export function AvisPage() {
 
   /* LA NOTE TOTALE — TOUT EN SYNCHRONISATION (demande de l'éditeur) :
    * la moyenne des critères ÉVALUÉS (seuls ceux réellement notés
-   * comptent, à une décimale) ; tant qu'aucun critère n'est évalué,
-   * la note choisie directement en haut du formulaire. C'est CETTE
-   * note — et elle seule — qui s'affiche en haut, au pied de
-   * l'évaluation détaillée, et qui part vers le serveur : la même
-   * partout, mise à jour en direct. */
+   * comptent, à une décimale). C'est CETTE note — et elle seule —
+   * qui s'affiche en haut du formulaire (miroir non cliquable,
+   * VOLET 64), au pied de l'évaluation détaillée, et qui part vers
+   * le serveur : la même partout, mise à jour en direct. */
   const noteCriteres = [
     criteres.communication,
     criteres.professionnalisme,
@@ -233,12 +395,13 @@ export function AvisPage() {
       setMessageErreur(t("Indiquez une adresse e-mail valide — elle ne sera jamais publiée."));
       return;
     }
-    /* UNE NOTE EST OBLIGATOIRE — les étoiles du haut ou les critères
-     * de l'évaluation détaillée (tout est synchronisé sur la même
-     * valeur). */
+    /* UNE NOTE EST OBLIGATOIRE — elle se donne dans les critères de
+     * l'évaluation détaillée (VOLET 64 : les étoiles du haut du
+     * formulaire sont le miroir de cette moyenne, plus un bouton
+     * cliquable). */
     if (noteFinale < 1) {
       setMessageErreur(
-        t("Attribuez une note : les étoiles en haut du formulaire ou les critères de l'évaluation."),
+        t("Attribuez une note : les critères de l'évaluation détaillée."),
       );
       return;
     }
@@ -325,18 +488,20 @@ export function AvisPage() {
                 className="rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] p-6 sm:p-8"
               >
                 {/* LA NOTE TOTALE — EN PREMIÈRE POSITION : cinq
-                    étoiles, le nombre d'étoiles affiché directement à
-                    côté. Tant qu'aucun critère n'est évalué, les
-                    étoiles se CLIQUENT ; dès qu'un critère est noté,
-                    elles deviennent le MIROIR EN DIRECT de la moyenne
-                    (demande de l'éditeur : « il faut que tout soit
-                    absolument en synchronisation »). */}
+                    étoiles, la note affichée directement à côté.
+                    VOLET 64 — LES ÉTOILES NE SONT PLUS CLIQUABLES
+                    (demande de l'éditeur) : elles sont le MIROIR EN
+                    DIRECT de l'évaluation détaillée « Votre
+                    évaluation » — la moyenne des critères notés se
+                    reflète ici automatiquement, note et remplissage
+                    à l'unisson ; la note se donne UNIQUEMENT dans
+                    les critères de droite. */}
                 <div>
                   <div className="flex items-center justify-between gap-3">
                     <EntreeEtoiles
                       valeur={noteFinale}
-                      surChoix={setNote}
-                      interactive={!criteresActifs}
+                      surChoix={() => {}}
+                      interactive={false}
                       libelle={t("Votre note sur 5")}
                     />
                     <span className="font-display text-lg font-semibold text-white">
@@ -344,11 +509,9 @@ export function AvisPage() {
                       <span className="text-[#c8c8c8]">/5</span>
                     </span>
                   </div>
-                  {criteresActifs ? (
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-[#c8c8c8]/70">
-                      {t("Cette note suit en direct la moyenne de votre évaluation détaillée.")}
-                    </p>
-                  ) : null}
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-[#c8c8c8]/70">
+                    {t("Cette note suit en direct la moyenne de votre évaluation détaillée.")}
+                  </p>
                 </div>
 
                 <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -582,6 +745,11 @@ export function AvisPage() {
           )}
         </div>
       </section>
+
+      {/* VOLET 64 — LA SECTION « RECOMMANDATIONS » : avant le footer
+          (demande de l'éditeur) — partage du travail, bouton
+          partager/copier le lien vers la page contact. */}
+      <SectionRecommandations />
     </>
   );
 }

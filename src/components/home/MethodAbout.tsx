@@ -14,10 +14,37 @@ import { ASSETS } from "@/lib/site";
  * supprimée de l'accueil à la demande de l'éditeur —
  * le processus est désormais présenté par « COMMENT ÇA FONCTIONNE ? »
  * (voir TransformationSolution.tsx).
+ *
+ * VOLET 64 — L'ORDRE MOBILE REMIS À LA DEMANDE DE L'ÉDITEUR :
+ * - le PORTRAIT (image principale) revient AU-DESSUS du nom de la
+ *   section « QUI SUIS-JE » sur mobile et les écrans sans deux
+ *   colonnes (il était passé sous le texte au volet 59) ;
+ * - l'IMAGE ÉPINGLÉE (espace de travail) vit DANS LA BIOGRAPHIE :
+ *   entre l'avant-dernier et le dernier paragraphe — plus de
+ *   collage oblique en bas du portrait sur mobile (le chevauchement
+ *   RESTE sur bureau, où les deux images partagent la colonne
+ *   gauche) ;
+ * - les deux images gardent leurs COULEURS D'ORIGINE (volet 62) et
+ *   retrouvent l'EFFET DE ZOOM au survol (classe .couleur-zoom,
+ *   volet 64).
+ * La disposition bureau (deux colonnes : portrait + épinglée à
+ * gauche, texte à droite) ne change pas.
  */
 export function AboutSection() {
   const { ABOUT } = useContenu();
   const { t } = useT();
+
+  /* La biographie, découpée en PARAGRAPHES (\n\n) APRÈS traduction —
+   * la version anglaise conserve exactement la même structure de
+   * paragraphes : l'image épinglée s'intercale au même endroit dans
+   * les deux langues. Tout ce qui précède le dernier paragraphe
+   * reste au-dessus de l'image, le DERNIER paragraphe la suit. */
+  const paragraphes = ABOUT.textHome
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const texteAvantImage = paragraphes.slice(0, -1).join("\n\n");
+  const dernierParagraphe = paragraphes[paragraphes.length - 1] ?? "";
 
   return (
     /* Padding supérieur réduit d'un cran l'espace clair entre la bande noire défilante
@@ -31,20 +58,90 @@ export function AboutSection() {
     >
       <div className="container-site">
         <div className="grid gap-14 lg:grid-cols-[0.92fr_1.08fr] lg:gap-16 xl:gap-24">
-          {/* VOLET 59 — LE TEXTE D'ABORD dans le flux (demande de
-              l'éditeur : sur mobile et les écrans sans deux colonnes,
-              l'image doit venir EN DESSOUS du nom de la section
-              « QUI SUIS-JE », jamais avant) ; `lg:order-2` la
-              maintient à DROITE sur bureau, le portrait restant à
-              gauche (`lg:order-1` ci-dessous) — la disposition
-              desktop ne change pas. */}
+          {/* PORTRAIT (image principale) — PREMIER dans le flux :
+              AU-DESSUS du nom de la section sur mobile et les
+              écrans sans deux colonnes (VOLET 64 — retour à
+              l'ordre d'origine demandé par l'éditeur) ;
+              `lg:order-1` le maintient à GAUCHE sur bureau.
+              L'IMAGE ÉPINGLÉE reste dans CETTE colonne sur bureau
+              (chevauchement oblique en bas à gauche) — sur mobile
+              elle vit dans la biographie (voir ci-dessous). */}
+          <div className="relative mx-auto w-full max-w-md lg:order-1 lg:max-w-none lg:self-start">
+            <div
+              aria-hidden="true"
+              className="absolute -inset-2 rotate-[2deg] rounded-[2rem] bg-[#e4e4e4] opacity-[0.25] sm:-inset-3"
+            />
+            <Reveal direction="right">
+              {/* VOLET 62 — COULEURS D'ORIGINE sur TOUS les écrans
+                  (section « QUI SUIS-JE ? ») ; VOLET 64 — le ZOOM
+                  léger au survol est rétabli (.couleur-zoom posé par
+                  MonoImage en mode couleur). */}
+              <MonoImage
+                src={ASSETS.portrait}
+                alt={t("Portrait professionnel de Stevens Akpovi, concepteur de sites web")}
+                width={1024}
+                height={1536}
+                color
+                className="relative rounded-2xl border border-[#e4e4e4] shadow-[0_30px_60px_-30px_rgba(28,28,28,0.4)]"
+              />
+            </Reveal>
+
+            {/* IMAGE ÉPINGLÉE — BUREAU EXCLUSIVEMENT : posée
+                PAR-DESSUS le portrait, en bas, de façon oblique
+                (espace entre les deux images quasi supprimé, 72 %
+                de la largeur — demande de l'éditeur). Sur mobile,
+                elle est rendue DANS LA BIOGRAPHIE (entre
+                l'avant-dernier et le dernier paragraphe) — voir la
+                colonne de texte. */}
+            <Reveal direction="up" delay={0.2} className="absolute -bottom-12 -left-3 hidden w-[72%] sm:-left-6 lg:-left-8 lg:block">
+              {/* VOLET 62 — COULEURS D'ORIGINE ; VOLET 64 — zoom au
+                  survol rétabli. */}
+              <MonoImage
+                src={ASSETS.workspace}
+                alt={t("Espace de travail de Stevens Akpovi — conception web en situation réelle")}
+                width={1536}
+                height={1024}
+                color
+                className="rotate-[3deg] rounded-2xl border border-[#e4e4e4] bg-white shadow-[0_25px_50px_-20px_rgba(28,28,28,0.5)]"
+              />
+            </Reveal>
+          </div>
+
+          {/* Colonne TEXTE — `lg:order-2` la maintient à DROITE sur
+              bureau ; sur mobile : titre, biographie (avec l'image
+              épinglée INTERCALÉE avant le dernier paragraphe), CTA. */}
           <div className="lg:order-2 lg:pt-2">
             <SectionHeading eyebrow={ABOUT.eyebrow} title={ABOUT.title} tone="light" />
             <Reveal direction="up" delay={0.15}>
               {/* Biographie de la section « QUI SUIS-JE ? » de l'accueil —
-                  sans le dernier paragraphe (« Je travaille à distance… »),
-                  retiré à la demande de l'éditeur. */}
-              <RichText text={ABOUT.textHome} className="text-body mt-6 max-w-xl on-paper-muted" />
+                  TOUS LES PARAGRAPHES SAUF LE DERNIER : l'image
+                  épinglée s'intercale juste avant le dernier
+                  paragraphe (VOLET 64, demande de l'éditeur). */}
+              <RichText text={texteAvantImage} className="text-body mt-6 max-w-xl on-paper-muted" />
+            </Reveal>
+
+            {/* L'IMAGE ÉPINGLÉE DANS LA BIOGRAPHIE — MOBILE ET
+                ÉCRANS SANS DEUX COLONNES : entre l'avant-dernier et
+                le dernier paragraphe, dans le fil du texte, avec sa
+                pose oblique et son ombre (le même habillage que le
+                chevauchement bureau). Masquée sur bureau (lg:hidden)
+                où elle chevauche le portrait dans la colonne
+                gauche. */}
+            <Reveal direction="up" delay={0.18} className="my-10 lg:hidden">
+              <MonoImage
+                src={ASSETS.workspace}
+                alt={t("Espace de travail de Stevens Akpovi — conception web en situation réelle")}
+                width={1536}
+                height={1024}
+                color
+                className="mx-auto w-[80%] max-w-sm rotate-[3deg] rounded-2xl border border-[#e4e4e4] bg-white shadow-[0_25px_50px_-20px_rgba(28,28,28,0.5)]"
+              />
+            </Reveal>
+
+            <Reveal direction="up" delay={0.2}>
+              {/* Le DERNIER paragraphe de la biographie — il suit
+                  l'image épinglée (VOLET 64). */}
+              <RichText text={dernierParagraphe} className="text-body max-w-xl on-paper-muted" />
             </Reveal>
 
             {/* Les trois blocs « Approche », « Inclus dans chaque projet » et
@@ -52,7 +149,7 @@ export function AboutSection() {
                 l'éditeur — les faits qu'ils résumaient restent
                 présentés dans les sections dédiées de l'offre. */}
 
-            <Reveal direction="up" delay={0.2}>
+            <Reveal direction="up" delay={0.24}>
               <div className="mt-9">
                 <CTAButton
                   action={{ kind: "calendly" }}
@@ -64,48 +161,6 @@ export function AboutSection() {
                   {ABOUT.cta}
                 </CTAButton>
               </div>
-            </Reveal>
-          </div>
-
-          {/* Portrait (image principale) + image épinglée par-dessus,
-              en bas, de façon oblique — demande de l'éditeur : espace
-              entre les deux images quasi supprimé, seconde image
-              ENCORE plus grande (72 % de la largeur, ) ;
-               : l'image épinglée est désormais
-              stevens-akpovi-workspace.webp (fournie par l'éditeur).
-              VOLET 59 : `lg:order-1` garde le portrait À GAUCHE sur
-              bureau — sur mobile il suit le texte (après le nom de
-              la section). */}
-          <div className="relative mx-auto w-full max-w-md lg:order-1 lg:max-w-none lg:self-start">
-            <div
-              aria-hidden="true"
-              className="absolute -inset-2 rotate-[2deg] rounded-[2rem] bg-[#e4e4e4] opacity-[0.25] sm:-inset-3"
-            />
-            <Reveal direction="right">
-              {/* VOLET 62 — COULEURS D'ORIGINE sur TOUS les écrans
-                  (section « QUI SUIS-JE ? ») : plus AUCUN noir et
-                  blanc au repos — voir la demande citée dans
-                  TransformationSolution.tsx. */}
-              <MonoImage
-                src={ASSETS.portrait}
-                alt={t("Portrait professionnel de Stevens Akpovi, concepteur de sites web")}
-                width={1024}
-                height={1536}
-                color
-                className="relative rounded-2xl border border-[#e4e4e4] shadow-[0_30px_60px_-30px_rgba(28,28,28,0.4)]"
-              />
-            </Reveal>
-            <Reveal direction="up" delay={0.2} className="absolute -bottom-12 -left-3 w-[72%] sm:-left-6 lg:-left-8">
-              {/* VOLET 62 — COULEURS D'ORIGINE sur TOUS les écrans
-                  (image épinglée de la section « QUI SUIS-JE ? »). */}
-              <MonoImage
-                src={ASSETS.workspace}
-                alt={t("Espace de travail de Stevens Akpovi — conception web en situation réelle")}
-                width={1536}
-                height={1024}
-                color
-                className="rotate-[3deg] rounded-2xl border border-[#e4e4e4] bg-white shadow-[0_25px_50px_-20px_rgba(28,28,28,0.5)]"
-              />
             </Reveal>
           </div>
         </div>

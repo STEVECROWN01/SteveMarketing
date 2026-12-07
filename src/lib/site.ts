@@ -166,6 +166,17 @@ export const PAGES = {
     title: "Mentions légales | Stevens Akpovi",
     description: "Mentions légales, éditeur du site, données personnelles et cookies.",
   },
+  /* VOLET 64 — LA PAGE « POLITIQUE DE CONFIDENTIALITÉ » (demande de
+   * l'éditeur, après étude : distincte des mentions légales — elle
+   * explique le traitement des données personnelles, nécessaire dès
+   * lors que le site collecte des données via ses formulaires). */
+  confidentialite: {
+    hash: "#/politique-de-confidentialite",
+    label: "Politique de confidentialité",
+    title: "Politique de confidentialité | Stevens Akpovi",
+    description:
+      "Données collectées, finalités, durée de conservation, destinataires et vos droits sur vos données personnelles.",
+  },
   avis: {
     hash: "#/laisser-un-avis",
     label: "Laisser un avis",

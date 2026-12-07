@@ -27,6 +27,7 @@ export type AppPage =
   | "audit"
   | "appel"
   | "legal"
+  | "confidentialite"
   | "avis"
   | "admin";
 
@@ -47,6 +48,7 @@ export const PAGE_KEYS: Record<AppPage, keyof typeof PAGES | "admin"> = {
   audit: "audit",
   appel: "appel",
   legal: "legal",
+  confidentialite: "confidentialite",
   avis: "avis",
   admin: "admin",
 };
@@ -69,6 +71,7 @@ export const PAGE_TO_PATH: Record<AppPage, string> = {
   audit: "audit-gratuit",
   appel: "reserver-un-appel",
   legal: "mentions-legales",
+  confidentialite: "politique-de-confidentialite",
   avis: "laisser-un-avis",
   admin: "admin",
 };
@@ -93,6 +96,7 @@ export const PATH_TO_PAGE: Record<string, AppPage> = {
   "audit-gratuit": "audit",
   "reserver-un-appel": "appel",
   "mentions-legales": "legal",
+  "politique-de-confidentialite": "confidentialite",
   "laisser-un-avis": "avis",
   admin: "admin",
 };
@@ -112,6 +116,7 @@ export const CHEMINS_PUBLICS: string[] = [
   "/audit-gratuit",
   "/reserver-un-appel",
   "/mentions-legales",
+  "/politique-de-confidentialite",
   "/laisser-un-avis",
 ];
 

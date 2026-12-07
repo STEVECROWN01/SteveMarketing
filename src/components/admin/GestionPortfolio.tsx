@@ -11,6 +11,7 @@ import {
   Loader2,
   Pencil,
   Pin,
+  RotateCcw,
   Save,
   Star,
   Plus,
@@ -796,57 +797,164 @@ export function GestionPortfolio({
   const [suppressionSite, setSuppressionSite] = useState<ProjetStatique | null>(null);
   const [depublication, setDepublication] = useState<ProjetAdmin | null>(null);
 
-  /* ------------------ VOLET 59 — LA SYNTHÈSE : LES IMAGES DU HERO
-   * (demande de l'éditeur : « entre le bouton ajouter un projet et le
-   * bouton actualiser, je veux qu'il y ait un bouton synthèse […]
-   * c'est dans ce modal qu'on pourra configurer mon image qui est
-   * dans le hero du site, l'image version mobile et l'image version
-   * desktop »). Les images ACTUELLES (personnalisées ou d'origine)
-   * s'affichent à leur place à l'ouverture ; chacune s'ouvre en
-   * APERÇU plein écran (comme les documents commerciaux), le survol
-   * propose « Changer l'image » (ou « Ajouter une image » si vide) ;
-   * l'enregistrement met à jour le hero du site AUTOMATIQUEMENT
-   * (sondage temps réel, comme les mockups épinglés). */
+  /* ------------------ VOLET 59 — LE VISUEL DU HERO : LES IMAGES
+   * DU HERO (demande de l'éditeur : « entre le bouton ajouter un
+   * projet et le bouton actualiser, je veux qu'il y ait un bouton
+   * synthèse […] c'est dans ce modal qu'on pourra configurer mon
+   * image qui est dans le hero du site, l'image version mobile et
+   * l'image version desktop »). Les images ACTUELLES
+   * (personnalisées ou d'origine) s'affichent à leur place à
+   * l'ouverture ; chacune s'ouvre en APERÇU plein écran (comme les
+   * documents commerciaux), le survol propose « Changer l'image »
+   * (ou « Ajouter une image » si vide) ; l'enregistrement met à
+   * jour le hero du site AUTOMATIQUEMENT (sondage temps réel, comme
+   * les mockups épinglés).
+   * VOLET 64 — LE SENS DES DEUX VERSIONS EST CORRIGÉ (demande de
+   * l'éditeur : « la version mobile, c'est l'image en format
+   * vertical ; la version desktop, c'est l'image en format
+   * horizontal — les colonnes étaient inversées ») : l'emplacement
+   * « Version mobile » affiche le PORTRAIT VERTICAL dans un cadre
+   * vertical, l'emplacement « Version ordinateur » la PHOTO
+   * HORIZONTALE dans un cadre horizontal — le même sens que le hero
+   * du site. VOLET 64 AUSSI : l'image de chaque emplacement est
+   * ENTIÈREMENT VISIBLE (object-contain — plus de rognage, aucune
+   * barre de défilement) et un bouton « Restaurer l'image par
+   * défaut » vit entre « Annuler » et « Enregistrer » (les images
+   * actuelles sont PERSISTÉES comme référence à la première
+   * ouverture ; le bouton les restaure d'un clic, après n'importe
+   * combien d'enregistrements). */
   const [syntheseOuverte, setSyntheseOuverte] = useState(false);
   const [syntheseChargement, setSyntheseChargement] = useState(true);
+  /* VOLET 64 — SENS CORRIGÉ : MOBILE = portrait VERTICAL,
+   * ORDINATEUR = photo HORIZONTALE (les mêmes défauts que le hero). */
   const [syntheseDesktop, setSyntheseDesktop] = useState<SlotImageHero>({
-    url: ASSETS.portrait,
-    personnalisee: false,
-  });
-  const [syntheseMobile, setSyntheseMobile] = useState<SlotImageHero>({
     url: ASSETS.portraitLong,
     personnalisee: false,
   });
+  const [syntheseMobile, setSyntheseMobile] = useState<SlotImageHero>({
+    url: ASSETS.portrait,
+    personnalisee: false,
+  });
   const [syntheseEnregistrement, setSyntheseEnregistrement] = useState(false);
+  /* VOLET 64 — LA RESTAURATION DES IMAGES PAR DÉFAUT : état du
+   * bouton (restauration en cours) et présence d'une référence
+   * persistée. */
+  const [syntheseRestauration, setSyntheseRestauration] = useState(false);
+  const [defautExistant, setDefautExistant] = useState(false);
   /* l'APERÇU PLEIN ÉCRAN d'une image du hero (data URL ou chemin
    * d'origine) — comme l'aperçu des documents commerciaux. */
   const [apercuImageHero, setApercuImageHero] = useState<{ titre: string; url: string } | null>(null);
 
-  /** OUVRE LA SYNTHÈSE — les images ACTUELLES du hero se chargent à
-   * leur place : la version personnalisée enregistrée, sinon l'image
-   * d'origine du site (demande de l'éditeur : « lorsque je vais ouvrir
-   * le modal, je dois voir ces images à leur place dans ce modal »). */
+  /** OUVRE LA MODALE DU VISUEL DU HERO — les images ACTUELLES se
+   * chargent à leur place (la version personnalisée enregistrée,
+   * sinon l'image d'origine du site) ; VOLET 64 : la PREMIÈRE
+   * ouverture PERSISTE ces images actuelles comme référence « par
+   * défaut » (demande de l'éditeur : « l'image actuelle sera
+   * définie par défaut ») — le bouton « Restaurer l'image par
+   * défaut » les ramènera d'un clic, quels que soient les
+   * enregistrements suivants. */
   async function ouvrirSynthese() {
     setSyntheseOuverte(true);
     setSyntheseChargement(true);
     try {
-      const res = await fetch("/api/hero-images", { cache: "no-store" });
+      const res = await fetch("/api/admin/hero-images", { cache: "no-store" });
+      if (res.status === 401) {
+        sessionExpiree();
+        return;
+      }
       const data = (await res.json().catch(() => null)) as {
         images?: { desktop?: string | null; mobile?: string | null } | null;
+        defaut?: { desktop?: string | null; mobile?: string | null } | null;
       } | null;
       const images = data?.images ?? null;
       setSyntheseDesktop({
-        url: images?.desktop || ASSETS.portrait,
+        url: images?.desktop || ASSETS.portraitLong,
         personnalisee: Boolean(images?.desktop),
       });
       setSyntheseMobile({
-        url: images?.mobile || ASSETS.portraitLong,
+        url: images?.mobile || ASSETS.portrait,
         personnalisee: Boolean(images?.mobile),
       });
+      /* VOLET 64 — aucune référence par défaut persistée : les
+       * images ACTUELLES deviennent la référence (une seule fois —
+       * les ouvertures suivantes la conservent telle quelle). */
+      if (data && !data.defaut) {
+        setDefautExistant(false);
+        void fetch("/api/admin/hero-images", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "definir-defaut",
+            desktop: images?.desktop ?? null,
+            mobile: images?.mobile ?? null,
+          }),
+        })
+          .then(() => setDefautExistant(true))
+          .catch(() => {
+            /* silencieux : la restauration retombera sur les
+             * images actuelles côté serveur. */
+          });
+      } else {
+        setDefautExistant(Boolean(data?.defaut));
+      }
     } catch {
       /* silencieux : les images d'origine prennent la place. */
     } finally {
       setSyntheseChargement(false);
+    }
+  }
+
+  /** VOLET 64 — RESTAURE LES IMAGES PAR DÉFAUT : un clic écrit la
+   * référence persistée dans le réglage du hero (le site suit en
+   * temps réel) et met à jour les emplacements de la modale. */
+  async function restaurerDefautSynthese() {
+    if (syntheseRestauration || syntheseEnregistrement) return;
+    setSyntheseRestauration(true);
+    try {
+      const res = await fetch("/api/admin/hero-images", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "restaurer-defaut" }),
+      });
+      if (res.status === 401) {
+        sessionExpiree();
+        return;
+      }
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        images?: { desktop?: string | null; mobile?: string | null } | null;
+        error?: string;
+      } | null;
+      if (!res.ok || !data?.ok) {
+        toast({
+          title: "Restauration impossible",
+          description: data?.error ?? "Réessayez dans un instant.",
+          variant: "destructive",
+        });
+        return;
+      }
+      const images = data.images ?? null;
+      setSyntheseDesktop({
+        url: images?.desktop || ASSETS.portraitLong,
+        personnalisee: Boolean(images?.desktop),
+      });
+      setSyntheseMobile({
+        url: images?.mobile || ASSETS.portrait,
+        personnalisee: Boolean(images?.mobile),
+      });
+      setDefautExistant(true);
+      toast({
+        title: "Images par défaut restaurées",
+        description: "Le hero du site suit automatiquement — sans rechargement.",
+      });
+    } catch {
+      toast({
+        title: "Restauration indisponible",
+        description: "Le serveur n'a pas répondu.",
+        variant: "destructive",
+      });
+    } finally {
+      setSyntheseRestauration(false);
     }
   }
 
@@ -1468,11 +1576,13 @@ export function GestionPortfolio({
             <Plus className="h-4 w-4" aria-hidden="true" />
             Ajouter un projet
           </BoutonAction>
-          {/* LE BOUTON SYNTHÈSE (volet 59) — configure les images du
-              hero du site (version ordinateur + version mobile). */}
+          {/* LE BOUTON DU VISUEL DU HERO (volet 59) — configure les
+              images du hero du site (version ordinateur + version
+              mobile). VOLET 64 : l'info-bulle ne dit plus « Synthèse »
+              (demande de l'éditeur) — simplement « Visuel du hero ». */}
           <BoutonIcone
             grand
-            titre="Synthèse — le visuel du hero"
+            titre="Visuel du hero"
             onClick={() => void ouvrirSynthese()}
             disabled={!stockageConfigure}
           >
@@ -1995,30 +2105,54 @@ export function GestionPortfolio({
         onConfirmer={() => void confirmerDepublicationSite()}
       />
 
-      {/* ---------- VOLET 59 : LE MODAL SYNTHÈSE — LES IMAGES DU HERO
-          (demande de l'éditeur : « ce bouton lorsqu'on clique ça
-          ouvre un modal. C'est dans ce modal qu'on pourra configurer
-          les images et qu'on pourra configurer mon image qui est dans
-          le hero du site — l'image version mobile et l'image version
-          desktop, c'est-à-dire format vertical et format horizontal.
-          Les images actuelles… je dois voir ces images à leur place
-          dans ce modal. Et quand on clique sur l'image, on pourra
-          voir l'image en aperçu à l'écran comme l'aperçu des
-          documents commerciaux. Et après on peut changer : quand on
-          survole l'image, ça va afficher changer l'image — quand il
-          n'y a pas d'image, ça va afficher ajouter une image »). */}
+      {/* ---------- VOLET 59 : LA MODALE DU VISUEL DU HERO — LES
+          IMAGES DU HERO (demande de l'éditeur : « ce bouton lorsqu'on
+          clique ça ouvre un modal. C'est dans ce modal qu'on pourra
+          configurer les images et qu'on pourra configurer mon image
+          qui est dans le hero du site — l'image version mobile et
+          l'image version desktop, c'est-à-dire format vertical et
+          format horizontal. Les images actuelles… je dois voir ces
+          images à leur place dans ce modal. Et quand on clique sur
+          l'image, on pourra voir l'image en aperçu à l'écran comme
+          l'aperçu des documents commerciaux. Et après on peut
+          changer : quand on survole l'image, ça va afficher changer
+          l'image — quand il n'y a pas d'image, ça va afficher
+          ajouter une image »).
+          VOLET 64 — LE SENS DES VERSIONS EST CORRIGÉ (demande de
+          l'éditeur) : « Version mobile » = le portrait VERTICAL
+          dans un cadre vertical ; « Version ordinateur » = la photo
+          HORIZONTALE dans un cadre horizontal. Les images sont
+          ENTIÈREMENT visibles (object-contain). ENTÊTE et PIED de
+          modale RÉDUITS en hauteur ; le bouton « Restaurer l'image
+          par défaut » vit entre « Annuler » et « Enregistrer » ; le
+          texte explicatif sous les visuels est SUPPRIMÉ. */}
       <ModaleContenu
         ouvert={syntheseOuverte}
-        titre="Synthèse — le visuel du hero"
-        sousTitre="Votre image dans le hero du site : la version ordinateur et la version mobile"
+        titre="Le visuel du hero"
+        sousTitre="Votre image dans le hero du site : la version mobile et la version ordinateur"
         onClose={() => setSyntheseOuverte(false)}
         large="max-w-3xl"
         pied={
           <>
-            <BoutonAction variant="secondaire" onClick={() => setSyntheseOuverte(false)} disabled={syntheseEnregistrement}>
+            <BoutonAction variant="secondaire" onClick={() => setSyntheseOuverte(false)} disabled={syntheseEnregistrement || syntheseRestauration}>
               Annuler
             </BoutonAction>
-            <BoutonAction variant="principal" onClick={() => void enregistrerSynthese()} disabled={syntheseEnregistrement || syntheseChargement}>
+            {/* VOLET 64 — LE BOUTON « RESTAURER L'IMAGE PAR DÉFAUT »
+                (entre Annuler et Enregistrer, demande de l'éditeur)
+                : un clic réécrit la référence par défaut persistée
+                dans le réglage du hero — le site suit en temps réel,
+                et la restauration reste possible après N'IMPORTE
+                COMBIEN d'enregistrements. */}
+            <BoutonAction
+              variant="secondaire"
+              onClick={() => void restaurerDefautSynthese()}
+              disabled={syntheseEnregistrement || syntheseRestauration || syntheseChargement}
+              titre={defautExistant ? "Revient aux images enregistrées comme référence par défaut" : "Les images actuelles deviennent la référence par défaut"}
+            >
+              {syntheseRestauration ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RotateCcw className="h-4 w-4" aria-hidden="true" />}
+              Restaurer l&apos;image par défaut
+            </BoutonAction>
+            <BoutonAction variant="principal" onClick={() => void enregistrerSynthese()} disabled={syntheseEnregistrement || syntheseChargement || syntheseRestauration}>
               {syntheseEnregistrement ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
               Enregistrer
             </BoutonAction>
@@ -2032,35 +2166,34 @@ export function GestionPortfolio({
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2">
-            {/* LA VERSION MOBILE — format horizontal (téléphone et
-                tablette). */}
+            {/* LA VERSION MOBILE — VOLET 64 : le PORTRAIT VERTICAL
+                (téléphone et tablette), dans un cadre VERTICAL. */}
             <SlotImageHero
               cle="mobile"
               libelle="Version mobile"
-              precision="Téléphone et tablette — format horizontal"
+              precision="Téléphone et tablette — format vertical"
               slot={syntheseMobile}
               onChanger={(f) => void changerImageHero("mobile", f)}
               onApercu={() =>
                 setApercuImageHero({ titre: "Version mobile", url: syntheseMobile.url ?? "" })
               }
             />
-            {/* LA VERSION ORDINATEUR — format vertical (grands
-                écrans). */}
+            {/* LA VERSION ORDINATEUR — VOLET 64 : la PHOTO
+                HORIZONTALE (grands écrans), dans un cadre
+                HORIZONTAL. */}
             <SlotImageHero
               cle="desktop"
               libelle="Version ordinateur"
-              precision="Grands écrans — format vertical"
+              precision="Grands écrans — format horizontal"
               slot={syntheseDesktop}
               onChanger={(f) => void changerImageHero("desktop", f)}
               onApercu={() =>
                 setApercuImageHero({ titre: "Version ordinateur", url: syntheseDesktop.url ?? "" })
               }
             />
-            <p className="text-xs leading-relaxed text-[#c8c8c8]/70 sm:col-span-2">
-              Enregistrez et le hero du site se met à jour automatiquement, sans rechargement —
-              comme les mockups épinglés. Un emplacement laissé à son image d&apos;origine
-              conserve celle-ci.
-            </p>
+            {/* VOLET 64 — le texte explicatif qui vivait ici est
+                SUPPRIMÉ (demande de l'éditeur) : la modale ne garde
+                que les deux emplacements et ses boutons. */}
           </div>
         )}
       </ModaleContenu>
@@ -2079,11 +2212,16 @@ export function GestionPortfolio({
   );
 }
 
-/** UN EMPLACEMENT D'IMAGE DU HERO DANS LE MODAL SYNTHÈSE (volet 59)
- * : l'image ACTUELLE à sa place — cliquer l'image l'ouvre en APERÇU
- * PLEIN ÉCRAN (comme les documents commerciaux) ; le survol révèle
- * « Changer l'image » (ou « Ajouter une image » si l'emplacement est
- * vide) qui ouvre le téléversement. */
+/** UN EMPLACEMENT D'IMAGE DU HERO DANS LA MODALE DU VISUEL DU HERO
+ * (volet 59) : l'image ACTUELLE à sa place — cliquer l'image l'ouvre
+ * en APERÇU PLEIN ÉCRAN (comme les documents commerciaux) ; le
+ * survol révèle « Changer l'image » (ou « Ajouter une image » si
+ * l'emplacement est vide) qui ouvre le téléversement.
+ * VOLET 64 — LE CADRE SUIT LE SENS CORRIGÉ : « mobile » = cadre
+ * VERTICAL (aspect 3/4 — le portrait vertical du hero mobile),
+ * « desktop » = cadre HORIZONTAL (aspect 16/10 — la photo
+ * horizontale du hero bureau) ; l'image est ENTIÈREMENT VISIBLE
+ * (object-contain : jamais rognée, jamais de défilement). */
 function SlotImageHero({
   cle,
   libelle,
@@ -2123,15 +2261,20 @@ function SlotImageHero({
           }
         }}
         className={`group relative mt-2.5 cursor-zoom-in overflow-hidden rounded-xl border border-[#e4e4e4]/15 bg-[#141414] transition-colors hover:border-[#e4e4e4]/35 ${
-          cle === "desktop" ? "aspect-[3/4]" : "aspect-[16/10]"
+          cle === "mobile" ? "aspect-[3/4]" : "aspect-[16/10]"
         }`}
       >
         {slot.url ? (
           <>
+            {/* VOLET 64 — L'IMAGE ENTIÈREMENT VISIBLE (object-contain,
+                demande de l'éditeur : plus AUCUN rognage — l'image
+                téléversée se voit EN ENTIER dans son cadre, sans
+                barre de défilement ; le fond du cadre reste sombre
+                autour des ratios différents). */}
             <img
               src={slot.url}
               alt={`${libelle} du hero`}
-              className="absolute inset-0 h-full w-full object-cover"
+              className="absolute inset-0 h-full w-full object-contain"
             />
             {/* LE SURVOL : la barre « Changer l'image » EN BAS de
                 l'emplacement (volet 59) — elle ne couvre pas
