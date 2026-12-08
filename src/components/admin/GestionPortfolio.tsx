@@ -815,18 +815,31 @@ export function GestionPortfolio({
    * horizontal — les colonnes étaient inversées ») : l'emplacement
    * « Version mobile » affiche le PORTRAIT VERTICAL dans un cadre
    * vertical, l'emplacement « Version ordinateur » la PHOTO
-   * HORIZONTALE dans un cadre horizontal — le même sens que le hero
-   * du site. VOLET 64 AUSSI : l'image de chaque emplacement est
-   * ENTIÈREMENT VISIBLE (object-contain — plus de rognage, aucune
-   * barre de défilement) et un bouton « Restaurer l'image par
-   * défaut » vit entre « Annuler » et « Enregistrer » (les images
-   * actuelles sont PERSISTÉES comme référence à la première
-   * ouverture ; le bouton les restaure d'un clic, après n'importe
-   * combien d'enregistrements). */
+   * HORIZONTALE dans un cadre horizontal. VOLET 64 AUSSI : l'image
+   * de chaque emplacement est ENTIÈREMENT VISIBLE (object-contain —
+   * plus de rognage, aucune barre de défilement) et un bouton
+   * « Restaurer l'image par défaut » vit entre « Annuler » et
+   * « Enregistrer » (les images actuelles sont PERSISTÉES comme
+   * référence à la première ouverture ; le bouton les restaure
+   * d'un clic, après n'importe combien d'enregistrements).
+   * VOLET 66 — LE NOMMAGE DE L'ÉDITEUR EST UN NOMMAGE de FORMATS,
+   * pas d'écrans (demande : « pourquoi sur mobile tu as mis la
+   * version verticale desktop de l'image dans le héro au lieu de
+   * la version horizontale desktop ? pour que chaque format de
+   * l'image du héro soit comme c'était ») : la « version mobile »
+   * (l'image VERTICALE) vit dans la COLONNE portrait du hero —
+   * les grands écrans — et la « version ordinateur » (l'image
+   * HORIZONTALE) dans la BANDE du hero — téléphones et tablettes —
+   * comme depuis l'origine. Les libellés des emplacements suivent
+   * les DÉFINITIONS de l'éditeur (« l'image en format vertical » /
+   * « l'image en format horizontal »), sans prétendre aux écrans. */
   const [syntheseOuverte, setSyntheseOuverte] = useState(false);
   const [syntheseChargement, setSyntheseChargement] = useState(true);
-  /* VOLET 64 — SENS CORRIGÉ : MOBILE = portrait VERTICAL,
-   * ORDINATEUR = photo HORIZONTALE (les mêmes défauts que le hero). */
+  /* VOLET 66 — le NOMMAGE de l'éditeur : « Version mobile » = le
+   * portrait VERTICAL, « Version ordinateur » = la photo HORIZONTALE
+   * (défauts d'origine) ; le hero place chaque format à sa place
+   * historique — colonne bureau pour la verticale, bande mobile
+   * pour l'horizontale (voir Hero.tsx). */
   const [syntheseDesktop, setSyntheseDesktop] = useState<SlotImageHero>({
     url: ASSETS.portraitLong,
     personnalisee: false,
@@ -2166,25 +2179,28 @@ export function GestionPortfolio({
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2">
-            {/* LA VERSION MOBILE — VOLET 64 : le PORTRAIT VERTICAL
-                (téléphone et tablette), dans un cadre VERTICAL. */}
+            {/* LA VERSION MOBILE — VOLET 66 : le PORTRAIT VERTICAL
+                (« l'image en format vertical », dans les mots de
+                l'éditeur), dans un cadre VERTICAL — il vit dans la
+                colonne portrait du hero (grands écrans). */}
             <SlotImageHero
               cle="mobile"
               libelle="Version mobile"
-              precision="Téléphone et tablette — format vertical"
+              precision="L'image en format vertical"
               slot={syntheseMobile}
               onChanger={(f) => void changerImageHero("mobile", f)}
               onApercu={() =>
                 setApercuImageHero({ titre: "Version mobile", url: syntheseMobile.url ?? "" })
               }
             />
-            {/* LA VERSION ORDINATEUR — VOLET 64 : la PHOTO
-                HORIZONTALE (grands écrans), dans un cadre
-                HORIZONTAL. */}
+            {/* LA VERSION ORDINATEUR — VOLET 66 : la PHOTO
+                HORIZONTALE (« l'image en format horizontal »), dans
+                un cadre HORIZONTAL — elle vit dans la bande du hero
+                (téléphones et tablettes), comme depuis l'origine. */}
             <SlotImageHero
               cle="desktop"
               libelle="Version ordinateur"
-              precision="Grands écrans — format horizontal"
+              precision="L'image en format horizontal"
               slot={syntheseDesktop}
               onChanger={(f) => void changerImageHero("desktop", f)}
               onApercu={() =>

@@ -166,19 +166,29 @@ export function Hero() {
    * champ null la garde. Mise à jour AUTOMATIQUE en temps réel
    * (sondage — comme les mockups épinglés).
    *
-   * VOLET 64 — LES DEUX VERSIONS SONT REMISES À LEUR SENS (demande
-   * de l'éditeur : « la version mobile, c'est l'image en format
-   * vertical ; la version desktop, c'est l'image en format
-   * horizontal » — les colonnes étaient inversées) : le portrait
-   * VERTICAL (stevens-akpovi-portrait.webp) est désormais l'image
-   * MOBILE/TABLETTE, la photo HORIZONTALE
-   * (stevens-akpovi-portrait-long.webp) l'image ORDINATEUR. Le
-   * champ `mobile` du réglage alimente toujours le hero mobile, le
-   * champ `desktop` le hero bureau — seuls les DÉFAUTS échangent
-   * leur place (la modale du back-office suit le même sens). */
+   * VOLET 66 — CHAQUE FORMAT REVIENT À SA PLACE, COMME À L'ORIGINE
+   * (demande de l'éditeur : « Mais pourquoi sur mobile, tu as mis
+   * la version verticale desktop de l'image dans le héro au lieu de
+   * la version horizontale desktop ? Corrigé vite pour que chaque
+   * format de l'image du héro soit comme c'était ») : le volet 64
+   * avait échangé les DEUX images du hero — le portrait VERTICAL
+   * sur les téléphones et la photo HORIZONTALE sur le bureau. C'est
+   * l'inverse de toujours : la BANDE du hero mobile montre depuis
+   * l'origine la PHOTO HORIZONTALE (stevens-akpovi-portrait-long.webp
+   * — « la version horizontale desktop » dans les mots de l'éditeur)
+   * et la COLONNE du hero bureau le PORTRAIT VERTICAL
+   * (stevens-akpovi-portrait.webp).
+   * La modale du back-office garde le NOMMAGE de l'éditeur (volet
+   * 59 : « la version mobile, c'est l'image en format vertical ; la
+   * version desktop, c'est l'image en format horizontal ») : son
+   * emplacement « Version mobile » porte l'image VERTICALE, son
+   * emplacement « Version ordinateur » l'image HORIZONTALE — et
+   * chaque version alimente l'emplacement du hero qui montre SON
+   * format : la version mobile (verticale) la colonne bureau, la
+   * version ordinateur (horizontale) la bande mobile. */
   const imagesHero = useImagesHero();
-  const srcPortraitBureau = imagesHero?.desktop || ASSETS.portraitLong;
-  const srcPortraitMobile = imagesHero?.mobile || ASSETS.portrait;
+  const srcPortraitBureau = imagesHero?.mobile || ASSETS.portrait;
+  const srcPortraitMobile = imagesHero?.desktop || ASSETS.portraitLong;
   /* les deux mockups épinglés (configurables depuis le back-office,
    * repli AFRIBAYIT — le rendu de PREMIÈRE image est toujours le
    * réglage d'origine : la configuration, quand elle existe, arrive
@@ -371,15 +381,16 @@ export function Hero() {
 
           {/* ---------- Bloc visuel : plaque + image + mockups épinglés ---------- */}
           {/* Bureau : colonne droite sur les deux rangées de la grille.
-              VOLET 64 — l'image bureau est désormais la PHOTO
-              HORIZONTALE : pleine largeur de colonne, hauteur
-              naturelle (plus de portrait vertical plafonné en svh).
-              Sur MOBILE/TABLETTE, le PORTRAIT VERTICAL est plafonné
-              en HAUTEUR (h-[min(38svh,340px)]) : il garde ses marges
-              gauche/droite sur TOUTES les tailles verticales — le
-              bloc entier (photo + plaque + mockups épinglés) reste
-              DANS l'écran, mockups compris, avec un air visible de
-              chaque côté (demande de l'éditeur, y compris 480×1040).
+              VOLET 66 — CHAQUE FORMAT À SA PLACE, COMME À L'ORIGINE
+              (demande de l'éditeur : « pour que chaque format de
+              l'image du héro soit comme c'était ») : la colonne
+              bureau porte le PORTRAIT VERTICAL plafonné en hauteur
+              (h-[min(72svh,640px)]) ; la bande mobile/tablette
+              porte la PHOTO HORIZONTALE pleine largeur, hauteur
+              naturelle — le hero reste entièrement visible SANS
+              défilement sur toutes les tailles, les paliers de
+              compacité (globals.css) réduisent la LARGEUR de la
+              photo sur les téléphones courts.
               précision — CENTRAGE VERTICAL : lg:items-center sur la
               grille centre l'image dans SA colonne, justify-center
               sur le conteneur centre l'ensemble sous le header.
@@ -400,30 +411,39 @@ export function Hero() {
               {/* PLAQUE GRISE derrière l'image — animation 0-1 s :
                   elle surgit sur place depuis un petit point, en
                   grossissant subitement (rebond croissant).
-                  VOLET 64 : la plaque redevient RECTANGULAIRE sur
-                  TOUS les écrans — débord uniforme de 12 px autour
-                  de l'image, qu'elle soit le portrait vertical
-                  (mobile/tablette) ou la photo horizontale
-                  (bureau) : plus de format carré desktop, la plaque
-                  suit simplement la forme de l'image qu'elle porte. */}
+                  VOLET 66 — la plaque revient COMME À L'ORIGINE :
+                  BUREAU : FORMAT CARRÉ — l'enveloppe externe occupe
+                  exactement la surface de l'image et centre son
+                  contenu (flex) ; la plaque animée a pour côté la
+                  hauteur de l'image + 24 px (aspect-square), elle
+                  déborde donc à gauche et à droite du portrait
+                  vertical sans jamais être découpée. Le centrage se
+                  fait en flex — AUCUN translate sur l'élément animé,
+                  dont l'animation (transform: scale) resterait
+                  sinon en conflit avec lui. TABLETTE/MOBILE :
+                  débord uniforme de 12 px autour de la photo
+                  horizontale, comme à l'origine. */}
               <div
                 aria-hidden="true"
-                className="absolute -inset-3"
+                className="absolute -inset-3 lg:inset-0 lg:flex lg:items-center lg:justify-center"
               >
-                <div className="hero-anim-plate h-full w-full">
+                <div className="hero-anim-plate h-full w-full lg:aspect-square lg:h-[calc(100%+1.5rem)] lg:w-auto lg:shrink-0">
                   <div className="h-full w-full rotate-[2.5deg] rounded-[2rem] bg-[#e4e4e4]/90 opacity-[0.16] sm:rotate-[3deg]" />
                 </div>
               </div>
 
               {/* IMAGE — animation 1-2 s : elle arrive depuis la
                   droite et se pose sur la plaque. Deux figures, une
-                  seule visible — VOLET 64, SENS RESTAURÉ (demande de
-                  l'éditeur : « la version mobile, c'est le format
-                  vertical ; la version desktop, le format
-                  horizontal ») : le PORTRAIT VERTICAL
-                  (stevens-akpovi-portrait.webp) sur MOBILE/TABLETTE,
-                  la PHOTO HORIZONTALE (stevens-akpovi-portrait-long.webp)
-                  sur BUREAU.
+                  seule visible — VOLET 66, CHAQUE FORMAT COMME
+                  C'ÉTAIT (demande de l'éditeur : « sur mobile […] la
+                  version horizontale desktop ») : la PHOTO
+                  HORIZONTALE (stevens-akpovi-portrait-long.webp —
+                  « la version desktop » dans le nommage de
+                  l'éditeur) sur MOBILE/TABLETTE, le PORTRAIT
+                  VERTICAL (stevens-akpovi-portrait.webp — « la
+                  version mobile ») sur BUREAU — l'agencement
+                  d'origine du hero, celui que le volet 64 avait
+                  inversé.
                   Les deux sont enveloppées dans .mono-media : noir
                   et blanc par défaut sur TOUS les ÉCRANS,
                   couleur au survol (bureau) ou à
@@ -435,44 +455,48 @@ export function Hero() {
                   masquée en display:none
                   avec loading="lazy" n'est jamais téléchargée. */}
               <div className="hero-anim-img">
-                {/* Photo horizontale — BUREAU EXCLUSIVEMENT (VOLET
-                    64 : la version desktop est l'image HORIZONTALE).
-                    Classe « hero-portrait » : cible des adaptations
-                    CSS aux écrans courts (règles sans objet sur ces
-                    écrans, la figure y est masquée). Pleine largeur
-                    de colonne, hauteur naturelle (1672×941). */}
+                {/* Portrait vertical — BUREAU EXCLUSIVEMENT (VOLET
+                    66 : chaque format comme c'était — la colonne
+                    bureau porte le portrait vertical d'origine, « la
+                    version mobile » de l'éditeur). Classe
+                    « hero-portrait » : cible des adaptations CSS aux
+                    écrans courts (règles sans objet sur ces écrans,
+                    la figure y est masquée). Hauteur plafonnée
+                    (min(72svh,640px)), largeur naturelle du portrait
+                    (1024×1536), cadré depuis le haut (object-top). */}
                 <figure className="hero-portrait relative hidden overflow-hidden rounded-[1.75rem] border border-[#e4e4e4]/15 bg-[#232323] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.7)] lg:block">
                   <span className="mono-media block">
                     <img
                       src={srcPortraitBureau}
-                      alt={HERO.portraitLongAlt}
-                      width={1672}
-                      height={941}
+                      alt={HERO.portraitAlt}
+                      width={1024}
+                      height={1536}
                       loading="lazy"
                       fetchPriority="high"
                       decoding="async"
-                      className="block h-auto w-full object-cover"
+                      className="block h-[min(72svh,640px)] w-auto object-cover object-top"
                     />
                   </span>
                 </figure>
 
-                {/* Portrait vertical — MOBILE ET TABLETTE (VOLET 64 :
-                    la version mobile est l'image VERTICALE). Hauteur
-                    plafonnée en svh (min(40svh,360px)) pour que le
-                    hero reste entièrement visible SANS défilement ;
-                    la largeur suit le ratio — le portrait garde ainsi
-                    ses marges gauche/droite sur TOUTES les tailles
-                    verticales (demande de l'éditeur, y compris
-                    480×1040), mockups épinglés compris. Les paliers
-                    de compacité (globals.css) resserrent ce plafond
-                    sur les téléphones courts. */}
+                {/* Photo horizontale — MOBILE ET TABLETTE (VOLET 66 :
+                    chaque format comme c'était — la bande mobile
+                    porte la photo horizontale d'origine, celle que
+                    l'éditeur appelle « la version horizontale
+                    desktop »). Plaque rectangulaire horizontale.
+                    Pleine largeur, hauteur naturelle (1672×941) : le
+                    hero reste entièrement visible sans défilement,
+                    avec ses marges gauche/droite visibles sur toutes
+                    les tailles verticales (y compris 480×1040) ; les
+                    paliers de compacité (globals.css) réduisent la
+                    LARGEUR de la photo sur les téléphones courts. */}
                 <figure className="relative overflow-hidden rounded-[1.25rem] border border-[#e4e4e4]/15 bg-[#232323] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.7)] lg:hidden">
                   <span className="mono-media block">
                     <img
                       src={srcPortraitMobile}
-                      alt={HERO.portraitAlt}
-                      width={1024}
-                      height={1536}
+                      alt={HERO.portraitLongAlt}
+                      width={1672}
+                      height={941}
                       /* PAS DE SRCSET SUR CETTE IMAGE — décision mesurée
                          du : ajouter des candidats responsives
                          (836w/1170w/1672w + sizes) ici provoquait un
@@ -494,7 +518,7 @@ export function Hero() {
                       loading="lazy"
                       fetchPriority="high"
                       decoding="async"
-                      className="block h-[min(38svh,340px)] w-auto object-cover"
+                      className="block h-auto w-full object-cover"
                     />
                   </span>
                 </figure>
