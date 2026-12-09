@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { Check, CheckCircle2, Link2, Loader2, Share2, Star, Upload } from "lucide-react";
+import { Check, CheckCircle2, Loader2, Share2, Star, Upload } from "lucide-react";
 import { Reveal, RevealText } from "@/components/motion/Reveal";
 import { PageHero } from "@/components/marketing/Marketing";
+import { AvatarDefaut } from "@/components/marketing/AvatarDefaut";
 import { BrowserMockup, PhoneMockup } from "@/components/media/Media";
 import { PROJECTS, SITE } from "@/lib/site";
 import { useT } from "@/i18n";
@@ -48,6 +49,19 @@ import { useT } from "@/i18n";
  * photo », aperçu rond immédiat, compression NAVIGATEUR en carré
  * 256 px JPEG (~15-25 Ko) — la photo s'affichera DANS la carte du
  * témoignage, à gauche du nom. Un avis sans photo reste possible.
+ *
+ * VOLET 68 — SANS PHOTO, L'AVATAR PAR DÉFAUT DU SITE (demande de
+ * l'éditeur, 3e rappel) : la photo est OPTIONNELLE — le bouton
+ * n'en dépend JAMAIS — et l'avis publié porte l'avatar par défaut
+ * à initiales sur dégradé (AvatarDefaut), le même style que les
+ * témoignages par défaut du site ; le formulaire le PRÉVISUALISE
+ * en direct à côté du nom saisi.
+ *
+ * VOLET 68 — VALIDATIONS EN DIRECT : l'e-mail doit être un VRAI
+ * format (champ en rouge + message sinon), l'URL du site livré —
+ * optionnelle — doit être valide elle aussi, et le témoignage
+ * compte 10 caractères au moins ; sous le bouton, la liste de ce
+ * qui manque s'affiche en direct.
  *
  * LES ÉTOILES SONT JAUNES (#FACC15 — demande de l'éditeur),
  * cohérentes avec la preuve sociale du site.
@@ -183,9 +197,10 @@ function EtoilesAffichage({ note, taille = "h-[18px] w-[18px]" }: { note: number
  *
  * LE BOUTON : l'API navigator.share quand elle existe (mobile,
  * partage natif) ; à défaut le lien est COPIÉ dans le presse-papiers
- * et le bouton confirme « Lien copié » ; l'URL reste affichée en
- * petit sous le bouton (copiable à la main sur les navigateurs
- * anciens).
+ * (avec repli ancien execCommand) et le bouton confirme « Lien
+ * copié ». VOLET 68 : PLUS AUCUNE URL AFFICHÉE SOUS LE BOUTON
+ * (demande de l'éditeur : « il faut supprimer le lien qui est sous
+ * le bouton ») — la copie marche partout sans elle.
  *
  * LE VISUEL : la même composition de MOCKUPS ÉPINGLÉS que le hero
  * (navigateur + téléphone, projet AFRIBAYIT — le réglage d'origine)
@@ -211,14 +226,29 @@ function SectionRecommandations() {
         /* partage annulé — on retombe sur la copie */
       }
     }
-    /* …sinon COPIE du lien dans le presse-papiers. */
+    /* …sinon COPIE du lien dans le presse-papiers — avec repli
+     * ancien (textarea éphémère + execCommand) pour les navigateurs
+     * sans clipboard API : la copie marche TOUJOURS, plus besoin
+     * de l'URL affichée sous le bouton (supprimée, volet 68). */
     try {
       await navigator.clipboard.writeText(lienContact);
       setCopie(true);
       window.setTimeout(() => setCopie(false), 2600);
     } catch {
-      /* presse-papiers indisponible : l'URL affichée sous le
-       * bouton reste copiable à la main. */
+      try {
+        const zone = document.createElement("textarea");
+        zone.value = lienContact;
+        zone.style.position = "fixed";
+        zone.style.opacity = "0";
+        document.body.appendChild(zone);
+        zone.select();
+        document.execCommand("copy");
+        document.body.removeChild(zone);
+        setCopie(true);
+        window.setTimeout(() => setCopie(false), 2600);
+      } catch {
+        /* copie impossible — le partage natif reste le chemin principal. */
+      }
     }
   }
 
@@ -270,12 +300,6 @@ function SectionRecommandations() {
                   )}
                   {copie ? t("Lien copié !") : t("Partager mon travail")}
                 </button>
-                {/* L'URL partagée, visible et copiable — le lien mène à
-                    la page contact du site. */}
-                <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#e4e4e4]/15 bg-[#232323] px-4 py-2 text-xs text-[#c8c8c8]">
-                  <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{lienContact}</span>
-                </span>
               </div>
             </Reveal>
           </div>
@@ -370,16 +394,56 @@ export function AvisPage() {
       : "—";
 
   /* LE BOUTON « DÉPOSER MON AVIS » N'EST PAS CLIQUABLE tant que
-   * tout n'est pas rempli (demande de l'éditeur, volet 54) : les
-   * champs obligatoires — nom, e-mail valide, témoignage — ET la
-   * note (les étoiles du haut ou les critères, tout est
-   * synchronisé sur la même valeur). */
-  const emailValide = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+   * tout n'est pas rempli (demande de l'éditeur — TROISIÈME
+   * rappel, appliqué pour de bon au volet 68) : nom, e-mail à un
+   * VRAI format, témoignage d'au moins 10 caractères ET la note
+   * (l'évaluation détaillée). LA PHOTO DE PROFIL N'Y COMPTE PAS :
+   * elle est OPTIONNELLE — un avis sans photo se dépose tout
+   * pareil, et le site lui donne son avatar par défaut.
+   *
+   * PLUS JAMAIS D'ÉCHEC SILENCIEUX (volet 68) : chaque exigence non
+   * remplie s'affiche EN DIRECT — le champ fautif passe en rouge
+   * (e-mail, URL du site, témoignage trop court) et une ligne
+   * sous le bouton liste ce qui manque, une par une. */
+  const emailValide = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(
+    email.trim(),
+  );
+  /* L'URL du site livré : champ OPTIONNEL, mais s'il est rempli
+   * il doit être un VRAI format d'URL (domaine avec point) — le
+   * schéma https:// reste facultatif à la saisie (volet 68). */
+  const urlSiteValide =
+    site.trim().length === 0 ||
+    /^(https?:\/\/)?([\w-]+\.)+[A-Za-z]{2,}(:\d+)?(\/[^\s]*)?$/.test(site.trim());
   const formulaireValide =
     nom.trim().length > 0 &&
     emailValide &&
+    urlSiteValide &&
     commentaire.trim().length >= 10 &&
     noteFinale >= 1;
+
+  /* Les retours EN DIRECT de chaque champ (volet 68) : un champ
+   * rempli mais invalide se signale immédiatement — plus jamais un
+   * bouton qui « ne s'active pas sans raison ». */
+  const emailInvalide = email.trim().length > 0 && !emailValide;
+  const siteInvalide = site.trim().length > 0 && !urlSiteValide;
+  const commentaireCourt = commentaire.trim().length > 0 && commentaire.trim().length < 10;
+  /* L'indice sous le bouton n'apparaît qu'après un premier contact
+   * avec le formulaire (page vierge : rien à signaler). */
+  const formulaireTouche =
+    nom.trim().length > 0 ||
+    email.trim().length > 0 ||
+    site.trim().length > 0 ||
+    commentaire.trim().length > 0 ||
+    criteresActifs;
+  const manquants: string[] = [];
+  if (!nom.trim()) manquants.push(t("votre nom"));
+  if (!emailValide)
+    manquants.push(t(email.trim() ? "une adresse e-mail valide" : "votre e-mail"));
+  if (!urlSiteValide) manquants.push(t("une URL de site valide"));
+  if (commentaire.trim().length < 10)
+    manquants.push(t("un témoignage d'au moins 10 caractères"));
+  if (noteFinale < 1)
+    manquants.push(t("votre note — les étoiles de l'évaluation détaillée"));
 
   async function deposer(e: React.FormEvent) {
     e.preventDefault();
@@ -390,9 +454,15 @@ export function AvisPage() {
       return;
     }
     /* L'E-MAIL EST OBLIGATOIRE (jamais publié — voir le panneau
-     * d'évaluation et le back-office). */
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
+     * d'évaluation et le back-office) et à un VRAI format (volet 68). */
+    if (!emailValide) {
       setMessageErreur(t("Indiquez une adresse e-mail valide — elle ne sera jamais publiée."));
+      return;
+    }
+    /* L'URL du site livré (optionnelle) : un VRAI format si elle
+     * est remplie (volet 68). */
+    if (!urlSiteValide) {
+      setMessageErreur(t("L'adresse du site livré n'est pas valide (ex. : https://monsite.com)."));
       return;
     }
     /* UNE NOTE EST OBLIGATOIRE — elle se donne dans les critères de
@@ -414,7 +484,13 @@ export function AvisPage() {
           nom: nom.trim(),
           email: email.trim(),
           entreprise: entreprise.trim() || undefined,
-          site: site.trim() || undefined,
+          /* L'URL normalisée : le schéma https:// est ajouté s'il
+           * manque — le lien stocké est directement cliquable. */
+          site: site.trim()
+            ? /^https?:\/\//i.test(site.trim())
+              ? site.trim()
+              : `https://${site.trim()}`
+            : undefined,
           /* LA NOTE TOTALE CALCULÉE — pas la note brute du haut : la
            * moyenne des critères évalués (ou la note directe sans
            * critère) : le site publiera EXACTEMENT cette valeur. */
@@ -540,8 +616,18 @@ export function AvisPage() {
                       placeholder="marie@entreprise.com"
                       maxLength={160}
                       required
-                      className="min-h-[46px] w-full rounded-lg border border-[#e4e4e4]/18 bg-[#1c1c1c] px-3.5 py-2.5 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:border-[#e4e4e4] focus:outline-none"
+                      aria-invalid={emailInvalide}
+                      className={`min-h-[46px] w-full rounded-lg border bg-[#1c1c1c] px-3.5 py-2.5 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:outline-none ${
+                        emailInvalide
+                          ? "border-[#ea384c]/70 focus:border-[#ea384c]"
+                          : "border-[#e4e4e4]/18 focus:border-[#e4e4e4]"
+                      }`}
                     />
+                    {emailInvalide ? (
+                      <span className="mt-1.5 block text-[11px] leading-snug text-[#ff9aa5]">
+                        {t("Format d'e-mail invalide — ex. : marie@entreprise.com")}
+                      </span>
+                    ) : null}
                   </label>
                   <label className="block">
                     <span className="mb-1.5 block text-xs font-medium text-white">{t("Votre entreprise")}</span>
@@ -562,8 +648,18 @@ export function AvisPage() {
                       onChange={(e) => setSite(e.target.value)}
                       placeholder="https://…"
                       maxLength={300}
-                      className="min-h-[46px] w-full rounded-lg border border-[#e4e4e4]/18 bg-[#1c1c1c] px-3.5 py-2.5 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:border-[#e4e4e4] focus:outline-none"
+                      aria-invalid={siteInvalide}
+                      className={`min-h-[46px] w-full rounded-lg border bg-[#1c1c1c] px-3.5 py-2.5 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:outline-none ${
+                        siteInvalide
+                          ? "border-[#ea384c]/70 focus:border-[#ea384c]"
+                          : "border-[#e4e4e4]/18 focus:border-[#e4e4e4]"
+                      }`}
                     />
+                    {siteInvalide ? (
+                      <span className="mt-1.5 block text-[11px] leading-snug text-[#ff9aa5]">
+                        {t("Format d'URL invalide — ex. : https://monsite.com")}
+                      </span>
+                    ) : null}
                   </label>
                 </div>
 
@@ -578,6 +674,18 @@ export function AvisPage() {
                         width={64}
                         height={64}
                         className="h-16 w-16 rounded-full border border-[#e4e4e4]/25 object-cover"
+                      />
+                    ) : nom.trim() ? (
+                      /* VOLET 68 — L'AVATAR PAR DÉFAUT, PRÉVISUALISÉ EN
+                       * DIRECT : sans photo, c'est EXACTEMENT cet
+                       * avatar (initiales sur dégradé, comme les
+                       * témoignages par défaut) qui accompagnera le
+                       * nom sur le site — le client le voit avant
+                       * même de déposer son avis. */
+                      <AvatarDefaut
+                        nom={nom.trim()}
+                        classe="h-16 w-16 text-lg"
+                        habillage="border border-[#e4e4e4]/25"
                       />
                     ) : (
                       <span
@@ -605,7 +713,7 @@ export function AvisPage() {
                           {t("Retirer la photo")}
                         </button>
                       ) : (
-                        <span className="text-xs text-[#c8c8c8]/70">{t("Optionnel — elle paraîtra à côté de votre nom.")}</span>
+                        <span className="text-xs text-[#c8c8c8]/70">{t("Optionnel — sans photo, l'avatar par défaut à vos initiales accompagnera votre nom.")}</span>
                       )}
                     </div>
                     <input
@@ -635,8 +743,18 @@ export function AvisPage() {
                     maxLength={1200}
                     required
                     rows={5}
-                    className="min-h-[130px] w-full rounded-lg border border-[#e4e4e4]/18 bg-[#1c1c1c] px-3.5 py-2.5 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:border-[#e4e4e4] focus:outline-none"
+                    aria-invalid={commentaireCourt}
+                    className={`min-h-[130px] w-full rounded-lg border bg-[#1c1c1c] px-3.5 py-2.5 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:outline-none ${
+                      commentaireCourt
+                        ? "border-[#ea384c]/70 focus:border-[#ea384c]"
+                        : "border-[#e4e4e4]/18 focus:border-[#e4e4e4]"
+                    }`}
                   />
+                  {commentaireCourt ? (
+                    <span className="mt-1.5 block text-[11px] leading-snug text-[#ff9aa5]">
+                      {t("Un témoignage d'au moins 10 caractères est requis pour activer le bouton.")}
+                    </span>
+                  ) : null}
                 </label>
 
                 {messageErreur ? (
@@ -661,6 +779,16 @@ export function AvisPage() {
                   )}
                   {t("Déposer mon avis")}
                 </button>
+
+                {/* VOLET 68 — L'EXPLICATION EN DIRECT sous le bouton :
+                    chaque exigence encore manquante est LISTÉE — fini
+                    le bouton verrouillé « sans raison ». Elle n'apparaît
+                    qu'une fois le formulaire entamé. */}
+                {!formulaireValide && formulaireTouche ? (
+                  <p className="mt-3 text-xs leading-relaxed text-[#c8c8c8]/85">
+                    {t("Le bouton s'activera dès que le formulaire aura :")} {manquants.join(", ")}.
+                  </p>
+                ) : null}
               </form>
 
               {/* ---------- L'ÉVALUATION DÉTAILLÉE — À CÔTÉ DU

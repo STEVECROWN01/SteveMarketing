@@ -554,10 +554,12 @@ export function Hero() {
                   de face, et atterrit en rebond pour l'épingler),
                   puis balancement continu gauche-droite autour de
                   son point d'appui haut. Couleurs originales
-                  PERMANENTES (prop `color`). RÉDUIT sur mobile : 36 %
-                  de la largeur de l'image sur mobile, 40 % sur
-                  tablette, 52 % sur bureau (portrait vertical). */}
-              <div className="hero-anim-browser absolute -bottom-2 -left-[4%] z-10 w-[44%] sm:-bottom-4 sm:-left-[10%] sm:w-[40%] lg:-bottom-5 lg:-left-[13%] lg:w-[52%]">
+                  PERMANENTES (prop `color`). VOLET 68 — LÉGÈREMENT
+                  RÉDUIT sur les appareils verticaux (demande de
+                  l'éditeur) : 40 % de la largeur de l'image sur
+                  mobile, 36 % sur tablette, 52 % sur bureau (portrait
+                  vertical — inchangé). */}
+              <div className="hero-anim-browser absolute -bottom-2 -left-[4%] z-10 w-[40%] sm:-bottom-4 sm:-left-[10%] sm:w-[36%] lg:-bottom-5 lg:-left-[13%] lg:w-[52%]">
                 <div className="mockup-sway">
                   {/* ATTRIBUTS 640×400 (ratio 1.6 IDENTIQUE à 1440×900 —
                       correctif du ) : cet img est
@@ -589,7 +591,7 @@ export function Hero() {
                     height={mockupBureau.height}
                     color
                     priority
-                    sizes="(max-width: 640px) 130px, (max-width: 1023px) 290px, 230px"
+                    sizes="(max-width: 640px) 118px, (max-width: 1023px) 260px, 230px"
                   />
                 </div>
               </div>
@@ -600,11 +602,13 @@ export function Hero() {
                   Animation 3-4 s : jeté sur l'image à son tour, puis
                   balancement continu décalé. Couleurs originales
                   PERMANENTES (prop `color`).
-                  Taille modeste pour ne pas recouvrir l'image : 19 %
-                  sur mobile, 20 % sur tablette (l'image horizontale
-                  étant courte), 24 % sur bureau (portrait
-                  vertical). */}
-              <div className="hero-anim-phone absolute -top-2 -right-[4%] z-10 w-[24%] sm:-top-4 sm:-right-[8%] sm:w-[20%] lg:-top-5 lg:-right-[10%] lg:w-[24%]">
+                  Taille modeste pour ne pas recouvrir l'image —
+                  VOLET 68, LÉGÈREMENT RÉDUITE sur les appareils
+                  verticaux (demande de l'éditeur) : 21 % sur mobile,
+                  18 % sur tablette (l'image horizontale étant
+                  courte), 24 % sur bureau (portrait vertical —
+                  inchangé). */}
+              <div className="hero-anim-phone absolute -top-2 -right-[4%] z-10 w-[21%] sm:-top-4 sm:-right-[8%] sm:w-[18%] lg:-top-5 lg:-right-[10%] lg:w-[24%]">
                 <div className="mockup-sway mockup-sway--phone">
                   {/* ATTRIBUTS 290×628 (correctif du , même mécanisme que le mockup navigateur ci-dessus) :
                       290×628 conserve le ratio du cadre 390×844 à 0,07 %
@@ -626,7 +630,7 @@ export function Hero() {
                     height={mockupMobile.height}
                     color
                     priority
-                    sizes="(max-width: 640px) 68px, (max-width: 1023px) 145px, 104px"
+                    sizes="(max-width: 640px) 60px, (max-width: 1023px) 130px, 104px"
                   />
                 </div>
               </div>

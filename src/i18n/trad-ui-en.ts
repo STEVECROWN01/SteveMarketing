@@ -568,6 +568,26 @@ export const TRAD_UI: Record<string, string> = {
   "Indiquez votre nom et un témoignage (au moins 10 caractères).": "Please provide your name and a testimonial (at least 10 characters).",
   "L'envoi a échoué — réessayez dans un instant.": "Sending failed — please try again shortly.",
 
+  /* VOLET 68 — les validations en direct du formulaire d'avis
+     (e-mail à un vrai format, URL du site livré, témoignage de
+     10 caractères au moins, avatar par défaut sans photo, et la
+     liste de ce qui manque sous le bouton). */
+  "Format d'e-mail invalide — ex. : marie@entreprise.com": "Invalid e-mail format — e.g. marie@company.com",
+  "Format d'URL invalide — ex. : https://monsite.com": "Invalid URL format — e.g. https://mysite.com",
+  "Un témoignage d'au moins 10 caractères est requis pour activer le bouton.":
+    "A testimonial of at least 10 characters is required to activate the button.",
+  "L'adresse du site livré n'est pas valide (ex. : https://monsite.com).":
+    "The address of the delivered website is not valid (e.g. https://mysite.com).",
+  "Le bouton s'activera dès que le formulaire aura :": "The button will activate once the form has:",
+  "votre nom": "your name",
+  "votre e-mail": "your e-mail",
+  "une adresse e-mail valide": "a valid e-mail address",
+  "une URL de site valide": "a valid site URL",
+  "un témoignage d'au moins 10 caractères": "a testimonial of at least 10 characters",
+  "votre note — les étoiles de l'évaluation détaillée": "your rating — the stars of the detailed evaluation",
+  "Optionnel — sans photo, l'avatar par défaut à vos initiales accompagnera votre nom.":
+    "Optional — without a photo, a default avatar with your initials will appear next to your name.",
+
   /* ----- LES TÉMOIGNAGES D'EXEMPLE (lib/avis/defauts.ts) — la
      preuve sociale de départ, traduite comme le reste du site ;
      les vrais témoignages déposés par les clients restent tels

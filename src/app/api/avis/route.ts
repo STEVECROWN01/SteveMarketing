@@ -69,12 +69,31 @@ function criteresValides(brut: unknown): CriteresAvis | undefined {
   };
 }
 
-/** Une adresse e-mail plausible (forme minimale — elle sert à
- * recontacter le client, pas à authentifier). */
+/** Une adresse e-mail à un VRAI FORMAT (volet 68 — demande de
+ * l'éditeur : « il ne faut pas que l'utilisateur tape juste
+ * quelque chose et le système va accepter ») : partie locale
+ * classique, domaine à points, TLD d'au moins deux lettres. */
 function emailValide(email: unknown): string {
   if (typeof email !== "string") return "";
   const nettoye = email.trim().toLowerCase().slice(0, 160);
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(nettoye) ? nettoye : "";
+  return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(
+    nettoye,
+  )
+    ? nettoye
+    : "";
+}
+
+/** Une URL de site livré VALIDE (volet 68) — champ optionnel : vide
+ * = absence ; un point = format invalide ; sinon l'URL NORMÉE (le
+ * schéma https:// est ajouté s'il manque, pour un lien cliquable). */
+function urlSiteValide(site: unknown): { valeur: string; valide: boolean } {
+  if (typeof site !== "string" || site.trim() === "") return { valeur: "", valide: true };
+  const nettoye = site.trim().slice(0, 300);
+  const conforme = /^(https?:\/\/)?([\w-]+\.)+[A-Za-z]{2,}(:\d+)?(\/[^\s]*)?$/.test(nettoye);
+  return {
+    valeur: /^https?:\/\//i.test(nettoye) ? nettoye : `https://${nettoye}`,
+    valide: conforme,
+  };
 }
 
 /** Une photo de profil valide : data URL image, taille bornée. */
@@ -103,7 +122,7 @@ export async function POST(req: NextRequest) {
   const note = Number(body?.note);
   const commentaire =
     typeof body?.commentaire === "string" ? body.commentaire.trim().slice(0, 1200) : "";
-  const site = typeof body?.site === "string" ? body.site.trim().slice(0, 300) : "";
+  const siteUrl = urlSiteValide(body?.site);
   const photo = photoValide(body?.photo);
   const email = emailValide(body?.email);
 
@@ -121,6 +140,15 @@ export async function POST(req: NextRequest) {
   if (!email) {
     return NextResponse.json(
       { ok: false, error: "Indiquez une adresse e-mail valide — elle ne sera jamais publiée." },
+      { status: 422 },
+    );
+  }
+  /* L'URL DU SITE LIVRÉ (volet 68) : optionnelle, mais un VRAI
+   * format si elle est remplie — le même contrôle que le
+   * formulaire, en renfort côté serveur. */
+  if (!siteUrl.valide) {
+    return NextResponse.json(
+      { ok: false, error: "L'adresse du site livré n'est pas valide (ex. : https://monsite.com)." },
       { status: 422 },
     );
   }
@@ -149,7 +177,7 @@ export async function POST(req: NextRequest) {
       entreprise: entreprise || undefined,
       note: noteConservee,
       commentaire,
-      site: site || undefined,
+      site: siteUrl.valeur || undefined,
       photo,
       email,
       criteres: criteresValides(body?.criteres),
