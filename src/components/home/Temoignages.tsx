@@ -46,6 +46,22 @@ import { Marquee } from "@/components/ui/marquee";
  * (demande explicite) : le texte y est simplement rogné — il se lit
  * en entier dans la fenêtre, qui garde son « Lire plus ».
  *
+ * VOLET 70 — LA PRÉSENTATION UNIFORME ET LA CARTE EN LECTURE QUI
+ * DOMINE (retours de l'éditeur) :
+ * • SOUS LE NOM, UNIQUEMENT L'ENTREPRISE : les avis approuvés
+ *   déposés depuis la page « Laisser un avis » s'affichaient avec
+ *   l'URL de leur site en plus de l'entreprise — contrairement aux
+ *   témoignages par défaut. L'URL a DISPARU des cartes (marquee et
+ *   fenêtre) : sous le nom, il n'y a plus QUE l'entreprise ou ce
+ *   que fait le client (l'URL reste consultable dans le
+ *   back-office) ;
+ * • DANS LA FENÊTRE, LA CARTE EN LECTURE (centrale) est PLUS
+ *   GRANDE que les autres (+30 % en largeur et en plancher de
+ *   hauteur) ;
+ * • LES CARTES LATÉRALES ajustent leur police À LEUR TAILLE : le
+ *   texte ne déborde plus jamais de la carte ni ne chevauche le
+ *   pied — le pied vit en flux, sous la zone de texte.
+ *
  * VOLET 62 — LA FENÊTRE SANS MODAL, L'ARRIÈRE SEUL ASSOMBI
  * (demandes de l'éditeur) :
  * • SUR MOBILE ET TABLETTE le clic d'une carte n'ouvre PLUS un
@@ -165,11 +181,15 @@ function PhotoTemoignage({
   return <AvatarDefaut nom={nom} classe={classe} />;
 }
 
-/** L'entreprise et le site livré, sur une ligne (« A · B »). */
+/** L'entreprise du client — UNIQUEMENT l'entreprise ou ce qu'il
+ * fait, sous le nom, EXACTEMENT COMME LES TÉMOIGNAGES PAR DÉFAUT
+ * du site (demande de l'éditeur, volet 70 : « l'URL de son site ne
+ * doit pas s'afficher là »). L'URL du site livré reste stockée et
+ * consultable dans le back-office — elle ne s'affiche PLUS sur
+ * AUCUNE carte du site public, qui présentait « Entreprise · URL »
+ * pour les seuls avis déposés depuis « Laisser un avis ». */
 function metaLigne(avis: AvisClient): string {
-  return [avis.entreprise, avis.site?.replace(/^https?:\/\//, "").replace(/\/$/, "")]
-    .filter(Boolean)
-    .join(" · ");
+  return avis.entreprise?.trim() || "";
 }
 
 /** LE DÉPLIAGE « LIRE PLUS » INLINE — VOLET 61 : le texte rogné
@@ -352,10 +372,14 @@ function CarteDefilement({
         <PhotoTemoignage nom={avis.nom} photo={avis.photo} classe="h-7 w-7 text-[10px] sm:h-9 sm:w-9 sm:text-xs" />
         <span className="min-w-0">
           <p className="truncate text-[11px] font-medium leading-tight text-white sm:text-[13px]">{avis.nom}</p>
-          {/* La ligne entreprise · site se cache sur les toutes
+          {/* La ligne entreprise (VOLET 70 : PLUS JAMAIS l'URL du
+              site — uniquement l'entreprise, exactement comme les
+              témoignages par défaut) se cache sur les toutes
               petites cartes du mobile (volet 62) : l'espace y est
               compté, le nom et le texte priment. */}
-          <p className="hidden truncate text-[11px] leading-tight text-[#c8c8c8] sm:block">{metaLigne(avis)}</p>
+          {metaLigne(avis) ? (
+            <p className="hidden truncate text-[11px] leading-tight text-[#c8c8c8] sm:block">{metaLigne(avis)}</p>
+          ) : null}
         </span>
       </div>
       <div className="mt-2 sm:mt-3">
@@ -503,6 +527,17 @@ function Defilement3D({ avis }: { avis: AvisClient[] }) {
 
 /* ==================== LE CARROUSEL STAGGER (la fenêtre plein écran) ==================== */
 
+/** VOLET 70 — LA TAILLE DE LA CARTE EN LECTURE : la carte centrale
+ * de la fenêtre est PLUS GRANDE que les latérales (demande de
+ * l'éditeur : « la carte en lecture doit être supérieure de taille
+ * par rapport aux autres ») — +30 % en largeur ET en plancher de
+ * hauteur (390 px au bureau, 306 px sur téléphone) : la carte
+ * qu'on lit domine visiblement le stagger, les latérales restent
+ * carrées `taille` et se découvrent derrière elle. */
+function tailleCarteCentre(taille: number): number {
+  return Math.round(taille * 1.3);
+}
+
 /** Une carte du carrousel stagger — coins arrondis rounded-2xl (le
  * border-radius du site, JAMAIS de coins coupés). VOLET 61 : la
  * carte centrale est en VERRE TRANSPARENT (elle était blanche —
@@ -536,6 +571,20 @@ function CarteStagger({
 }) {
   const { t } = useT();
   const texte = t(avis.commentaire);
+  const meta = metaLigne(avis);
+  /* VOLET 70 — LA CARTE EN LECTURE DOMINE : la carte centrale est
+   * PLUS GRANDE que les latérales (largeur ET plancher de hauteur
+   * +30 %) — les latérales restent carrées `taille`. */
+  const largeur = auCentre ? tailleCarteCentre(taille) : taille;
+  /* VOLET 70 — LA POLICE DES LATÉRALES S'AJUSTE À LA TAILLE DE LEUR
+   * CARTE (demande : « la taille de police de leurs textes doit
+   * s'ajuster par rapport à la taille de la carte pour ne pas la
+   * déborder ou être plus grosse qu'elle ») : corps du texte, nom
+   * et entreprise suivent la carte — sur les petites cartes d'un
+   * téléphone, le texte ne déborde plus jamais. */
+  const policeTexte = Math.max(10, Math.round(taille * 0.048));
+  const policeNom = Math.max(11, Math.round(taille * 0.047));
+  const policeMeta = Math.max(10, Math.round(taille * 0.04));
   return (
     <figure
       ref={auCentre ? refCentre : undefined}
@@ -544,18 +593,21 @@ function CarteStagger({
       className={`absolute left-1/2 top-1/2 cursor-pointer rounded-2xl border p-6 transition-all duration-500 ease-in-out sm:p-7 ${
         auCentre
           ? "z-10 flex flex-col border-[#e4e4e4]/40 bg-[#e4e4e4]/10 text-white shadow-[0_24px_70px_-24px_rgba(0,0,0,0.9)] backdrop-blur-xl"
-          : "z-0 border-[#e4e4e4]/15 bg-black text-[#e4e4e4] hover:border-[#e4e4e4]/40"
+          : "z-0 flex flex-col border-[#e4e4e4]/15 bg-black text-[#e4e4e4] hover:border-[#e4e4e4]/40"
       }`}
       style={{
-        width: taille,
-        /* La centrale épouse son contenu (plancher `taille`) ; les
+        width: largeur,
+        /* La centrale épouse son contenu (plancher `largeur`, VOLET
+         * 70 : elle est PLUS GRANDE que les latérales) ; les
          * latérales restent carrées. La centrale est parfaitement
          * centrée dans la scène (translateY 0) : la scène suit sa
          * hauteur — plus aucun décalage qui la ferait sortir du
-         * cadre (volet 61). */
+         * cadre (volet 61). L'écart des latérales suit AUSSI la
+         * carte centrale (VOLET 70) : elles se découvrent derrière
+         * elle sans s'y fondre. */
         height: auCentre ? "auto" : taille,
-        minHeight: auCentre ? taille : undefined,
-        transform: `translate(-50%, -50%) translateX(${(taille / 1.5) * position}px) translateY(${
+        minHeight: auCentre ? largeur : undefined,
+        transform: `translate(-50%, -50%) translateX(${(tailleCarteCentre(taille) / 1.5) * position}px) translateY(${
           auCentre ? 0 : position % 2 ? 15 : -15
         }px) rotate(${auCentre ? 0 : position % 2 ? 2.5 : -2.5}deg)`,
       }}
@@ -571,37 +623,66 @@ function CarteStagger({
         />
       ) : (
         /* Les cartes latérales : texte simplement rogné — le clic
-         * amène la carte au centre, c'est là que tout se lit. */
-        <p
-          className="mt-4 text-[15px] leading-relaxed text-[#e4e4e4]"
-          style={{
-            display: "-webkit-box",
-            WebkitLineClamp: 6,
-            WebkitBoxOrient: "vertical",
-            overflow: "hidden",
-          }}
-        >
-          <span aria-hidden="true" className="mr-1 font-display text-lg leading-none">
-            “
-          </span>
-          {texte}
-        </p>
+         * amène la carte au centre, c'est là que tout se lit. VOLET
+         * 70 : la zone de texte occupe TOUTE la place restante de
+         * la carte (flex-1 + min-h-0 + overflow-hidden) et sa
+         * police suit PROPORTIONNELLEMENT la taille de la carte —
+         * le texte ne peut plus déborder de la carte ni chevaucher
+         * le pied. */
+        <div className="mt-3 min-h-0 flex-1 overflow-hidden">
+          <p
+            className="text-[#e4e4e4]"
+            style={{
+              fontSize: policeTexte,
+              lineHeight: 1.45,
+              display: "-webkit-box",
+              WebkitLineClamp: 6,
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden",
+            }}
+          >
+            <span
+              aria-hidden="true"
+              className="mr-1 font-display leading-none"
+              style={{ fontSize: Math.round(policeTexte * 1.3) }}
+            >
+              “
+            </span>
+            {texte}
+          </p>
+        </div>
       )}
       {/* Le pied de la carte centrale vit EN FLUX (mt-auto : il
           descend au plancher quand le texte est court, suit le texte
-          quand il se déplie) ; celui des latérales reste posé au
-          plancher de la carte carrée. */}
+          quand il se déplie) ; VOLET 70 : celui des latérales vit
+          AUSSI EN FLUX, sous la zone de texte — plus de position
+          absolue : le texte, même long, ne peut plus le chevaucher
+          — et sa police suit la taille de la carte. VOLET 70 : sous
+          le nom, UNIQUEMENT l'entreprise (plus jamais l'URL du
+          site). */}
       <figcaption
         className={
           auCentre
             ? "mt-auto flex items-center gap-3 border-t border-[#e4e4e4]/15 pt-4"
-            : "absolute bottom-6 left-6 right-6 flex items-center gap-3 border-t border-[#e4e4e4]/10 pt-4"
+            : "mt-3 flex shrink-0 items-center gap-3 border-t border-[#e4e4e4]/10 pt-3"
         }
       >
         <PhotoTemoignage nom={avis.nom} photo={avis.photo} classe="h-9 w-9 text-xs" />
         <span className="min-w-0">
-          <p className="truncate text-sm font-medium leading-tight text-white">— {avis.nom}</p>
-          <p className="truncate text-xs leading-tight text-[#c8c8c8]">{metaLigne(avis)}</p>
+          <p
+            className={`truncate font-medium leading-tight text-white${auCentre ? " text-sm" : ""}`}
+            style={auCentre ? undefined : { fontSize: policeNom }}
+          >
+            — {avis.nom}
+          </p>
+          {meta ? (
+            <p
+              className={`truncate leading-tight text-[#c8c8c8]${auCentre ? " text-xs" : ""}`}
+              style={auCentre ? undefined : { fontSize: policeMeta }}
+            >
+              {meta}
+            </p>
+          ) : null}
         </span>
       </figcaption>
     </figure>
@@ -617,7 +698,9 @@ function CarteStagger({
  * (demande : « réduis un peu la taille des cartes pour qu'on sente
  * au moins qu'il y a des cartes derrière la carte principale à
  * gauche et à droite ») — 300 px de large à partir de 640 px,
- * 235 px en dessous. VOLET 61 : LA SCÈNE EST TOUJOURS DANS L'ÉCRAN —
+ * 235 px en dessous. VOLET 70 : la carte EN LECTURE (centrale) est
+ * PLUS GRANDE que les latérales (+30 % — voir tailleCarteCentre).
+ * VOLET 61 : LA SCÈNE EST TOUJOURS DANS L'ÉCRAN —
  * sa hauteur suit la carte centrale (transition douce : le dépliage
  * « Lire plus » fait GRANDIR la scène mécaniquement) et si le tout
  * dépasse la fenêtre, la scène se RÉDUIT D'ÉCHELLE (jamais de barre
@@ -745,10 +828,12 @@ function CarrouselStagger({
           className="transition-transform duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)]"
         >
           {/* La scène : sa hauteur suit la carte centrale (transition
-              douce — le dépliage « Lire plus » la fait grandir). */}
+              douce — le dépliage « Lire plus » la fait grandir).
+              VOLET 70 : sa LARGEUR est celle de la carte CENTRALE,
+              plus grande que les latérales. */}
           <div
             className="relative transition-[height] duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)]"
-            style={{ height: hauteurScene, width: taille }}
+            style={{ height: hauteurScene, width: tailleCarteCentre(taille) }}
           >
             {liste.map((avis, index) => {
               /* position autour du centre — voir listeInitiale : le
