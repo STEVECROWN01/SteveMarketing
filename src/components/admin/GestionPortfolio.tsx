@@ -874,7 +874,17 @@ export function GestionPortfolio({
    * portrait VERTICAL, « Version ordinateur » = la photo HORIZONTALE
    * (défauts d'origine) ; le hero place chaque format à sa place
    * historique — colonne bureau pour la verticale, bande mobile
-   * pour l'horizontale (voir Hero.tsx). */
+   * pour l'horizontale (voir Hero.tsx).
+   * VOLET 69 — LE SENS EST REMIS DROIT (demande de l'éditeur) :
+   * c'est sur ORDINATEUR que le site affiche le portrait VERTICAL,
+   * et sur MOBILE la photo HORIZONTALE — la modale suit enfin le
+   * VRAI écran de chaque image : « Version mobile » (1re colonne)
+   * porte la photo HORIZONTALE (variable syntheseDesktop, clé de
+   * stockage historique « desktop »), « Version ordinateur » (2e
+   * colonne) le portrait VERTICAL (variable syntheseMobile, clé
+   * historique « mobile »). Les VARIABLES, la clé de stockage, la
+   * dimension recommandée et le cadre gardent leur logique — seul
+   * l'affichage change de colonne. */
   const [syntheseDesktop, setSyntheseDesktop] = useState<SlotImageHero>({
     url: ASSETS.portraitLong,
     personnalisee: false,
@@ -2277,36 +2287,49 @@ export function GestionPortfolio({
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2">
-            {/* LA VERSION MOBILE — VOLET 66 : le PORTRAIT VERTICAL
-                (« l'image en format vertical », dans les mots de
-                l'éditeur), dans un cadre VERTICAL — il vit dans la
-                colonne portrait du hero (grands écrans). */}
-            <SlotImageHero
-              cle="mobile"
-              libelle="Version mobile"
-              precision="L'image en format vertical"
-              slot={syntheseMobile}
-              ratio={dimsDefautHero.mobile ? dimsDefautHero.mobile.w / dimsDefautHero.mobile.h : null}
-              dims={dimsDefautHero.mobile}
-              onChanger={(f) => void changerImageHero("mobile", f)}
-              onApercu={() =>
-                setApercuImageHero({ titre: "Version mobile", url: syntheseMobile.url ?? "" })
-              }
-            />
-            {/* LA VERSION ORDINATEUR — VOLET 66 : la PHOTO
-                HORIZONTALE (« l'image en format horizontal »), dans
-                un cadre HORIZONTAL — elle vit dans la bande du hero
-                (téléphones et tablettes), comme depuis l'origine. */}
+            {/* LA VERSION MOBILE — 1re COLONNE, À SA PLACE (volet 69 :
+                ne pas permuter les colonnes). VOLET 69 — LE
+                PLACEHOLDER HORIZONTAL vit ici (demande de l'éditeur :
+                « c'est le placeholder horizontal qui doit être au
+                niveau de la version mobile, et le placeholder format
+                vertical sera au niveau de la version ordinateur,
+                parce que c'est sur ordinateur que nous affichons le
+                format vertical de l'image et le format horizontal sur
+                mobile ») : la PHOTO HORIZONTALE (« l'image en format
+                horizontal ») est celle que le hero affiche SUR MOBILE
+                (la bande — téléphones et tablettes) ; elle vit sous
+                la clé de stockage historique « desktop », sa
+                dimension recommandée et son cadre la suivent. */}
             <SlotImageHero
               cle="desktop"
-              libelle="Version ordinateur"
+              libelle="Version mobile"
               precision="L'image en format horizontal"
               slot={syntheseDesktop}
               ratio={dimsDefautHero.desktop ? dimsDefautHero.desktop.w / dimsDefautHero.desktop.h : null}
               dims={dimsDefautHero.desktop}
               onChanger={(f) => void changerImageHero("desktop", f)}
               onApercu={() =>
-                setApercuImageHero({ titre: "Version ordinateur", url: syntheseDesktop.url ?? "" })
+                setApercuImageHero({ titre: "Version mobile", url: syntheseDesktop.url ?? "" })
+              }
+            />
+            {/* LA VERSION ORDINATEUR — 2e COLONNE, À SA PLACE (volet
+                69 : ne pas permuter les colonnes). VOLET 69 — LE
+                PLACEHOLDER VERTICAL vit ici : le portrait VERTICAL
+                (« l'image en format vertical ») est celui que le hero
+                affiche SUR ORDINATEUR (la colonne portrait — grands
+                écrans) ; il vit sous la clé de stockage historique
+                « mobile », sa dimension recommandée et son cadre le
+                suivent. */}
+            <SlotImageHero
+              cle="mobile"
+              libelle="Version ordinateur"
+              precision="L'image en format vertical"
+              slot={syntheseMobile}
+              ratio={dimsDefautHero.mobile ? dimsDefautHero.mobile.w / dimsDefautHero.mobile.h : null}
+              dims={dimsDefautHero.mobile}
+              onChanger={(f) => void changerImageHero("mobile", f)}
+              onApercu={() =>
+                setApercuImageHero({ titre: "Version ordinateur", url: syntheseMobile.url ?? "" })
               }
             />
             {/* VOLET 64 — le texte explicatif qui vivait ici est

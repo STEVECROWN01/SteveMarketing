@@ -19,7 +19,7 @@
  * note, le compteur et les témoignages sont à jour à l'instant.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type { ResumeAvis } from "./types";
 import { resumeParDefaut } from "./defauts";
 
@@ -68,19 +68,39 @@ export function rafraichirResumeAvis() {
   });
 }
 
-/** Le résumé public des avis : moyenne, total, témoignages publiés. */
+/** L'abonnement du store pour useSyncExternalStore : React se
+ * réaffiche quand le résumé partagé change (arrivée des données,
+ * rechargement au retour sur l'onglet). */
+function sabonner(rappel: () => void) {
+  abonnes.add(rappel);
+  return () => {
+    abonnes.delete(rappel);
+  };
+}
+
+/** Le résumé public des avis : moyenne, total, témoignages publiés.
+ *
+ * VOLET 67 — L'HYDRATATION DÉTERMINISTE : le résumé vit dans un
+ * store au niveau du module, servi par /api/avis depuis la MÉMOIRE
+ * du processus — parfois en ~2 ms. Quand la réponse gagnait la
+ * course contre l'hydratation de la page (constaté en local, où
+ * l'API répond plus vite qu'en production), le PREMIER rendu du
+ * navigateur portait déjà les avis alors que le HTML du serveur
+ * portait l'état vide — React #418, l'arbre était régénéré. Le
+ * résumé passe désormais par useSyncExternalStore avec un
+ * getServerSnapshot (null) : le premier rendu d'hydratation est
+ * TOUJOURS l'état serveur, quoi qu'il arrive pendant le chargement
+ * ; les données arrivent ensuite et React réaffiche — le temps réel
+ * (rechargement au retour sur l'onglet, publication depuis le
+ * back-office) est inchangé. */
 export function useResumeAvis(): ResumeAvisClient {
-  const [resume, setResume] = useState<ResumeAvis | null>(resumePartage);
+  const resume = useSyncExternalStore(sabonner, () => resumePartage, () => null);
 
   useEffect(() => {
-    const abonne = (nouveau: ResumeAvis | null) => setResume(nouveau);
-    abonnes.add(abonne);
     if (resumePartage === null && !promessePartagee) {
       promessePartagee = charger().finally(() => {
         promessePartagee = null;
       });
-    } else if (resumePartage !== null) {
-      setResume(resumePartage);
     }
     /* LE RETOUR SUR L'ONGLET recharge le résumé : l'éditeur agit
      * dans le back-office (autre onglet), revient sur le site — la
@@ -91,7 +111,6 @@ export function useResumeAvis(): ResumeAvisClient {
     document.addEventListener("visibilitychange", auRetour);
     window.addEventListener("focus", auRetour);
     return () => {
-      abonnes.delete(abonne);
       document.removeEventListener("visibilitychange", auRetour);
       window.removeEventListener("focus", auRetour);
     };

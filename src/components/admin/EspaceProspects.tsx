@@ -2,8 +2,9 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ArrowDownAZ,
-  ArrowUpAZ,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   AtSign,
   CheckCheck,
   CheckSquare,
@@ -73,8 +74,12 @@ import { VERDICTS_LIBELLES } from "@/lib/scraping/qualite-site";
  * - LE FILTRE (menu) : épinglés, contactés (tout statut autre que
  *   « A contacter »), non contactés, signés, AVEC EMAIL, AVEC
  *   TÉLÉPHONE ;
- * - LE TRI (menu) : ordre alphabétique, anti-alphabétique, plus
- *   récents d'abord.
+ * - LE TRI (volet 67, demande de l'éditeur : « je ne veux plus une
+ *   organisation selon l'ordre alphabétique. Non. On veut
+ *   simplement dans le modal, on veut juste du plus récent d'abord
+ *   ou bien plus ancien d'abord. Ce sont les deux options qu'on
+ *   veut ») : PLUS RÉCENT D'ABORD / PLUS ANCIEN D'ABORD — les lots
+ *   et les prospects de chaque lot suivent la date d'import.
  *
  * Les données restent enregistrées dans le dépôt GitHub privé de
  * stockage du back-office : prospects/prospects.json (source de
@@ -122,8 +127,9 @@ type CritereProspects =
   | "avec-email"
   | "avec-telephone";
 
-/** Les ordres du menu TRIER. */
-type OrdreProspects = "recent" | "az" | "za";
+/** Les ordres du menu TRIER (volet 67 : plus JAMAIS d'ordre
+ * alphabétique — seulement la CHRONOLOGIE des imports). */
+type OrdreProspects = "recent" | "ancien";
 
 /** Le formulaire d'ajout manuel d'un prospect. */
 type FormulaireProspect = {
@@ -363,17 +369,27 @@ export function EspaceProspects({
     }
   }
 
-  /** Les lots FILTRÉS et TRIÉS (les lots vides disparaissent). */
+  /** Les lots FILTRÉS et TRIÉS (les lots vides disparaissent).
+   * VOLET 67 — LE TRI EST CHRONOLOGIQUE (plus jamais alphabétique) :
+   * « plus récent d'abord » ordonne les lots du dernier import au
+   * premier, « plus ancien d'abord » du premier au dernier — et
+   * dans chaque lot, les prospects suivent leur date d'import
+   * (tri stable : les ex æquo gardent l'ordre d'import). */
   const lotsAffiches = useMemo(() => {
-    const compares: Record<OrdreProspects, (a: ProspectEnregistre, b: ProspectEnregistre) => number> = {
-      recent: () => 0,
-      az: (a, b) => a.nom.localeCompare(b.nom, "fr"),
-      za: (a, b) => b.nom.localeCompare(a.nom, "fr"),
+    const parDate = (a: string | Date, b: string | Date): number => {
+      const ta = new Date(a).getTime() || 0;
+      const tb = new Date(b).getTime() || 0;
+      return ta - tb;
     };
-    return lots
+    const sensLot: (a: LotProspects, b: LotProspects) => number =
+      ordre === "ancien" ? (a, b) => parDate(a.importeLe, b.importeLe) : (a, b) => parDate(b.importeLe, a.importeLe);
+    const sensProspect: (a: ProspectEnregistre, b: ProspectEnregistre) => number =
+      ordre === "ancien" ? (a, b) => parDate(a.importeLe, b.importeLe) : (a, b) => parDate(b.importeLe, a.importeLe);
+    return [...lots]
+      .sort(sensLot)
       .map((lot) => ({
         ...lot,
-        prospects: [...lot.prospects].sort(compares[ordre]).filter(passeFiltre),
+        prospects: [...lot.prospects].sort(sensProspect).filter(passeFiltre),
       }))
       .filter((lot) => lot.prospects.length > 0);
   }, [lots, critere, ordre]);
@@ -801,13 +817,15 @@ export function EspaceProspects({
 
   return (
     <div>
-      {/* L'EN-TÊTE (demande de l'éditeur : « le bouton ajouter un
-          prospect était dans l'angle supérieur droit sur la ligne
-          horizontale du titre — ramène-le à sa place, ainsi que le
-          bouton actualiser ») : le titre à gauche, TOUS les boutons
-          dans l'angle supérieur droit SUR LA MÊME LIGNE, le
-          sous-titre en dessous — plus de bouton qui descend sous le
-          sous-titre. */}
+      {/* L'EN-TÊTE — VOLET 67, DEUX LIGNES DANS L'ANGLE SUPÉRIEUR
+          DROIT (demande de l'éditeur) : « les deux boutons Ajouter un
+          prospect et le bouton d'actualisation doivent être sur la
+          même ligne, la ligne actuelle, mais ensemble. Et les trois
+          autres boutons qui sont au milieu doivent être en dessous
+          de ces deux boutons » — la 1re ligne porte « Ajouter un
+          prospect » + « Actualiser » ; la 2e ligne, EN DESSOUS,
+          porte la sélection, le filtre et la réorganisation. Le
+          sous-titre suit ; plus aucun bouton ne descend sous lui. */}
       <div className="mb-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-xl font-semibold text-white sm:text-2xl">
@@ -821,6 +839,23 @@ export function EspaceProspects({
               <UserPlus className="h-4 w-4" aria-hidden="true" />
               Ajouter un prospect
             </BoutonAction>
+            {/* L'ACTUALISATION en ICÔNE SEULE (info-bulle) — même
+                hauteur que les autres boutons (gabarit 44 px, demande
+                de l'éditeur). VOLET 67 : elle vit SUR LA MÊME LIGNE
+                que « Ajouter un prospect », ensemble, comme l'a
+                demandé l'éditeur. */}
+            <BoutonIcone grand titre="Actualiser" onClick={() => void charger()} disabled={chargement}>
+              <RefreshCw className={`h-4 w-4 ${chargement ? "animate-spin" : ""}`} aria-hidden="true" />
+            </BoutonIcone>
+          </div>
+        </div>
+        {/* VOLET 67 — LES TROIS BOUTONS DU MILIEU DESCENDENT (demande
+            de l'éditeur) : la sélection, le filtre et la
+            réorganisation ne partagent PLUS la ligne de « Ajouter un
+            prospect » et « Actualiser » — ils vivent EN DESSOUS de
+            ces deux boutons, alignés dans le même angle supérieur
+            droit. */}
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
           {/* LA SÉLECTION vit dans le MENU DÉROULANT, comme dans
               l'espace Scraping : les cases n'apparaissent qu'en mode
               sélection. */}
@@ -913,45 +948,40 @@ export function EspaceProspects({
               </>
             )}
           </MenuIcone>
-          {/* LE TRI — alphabétique, anti-alphabétique, plus récents. */}
-          <MenuIcone titre="Trier les prospects" icone={<ArrowDownAZ className="h-5 w-5" aria-hidden="true" />}>
+          {/* LE TRI — VOLET 67 : PLUS RÉCENT / PLUS ANCIEN, plus
+              jamais d'ordre alphabétique (demande de l'éditeur :
+              « je ne veux plus une organisation selon l'ordre
+              alphabétique… on veut juste du plus récent d'abord ou
+              bien plus ancien d'abord. Ce sont les deux options
+              qu'on veut »). */}
+          <MenuIcone
+            titre="Trier les prospects"
+            icone={<ArrowUpDown className="h-5 w-5" aria-hidden="true" />}
+            aligne="gauche"
+          >
             {(fermer) => (
               <>
                 <LigneMenu
-                  icone={<Clock className="h-4 w-4" aria-hidden="true" />}
-                  libelle="Plus récents d'abord"
-                  note="l'ordre des lots d'import"
+                  icone={<ArrowDown className="h-4 w-4" aria-hidden="true" />}
+                  libelle="Plus récent d'abord"
+                  note="les lots d'import, du dernier au premier"
                   onClick={() => {
                     setOrdre("recent");
                     fermer();
                   }}
                 />
                 <LigneMenu
-                  icone={<ArrowDownAZ className="h-4 w-4" aria-hidden="true" />}
-                  libelle="Ordre alphabétique (A → Z)"
+                  icone={<ArrowUp className="h-4 w-4" aria-hidden="true" />}
+                  libelle="Plus ancien d'abord"
+                  note="les lots d'import, du premier au dernier"
                   onClick={() => {
-                    setOrdre("az");
-                    fermer();
-                  }}
-                />
-                <LigneMenu
-                  icone={<ArrowUpAZ className="h-4 w-4" aria-hidden="true" />}
-                  libelle="Ordre anti-alphabétique (Z → A)"
-                  onClick={() => {
-                    setOrdre("za");
+                    setOrdre("ancien");
                     fermer();
                   }}
                 />
               </>
             )}
           </MenuIcone>
-          {/* L'ACTUALISATION en ICÔNE SEULE (info-bulle) — même
-              hauteur que les autres boutons (gabarit 44 px, demande
-              de l'éditeur). */}
-          <BoutonIcone grand titre="Actualiser" onClick={() => void charger()} disabled={chargement}>
-            <RefreshCw className={`h-4 w-4 ${chargement ? "animate-spin" : ""}`} aria-hidden="true" />
-          </BoutonIcone>
-        </div>
         </div>
         <p className="mt-1 max-w-2xl text-sm text-[#c8c8c8]">
           Tous les prospects importés depuis le scraping, par lots d&apos;import — enregistrés en

@@ -129,7 +129,13 @@ function MiniEtoiles({ note }: { note: number }) {
  * va appuyer sur un texte lien "Voir détail". Et quand on clique
  * "Voir détail", ça va se déplier et on va voir TOUT LE CONTENU »)
  * : le texte rogné à deux lignes avec points de suspension, le
- * LIEN TEXTE qui déplie — et replie. */
+ * LIEN TEXTE qui déplie — et replie.
+ * VOLET 67 — LA PLACE DU LIEN « REPLIER » (demande de l'éditeur) :
+ * replié, « Voir détail » vit SOUS le texte rogné comme toujours ;
+ * déplié, « Replier » se colle À LA FIN DU TÉMOIGNAGE LUI-MÊME —
+ * dans le paragraphe, juste après le dernier mot — et non plus sous
+ * le texte, où il restait coincé sur la même ligne que le lien du
+ * site web de l'entreprise, sans même un espace. */
 function CorpsAvis({ avis, dateFr }: { avis: AvisClient; dateFr: (iso: string) => string }) {
   const [ouvert, setOuvert] = useState(false);
   const zone = useRef<HTMLParagraphElement>(null);
@@ -151,20 +157,43 @@ function CorpsAvis({ avis, dateFr }: { avis: AvisClient; dateFr: (iso: string) =
         className="text-sm leading-relaxed text-[#d9d9d9]"
       >
         {avis.commentaire}
+        {/* VOLET 67 — LE LIEN « REPLIER » À LA FIN DU TÉMOIGNAGE
+            (demande de l'éditeur) : DÉPLIÉ, le lien se colle au
+            DERNIER MOT du témoignage, dans le paragraphe même — il
+            ne descend plus SOUS le texte, où il restait coincé sur
+            la MÊME LIGNE que le lien du site web sans même un
+            espace les séparant. Le site (et le reste du contenu)
+            prend sa propre ligne en dessous. */}
+        {ouvert ? (
+          <>
+            {" "}
+            <button
+              type="button"
+              onClick={() => setOuvert(false)}
+              data-avis-replier={avis.id}
+              className="cursor-pointer align-baseline text-xs font-medium text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-4 hover:text-white hover:decoration-white"
+            >
+              Replier
+            </button>
+          </>
+        ) : null}
       </p>
-      {/* LE LIEN TOUJOURS PRÉSENT (demande de l'éditeur : TOUT avis
+      {/* LE LIEN D'OUVERTURE (replié) — sous le texte rogné, comme
+          depuis l'origine (demande de l'éditeur, volet 58 : TOUT avis
           doit pouvoir se déplier pour livrer TOUTES ses
           informations — même un témoignage court : seuls les textes
           qui DÉPASSENT deux lignes sont rognés avec points de
           suspension). */}
-      <button
-        type="button"
-        onClick={() => setOuvert((o) => !o)}
-        data-avis-depliage={avis.id}
+      {!ouvert ? (
+        <button
+          type="button"
+          onClick={() => setOuvert(true)}
+          data-avis-depliage={avis.id}
           className="mt-1.5 cursor-pointer text-xs font-medium text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-4 hover:text-white hover:decoration-white"
         >
-        {ouvert ? "Replier" : "Voir détail"}
-      </button>
+          Voir détail
+        </button>
+      ) : null}
 
       {/* TOUT LE CONTENU DÉPLIÉ (volet 58) — la présentation complète
           des témoignages ajoutés manuellement : le site réalisé,
@@ -177,7 +206,7 @@ function CorpsAvis({ avis, dateFr }: { avis: AvisClient; dateFr: (iso: string) =
               href={avis.site}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 inline-block break-all text-xs text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]"
+              className="mt-2 block w-fit break-all text-xs text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]"
             >
               {avis.site.replace(/^https?:\/\//, "")}
             </a>
@@ -654,7 +683,18 @@ export function EspaceAvis({
                                 )}
                               </BoutonIcone>
                             ) : null}
-                            {a.statut !== "desapprouve" ? (
+                            {/* VOLET 67 — LE BOUTON « RETIRER » N'EXISTE
+                                QUE SUR LES AVIS DÉJÀ PUBLIÉS (demande
+                                de l'éditeur) : un avis EN ATTENTE
+                                n'est pas encore sur le site — il n'y a
+                                RIEN à en retirer, et l'on ne « retire »
+                                pas ce qui n'a jamais paru. Chaque avis
+                                ne porte donc plus qu'UN SEUL bouton de
+                                changement de statut : Publier (en
+                                attente / retiré) OU Retirer (publié) —
+                                plus jamais DEUX boutons qui se chargent
+                                en même temps au clic. */}
+                            {a.statut === "publie" ? (
                               <BoutonIcone
                                 titre="Retirer"
                                 onClick={() => void agir(a, "desapprouver")}
