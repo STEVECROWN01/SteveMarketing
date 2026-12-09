@@ -187,9 +187,14 @@ export function PolitiquePage() {
       title: t("Sécurité"),
       body: (
         <p>
-          {t(
-            "Les échanges avec le site sont chiffrés (HTTPS). L'accès au back-office est protégé par mot de passe, et les documents commerciaux sont conservés dans un dépôt privé inaccessible au public.",
-          )}
+          {/* VOLET 67 — LA PHRASE SUR LE BACK-OFFICE EST SUPPRIMÉE
+              (demande de l'éditeur : « Sur la page de Politique de
+              confidentialité, supprime la phrase "L'accès au
+              back-office est protégé par mot de passe, et les
+              documents commerciaux sont conservés dans un dépôt privé
+              inaccessible au public." ») : la section Sécurité ne
+              garde que le chiffrement des échanges. */}
+          {t("Les échanges avec le site sont chiffrés (HTTPS).")}
         </p>
       ),
     },

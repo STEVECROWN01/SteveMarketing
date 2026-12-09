@@ -322,7 +322,10 @@ export const TRAD_SITE: Record<string, string> = {
   "Pour les exercer, écrivez à {email} en précisant votre demande — elle est traitée rapidement.": "To exercise them, write to {email} stating your request — it is handled promptly.",
   "Vous pouvez également introduire une réclamation auprès de l'autorité de contrôle compétente.": "You may also lodge a complaint with the competent supervisory authority.",
   "Sécurité": "Security",
-  "Les échanges avec le site sont chiffrés (HTTPS). L'accès au back-office est protégé par mot de passe, et les documents commerciaux sont conservés dans un dépôt privé inaccessible au public.": "Exchanges with the site are encrypted (HTTPS). Back-office access is password-protected, and business documents are kept in a private repository inaccessible to the public.",
+  /* VOLET 67 — la phrase sur le back-office et le dépôt privé est
+   * supprimée de la politique de confidentialité (demande de
+   * l'éditeur) : la traduction suit la phrase raccourcie. */
+  "Les échanges avec le site sont chiffrés (HTTPS).": "Exchanges with the site are encrypted (HTTPS).",
   "Pour l'éditeur du site, l'hébergement et la propriété intellectuelle, consultez la page": "For the site publisher, hosting, and intellectual property, see the",
 
   /* ==================== VOLET 64 — PAGE AVIS :

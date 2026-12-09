@@ -133,6 +133,41 @@ async function compresserImageHero(fichier: File): Promise<string | null> {
   }
 }
 
+/** VOLET 67 — Les dimensions des images d'ORIGINE du hero (les
+ * fichiers du site, mesurées sur les fichiers réels) : le repli de
+ * la mesure quand aucune référence n'est lisible. Vertical :
+ * 1024 × 1536 (2:3) ; horizontal : 1672 × 941. */
+const DIMS_HERO_ORIGINE = {
+  mobile: { w: 1024, h: 1536 },
+  desktop: { w: 1672, h: 941 },
+} as const;
+
+/** VOLET 67 — Les dimensions intrinsèques d'un fichier image (avant
+ * compression) : le ratio du fichier choisi se compare au ratio de
+ * l'emplacement AVANT tout téléversement. */
+async function dimsFichier(fichier: File): Promise<{ w: number; h: number } | null> {
+  try {
+    const bitmap = await createImageBitmap(fichier);
+    const dims = { w: bitmap.width, h: bitmap.height };
+    bitmap.close();
+    return dims;
+  } catch {
+    return null;
+  }
+}
+
+/** VOLET 67 — Les dimensions naturelles d'une image déjà en ligne
+ * (chemin du site ou data URL) : la mesure des images par défaut
+ * actuelles donne aux cadres leur ratio EXACT. */
+function mesurerImage(url: string): Promise<{ w: number; h: number } | null> {
+  return new Promise((resoudre) => {
+    const img = new Image();
+    img.onload = () => resoudre({ w: img.naturalWidth, h: img.naturalHeight });
+    img.onerror = () => resoudre(null);
+    img.src = url;
+  });
+}
+
 /** charge une image du SITE (même origine) en ImageProjet
  * (base64 + dimensions) : sert à pré-remplir le formulaire quand on
  * MODIFIE une réalisation statique du site (conversion). */
@@ -854,6 +889,23 @@ export function GestionPortfolio({
    * persistée. */
   const [syntheseRestauration, setSyntheseRestauration] = useState(false);
   const [defautExistant, setDefautExistant] = useState(false);
+  /* VOLET 67 — LES DIMENSIONS DES IMAGES PAR DÉFAUT, mesurées à
+   * l'ouverture de la modale sur les images de RÉFÉRENCE (les images
+   * par défaut actuelles : la référence persistée, sinon les images
+   * actuelles, sinon les images d'origine) : les cadres des
+   * emplacements prennent EXACTEMENT leur ratio (plus AUCUN espace à
+   * gauche ni à droite), la dimension recommandée s'affiche sous
+   * chaque emplacement, et le téléversement vérifie que l'image
+   * choisie respecte le format — environ, à ±10 % près (demande de
+   * l'éditeur : « Les placeholders doivent être exactement au
+   * format des dimensions des photos, des images par défaut
+   * actuelles. Et toute image qui sera ajoutée doit respecter ces
+   * dimensions, ce format, ces dimensions obligatoirement. Au
+   * moins, ça doit respecter ça environ, même si c'est pas exact »). */
+  const [dimsDefautHero, setDimsDefautHero] = useState<{
+    mobile: { w: number; h: number } | null;
+    desktop: { w: number; h: number } | null;
+  }>({ mobile: null, desktop: null });
   /* l'APERÇU PLEIN ÉCRAN d'une image du hero (data URL ou chemin
    * d'origine) — comme l'aperçu des documents commerciaux. */
   const [apercuImageHero, setApercuImageHero] = useState<{ titre: string; url: string } | null>(null);
@@ -910,6 +962,28 @@ export function GestionPortfolio({
       } else {
         setDefautExistant(Boolean(data?.defaut));
       }
+      /* VOLET 67 — MESURE DES IMAGES DE RÉFÉRENCE (les images par
+       * défaut actuelles) : les cadres des emplacements prennent
+       * EXACTEMENT leur ratio et la dimension recommandée s'affiche
+       * dessous. La mesure se fait PENDANT le chargement (le voile
+       * ne se lève qu'après) : les emplacements apparaissent déjà
+       * calés, sans espace à gauche ni à droite.
+       * SENS DE LA RÉFÉRENCE : quand une référence par défaut est
+       * PERSISTÉE (hero-images-defaut.json), un emplacement à null
+       * dans la référence signifie DÉFAUT D'USINE (c'est ce que
+       * « Restaurer » ramène — pas l'image personnalisée actuelle) ;
+       * quand aucune référence n'existe encore, les images ACTUELLES
+       * deviennent la référence (la première ouverture les persiste
+       * — volet 64). */
+      const reference = {
+        mobile: (data?.defaut ? data.defaut.mobile : images?.mobile) || ASSETS.portrait,
+        desktop: (data?.defaut ? data.defaut.desktop : images?.desktop) || ASSETS.portraitLong,
+      };
+      const [mesureMobile, mesureDesktop] = await Promise.all([
+        mesurerImage(reference.mobile),
+        mesurerImage(reference.desktop),
+      ]);
+      setDimsDefautHero({ mobile: mesureMobile, desktop: mesureDesktop });
     } catch {
       /* silencieux : les images d'origine prennent la place. */
     } finally {
@@ -979,6 +1053,30 @@ export function GestionPortfolio({
     fichier: File | undefined,
   ) {
     if (!fichier) return;
+    /* VOLET 67 — LE FORMAT AVANT TOUT (demande de l'éditeur : « toute
+     * image qui sera ajoutée doit respecter ces dimensions, ce
+     * format, ces dimensions obligatoirement. Au moins, ça doit
+     * respecter ça environ, même si c'est pas exact ») : le ratio du
+     * fichier choisi doit rester À PROXIMITÉ (±10 %) du ratio de
+     * l'emplacement — celui des images par défaut actuelles. Une
+     * image trop éloignée est REFUSÉE, la dimension recommandée est
+     * rappelée dans le message. */
+    const dimsChoisies = await dimsFichier(fichier);
+    const reference = cle === "mobile" ? dimsDefautHero.mobile : dimsDefautHero.desktop;
+    const dimsRecommandees =
+      reference ?? (cle === "mobile" ? DIMS_HERO_ORIGINE.mobile : DIMS_HERO_ORIGINE.desktop);
+    const ratioCible = dimsRecommandees.w / dimsRecommandees.h;
+    if (dimsChoisies) {
+      const ratioChoisi = dimsChoisies.w / dimsChoisies.h;
+      if (Math.abs(ratioChoisi - ratioCible) / ratioCible > 0.1) {
+        toast({
+          title: "Format non respecté",
+          description: `Cette image fait ${dimsChoisies.w} × ${dimsChoisies.h} px : son format est trop éloigné de celui de l'emplacement. Dimension recommandée : ${dimsRecommandees.w} × ${dimsRecommandees.h} px (${cle === "mobile" ? "format vertical" : "format horizontal"}) — choisissez une image au format proche.`,
+          variant: "destructive",
+        });
+        return;
+      }
+    }
     const url = await compresserImageHero(fichier);
     if (!url) {
       toast({
@@ -2188,6 +2286,8 @@ export function GestionPortfolio({
               libelle="Version mobile"
               precision="L'image en format vertical"
               slot={syntheseMobile}
+              ratio={dimsDefautHero.mobile ? dimsDefautHero.mobile.w / dimsDefautHero.mobile.h : null}
+              dims={dimsDefautHero.mobile}
               onChanger={(f) => void changerImageHero("mobile", f)}
               onApercu={() =>
                 setApercuImageHero({ titre: "Version mobile", url: syntheseMobile.url ?? "" })
@@ -2202,6 +2302,8 @@ export function GestionPortfolio({
               libelle="Version ordinateur"
               precision="L'image en format horizontal"
               slot={syntheseDesktop}
+              ratio={dimsDefautHero.desktop ? dimsDefautHero.desktop.w / dimsDefautHero.desktop.h : null}
+              dims={dimsDefautHero.desktop}
               onChanger={(f) => void changerImageHero("desktop", f)}
               onApercu={() =>
                 setApercuImageHero({ titre: "Version ordinateur", url: syntheseDesktop.url ?? "" })
@@ -2234,15 +2336,27 @@ export function GestionPortfolio({
  * survol révèle « Changer l'image » (ou « Ajouter une image » si
  * l'emplacement est vide) qui ouvre le téléversement.
  * VOLET 64 — LE CADRE SUIT LE SENS CORRIGÉ : « mobile » = cadre
- * VERTICAL (aspect 3/4 — le portrait vertical du hero mobile),
- * « desktop » = cadre HORIZONTAL (aspect 16/10 — la photo
- * horizontale du hero bureau) ; l'image est ENTIÈREMENT VISIBLE
- * (object-contain : jamais rognée, jamais de défilement). */
+ * VERTICAL, « desktop » = cadre HORIZONTAL ; l'image est ENTIÈREMENT
+ * VISIBLE (object-contain : jamais rognée).
+ * VOLET 67 — LE CADRE AU FORMAT EXACT DES IMAGES PAR DÉFAUT
+ * (demande de l'éditeur : « dans les placeholders, il y a des
+ * espaces à gauche et à droite des images. Pourquoi ? C'est pas
+ * logique. Les placeholders doivent être exactement au format des
+ * dimensions des photos, des images par défaut actuelles ») : le
+ * ratio du cadre est celui des images par défaut actuelles, MESURÉ
+ * à l'ouverture (repli : le ratio des images d'origine — 2:3 pour
+ * la verticale, 1672:941 pour l'horizontale) ; l'image remplit son
+ * cadre D'UN BORD À L'AUTRE, plus AUCUN espace latéral. La
+ * DIMENSION RECOMMANDÉE s'affiche sous le cadre, et le
+ * téléversement vérifie que le fichier respecte ce format
+ * (environ, ±10 % — sinon refus net). */
 function SlotImageHero({
   cle,
   libelle,
   precision,
   slot,
+  ratio,
+  dims,
   onChanger,
   onApercu,
 }: {
@@ -2250,6 +2364,13 @@ function SlotImageHero({
   libelle: string;
   precision: string;
   slot: SlotImageHero;
+  /** VOLET 67 — le ratio de l'emplacement (celui des images par
+   * défaut actuelles, mesuré à l'ouverture) ; null retombe sur le
+   * ratio des images d'origine (la classe de repli du cadre). */
+  ratio: number | null;
+  /** VOLET 67 — la dimension recommandée (celle des images par
+   * défaut actuelles), affichée sous le cadre. */
+  dims: { w: number; h: number } | null;
   onChanger: (fichier: File | undefined) => void;
   onApercu: () => void;
 }) {
@@ -2277,8 +2398,12 @@ function SlotImageHero({
           }
         }}
         className={`group relative mt-2.5 cursor-zoom-in overflow-hidden rounded-xl border border-[#e4e4e4]/15 bg-[#141414] transition-colors hover:border-[#e4e4e4]/35 ${
-          cle === "mobile" ? "aspect-[3/4]" : "aspect-[16/10]"
+          cle === "mobile" ? "aspect-[2/3]" : "aspect-[1672/941]"
         }`}
+        /* VOLET 67 — LE RATIO MESURÉ des images par défaut actuelles
+         * prend le pas sur la classe de repli : le cadre épouse
+         * EXACTEMENT le format de l'image, sans espace latéral. */
+        style={ratio ? { aspectRatio: ratio } : undefined}
       >
         {slot.url ? (
           <>
@@ -2326,6 +2451,19 @@ function SlotImageHero({
           </span>
         )}
       </div>
+      {/* VOLET 67 — LA DIMENSION RECOMMANDÉE sous l'emplacement
+          (demande de l'éditeur : « au niveau du desktop, il faut
+          mentionner la dimension recommandée. Et au niveau du mobile
+          aussi ») : la dimension des images par défaut actuelles,
+          mesurée à l'ouverture — l'image ajoutée doit la respecter
+          (environ, ±10 %, sinon refus au téléversement). */}
+      <p className="mt-2 text-[11px] leading-relaxed text-[#c8c8c8]/70">
+        {dims
+          ? `Dimension recommandée : ${dims.w} × ${dims.h} px (${cle === "mobile" ? "format vertical" : "format horizontal"})`
+          : cle === "mobile"
+            ? "Dimension recommandée : 1024 × 1536 px (format vertical)"
+            : "Dimension recommandée : 1672 × 941 px (format horizontal)"}
+      </p>
       {/* Le téléversement (caché) — le même emplacement, la nouvelle
           image s'y affiche aussitôt. */}
       <input

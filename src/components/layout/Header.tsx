@@ -470,11 +470,25 @@ export function Header() {
                           href={`/${NAV_PAGES[item.key]}`.replace("//", "/")}
                           onClick={(e) => goPage(e, item.key)}
                           aria-current={isActive(item.key) ? "page" : undefined}
-                          className={`group relative inline-block py-1.5 font-display text-[16px] font-medium leading-tight text-white transition-colors duration-300 hover:text-[#efefef] after:absolute after:bottom-1.5 after:h-px after:bg-white after:transition-all after:duration-300 sm:py-2 ${
-                            isActive(item.key)
-                              ? "after:left-0 after:w-full"
-                              : "after:left-1/2 after:w-0 hover:after:left-0 hover:after:w-full"
-                          }`}
+                          /* VOLET 67 — AUCUN SOULIGNEMENT AU REPOS dans la
+                             colonne « Autres liens » (demande de
+                             l'éditeur : « le texte-link mention légale
+                             que tu as ajouté, pourquoi tu as souligné
+                             ça ? Non, ça ne doit pas être souligné, ça
+                             doit être comme les autres texte-link de
+                             la colonne. Et ça va se souligner un peu
+                             exactement comme les autres texte-link de
+                             la colonne ») : l'ancienne marque
+                             isActive posait un trait ENTIER persistant
+                             sur le lien de la page active — le lien
+                             « Mentions légales » apparaissait souligné.
+                             Désormais TOUS les liens de la colonne se
+                             comportent EXACTEMENT pareil : aucun
+                             soulignement au repos, le petit trait ne
+                             se dessine qu'au survol (aria-current est
+                             conservé pour les lecteurs d'écran, sans
+                             aucun effet visuel). */
+                          className="group relative inline-block py-1.5 font-display text-[16px] font-medium leading-tight text-white transition-colors duration-300 hover:text-[#efefef] after:absolute after:bottom-1.5 after:h-px after:bg-white after:transition-all after:duration-300 after:left-1/2 after:w-0 hover:after:left-0 hover:after:w-full sm:py-2"
                         >
                           {t(item.label)}
                         </a>

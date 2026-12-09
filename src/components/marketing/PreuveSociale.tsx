@@ -4,6 +4,7 @@ import React from "react";
 import { Star, UserRound } from "lucide-react";
 import { useT } from "@/i18n";
 import { useResumeAvis } from "@/lib/avis/client";
+import { AvatarDefaut } from "@/components/marketing/AvatarDefaut";
 
 /**
  * LA PREUVE SOCIALE — le bloc d'avis clients AU-DESSUS DU TITRE DU
@@ -106,8 +107,9 @@ export function PreuveSocialeAvis({ onClicPhotos }: { onClicPhotos?: () => void 
       className="flex w-fit max-w-full flex-wrap items-center divide-x divide-[#e4e4e4]/20 text-[10px] font-medium leading-[1.4] tracking-[0.02em] text-[#c8c8c8] sm:text-[11px]"
       aria-label={tf("Note moyenne de {note} sur 5, {total} avis clients", { note: noteAffichee, total: resume.total })}
     >
-      {/* LES AVATARS EMPILÉS — un avis sans photo retombe sur ses
-          INITIALES (jamais d'image cassée). VOLET 59 : quand
+      {/* LES AVATARS EMPILÉS — VOLET 67 : un avis sans photo retombe
+          sur l'AVATAR PAR DÉFAUT du site (initiales sur dégradé,
+          AvatarDefaut — jamais d'image cassée). VOLET 59 : quand
           `onClicPhotos` est fourni, le GROUPE ENTIER devient un
           BOUTON qui mène à la section témoignages (le tooltip du
           nom reste).
@@ -128,12 +130,6 @@ export function PreuveSocialeAvis({ onClicPhotos }: { onClicPhotos?: () => void 
           className="flex -space-x-1.5 cursor-pointer pr-1.5 focus-visible:outline-2 focus-visible:outline-offset-4"
         >
           {derniers.map((avis, i) => {
-            const initiales = avis.nom
-              .split(/\s+/)
-              .filter(Boolean)
-              .slice(0, 2)
-              .map((m) => m.charAt(0).toUpperCase())
-              .join("");
             return (
               <span key={avis.id} className="relative inline-flex" style={{ zIndex: derniers.length - i }} title={avis.nom}>
                 {avis.photo ? (
@@ -151,12 +147,11 @@ export function PreuveSocialeAvis({ onClicPhotos }: { onClicPhotos?: () => void 
                     }}
                   />
                 ) : (
-                  <span
-                    aria-hidden="true"
-                    className="flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-[#070707] bg-[#e4e4e4]/15 text-[8px] font-semibold text-[#e4e4e4] transition-transform hover:-translate-y-0.5"
-                  >
-                    {initiales || "—"}
-                  </span>
+                  <AvatarDefaut
+                    nom={avis.nom}
+                    classe="h-5 w-5 text-[8px]"
+                    habillage="border-[1.5px] border-[#070707] transition-transform hover:-translate-y-0.5"
+                  />
                 )}
               </span>
             );
@@ -165,12 +160,6 @@ export function PreuveSocialeAvis({ onClicPhotos }: { onClicPhotos?: () => void 
       ) : (
         <span className="flex -space-x-1.5 pr-1.5">
           {derniers.map((avis, i) => {
-            const initiales = avis.nom
-              .split(/\s+/)
-              .filter(Boolean)
-              .slice(0, 2)
-              .map((m) => m.charAt(0).toUpperCase())
-              .join("");
             return (
               <span
                 key={avis.id}
@@ -193,12 +182,11 @@ export function PreuveSocialeAvis({ onClicPhotos }: { onClicPhotos?: () => void 
                     }}
                   />
                 ) : (
-                  <span
-                    aria-hidden="true"
-                    className="flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-[#070707] bg-[#e4e4e4]/15 text-[8px] font-semibold text-[#e4e4e4] transition-transform hover:-translate-y-0.5"
-                  >
-                    {initiales || "—"}
-                  </span>
+                  <AvatarDefaut
+                    nom={avis.nom}
+                    classe="h-5 w-5 text-[8px]"
+                    habillage="border-[1.5px] border-[#070707] transition-transform hover:-translate-y-0.5"
+                  />
                 )}
               </span>
             );

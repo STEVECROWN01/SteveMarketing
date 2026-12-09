@@ -8,6 +8,7 @@ import { useT } from "@/i18n";
 import { useResumeAvis } from "@/lib/avis/client";
 import type { AvisClient } from "@/lib/avis/types";
 import { PreuveSocialeAvis } from "@/components/marketing/PreuveSociale";
+import { AvatarDefaut } from "@/components/marketing/AvatarDefaut";
 import { Marquee } from "@/components/ui/marquee";
 
 /**
@@ -135,8 +136,11 @@ function EtoilesTemoignage({ note, taille = "h-[15px] w-[15px]" }: { note: numbe
   );
 }
 
-/** La photo de profil d'un témoignage — à gauche du nom, retombe sur
- * les INITIALES du client (jamais d'image cassée). */
+/** La photo de profil d'un témoignage — à gauche du nom. VOLET 67 :
+ * un témoignage SANS PHOTO (ou à l'image cassée) retombe sur
+ * l'AVATAR PAR DÉFAUT du site — les initiales du client en blanc
+ * sur un dégradé déterministe, à la manière de Google et comme les
+ * photos de profil par défaut des avis (AvatarDefaut). */
 function PhotoTemoignage({
   nom,
   photo,
@@ -158,20 +162,7 @@ function PhotoTemoignage({
       />
     );
   }
-  const initiales = nom
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((m) => m.charAt(0).toUpperCase())
-    .join("");
-  return (
-    <span
-      aria-hidden="true"
-      className={`flex ${classe} shrink-0 items-center justify-center rounded-full bg-[#e4e4e4]/10 font-semibold text-[#e4e4e4]`}
-    >
-      {initiales || "—"}
-    </span>
-  );
+  return <AvatarDefaut nom={nom} classe={classe} />;
 }
 
 /** L'entreprise et le site livré, sur une ligne (« A · B »). */

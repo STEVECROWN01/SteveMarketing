@@ -555,26 +555,58 @@ html.hoverable .media-group:where(:hover, :focus-within) .couleur-zoom > .media-
    rend ça flou ») — la capture doit retrouver sa qualité d'origine.
    La carte devient .carte-nette (fond blanc NET, aucune couche sur
    l'image) et SEULE la zone du bas — nom, catégorie, bouton — garde
-   le verre dépoli : translucidité douce, flou d'arrière-plan,
-   arête supérieure éclairée, sans reflet diagonal au-dessus du
-   mockup. */
+   le verre dépoli.
+   VOLET 67 — LE VRAI VERRE TRANSPARENT (demande de l'éditeur :
+   « la deuxième portion blanche qui présente le titre du projet
+   ainsi que le bouton d'accès au projet. Cette portion blanche doit
+   être en verre transparent, en effet verre transparent. Je précise
+   bien, c'est uniquement cette portion. Le mockup du projet ne doit
+   pas être [en verre] ») : l'ancienne couche (blanc opaque 0,72 →
+   0,42 sur fond blanc) se voyait comme une PORTION BLANCHE, pas
+   comme du verre. Le verre se lit désormais par sa MATIÈRE :
+   transparence bien plus grande (0,55 → 0,18 — la page se voit À
+   TRAVERS), teinte très légèrement grise et fraîche (le blanc du
+   fond, vu à travers la vitre), flou d'arrière-plan, saturation,
+   arête supérieure éclairée, liseré clair — et le REFLET DIAGONAL
+   du verre d'origine, posé SUR CETTE ZONE SEULEMENT : le mockup
+   au-dessus reste parfaitement net, aucune couche ne le couvre. */
 .carte-ice-bas {
   position: relative;
   background: linear-gradient(
     160deg,
-    rgba(255, 255, 255, 0.72) 0%,
-    rgba(255, 255, 255, 0.42) 100%
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(224, 232, 240, 0.18) 100%
   );
   -webkit-backdrop-filter: blur(14px) saturate(1.35);
   backdrop-filter: blur(14px) saturate(1.35);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
     inset 0 -1px 0 rgba(255, 255, 255, 0.35);
   border-top: 1px solid rgba(255, 255, 255, 0.85);
 }
+/* VOLET 67 — LE REFLET DIAGONAL DU VERRE, SUR LA ZONE BASSE
+   SEULEMENT : la bande claire en haut à gauche et le retour
+   lumineux en bas à droite — la matière du verre se VOIT, le
+   mockup au-dessus n'est jamais couvert. */
+.carte-ice-bas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.3) 0%,
+    rgba(255, 255, 255, 0.05) 26%,
+    transparent 46%,
+    transparent 74%,
+    rgba(255, 255, 255, 0.16) 100%
+  );
+}
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .carte-ice-bas {
-    background: rgba(255, 255, 255, 0.92);
+    /* Repli sans backdrop-filter : un verre translucide simple,
+       teinté comme la vitre — jamais un blanc opaque. */
+    background: rgba(236, 241, 247, 0.92);
   }
 }
 
