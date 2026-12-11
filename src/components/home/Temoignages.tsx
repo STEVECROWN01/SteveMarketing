@@ -996,7 +996,21 @@ function FenetreTemoignages({
 
 /** L'invitation — « Vous avez travaillé avec moi ? Laissez votre
  * avis » + le bouton. À gauche de la section, sous le résumé
- * d'avis. */
+ * d'avis.
+ *
+ * VOLET 71 — LE SURVOL DU BOUTON, EXACTEMENT COMME LES AUTRES CTA
+ * DU SITE (demande de l'éditeur : « Le style de hover du bouton
+ * laisser un avis […] ça doit faire comme celui des autres CTA du
+ * site. Par exemple sur les autres CTA du site, lorsqu'on survole,
+ * la couleur de hover apparaît depuis le bas et couvre le bouton »)
+ * : le bouton portait un simple swap de fond (transition-colors +
+ * hover:bg) — il adopte à la place le MÉCANISME UNIVERSEL des CTA
+ * du site (classe .btn-fill de globals.css, variante « dark » de
+ * CTAButton) : le remplissage #e4e4e4 ENTRE DU BAS et COUVRE le
+ * bouton en 0,4 s, la bordure vire au beige #c9baac et le bouton
+ * se soulève d'un demi-pixel (hover:-translate-y-0.5), la
+ * transition ne porte plus que transform/box-shadow/border-color
+ * — fond, glyphe étoile et libellé inchangés. */
 function InvitationAvis() {
   const { t } = useT();
   return (
@@ -1006,7 +1020,7 @@ function InvitationAvis() {
       </p>
       <a
         href="/laisser-un-avis"
-        className="mt-4 inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#e4e4e4] bg-white px-7 py-2.5 text-sm font-medium text-[#1c1c1c] transition-colors hover:bg-[#e4e4e4]"
+        className="btn-fill mt-4 inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#e4e4e4] bg-white px-7 py-2.5 text-sm font-medium text-[#1c1c1c] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-[#c9baac] focus-visible:outline-2 focus-visible:outline-offset-3 [&::before]:bg-[#e4e4e4]"
       >
         <Star className="h-4 w-4" fill="#FACC15" strokeWidth={1.8} aria-hidden="true" />
         {t("Laisser un avis")}

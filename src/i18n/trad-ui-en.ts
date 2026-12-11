@@ -55,6 +55,10 @@ export const TRAD_UI: Record<string, string> = {
   // INTERPOLATION: <new Date.getFullYear>
   "© Stevens Akpovi - {annee}": "© Stevens Akpovi - {annee}",
 
+  /* ============================== components/layout/RetourHaut.tsx ============================== */
+  /* VOLET 71 — aria-label du bouton flèche de retour en haut. */
+  "Revenir en haut de la page": "Back to top",
+
   /* ============================== components/marketing/Marketing.tsx ============================== */
   // Réassurance par défaut (découpée sur « · » à l'affichage)
   "30 minutes · Gratuit · Sans engagement": "30 minutes · Free · No commitment",

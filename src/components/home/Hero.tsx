@@ -25,8 +25,27 @@ import { useMockupsHero, useImagesHero } from "@/hooks/use-projets-admin";
 
 /**
  * SECTION 01 — HERO
- * Totalement visible à l'écran, sans défilement, sur TOUTES les
- * tailles (la section occupe exactement la hauteur du viewport).
+ * VOLET 71 — UN HERO ENTIÈREMENT RESPONSIVE, PLUS AUCUN VERROU DE
+ * HAUTEUR (demande de l'éditeur : « Ça me crée des problèmes
+ * actuellement […] le hero n'est plus du tout responsive. Les
+ * trucs sont bizarres, bizarres. Donc il faut corriger cela pour
+ * que on n'ait plus cette histoire de le hero doit s'adapter à
+ * toutes les tailles d'écran pour être entièrement visible. Il
+ * faut juste que le hero soit responsive, entièrement responsive
+ * […] pour qu'on revienne à notre présentation normale pour que
+ * le hero soit normal surtout sur toutes les tailles d'écran »).
+ * Le hero n'occupe PLUS la hauteur du viewport (min-h-svh
+ * supprimé) : c'est une SECTION NORMALE — le contenu coule à sa
+ * hauteur naturelle, les écrans petits voient simplement la fin
+ * du hero en défilant, comme n'importe quelle section du site. Le
+ * système « entièrement visible sans défilement » est démonté de
+ * bout en bout : plus de zones flex-1 qui se partagent l'espace
+ * (elles COLLaient le titre à la description et au CTA dès que le
+ * contenu dépassait l'écran), plus de paliers max-height dans
+ * globals.css (ils RÉTRÉCISSAIENT la photo à 78/70/60 % de sa
+ * largeur et les mockups avec elle), le portrait bureau est
+ * plafonné par une hauteur FIXE (640 px) et non plus par la
+ * hauteur de l'écran.
  *
  * Deux mises en page selon l'écran (demande de l'éditeur,
 * :
@@ -38,7 +57,8 @@ import { useMockupsHero, useImagesHero } from "@/hooks/use-projets-admin";
  * (stevens-akpovi-portrait-long.webp) sur la même plaque grise
  * (d'où la plaque rectangulaire horizontale sur ces écrans) avec
  * les deux mockups épinglés, puis description, CTA et
- * réassurance.
+ * réassurance — une pile simple, dans l'ordre, avec des marges
+ * fluides constantes.
  *
  * PLAQUE GRISE (demande de l'éditeur, , précisée le
  * même jour) : sur BUREAU elle est en FORMAT CARRÉ — le portrait
@@ -202,35 +222,17 @@ export function Hero() {
    * doit être constant, équilibré, toujours équilibré en fonction de
    * la taille d'écran »).
    *
-   * L'ajustement JavaScript historique (qui CENTRAIT la description
-   * dans l'espace disponible en la déplaçant) est SUPPRIMÉ : c'était
-   * lui qui creusait un ÉCART TRÈS LARGE sur certains écrans de
-   * bureau — l'écart dépendait de la hauteur du portrait, donc de
-   * la taille de l'écran. À la place, une GÉOMÉTRIE PUREMENT CSS :
-   * le bloc titre est aligné en BAS de sa rangée de grille
-   * (lg:self-end) et le bloc description + boutons en HAUT de la
-   * suivante (lg:self-start) — l'écart titre → description vaut
-   * EXACTEMENT le gap vertical FLUIDE de la grille (clamp), et
-   * l'écart description → boutons la marge fluide du CTA. Tout
-   * l'air restant se répartit AUTOUR de l'ensemble (au-dessus du
-   * titre, sous la réassurance) : le bloc texte reste centré
-   * verticalement sans jamais étirer ses espaces internes. */
-
-  /* précision — CENTRAGE VERTICAL DE
-     L'IMAGE SUR MOBILE / TABLETTE : CORRECTIF du .
-     L'ajustement MESURÉ historique (transform translateY qui posait
-     le centre de l'image sur le centre de l'espace) est SUPPRIMÉ :
-     sur les écrans où la pile remplit le viewport (la quasi-totalité
-     des mobiles), il poussait l'image et ses mockups épinglés SUR la
-     description (chevauchement mesuré de 37 px à 375×667 ET à
-     390×844 — c'était le « le hero n'est pas responsive sur mobile »
-     signalé par l'éditeur). Or la colonne flex (zones « flex-1
-     basis-0 » au-dessus et en-dessous de l'image) répartit DÉJÀ
-     l'air restant à parts égales : l'image est centrée PAR
-     CONSTRUCTION, sans aucun décalage post-rendu — et quand l'espace
-     manque, chaque zone retombe à son contenu sans jamais
-     chevaucher. Plus de JS, plus de course avec le chargement des
-     polices, zéro CLS : le rendu est stable dès la première frame. */
+   * GÉOMÉTRIE PUREMENT CSS (volet 71) : le bloc titre est aligné
+   * en BAS de sa rangée de grille (lg:self-end) et le bloc
+   * description + boutons en HAUT de la suivante (lg:self-start) —
+   * l'écart titre → description vaut EXACTEMENT le gap vertical
+   * FLUIDE de la grille (clamp), et l'écart description → boutons
+   * la marge fluide du CTA. Sur MOBILE, la pile coule avec les
+   * MÊMES marges fluides (marges hautes des blocs image et
+   * description) : plus aucune zone flexible ne peut les écraser —
+   * les textes ne se collent plus, quelle que soit la hauteur de
+   * l'écran (c'était le « le titre du hero est collé à la
+   * description, au CTA » signalé par l'éditeur). */
 
   /* Description : première phrase en gras, suite normale — plus des
      segments internes en gras (HERO.textBoldSpans, demande de
@@ -254,7 +256,7 @@ export function Hero() {
     <section
       id="hero"
       aria-label={t("Introduction — Stevens Akpovi, conception de sites web orientés conversion")}
-      className="section-deep relative flex min-h-svh flex-col overflow-hidden"
+      className="section-deep relative overflow-hidden"
     >
       {/* Préchargement des images du hero (performance) : chaque
           variante n'est préchargée que sur les écrans qui
@@ -288,45 +290,25 @@ export function Hero() {
         className="pointer-events-none absolute bottom-[-20%] left-[-12%] h-[420px] w-[420px] rounded-full bg-[#e4e4e4] opacity-[0.05] blur-[110px]"
       />
 
-      {/* précision : CENTRAGE VERTICAL DU
-          CONTENU DU HERO — l'image ET le bloc texte (étoiles →
-          réassurance) dans l'espace [bas du header → fin du hero],
-          quelle que soit la taille d'écran. Deux mécanismes :
-          - MOBILE/TABLETTE : la colonne interne (flex-1 + zones
-            flexibles autour de l'image) reçoit la hauteur exacte de
-            l'espace et place l'IMAGE au centre (les deux zones de
-            texte se répartissent l'espace restant à parts égales,
-            chacune plafonnée par la hauteur de son contenu) ;
-          - BUREAU : la grille redevient auto (lg:flex-none) et le
-            conteneur (flex-1, justify-center — il était ancré en
-            haut depuis le) la centre : colonne image et
-            colonne texte partagent le même axe (lg:items-center).
-          Sur les écrans où le contenu DÉPASSE (téléphones courts),
-          les zones retombent à leur hauteur de contenu et le
-          conteneur grandit avec elles — le centrage est alors
-          neutre, les paliers de compacité restent responsables de
-          l'absence de défilement. */}
-      <div className="container-site relative flex flex-1 flex-col justify-center pb-2 pt-[76px] sm:pb-8 lg:pb-8 lg:pt-[124px]">
-        {/* précision — COLONNE FLEXIBLE :
-            en dessous de 1024 px, la mise en page interne du hero
-            devient une colonne FLEX (flex-1 : elle reçoit
-            exactement la hauteur de l'espace sous le header,
-            flex-basis 0 — son plancher min-content reste la pile
-            empilée, donc le hero ne peut que grandir comme avant,
-            jamais se rogner) : les deux zones de texte portent
-            « flex-1 basis-0 » — elles se répartissent l'espace
-            restant À PARTS ÉGALES au-dessus et en-dessous de
-            l'image, chacune centrant son contenu dans sa zone et
-            plafonnée par la hauteur de ce contenu (min-height
-            auto). À partir de 1024 px : lg:grid (grille deux
-            colonnes, rangées implicites) + lg:flex-none (hauteur =
-            contenu) + lg:items-center — le conteneur
-            justify-center prend le relais du centrage ; les
-            propriétés flex des zones sont inertes sur un item de
-            grille. NB : items-center passe en lg: SEULEMENT —
-            l'axe de align-items s'inverse entre flex-colonne
-            (horizontal) et grille (vertical). */}
-        <div className="flex flex-1 flex-col gap-2.5 sm:gap-5 lg:grid lg:grid-cols-[1.15fr_0.85fr] lg:flex-none lg:items-center lg:gap-x-7 lg:gap-y-[clamp(1.25rem,2vw,2.25rem)] xl:gap-x-9">
+      {/* VOLET 71 — UN CONTENEUR DE SECTION NORMALE : padding-top qui
+          dégage l'entête fixe (76 px mobile / 124 px bureau),
+          padding-bottom qui respire avant la section suivante — plus
+          AUCUNE mécanique de remplissage (flex-1 / justify-center) :
+          le contenu part sous l'entête et la section mesure
+          exactement son contenu, quitte à dépasser l'écran. */}
+      <div className="container-site relative pb-14 pt-[76px] sm:pb-16 lg:pb-20 lg:pt-[124px]">
+        {/* VOLET 71 — LA PILE MOBILE ET LA GRILLE BUREAU, SANS ZONES
+            FLEXIBLES : en dessous de 1024 px, les blocs (titre,
+            image, description) s'empilent dans l'ordre avec leurs
+            MARGES FLUIDES propres (mt-7/sm:mt-8) — les textes ne
+            peuvent plus se coller, l'espace ne dépend plus de la
+            hauteur de l'écran. À partir de 1024 px : lg:grid (grille
+            deux colonnes, rangées implicites) + lg:items-center — la
+            colonne image et la colonne texte partagent le même axe
+            vertical central. NB : items-center passe en lg:
+            SEULEMENT — l'axe de align-items s'inverse entre
+            flex-colonne (horizontal) et grille (vertical). */}
+        <div className="flex flex-col lg:grid lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-x-7 lg:gap-y-[clamp(1.25rem,2vw,2.25rem)] xl:gap-x-9">
           {/* ---------- Bloc texte haut : note 5 étoiles, titre ---------- */}
           {/* lg:relative + lg:z-10 : sur les bureaux étroits (≈ 1024 px),
               la plaque carrée du portrait déborde jusqu'à la colonne de
@@ -336,7 +318,7 @@ export function Hero() {
               le bloc titre est aligné en BAS de sa rangée — l'écart
               titre → description vaut EXACTEMENT le gap fluide de la
               grille, quelle que soit la hauteur de l'écran. */}
-          <div className="order-1 flex flex-1 flex-col justify-end lg:col-start-1 lg:row-start-1 lg:relative lg:z-10 lg:block lg:self-end">
+          <div className="order-1 lg:col-start-1 lg:row-start-1 lg:relative lg:z-10 lg:self-end">
             {/* RYTHME VERTICAL RESPONSIVE : les
                 espacements du bloc texte (étoiles→titre, titre→description,
                 description→CTA) sont des marges FLUIDES en clamp(), sans
@@ -382,27 +364,18 @@ export function Hero() {
           {/* ---------- Bloc visuel : plaque + image + mockups épinglés ---------- */}
           {/* Bureau : colonne droite sur les deux rangées de la grille.
               VOLET 66 — CHAQUE FORMAT À SA PLACE, COMME À L'ORIGINE
-              (demande de l'éditeur : « pour que chaque format de
-              l'image du héro soit comme c'était ») : la colonne
-              bureau porte le PORTRAIT VERTICAL plafonné en hauteur
-              (h-[min(72svh,640px)]) ; la bande mobile/tablette
-              porte la PHOTO HORIZONTALE pleine largeur, hauteur
-              naturelle — le hero reste entièrement visible SANS
-              défilement sur toutes les tailles, les paliers de
-              compacité (globals.css) réduisent la LARGEUR de la
-              photo sur les téléphones courts.
-              précision — CENTRAGE VERTICAL : lg:items-center sur la
-              grille centre l'image dans SA colonne, justify-center
-              sur le conteneur centre l'ensemble sous le header.
-              Rythme resserré autour de l'image (VOLET 64 : marges
-              hautes/basses du bloc visuel réduites) : mt-4/mb-4
-              (sm:mt-5/mb-5), strictement symétrique — l'air restant
-              se répartit aux extrémités du hero (au-dessus de la
-              note, sous la réassurance), le bloc texte+image forme
-              un ensemble équilibré et centré.
-              shrink-0 : l'image ne peut jamais être comprimée. */}
+              (demande de l'éditeur) : la colonne bureau porte le
+              PORTRAIT VERTICAL ; la bande mobile/tablette porte la
+              PHOTO HORIZONTALE pleine largeur, hauteur naturelle.
+              VOLET 71 — MARGE HAUTE FLUIDE UNIQUE (mt-7/sm:mt-8,
+              annulée en lg où le gap de la grille prend le relais) :
+              l'espace titre → image est le même sur toute la famille
+              mobile/tablette, indépendant de la hauteur de l'écran.
+              lg:items-center sur la grille centre l'image dans SA
+              colonne. shrink-0 : l'image ne peut jamais être
+              comprimée. */}
           <div
-            className="hero-visual order-2 relative mx-auto mt-4 mb-4 w-full max-w-md shrink-0 sm:mt-5 sm:mb-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:mb-0 lg:max-w-none"
+            className="hero-visual order-2 relative mx-auto mt-7 w-full max-w-md shrink-0 sm:mt-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:max-w-none"
           >
             {/* Enveloppe « w-fit » : exactement la largeur de l'image —
                 les pourcentages des mockups épinglés (largeur,
@@ -455,15 +428,18 @@ export function Hero() {
                   masquée en display:none
                   avec loading="lazy" n'est jamais téléchargée. */}
               <div className="hero-anim-img">
-                {/* Portrait vertical — BUREAU EXCLUSIVEMENT (VOLET
-                    66 : chaque format comme c'était — la colonne
-                    bureau porte le portrait vertical d'origine, « la
-                    version mobile » de l'éditeur). Classe
-                    « hero-portrait » : cible des adaptations CSS aux
-                    écrans courts (règles sans objet sur ces écrans,
-                    la figure y est masquée). Hauteur plafonnée
-                    (min(72svh,640px)), largeur naturelle du portrait
-                    (1024×1536), cadré depuis le haut (object-top). */}
+                {/* Portrait vertical — BUREAU EXCLUSIVEMENT
+                    (VOLET 66 : chaque format comme c'était — la
+                    colonne bureau porte le portrait vertical
+                    d'origine, « la version mobile » de l'éditeur).
+                    Classe « hero-portrait » : simple identification
+                    CSS. VOLET 71 — HAUTEUR PLAFONNÉE PAR UNE LIMITE
+                    FIXE (max-h 640 px) et non plus par la hauteur de
+                    L'ÉCRAN (min(72svh,640px)) : le portrait remplit
+                    la largeur de sa colonne et se plafonne à 640 px —
+                    purement responsive, indépendant du viewport, le
+                    hero peut dépasser l'écran et se défiler
+                    normalement. Cadré depuis le haut (object-top). */}
                 <figure className="hero-portrait relative hidden overflow-hidden rounded-[1.75rem] border border-[#e4e4e4]/15 bg-[#232323] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.7)] lg:block">
                   <span className="mono-media block">
                     <img
@@ -474,22 +450,21 @@ export function Hero() {
                       loading="lazy"
                       fetchPriority="high"
                       decoding="async"
-                      className="block h-[min(72svh,640px)] w-auto object-cover object-top"
+                      className="block h-auto max-h-[640px] w-auto max-w-full object-cover object-top"
                     />
                   </span>
                 </figure>
 
-                {/* Photo horizontale — MOBILE ET TABLETTE (VOLET 66 :
-                    chaque format comme c'était — la bande mobile
-                    porte la photo horizontale d'origine, celle que
-                    l'éditeur appelle « la version horizontale
+                {/* Photo horizontale — MOBILE ET TABLETTE
+                    (VOLET 66 : chaque format comme c'était — la bande
+                    mobile porte la photo horizontale d'origine, celle
+                    que l'éditeur appelle « la version horizontale
                     desktop »). Plaque rectangulaire horizontale.
-                    Pleine largeur, hauteur naturelle (1672×941) : le
-                    hero reste entièrement visible sans défilement,
-                    avec ses marges gauche/droite visibles sur toutes
-                    les tailles verticales (y compris 480×1040) ; les
-                    paliers de compacité (globals.css) réduisent la
-                    LARGEUR de la photo sur les téléphones courts. */}
+                    Pleine largeur, hauteur naturelle (1672×941) —
+                    VOLET 71 : TOUJOURS pleine largeur, quel que soit
+                    l'écran ; plus AUCUN palier ne réduit sa largeur,
+                    les mockups épinglés (dimensionnés en % de
+                    l'image) suivent naturellement. */}
                 <figure className="relative overflow-hidden rounded-[1.25rem] border border-[#e4e4e4]/15 bg-[#232323] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.7)] lg:hidden">
                   <span className="mono-media block">
                     <img
@@ -638,17 +613,17 @@ export function Hero() {
           </div>
 
           {/* ---------- Bloc texte bas : description, CTA, réassurance ---------- */}
-          {/* Mobile : succède à l'image avec la marge fluide du bloc
-              visuel (clamp en svh : la même proportion d'espace sur
-              tous les écrans) ; bureau : colonne gauche, rangée 2.
+          {/* Mobile : succède à l'image avec la MÊME marge fluide que
+              le bloc visuel (mt-7/sm:mt-8, annulée en lg où le gap
+              de la grille prend le relais) ; bureau : colonne gauche,
+              rangée 2.
               lg:self-start (espacement CONSTANT, demande de
               l'éditeur) : le bloc description + boutons est aligné
-              en HAUT de sa rangée — l'écart titre → description reste
-              le gap fluide de la grille et l'écart description →
-              boutons la marge fluide du CTA, sur TOUTES les tailles
-              d'écran de bureau ; l'air restant se répartit au-dessus
-              du titre et sous la réassurance. */}
-          <div className="order-3 flex flex-1 flex-col justify-start lg:col-start-1 lg:row-start-2 lg:relative lg:z-10 lg:block lg:self-start">
+              en HAUT de sa rangée — l'écart titre → description
+              reste le gap fluide de la grille et l'écart description
+              → boutons la marge fluide du CTA, sur TOUTES les
+              tailles d'écran de bureau. */}
+          <div className="order-3 mt-7 sm:mt-8 lg:col-start-1 lg:row-start-2 lg:relative lg:z-10 lg:mt-0 lg:self-start">
             {/* aboveFold="rise" — translation sans fondu : ce
                 paragraphe est l'ÉLÉMENT LCP du site, il doit être
                 PEINT dès la première frame (voir Reveal.tsx et

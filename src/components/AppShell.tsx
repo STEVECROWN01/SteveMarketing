@@ -7,6 +7,9 @@ import { CalendlyProvider } from "@/components/calendly/CalendlyContext";
 import { LangProvider } from "@/i18n";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+/* VOLET 71 — le bouton flèche de retour en haut (fixé en bas à
+   droite, apparaît loin du top). */
+import { RetourHaut } from "@/components/layout/RetourHaut";
 import { HomePage } from "@/components/home/HomePage";
 import { InteractionCouleurs } from "@/components/media/InteractionCouleurs";
 import { Toaster } from "@/components/ui/toaster";
@@ -255,6 +258,12 @@ function Shell() {
       <InteractionCouleurs />
       <PageSwitch />
       <Footer />
+      {/* VOLET 71 — LE BOUTON FLÈCHE DE RETOUR EN HAUT : fixé en bas
+          à droite de l'écran, il n'apparaît qu'une fois défilé loin du
+          top (600 px) et ramène au début de la page au clic — sur
+          TOUTES les pages publiques, jamais dans le back-office (le
+          retour anticipé de la branche admin ci-dessus l'exclut). */}
+      <RetourHaut />
     </div>
   );
 }

@@ -261,13 +261,20 @@ export function Footer() {
         {/* ---------- L'INVITATION À LAISSER UN AVIS ----------
             Séparateur fondu, puis « Vous avez déjà travaillé avec
             moi ? » et le bouton « Laisser un avis » (demande de
-            l'éditeur — la page vit à /laisser-un-avis). */}
+            l'éditeur — la page vit à /laisser-un-avis).
+            VOLET 71 — LE SURVOL DU BOUTON COMME LES AUTRES CTA DU
+            SITE (même demande que le bouton de la section
+            témoignages) : le remplissage #e4e4e4 ENTRE DU BAS et
+            COUVRE le bouton (.btn-fill de globals.css — même
+            mécanisme que la variante « dark » de CTAButton), bordure
+            → beige #c9baac, élévation d'un demi-pixel — plus aucun
+            simple swap de fond. */}
         <div aria-hidden="true" className="separator-fade separator-fade-half" />
         <div className="flex flex-col items-center gap-4 py-10 text-center">
           <p className="text-sm text-[#c8c8c8] sm:text-base">{t("Vous avez déjà travaillé avec moi ?")}</p>
           <a
             href="/laisser-un-avis"
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#e4e4e4] bg-white px-7 py-2.5 text-sm font-medium text-[#1c1c1c] transition-colors hover:bg-[#e4e4e4]"
+            className="btn-fill inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#e4e4e4] bg-white px-7 py-2.5 text-sm font-medium text-[#1c1c1c] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-[#c9baac] focus-visible:outline-2 focus-visible:outline-offset-3 [&::before]:bg-[#e4e4e4]"
           >
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="#FACC15" stroke="#FACC15" strokeWidth="1.6" aria-hidden="true">
               <path d="M12 2l2.9 6.26 6.6.56-5 4.36 1.5 6.45L12 16.9l-6 3.73 1.5-6.45-5-4.36 6.6-.56L12 2z" />
