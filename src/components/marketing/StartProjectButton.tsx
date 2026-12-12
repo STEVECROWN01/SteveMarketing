@@ -26,6 +26,20 @@ import { useT } from "@/i18n";
  * Extrait du header pour être réutilisé par la section
  * « Comment ça fonctionne ? » (« Démarrons Votre Projet ») —
  * le libellé est paramétrable.
+ *
+ * VOLET 73 — LE CONTENU CENTRÉ DANS LE BOUTON (demande de
+ * l'éditeur sur la section « COMMENT JE TRAVAILLE » de l'accueil :
+ * « le texte du premier CTA “Démarrer mon projet” […] n'est pas
+ * centré dans le bouton — centre-le comme le deuxième CTA ») :
+ * sur mobile, la rangée des deux CTA de la section est une
+ * COLONNE flex (flex-col) — les boutons s'étirent alors sur toute
+ * la largeur (align-items: stretch) ; le CTAButton voisin centre
+ * déjà son contenu (justify-center), mais ce bouton-ci gardait le
+ * contenu ALIGNÉ À GAUCHE dans son corps étiré. justify-center
+ * corrige le centrage là où le bouton s'étire ; là où il épouse
+ * son contenu (header, rangées horizontales, PageHero), il n'y a
+ * PAS d'espace libre et le centrage est sans aucun effet — le
+ * bureau est donc visuellement inchangé.
  */
 export function StartProjectButton({
   label = "Démarrer Un Projet",
@@ -44,7 +58,7 @@ export function StartProjectButton({
       type="button"
       onClick={onClick}
       aria-label={ariaLabel ?? tf("{label} — page de demande de devis", { label: t(label) })}
-      className={`group/cta btn-fill inline-flex min-h-[52px] items-center gap-3 rounded-full border border-[#a9d400] bg-[#BFFF00] py-2 pl-6 pr-2.5 font-medium tracking-[0.01em] text-[#1c1c1c] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-[#c9baac] focus-visible:outline-2 focus-visible:outline-offset-4 [&::before]:bg-[#a9d400] ${className}`}
+      className={`group/cta btn-fill inline-flex min-h-[52px] items-center justify-center gap-3 rounded-full border border-[#a9d400] bg-[#BFFF00] py-2 pl-6 pr-2.5 font-medium tracking-[0.01em] text-[#1c1c1c] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-[#c9baac] focus-visible:outline-2 focus-visible:outline-offset-4 [&::before]:bg-[#a9d400] ${className}`}
     >
       <span className="text-[15px]">{t(label)}</span>
       {/* Pastille flèche NOIRE par défaut (volet 61) — flèche blanche

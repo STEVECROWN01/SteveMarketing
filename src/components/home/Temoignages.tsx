@@ -355,14 +355,17 @@ function CarteDefilement({
       tabIndex={figee ? 0 : undefined}
       aria-label={figee ? tf("Ouvrir le témoignage de {nom}", { nom: avis.nom }) : undefined}
       data-carte-temoignage={avis.id}
-      /* VOLET 62 — TROIS COLONNES ENTIÈRES SUR MOBILE (demande :
-         « réduis un peu les tailles, légèrement les tailles pour
-         qu'on puisse voir au moins trois colonnes défilantes ») :
-         largeur FLUIDE sous 640 px (80 px sur le plus étroit des
-         téléphones, ~26 % de l'écran), pleine taille dès 640 px —
-         et contenu COMPACT sous sm (padding, photo, polices) pour
-         rester lisible à cette échelle. */
-      className={`flex w-[clamp(88px,28vw,208px)] flex-col rounded-2xl bg-black p-3 shadow-[0_24px_70px_-24px_rgba(0,0,0,0.85)] sm:w-52 sm:p-5 md:w-56 ${
+      /* VOLET 73 — TAILLE DES CARTES POUR DEUX RANGÉES (demande de
+         l'éditeur : « c'est deux rangées de témoignages défilant
+         qu'on devait avoir et non trois ») : la largeur fluide du
+         volet 62 (28 vw, calée pour TROIS colonnes entières)
+         s'élargit à 42 vw — les DEUX colonnes visibles remplissent
+         le mur et les cartes reprennent de la lisibilité ; le
+         plancher 115 px garantit que la rangée tient même sur
+         l'écran de couverture du Galaxy Fold (280 px), la pleine
+         taille sm:w-52 reprend dès 640 px et md:w-56 (quatre
+         colonnes) dès 768 px, INCHANGÉS. */
+      className={`flex w-[clamp(115px,42vw,208px)] flex-col rounded-2xl bg-black p-3 shadow-[0_24px_70px_-24px_rgba(0,0,0,0.85)] sm:w-52 sm:p-5 md:w-56 ${
         figee
           ? "cursor-pointer border-2 border-transparent transition-colors hover:border-[#e4e4e4]/40 focus-visible:outline-2 focus-visible:outline-offset-2"
           : ""
@@ -462,11 +465,14 @@ function Defilement3D({ avis }: { avis: AvisClient[] }) {
           {/* Quatre colonnes : descend, remonte, descend, remonte —
               chacune exactement à la HAUTEUR de la fenêtre visible du
               mur (le reste de la piste défile dedans, recadré).
-              VOLET 62 : TROIS colonnes visibles sur mobile et petite
-              tablette (demande : « on doit pouvoir voir entièrement
-              trois colonnes qui défilent »), la quatrième se joint
-              au mur dès 768 px. VOLET 60 : la classe .marquee-arrete
-              (globals.css) FIGE les pistes quand le mur est cliqué. */}
+              VOLET 73 : DEUX colonnes visibles sur mobile et petite
+              tablette (demande de l'éditeur : « Sur les appareils
+              mobiles, c'est deux rangées de témoignages défilant
+              qu'on devait avoir et non trois ») — les colonnes 3 et
+              4 se joignent au mur dès 768 px (les QUATRE colonnes
+              de la tablette/bureau sont inchangées). VOLET 60 : la
+              classe .marquee-arrete (globals.css) FIGE les pistes
+              quand le mur est cliqué. */}
           {[false, true, false, true].map((inverse, i) => (
             <Marquee
               key={i}
@@ -474,7 +480,7 @@ function Defilement3D({ avis }: { avis: AvisClient[] }) {
               pauseOnHover
               reverse={inverse}
               repeat={3}
-              className={`h-[500px] sm:h-[540px]${i > 2 ? " hidden md:flex" : ""}${fige ? " marquee-arrete" : ""}`}
+              className={`h-[500px] sm:h-[540px]${i > 1 ? " hidden md:flex" : ""}${fige ? " marquee-arrete" : ""}`}
               ariaLabel={t("Témoignages de clients — défilement continu, pause au survol")}
             >
               {avis.map((a) => (
@@ -530,12 +536,21 @@ function Defilement3D({ avis }: { avis: AvisClient[] }) {
 /** VOLET 70 — LA TAILLE DE LA CARTE EN LECTURE : la carte centrale
  * de la fenêtre est PLUS GRANDE que les latérales (demande de
  * l'éditeur : « la carte en lecture doit être supérieure de taille
- * par rapport aux autres ») — +30 % en largeur ET en plancher de
- * hauteur (390 px au bureau, 306 px sur téléphone) : la carte
- * qu'on lit domine visiblement le stagger, les latérales restent
- * carrées `taille` et se découvrent derrière elle. */
-function tailleCarteCentre(taille: number): number {
-  return Math.round(taille * 1.3);
+ * par rapport aux autres ») — la carte qu'on lit domine visiblement
+ * le stagger, les latérales restent carrées `taille` et se
+ * découvrent derrière elle.
+ * VOLET 73 — LÉGÈREMENT PLUS PETITE SUR TÉLÉPHONE (demande de
+ * l'éditeur : « le modal qui s'ouvre pour présenter les
+ * témoignages sur mobile — réduis légèrement la taille de la carte
+ * qui se présente en avant, tout en gardant tout son contenu bien
+ * visible et tout bien lisible. Pas de chevauchement ») : le
+ * facteur de domination passe de +30 % à +15 % sur les écrans <
+ * 640 px (235 → 270 px au lieu de 306 px) — la carte en lecture
+ * reste nettement plus grande que les latérales mais laisse
+ * respirer l'écran du téléphone ; À PARTIR DE 640 px le +30 % du
+ * volet 70 est strictement conservé (300 → 390 px). */
+function tailleCarteCentre(taille: number, facteur = 1.3): number {
+  return Math.round(taille * facteur);
 }
 
 /** Une carte du carrousel stagger — coins arrondis rounded-2xl (le
@@ -556,6 +571,7 @@ function CarteStagger({
   avis,
   position,
   taille,
+  facteurCentre,
   auCentre,
   onDeplacer,
   refCentre,
@@ -563,6 +579,9 @@ function CarteStagger({
   avis: AvisClient;
   position: number;
   taille: number;
+  /** VOLET 73 — le facteur de la carte en lecture (1,3 au bureau,
+   * 1,15 sur téléphone) : voir tailleCarteCentre. */
+  facteurCentre: number;
   auCentre: boolean;
   onDeplacer: (pas: number) => void;
   /** le ref de la carte centrale — le carrousel mesure sa hauteur
@@ -573,9 +592,10 @@ function CarteStagger({
   const texte = t(avis.commentaire);
   const meta = metaLigne(avis);
   /* VOLET 70 — LA CARTE EN LECTURE DOMINE : la carte centrale est
-   * PLUS GRANDE que les latérales (largeur ET plancher de hauteur
-   * +30 %) — les latérales restent carrées `taille`. */
-  const largeur = auCentre ? tailleCarteCentre(taille) : taille;
+   * PLUS GRANDE que les latérales (largeur ET plancher de hauteur,
+   * facteur du VOLET 73 : +30 % au bureau, +15 % sur téléphone) —
+   * les latérales restent carrées `taille`. */
+  const largeur = auCentre ? tailleCarteCentre(taille, facteurCentre) : taille;
   /* VOLET 70 — LA POLICE DES LATÉRALES S'AJUSTE À LA TAILLE DE LEUR
    * CARTE (demande : « la taille de police de leurs textes doit
    * s'ajuster par rapport à la taille de la carte pour ne pas la
@@ -607,7 +627,7 @@ function CarteStagger({
          * elle sans s'y fondre. */
         height: auCentre ? "auto" : taille,
         minHeight: auCentre ? largeur : undefined,
-        transform: `translate(-50%, -50%) translateX(${(tailleCarteCentre(taille) / 1.5) * position}px) translateY(${
+        transform: `translate(-50%, -50%) translateX(${(tailleCarteCentre(taille, facteurCentre) / 1.5) * position}px) translateY(${
           auCentre ? 0 : position % 2 ? 15 : -15
         }px) rotate(${auCentre ? 0 : position % 2 ? 2.5 : -2.5}deg)`,
       }}
@@ -733,6 +753,10 @@ function CarrouselStagger({
   }, [avis, idInitial]);
   const [liste, setListe] = React.useState(listeInitiale);
   const [taille, setTaille] = React.useState(340);
+  /* VOLET 73 — LE FACTEUR DE LA CARTE EN LECTURE : +30 % au bureau
+   * (volet 70, inchangé), +15 % sur téléphone — voir
+   * tailleCarteCentre. */
+  const [facteurCentre, setFacteurCentre] = React.useState(1.3);
   /* La hauteur de la scène = la hauteur de la carte centrale (auto,
    * mesurée) ; l'échelle réduit la scène si elle dépasse le cadre. */
   const [hauteurScene, setHauteurScene] = React.useState(340);
@@ -745,7 +769,15 @@ function CarrouselStagger({
     /* VOLET 62 : cartes UN PEU PLUS PETITES (340 → 300, 272 → 235)
      * pour que les cartes DERRIÈRE la principale se sentent à
      * gauche et à droite, même sur téléphone. */
-    const maj = () => setTaille(window.matchMedia("(min-width: 640px)").matches ? 300 : 235);
+    const maj = () => {
+      /* VOLET 73 : la carte en lecture domine de +15 % sur
+       * téléphone (au lieu de +30 %) — « réduis légèrement la
+       * taille de la carte qui se présente en avant » — le bureau
+       * garde son +30 % du volet 70. */
+      const bureau = window.matchMedia("(min-width: 640px)").matches;
+      setTaille(bureau ? 300 : 235);
+      setFacteurCentre(bureau ? 1.3 : 1.15);
+    };
     maj();
     window.addEventListener("resize", maj);
     return () => window.removeEventListener("resize", maj);
@@ -833,7 +865,7 @@ function CarrouselStagger({
               plus grande que les latérales. */}
           <div
             className="relative transition-[height] duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)]"
-            style={{ height: hauteurScene, width: tailleCarteCentre(taille) }}
+            style={{ height: hauteurScene, width: tailleCarteCentre(taille, facteurCentre) }}
           >
             {liste.map((avis, index) => {
               /* position autour du centre — voir listeInitiale : le
@@ -845,6 +877,7 @@ function CarrouselStagger({
                   avis={avis}
                   position={position}
                   taille={taille}
+                  facteurCentre={facteurCentre}
                   auCentre={position === 0}
                   onDeplacer={deplacer}
                   refCentre={(el) => {
@@ -1076,8 +1109,30 @@ export function TemoignagesSection() {
             </Reveal>
           </div>
           {/* Le mur de témoignages 3D — À DROITE (les deux rangées
-              de la grille, centré verticalement). */}
-          <Reveal direction="up" delay={0.1} className="order-2 lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1">
+              de la grille, centré verticalement).
+              VOLET 73 — LES ESPACES DU MUR RÉDUITS DE MOITIÉ SUR
+              MOBILE (demande de l'éditeur : « Réduis cet espace de
+              moitié. Et au-dessus du bloc de témoignages défilant
+              aussi, l'espace qui est là, réduit-le de moitié ») :
+              sur mobile la pile est espacée par le gap-10 (40 px) de
+              la colonne flex, et le bloc invitation porte EN PLUS sa
+              propre marge interne mt-8 (32 px) — l'espace visible
+              AU-DESSUS du mur valait 40 px (gap seul) et
+              EN-DESSOUS 72 px (gap 40 + marge interne 32). Le mur porte
+              donc DEUX marges négatives distinctes : -mt-5 (−20 px
+              → l'air au-dessus tombe à 20 px, LA MOITIÉ) et -mb-9
+              (−36 px → l'air en-dessous tombe à 36 px, LA MOITIÉ) ;
+              l'invitation garde sa marge interne intacte. lg: annule
+              tout à partir de 1024 px : la mise en page bureau
+              (grille deux colonnes) est strictement inchangée —
+              entre 768 et 1023 px (tablette, toujours en pile) les
+              espaces réduits demeurent, la disposition y est celle
+              du mobile. */}
+          <Reveal
+            direction="up"
+            delay={0.1}
+            className="-mt-5 -mb-9 order-2 lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mb-0 lg:mt-0"
+          >
             <Defilement3D avis={resume.avis} />
           </Reveal>
           {/* L'invitation et le bouton — colonne de gauche, sous le

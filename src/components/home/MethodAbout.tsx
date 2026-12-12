@@ -126,15 +126,30 @@ export function AboutSection() {
                 pose oblique et son ombre (le même habillage que le
                 chevauchement bureau). Masquée sur bureau (lg:hidden)
                 où elle chevauche le portrait dans la colonne
-                gauche. */}
-            <Reveal direction="up" delay={0.18} className="my-10 lg:hidden">
+                gauche.
+                VOLET 73 — PLEINE LARGEUR DE LA SECTION (demande de
+                l'éditeur : « dans la section qui suis-je ? […] le
+                problème c'est que l'image horizontale de la
+                description est petite à cause des marges
+                extérieures gauche et droite qu'elle a […] elle doit
+                couvrir toute la largeur de la section. Puisque
+                c'est une image horizontale, il n'y a pas de raison
+                de la contraindre ») : w-[80 %] + max-w-sm + mx-auto
+                supprimés — l'image couvre TOUTE la largeur de la
+                colonne (= la section sur mobile, une image
+                horizontale n'a pas à être contrainte) ; le socle
+                rotate-[3deg] reste (la boîte tournée tient dans les
+                marges du conteneur, vérifié sans débordement). Les
+                espaces au-dessus et en-dessous sont réduits de
+                MOITIÉ (demande : my-10 → my-5, 40 px → 20 px). */}
+            <Reveal direction="up" delay={0.18} className="my-5 lg:hidden">
               <MonoImage
                 src={ASSETS.workspace}
                 alt={t("Espace de travail de Stevens Akpovi — conception web en situation réelle")}
                 width={1536}
                 height={1024}
                 color
-                className="mx-auto w-[80%] max-w-sm rotate-[3deg] rounded-2xl border border-[#e4e4e4] bg-white shadow-[0_25px_50px_-20px_rgba(28,28,28,0.5)]"
+                className="w-full rotate-[3deg] rounded-2xl border border-[#e4e4e4] bg-white shadow-[0_25px_50px_-20px_rgba(28,28,28,0.5)]"
               />
             </Reveal>
 

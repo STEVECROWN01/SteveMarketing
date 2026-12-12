@@ -717,21 +717,24 @@ export function Hero() {
                   hideArrowBelowSm
                   arrow="up-right"
                   ariaLabel={t("Réserver Un Appel — 30 minutes, gratuit et sans engagement")}
-                  /* VOLET 62 — L'INTÉRIEUR RESPIRE (demande de
-                     l'éditeur : « les deux CTA du hero sont
-                     compressés vertical et horizontalement… le texte
-                     des CTA n'a pas d'espace interne gauche,
-                     interne droite. Pourtant à la droite des CTA il
-                     y a de l'espace dans le hero sur mobile ») : le
-                     padding horizontal devient FLUIDE (8 → 18 px
-                     selon l'écran), la police monte d'un cran
-                     (11 → 13 px) et la hauteur de pastille avec —
-                     l'espace libre à droite de la rangée est
-                     utilisé ; la rangée tient toujours sur UNE
-                     ligne (les écrans courts et très étroits
-                     gardent leurs règles compactes de
-                     globals.css). */
-                  className="min-h-[46px] px-[clamp(8px,3.4vw,18px)] py-3 text-[length:clamp(11px,3.2vw,13px)] sm:min-h-[52px] sm:px-7 sm:py-4 sm:text-[15px]"
+                  /* VOLET 73 — LES CTA RESPIRENT HORIZONTALEMENT
+                     COMME LES AUTRES BOUTONS DU SITE (demande de
+                     l'éditeur : « Pare mobile les boutons les CTA
+                     du hero sont encore compressés horizontalement.
+                     Il faut que les CTA soient relax et que ça
+                     respire à l'intérieur des boutons, l'espace
+                     interne gauche-droite… comme les autres
+                     boutons du site. Pourquoi tu les as compressés
+                     comme cela ? ») : le padding horizontal fluide
+                     du volet 62 (8 → 18 px) montait trop
+                     lentement — il passe à 12 → 24 px (le px-6 des
+                     boutons « size md » du site), police et
+                     hauteur de pastille inchangées ; la rangée
+                     tient toujours sur UNE ligne (la garde des
+                     écrans ≤ 320 px suit le même relâchement dans
+                     globals.css). MOBILE UNIQUEMENT : sm:px-7 prend
+                     le relais dès 640 px, le bureau est inchangé. */
+                  className="min-h-[46px] px-[clamp(12px,5vw,24px)] py-3 text-[length:clamp(11px,3.2vw,13px)] sm:min-h-[52px] sm:px-7 sm:py-4 sm:text-[15px]"
                 >
                   {HERO.ctaPrimary}
                 </CTAButton>
@@ -746,7 +749,7 @@ export function Hero() {
                     <span className="hidden sm:inline-flex">{CTAIcons.works}</span>
                   }
                   hideArrow
-                  className="min-h-[46px] px-[clamp(8px,3.4vw,18px)] py-3 text-[length:clamp(11px,3.2vw,13px)] sm:min-h-[52px] sm:px-4 sm:py-3 sm:text-sm"
+                  className="min-h-[46px] px-[clamp(12px,5vw,24px)] py-3 text-[length:clamp(11px,3.2vw,13px)] sm:min-h-[52px] sm:px-4 sm:py-3 sm:text-sm"
                 >
                   {HERO.ctaTertiary}
                 </CTAButton>

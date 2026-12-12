@@ -985,8 +985,13 @@ html.hoverable .media-group:where(:hover, :focus-within) .couleur-zoom > .media-
   }
   #hero .hero-cta a {
     font-size: clamp(10px, 2.9vw, 11.5px);
-    padding-left: clamp(6px, 2.2vw, 12px);
-    padding-right: clamp(6px, 2.2vw, 12px);
+    /* VOLET 73 — la garde suit le relâchement horizontal du volet
+       73 (padding 12 → 24 px sur les CTA du hero, « comme les
+       autres boutons du site ») : 8 → 16 px au lieu de 6 → 12 px,
+       pour que les tout petits écrans respirent AUSSI — la rangée
+       reste sur UNE seule ligne (libellés seuls sous 640 px). */
+    padding-left: clamp(8px, 3vw, 16px);
+    padding-right: clamp(8px, 3vw, 16px);
   }
 }
 
