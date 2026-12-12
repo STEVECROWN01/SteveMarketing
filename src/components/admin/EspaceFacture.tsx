@@ -258,9 +258,10 @@ export function EspaceFacture({
                 })}
               </div>
               <p className="mt-3 text-[11px] leading-relaxed text-[#c8c8c8]/70">
-                La facture précisera « Acompte {indexAcompte}/{plan.echeances.length} —{" "}
-                {plan.echeances[indexAcompte - 1]?.pct} % {plan.echeances[indexAcompte - 1]?.libelle} » et
-                portera le montant de cet acompte (le total du devis reste en référence).
+                La facture précisera, dans le bloc Paiement, « Facture d&apos;acompte {indexAcompte}/{plan.echeances.length} »
+              à gauche et « {plan.echeances[indexAcompte - 1]?.pct} % {plan.echeances[indexAcompte - 1]?.libelle} » à
+              droite ; sous le tableau, le montant de l&apos;acompte portera le libellé « Acompte {indexAcompte}/{plan.echeances.length} ({plan.echeances[indexAcompte - 1]?.pct} %) »
+              (le total du devis reste en référence).
               </p>
             </div>
           ) : null}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, X, ZoomIn, ZoomOut } from "lucide-react";
 import type { DocumentRecord } from "@/lib/documents/types";
 import { LABELS_DOC } from "@/lib/documents/types";
@@ -24,6 +25,14 @@ import { renderPropositionHtml } from "@/lib/documents/proposition-html";
  * - PLEIN ÉCRAN : bouton « deux flèches obliques opposées »
  * (Maximize2) — l'aperçu occupe tout l'écran, EN TEMPS RÉEL, sur
  * ordinateur, tablette et mobile ; Échap ou Minimize2 referme.
+ *   VOLET 74 : l'overlay est rendu par PORTAIL directement sous
+ *   <body> — dans les générateurs il vivait dans une cellule
+ *   « xl:sticky », or position: sticky crée un contexte
+ *   d'empilement (Chromium) : le z-[100] restait emprisonné SOUS
+ *   le panneau vertical gauche du back-office (sticky z-50) et le
+ *   « plein écran » laissait le panneau visible par-dessus. Le
+ *   défilement de la page est en outre verrouillé sur <html> ET
+ *   <body> — plus AUCUNE barre, plus AUCUN défilement.
  * - ZOOM DU DOCUMENT :
  * SUR TOUS LES APERÇUS PLEIN ÉCRAN, à GAUCHE du bouton plein écran,
  * un groupe LOUPE « − / % / + » ajuste l'échelle du document par
@@ -176,12 +185,23 @@ export function ApercuDocument({
       }
     };
     window.addEventListener("keydown", surTouche);
-    const precedent = window.document.body.style.overflow;
+    /* VOLET 74 — verrou du défilement sur <html> ET <body> :
+     * globals.css pose « overflow-x: clip » sur <html> ; tant que
+     * la racine n'est pas « visible », l'overflow posé sur le seul
+     * <body> NE SE PROPAGE PAS à la fenêtre — la barre de
+     * défilement du back-office restait visible et la page
+     * défilait encore SOUS l'aperçu « plein écran ». <html>
+     * verrouillé : l'aperçu est unique, plein écran, sans même
+     * une barre de scroll. */
+    const precedentHtml = window.document.documentElement.style.overflow;
+    const precedentBody = window.document.body.style.overflow;
+    window.document.documentElement.style.overflow = "hidden";
     window.document.body.style.overflow = "hidden";
     boutonQuitterRef.current?.focus();
     return () => {
       window.removeEventListener("keydown", surTouche);
-      window.document.body.style.overflow = precedent;
+      window.document.documentElement.style.overflow = precedentHtml;
+      window.document.body.style.overflow = precedentBody;
       boutonPleinEcranRef.current?.focus();
     };
   }, [pleinEcran, onFermer]);
@@ -256,7 +276,7 @@ export function ApercuDocument({
     </div>
   );
 
-  return (
+  const racine = (
     <div
       className={
         pleinEcran
@@ -413,4 +433,24 @@ export function ApercuDocument({
       </div>
     </div>
   );
+
+  /* VOLET 74 — PLEIN ÉCRAN PAR PORTAIL VERS <body> : rendu à sa
+   * place dans l'arbre, l'overlay « fixed inset-0 z-[100] »
+   * restait prisonnier du contexte d'empilement de sa cellule
+   * mère (xl:sticky dans les générateurs de propositions, de
+   * devis et de factures) et peignait SOUS le panneau vertical
+   * gauche du back-office — l'aperçu « plein écran » laissait le
+   * panneau visible par-dessus, la barre de défilement de la
+   * page en place. Porté directement sous <body>, il rejoint le
+   * contexte d'empilement RACINE : z-[100] > z-50, il couvre TOUT
+   * l'écran, exactement comme les autres aperçus (bouton « œil »
+   * des listes, devis signé) — unique, plein écran, sans même
+   * une barre de scroll. En mode panneau intégré (non plein
+   * écran), le rendu reste EN PLACE, inchangé. (Garde-fou SSR :
+   * sans document, rendu en place.) */
+  /* (NB : `window.document` — la PROP `document` du composant masque
+   * le global dans cette portée, comme dans l'effet plein écran.) */
+  return pleinEcran && typeof window !== "undefined"
+    ? createPortal(racine, window.document.body)
+    : racine;
 }

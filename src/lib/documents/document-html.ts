@@ -151,7 +151,9 @@ const LIBELLES: Record<"fr" | "en", Record<string, string>> = {
     acompteNote:
       "Chaque acompte fait l'objet d'une facture distincte, émise à l'échéance correspondante.",
     factureAcompte: "Facture d'acompte",
-    montantAcompte: "Montant de cet acompte",
+    /* « Montant de cet acompte » supprimé au VOLET 74 : la ligne du
+       reçu se libelle désormais « Acompte 1/2 (50 %) » — plus aucun
+       préfixe « Montant de cet acompte — ». */
     devisTotal: "Total du devis",
     /* Proposition (déroulé — toujours affiché en français) */
     deroule: "Déroulé du projet",
@@ -225,7 +227,6 @@ const LIBELLES: Record<"fr" | "en", Record<string, string>> = {
     acompteCourt: "Deposit",
     acompteNote: "Each deposit is invoiced separately, on its due milestone.",
     factureAcompte: "Deposit invoice",
-    montantAcompte: "Amount of this deposit",
     devisTotal: "Quote total",
     /* Proposition (roadmap — propositions stay in French) */
     deroule: "Project roadmap",
@@ -444,15 +445,28 @@ export function renderDocumentHtml(
     : "";
 
   /* Bloc Paiement (factures) — libellés traduits, mode
-     de paiement affiché dans la langue (badge conservé). */
+     de paiement affiché dans la langue (badge conservé).
+     VOLET 74 (demande de l'éditeur : « Devant, au niveau de la
+     colonne de gauche là où il est mentionné facture d'acompte,
+     c'est là qu'on doit préciser quel type d'acompte. C'est
+     l'acompte 1/2 ou bien 2/2. Donc ça met facture d'acompte 1/2
+     ou facture d'acompte 2/2. Et à droite on aura simplement
+     50 % au démarrage du projet ou, si c'est pour la fin, ce
+     sera mentionné ainsi ») : le TYPE D'ACOMPTE (1/2, 2/2…)
+     monte dans le LIBELLÉ DE GAUCHE avec « Facture d'acompte » ;
+     à droite ne reste QUE le pourcentage et l'échéance (le
+     libellé de l'échéance tel qu'enregistré sur le plan du
+     devis : « au démarrage du projet », « à la fin du
+     projet »…). Plus aucun « Acompte 1/2 — 50 % au démarrage
+     du projet » d'un bloc. */
   const blocPaiement = estFacture
     ? `
       <div class="invoice-payment-block" data-bloc>
         <div class="ipb-title">${L.paiement}</div>
         ${acompte ? `
         <div class="ipb-row">
-          <span class="ipb-label">${L.factureAcompte}</span>
-          <span class="ipb-value">${libelleAcompte}</span>
+          <span class="ipb-label">${L.factureAcompte} ${acompte.index}/${acompte.total}</span>
+          <span class="ipb-value">${acompte.pct} % ${esc(acompte.libelle)}</span>
         </div>` : ""}
         <div class="ipb-row">
           <span class="ipb-label">${L.statutPaiement}</span>
@@ -576,12 +590,19 @@ export function renderDocumentHtml(
    * les deux lignes à pointillés, centré verticalement et
    * horizontalement. le cachet passe
    * AU-DESSUS des pointillés (z-index) — son encre et sa date
-   * restent ENTIÈREMENT lisibles. */
+   * restent ENTIÈREMENT lisibles.
+   * VOLET 74 (demande de l'éditeur : « Au lieu de montant de ce
+   * compte tiret compte 1/2 ou bien 50 % et point de suspension
+   * le montant, il faut juste mettre Acompte 1/2 ou 2/2 (50 %)
+   * et voilà, c'est tout ») : la ligne du MONTANT DE L'ACOMPTE
+   * porte désormais le seul libellé « Acompte 1/2 (50 %) »
+   * (acompteCourt + index/total + pourcentage) — plus AUCUN
+   * « Montant de cet acompte — » devant. */
   const blocTotal = `
   <div class="total-sous-tableau${estFacture ? " total-sous-tableau--facture" : ""}" data-bloc>
     ${acompte && montantAcompte !== null ? `
     <div class="total-ligne">
-      <span class="total-libelle">${L.montantAcompte} — ${L.acompteCourt} ${acompte.index}/${acompte.total} (${acompte.pct} %)</span>
+      <span class="total-libelle">${L.acompteCourt} ${acompte.index}/${acompte.total} (${acompte.pct} %)</span>
       <span class="total-pointilles" aria-hidden="true"></span>
       <span class="total-valeur">${formatCurrency(montantAcompte, d.devise)}</span>
     </div>
