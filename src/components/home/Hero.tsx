@@ -34,18 +34,34 @@ import { useMockupsHero, useImagesHero } from "@/hooks/use-projets-admin";
  * faut juste que le hero soit responsive, entièrement responsive
  * […] pour qu'on revienne à notre présentation normale pour que
  * le hero soit normal surtout sur toutes les tailles d'écran »).
- * Le hero n'occupe PLUS la hauteur du viewport (min-h-svh
- * supprimé) : c'est une SECTION NORMALE — le contenu coule à sa
- * hauteur naturelle, les écrans petits voient simplement la fin
- * du hero en défilant, comme n'importe quelle section du site. Le
- * système « entièrement visible sans défilement » est démonté de
- * bout en bout : plus de zones flex-1 qui se partagent l'espace
- * (elles COLLaient le titre à la description et au CTA dès que le
- * contenu dépassait l'écran), plus de paliers max-height dans
- * globals.css (ils RÉTRÉCISSAIENT la photo à 78/70/60 % de sa
- * largeur et les mockups avec elle), le portrait bureau est
- * plafonné par une hauteur FIXE (640 px) et non plus par la
- * hauteur de l'écran.
+ * SUR MOBILE/TABLETTE UNIQUEMENT (< 1024 px) : le hero n'occupe
+ * PLUS la hauteur du viewport (min-h-svh supprimé) : c'est une
+ * SECTION NORMALE — le contenu coule à sa hauteur naturelle, les
+ * écrans petits voient simplement la fin du hero en défilant,
+ * comme n'importe quelle section du site. Le système « entièrement
+ * visible sans défilement » y est démonté de bout en bout : plus
+ * de zones flex-1 qui se partagent l'espace (elles COLLaient le
+ * titre à la description et au CTA dès que le contenu dépassait
+ * l'écran), plus de paliers max-height dans globals.css (ils
+ * RÉTRÉCISSAIENT la photo à 78/70/60 % de sa largeur et les
+ * mockups avec elle).
+ *
+ * VOLET 72 — L'ÉTAT D'ORIGINE DU BUREAU RESTAURÉ (réaction de
+ * l'éditeur au volet 71 : « Je t'ai dit que c'est uniquement sur
+ * les appareils mobiles qu'on doit faire la correction. Mais
+ * pourquoi tu es allé faire la correction sur les appareils
+ * desktop ? Concernant les appareils desktop, restaure-moi
+ * l'état du hero ») : le volet 71 avait démonté le verrou de
+ * hauteur sur TOUS les écrans, y compris les bureaux où il
+ * n'y avait RIEN à corriger — le hero bureau défilait et le
+ * portrait vertical y perdait sa taille d'écran. TOUT ce que le
+ * volet 71 a retiré sur bureau revient, à l'IDENTIQUE de l'état
+ * d'avant le volet 71 : le verrou lg:min-h-svh, la colonne
+ * flexible centrée (lg:flex-1 + lg:justify-center), la grille à
+ * sa hauteur de contenu (lg:flex-none) et le portrait vertical à
+ * la taille de l'écran (h-[min(72svh,640px)]). Toutes les classes
+ * de restauration sont préfixées lg: (≥ 1024 px) : la correction
+ * MOBILE du volet 71 reste INTÉGRALE en dessous de 1024 px.
  *
  * Deux mises en page selon l'écran (demande de l'éditeur,
 * :
@@ -256,7 +272,7 @@ export function Hero() {
     <section
       id="hero"
       aria-label={t("Introduction — Stevens Akpovi, conception de sites web orientés conversion")}
-      className="section-deep relative overflow-hidden"
+      className="section-deep relative overflow-hidden lg:flex lg:min-h-svh lg:flex-col"
     >
       {/* Préchargement des images du hero (performance) : chaque
           variante n'est préchargée que sur les écrans qui
@@ -290,25 +306,40 @@ export function Hero() {
         className="pointer-events-none absolute bottom-[-20%] left-[-12%] h-[420px] w-[420px] rounded-full bg-[#e4e4e4] opacity-[0.05] blur-[110px]"
       />
 
-      {/* VOLET 71 — UN CONTENEUR DE SECTION NORMALE : padding-top qui
-          dégage l'entête fixe (76 px mobile / 124 px bureau),
-          padding-bottom qui respire avant la section suivante — plus
-          AUCUNE mécanique de remplissage (flex-1 / justify-center) :
+      {/* VOLET 72 — DEUX COMPORTEMENTS, UN SEUL CONTENEUR :
+          MOBILE/TABLETTE (< 1024 px, volet 71 INCHANGÉ) : une
+          section NORMALE — padding-top qui dégage l'entête fixe
+          (76 px), padding-bottom (pb-14/sm:pb-16) qui respire avant
+          la section suivante, plus AUCUNE mécanique de remplissage :
           le contenu part sous l'entête et la section mesure
-          exactement son contenu, quitte à dépasser l'écran. */}
-      <div className="container-site relative pb-14 pt-[76px] sm:pb-16 lg:pb-20 lg:pt-[124px]">
-        {/* VOLET 71 — LA PILE MOBILE ET LA GRILLE BUREAU, SANS ZONES
-            FLEXIBLES : en dessous de 1024 px, les blocs (titre,
-            image, description) s'empilent dans l'ordre avec leurs
-            MARGES FLUIDES propres (mt-7/sm:mt-8) — les textes ne
-            peuvent plus se coller, l'espace ne dépend plus de la
-            hauteur de l'écran. À partir de 1024 px : lg:grid (grille
-            deux colonnes, rangées implicites) + lg:items-center — la
+          exactement son contenu, quitte à dépasser l'écran.
+          BUREAU (≥ 1024 px, ÉTAT D'ORIGINE RESTAURÉ) : le verrou du
+          hero revient — la section (lg:flex lg:min-h-svh
+          lg:flex-col) reprend la hauteur exacte de l'écran, et ce
+          conteneur redevient la colonne flexible centrée d'origine
+          (lg:flex-1 lg:justify-center, lg:pb-8 comme avant le volet
+          71) : le contenu se place au centre de l'espace [entête →
+          bas de l'écran], entièrement visible sans défilement.
+          Toutes les classes de restauration sont préfixées lg: —
+          la correction mobile du volet 71 reste INTÉGRALE en
+          dessous de 1024 px. */}
+      <div className="container-site relative pb-14 pt-[76px] sm:pb-16 lg:flex lg:flex-1 lg:flex-col lg:justify-center lg:pb-8 lg:pt-[124px]">
+        {/* VOLET 71 (MOBILE, INCHANGÉ) / VOLET 72 (BUREAU RESTAURÉ) :
+            en dessous de 1024 px, les blocs (titre, image,
+            description) s'empilent dans l'ordre avec leurs MARGES
+            FLUIDES propres (mt-7/sm:mt-8) — les textes ne peuvent
+            plus se coller, l'espace ne dépend plus de la hauteur de
+            l'écran. À partir de 1024 px : lg:grid (grille deux
+            colonnes, rangées implicites) + lg:items-center — la
             colonne image et la colonne texte partagent le même axe
-            vertical central. NB : items-center passe en lg:
-            SEULEMENT — l'axe de align-items s'inverse entre
-            flex-colonne (horizontal) et grille (vertical). */}
-        <div className="flex flex-col lg:grid lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-x-7 lg:gap-y-[clamp(1.25rem,2vw,2.25rem)] xl:gap-x-9">
+            vertical central, et lg:flex-none (volet 72) rend à la
+            grille sa hauteur de CONTENU d'origine : c'est le
+            conteneur lg:flex-1/lg:justify-center qui centre
+            l'ensemble dans l'écran, comme avant le volet 71.
+            NB : items-center passe en lg: SEULEMENT — l'axe de
+            align-items s'inverse entre flex-colonne (horizontal)
+            et grille (vertical). */}
+        <div className="flex flex-col lg:grid lg:grid-cols-[1.15fr_0.85fr] lg:flex-none lg:items-center lg:gap-x-7 lg:gap-y-[clamp(1.25rem,2vw,2.25rem)] xl:gap-x-9">
           {/* ---------- Bloc texte haut : note 5 étoiles, titre ---------- */}
           {/* lg:relative + lg:z-10 : sur les bureaux étroits (≈ 1024 px),
               la plaque carrée du portrait déborde jusqu'à la colonne de
@@ -433,13 +464,18 @@ export function Hero() {
                     colonne bureau porte le portrait vertical
                     d'origine, « la version mobile » de l'éditeur).
                     Classe « hero-portrait » : simple identification
-                    CSS. VOLET 71 — HAUTEUR PLAFONNÉE PAR UNE LIMITE
-                    FIXE (max-h 640 px) et non plus par la hauteur de
-                    L'ÉCRAN (min(72svh,640px)) : le portrait remplit
-                    la largeur de sa colonne et se plafonne à 640 px —
-                    purement responsive, indépendant du viewport, le
-                    hero peut dépasser l'écran et se défiler
-                    normalement. Cadré depuis le haut (object-top). */}
+                    CSS. VOLET 72 — TAILLE D'ÉCRAN RESTAURÉE :
+                    h-[min(72svh,640px)] EXACTEMENT comme avant le
+                    volet 71 — le portrait suit la hauteur de
+                    l'écran (72 %, plafonné à 640 px), le hero
+                    bureau est à nouveau entièrement visible sans
+                    défilement (le volet 71 l'avait plafonné à une
+                    limite fixe de 640 px indépendante de l'écran,
+                    ce qui rétrécissait l'image sur les grands
+                    écrans). Cette figure est masquée en dessous de
+                    1024 px (hidden lg:block) : AUCUN effet sur
+                    mobile/tablette. Cadré depuis le haut
+                    (object-top). */}
                 <figure className="hero-portrait relative hidden overflow-hidden rounded-[1.75rem] border border-[#e4e4e4]/15 bg-[#232323] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.7)] lg:block">
                   <span className="mono-media block">
                     <img
@@ -450,7 +486,7 @@ export function Hero() {
                       loading="lazy"
                       fetchPriority="high"
                       decoding="async"
-                      className="block h-auto max-h-[640px] w-auto max-w-full object-cover object-top"
+                      className="block h-[min(72svh,640px)] w-auto object-cover object-top"
                     />
                   </span>
                 </figure>
