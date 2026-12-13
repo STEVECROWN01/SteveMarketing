@@ -73,7 +73,12 @@ export async function GET(req: NextRequest) {
   const parTicket = ticket ? verifierTicketApercu(urlBrute, ticket) : false;
   const parSession = verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value);
   if (!parTicket && !parSession) {
-    return pageErreur("<strong>Aperçu non autorisé.</strong><br>Ouvrez le site depuis le back-office.");
+    /* VOLET 76 — règle absolue de l'éditeur : plus jamais le mot
+     * back-office devant un visiteur, NULLE PART — cette page
+     * d'erreur est servie sans authentification, elle doit donc
+     * rester muette sur l'outil qui la demande : le lien d'aperçu
+     * a simplement expiré ou n'est pas valide. */
+    return pageErreur("<strong>Aperçu non autorisé.</strong><br>Ce lien d'aperçu a expiré ou n'est pas valide.");
   }
 
   let cible: URL;

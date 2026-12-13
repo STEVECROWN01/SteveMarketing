@@ -1,116 +1,442 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { useReducedMotion } from "framer-motion";
+import { useRouter } from "@/components/router-context";
 import { Reveal } from "@/components/motion/Reveal";
 import { SectionHeading, CTAButton, CTAIcons } from "@/components/marketing/Marketing";
-import { ProjectCard } from "@/components/marketing/ProjectCard";
-/* i18n : CTA_LABELS / WORKS traduits via useContenu.
- * PORTFOLIO ÉVOLUTIF : les projets PUBLIÉS
- * depuis l'espace admin s'ajoutent aux projets statiques
- * (useTousLesProjets) ; la grille suit la règle demandée par
- * l'éditeur — TROIS projets : trois sur la MÊME ligne ; QUATRE ou
- * plus : TOUJOURS deux par ligne. */
-import { useContenu } from "@/i18n";
-import { useTousLesProjets } from "@/hooks/use-projets-admin";
+/* i18n : CTA_LABELS / WORKS traduits via useContenu ; libellés de
+ * carte interpolés via t()/tf(). */
+import { useContenu, useT } from "@/i18n";
+import { useTousLesProjets, type ProjetSite } from "@/hooks/use-projets-admin";
 
 /**
- * SECTION 09 — RÉALISATIONS (fond blanc)
- * Présentation calquée sur la section « Websites We Created » de
- * sheragency.com : titre + double CTA (bouton noir « Demander Un
- * Devis », bouton contour « Voir Mes Réalisations »), puis
- * grille de cartes projet — les TROIS projets sur une seule
- * ligne — grande capture, nom, catégorie
- * et bouton « Voir Le Projet » ouvrant la page de présentation * projet (#/projet/<id>), exactement comme la référence ouvre ses
- * pages de case study. Captures en COULEUR.
+ * SECTION 09 — RÉALISATIONS (fond clair)
+ *
+ * VOLET 76 — LA MISE EN PAGE ET L'ANIMATION EXACTEMENT COMME LA
+ * SECTION « WEBSITES WE CREATED » DE SHERAGENCY.COM (demande de
+ * l'éditeur : « les réalisations : le titre, le sous-titre et les
+ * deux boutons à GAUCHE, et les projets/réalisations à DROITE —
+ * la présentation et l'animation COMPLÈTEMENT imitées de la
+ * section "Websites We Created" de https://sheragency.com/ »).
+ * Les valeurs de la référence sont extraites de son code réel
+ * (HTML/CSS + interactions Webflow IX2 du site en ligne) :
+ *
+ * BUREAU (≥ 1024 px ici ; 992 px là-bas) :
+ * - une zone HAUTE (400 vh fixes chez la référence — ici calculée
+ *   au contenu réel : viewport + la distance de défilement
+ *   consacrée au mouvement) contenant une grille ÉPINGLÉE
+ *   (position: sticky, hauteur 100 vh, 3 colonnes égales 1fr 1fr
+ *   1fr, écart 16 px, largeur 90 %, plafond 1333 px,
+ *   overflow: hidden — .vertical-columns-new) ;
+ * - colonne GAUCHE : titre (48 px chez la référence, enfoncé à
+ *   300 px du haut — .div-block-63 top: 300px) puis les DEUX
+ *   boutons EMPIÉLÉS verticalement (flex column, écart 20 px,
+ *   .div-block-62) ;
+ * - colonnes MILIEU + DROITE : les projets en cartes HAUTES
+ *   (400 px minimum chacune, arrondies 20 px, capture pleine
+ *   carte, dégradé sombre en bas, NOM DU PROJET EN BLANC SUR LA
+ *   CAPTURE à 98 px du bas, bouton blanc « View Project » en bas
+ *   à gauche à 25 px — .column-item-inner/.vs-image/.heading-21/
+ *   .vertical-scroll-cta-wrap). Ici les cartes montent à 58 vh :
+ *   à quatre projets (deux par colonne), les colonnes dépassent
+ *   ALORS déjà le viewport — ce dépassement EST la course de
+ *   l'animation, les deux colonnes bougent dès les quatre
+ *   projets et aucune colonne ne reste vide ;
+ * - L'ANIMATION (interaction IX2 « our works », n° a-71, liée à
+ *   la progression de défilement de la section) : entre 19 % et
+ *   85 % de la progression, la colonne du milieu descend de
+ *   -117 vh à +4 vh et la colonne droite monte de 0 à -115 vh —
+ *   les deux colonnes défilent EN SENS INVERSE pendant que le
+ *   reste de la section reste épinglé. ICI : les mêmes paliers
+ *   (fenêtre 19 % → 85 %, tenue des états avant/après, même
+ *   overshoot final +4 vh de la colonne descendante), avec des
+ *   portées mesurées sur le contenu réel (portée = hauteur de
+ *   colonne − viewport, bornée par le bas de l'écran : la
+ *   colonne part ancrée en bas, finit quasiment au naturel) ;
+ *   le lissé « smoothing 93 » de la référence est couvert par
+ *   Lenis (SmoothScroll), qui lisse déjà chaque défilement — la
+ *   transformation suit la progression SANS double lissé.
+ *
+ * MOBILE ET TABLETTE (< 1024 px) — exactement comme la référence
+ * qui masque sa section épinglée sous 992 px : titre CENTRÉ
+ * (.hs-title-mobile), boutons centrés (.hs-cta-mobile), puis un
+ * CARROUSEL HORIZONTAL à glisser (.container.is--slider : diapo
+ * 50 % sur tablette, pleine largeur sur téléphone, flèches
+ * centrées dessous) — ici en défilement natif à magnétisme
+ * (scroll-snap), sans dépendance.
+ *
+ * RÈGLE DES TROIS SUR UNE LIGNE / DEUX PAR LIGNE (volets
+ * antérieurs) : remplacée par la présentation de la référence
+ * demandée expressément par l'éditeur — les projets ajoutés
+ * depuis l'espace admin suivent la même présentation, partout.
+ *
+ * Captures en COULEUR (volet 62, inchangé) : les captures des
+ * cartes restent dans leurs couleurs d'origine sur tous les
+ * écrans — chez la référence aussi, les captures sont en
+ * couleur ; aucun zoom de survol (la référence n'en a pas).
  */
+
+/* ---------- Une carte « Websites We Created » ---------- */
+
+function CarteRealisation({
+  projet,
+  index,
+  sizes,
+}: {
+  projet: ProjetSite;
+  index: number;
+  /** Attribut sizes — colonnes épinglées ou carrousel mobile. */
+  sizes: string;
+}) {
+  const router = useRouter();
+  const { t, tf } = useT();
+
+  const allerProjet = (e: React.MouseEvent) => {
+    e.preventDefault();
+    router.navigate("projet", projet.id);
+  };
+
+  /* Hauteur : 400 px minimum comme la référence, élastique
+   * jusqu'à 58 vh pour que les colonnes dépassent le viewport
+   * même à quatre projets — c'est CE dépassement qui donne sa
+   * course à l'animation des deux colonnes. */
+  return (
+    <Reveal direction="up" delay={Math.min(index * 0.06, 0.3)} as="article">
+      <a
+        href={`/projet/${projet.id}`}
+        onClick={allerProjet}
+        aria-label={tf("Voir Le Projet — {name}", { name: projet.name })}
+        className="group/btn relative block h-[clamp(440px,58vh,680px)] overflow-hidden rounded-[20px] bg-[#232323]"
+      >
+        {/* La capture couvre TOUTE la carte, rognee par l'arrondi
+            — object-top : le HAUT du site capturé reste visible
+            (.vs-image : object-position 50% 0%). */}
+        <img
+          src={projet.desktop}
+          srcSet={projet.desktop2x ? `${projet.desktop} 1440w, ${projet.desktop2x} 1920w` : undefined}
+          sizes={sizes}
+          alt={tf("Aperçu du site {name}", { name: projet.name })}
+          width={projet.largeurDesktop ?? 1440}
+          height={projet.hauteurDesktop ?? 900}
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover object-top"
+        />
+        {/* Le dégradé de la référence (.vs-overlay) : transparent
+            → #090909 (75 %) → #070707 — le nom et le bouton
+            reposent dessus, lisibles sur toute capture. */}
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(35,35,35,0)_0%,rgba(9,9,9,0.75)_94%,rgba(7,7,7,0.79)_100%)]"
+        />
+        {/* Nom du projet — EN BLANC SUR LA CAPTURE, comme
+            .heading-21 (bas 98 px, gauche/droite 20 px). */}
+        <h3 className="absolute bottom-[100px] left-5 right-5 font-display text-[clamp(24px,2.2vw,36px)] font-semibold leading-[1.08] text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.4)]">
+          {projet.name}
+        </h3>
+        {/* Bouton blanc « Voir Le Projet » — comme .button-white-3
+            (bas 25 px, gauche 20 px) ; la carte entière mène à la
+            page projet, le bouton est le même lien visuel.
+            NOTE TECHNIQUE : .btn-fill porte position:relative (son
+            remplissage progressif au survol en a besoin) — cette
+            règle, définie dans globals.css APRÈS les utilitaires,
+            l'emporte sur la classe `absolute` : c'est donc
+            L'ENVELOPPE qui porte le placement absolu (bas 24 px,
+            gauche 20 px), la PILULE intérieure garde .btn-fill et
+            son remplissage au survol. */}
+        <span className="absolute bottom-6 left-5 inline-block">
+          <span className="btn-fill inline-flex min-h-[44px] items-center justify-center gap-2.5 rounded-full bg-white px-6 py-3 text-sm font-medium tracking-[0.01em] text-[#1c1c1c] transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-12px_rgba(0,0,0,0.55)]">
+            {t("Voir Le Projet")}
+            <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover/btn:translate-x-1" />
+          </span>
+        </span>
+      </a>
+    </Reveal>
+  );
+}
+
+/* ---------- La section ---------- */
+
 export function WorksSection() {
   const { CTA_LABELS, WORKS } = useContenu();
-  const { projets: PROJECTS } = useTousLesProjets();
+  const { t } = useT();
+  const { projets } = useTousLesProjets();
+
+  /* Mouvement réduit : la section épinglée disparaît (comme le
+   * composant Reveal rend son contenu statique) — les colonnes
+   * coulent naturellement dans la page, sans transformation. */
+  const motionReduite = useReducedMotion() === true;
+
+  /* Répartition MOITIÉ/MOITIÉ (la première colonne garde l'excédent
+   * quand le nombre est impair) : la référence répartit 12 projets
+   * en 7 + 5, mais son contenu remplit deux colonnes ENTIÈRES —
+   * ici, quatre projets répartis 3 + 1 laisseraient la colonne
+   * droite à une seule carte immobile au-dessus d'un grand vide
+   * : moitié/moitié (2 + 2), les colonnes pleines de la carte
+   * haute 58 vh, garantit que LES DEUX colonnes débordent le
+   * viewport et défilent en sens inverse dès quatre projets —
+   * l'asymétrie 3 + 2, 4 + 3… revient dès cinq. */
+  const nbProjets = projets.length;
+  const nbColonneA = Math.max(1, Math.ceil(nbProjets / 2));
+  const colonneA = projets.slice(0, nbColonneA);
+  const colonneB = projets.slice(nbColonneA);
+
+  const zoneRef = useRef<HTMLDivElement | null>(null);
+  const colonneARef = useRef<HTMLDivElement | null>(null);
+  const colonneBRef = useRef<HTMLDivElement | null>(null);
+  const curseurRef = useRef<HTMLDivElement | null>(null);
+
+  /* L'animation de la référence, adaptée au contenu réel :
+   * - la hauteur de la zone est fixée en ligne (viewport + course)
+   *   pour que l'épingle couvre EXACTEMENT le mouvement ;
+   * - la boucle ne tourne QUE pendant que la zone est proche du
+   *   viewport (IntersectionObserver, marge généreuse) ;
+   * - les portées se re-mesurent à chaque passage (projets admin
+   *   chargés après coup, redimensionnement) — les cartes ont une
+   *   hauteur FIXE, la mesure est stable même avant le chargement
+   *   des images. */
+  useEffect(() => {
+    const zone = zoneRef.current;
+    const colA = colonneARef.current;
+    const colB = colonneBRef.current;
+    if (!zone || !colA || !colB) return;
+
+    if (motionReduite) {
+      zone.style.height = "";
+      colA.style.transform = "";
+      colB.style.transform = "";
+      return;
+    }
+
+    let raf = 0;
+    let actif = false;
+    const borner = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+    const appliquer = () => {
+      const vh = window.innerHeight;
+      const porteeA = Math.max(0, colA.scrollHeight - vh);
+      const porteeB = Math.max(0, colB.scrollHeight - vh);
+      const porteeMax = Math.max(porteeA, porteeB);
+      /* Distance de défilement consacrée au mouvement : ~2,2 px
+       * défilés par px de mouvement (le rapport de la référence :
+       * ~2840 px défilés pour ~1300 px parcourus), bornée pour
+       * rester posée (grandes colonnes) et vivante (petites). */
+      const denom = Math.min(3 * vh, Math.max(1.2 * vh, porteeMax * 2.2));
+      /* Aucune course (colonnes plus courtes que l'écran) : la
+       * zone se réduit au viewport — l'épingle ne retient rien. */
+      const hauteurZone = porteeMax > 0 ? vh + denom : vh;
+      const px = `${Math.round(hauteurZone)}px`;
+      if (zone.style.height !== px) zone.style.height = px;
+
+      const progression = borner(-zone.getBoundingClientRect().top / denom, 0, 1);
+      /* Les paliers de la référence : rien ne bouge avant 19 % ni
+       * après 85 % de la progression. */
+      const k = borner((progression - 0.19) / (0.85 - 0.19), 0, 1);
+      /* Colonne descendante : ancrée en bas au départ → +4 vh à
+       * l'arrivée (l'overshoot final de la référence) ; colonne
+       * inverse : 0 → -sa portée. */
+      const yA = porteeA > 0 ? -porteeA + k * (porteeA + 0.04 * vh) : 0;
+      const yB = -k * porteeB;
+      colA.style.transform = `translate3d(0, ${yA.toFixed(1)}px, 0)`;
+      colB.style.transform = `translate3d(0, ${yB.toFixed(1)}px, 0)`;
+      raf = requestAnimationFrame(appliquer);
+    };
+
+    const io = new IntersectionObserver(
+      ([entree]) => {
+        if (entree?.isIntersecting && !actif) {
+          actif = true;
+          raf = requestAnimationFrame(appliquer);
+        } else if (!entree?.isIntersecting && actif) {
+          actif = false;
+          cancelAnimationFrame(raf);
+        }
+      },
+      { rootMargin: "200px 0px 200px 0px" },
+    );
+    io.observe(zone);
+
+    /* Mesure initiale immédiate (hauteur de zone) sans attendre
+     * l'entrée dans le viewport — l'observateur arrête la boucle
+     * si la section est hors de vue. */
+    actif = true;
+    raf = requestAnimationFrame(appliquer);
+
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [nbProjets, motionReduite]);
+
+  /* Flèches du carrousel mobile — un pas = une carte + l'écart. */
+  const defiler = (sens: 1 | -1) => {
+    const curseur = curseurRef.current;
+    if (!curseur) return;
+    const premiere = curseur.querySelector<HTMLElement>(":scope > *");
+    const pas = (premiere?.offsetWidth ?? curseur.clientWidth * 0.86) + 16;
+    curseur.scrollBy({ left: sens * pas, behavior: "smooth" });
+  };
+
+  const boutons = (empiles: boolean) => (
+    <Reveal direction="up" delay={0.15}>
+      <div
+        className={
+          empiles
+            ? "mt-8 flex flex-col items-start gap-5"
+            : "mt-8 flex flex-wrap items-center justify-center gap-3"
+        }
+      >
+        <CTAButton
+          action={{ kind: "page", page: "devis" }}
+          variant="secondary"
+          size="lg"
+          icon={CTAIcons.quote}
+        >
+          {CTA_LABELS.devis}
+        </CTAButton>
+        <CTAButton
+          action={{ kind: "page", page: "realisations" }}
+          variant="ghostDark"
+          size="lg"
+          icon={CTAIcons.works}
+        >
+          {CTA_LABELS.realisations}
+        </CTAButton>
+      </div>
+    </Reveal>
+  );
 
   return (
-    /* Padding inférieur réduit d'un cran l'espace clair entre les dernières cartes et la
-       bande noire défilante qui suit était trop généreux —
-       80/96/128 px → 64/80/96 px. Le padding supérieur (vers la
-       section précédente) est inchangé. */
     <section
       id="realisations"
       aria-labelledby="realisations-titre"
-      className="section-bright relative scroll-mt-20 py-20 pb-16 sm:py-24 sm:pb-20 lg:py-32 lg:pb-24"
+      className="section-bright relative scroll-mt-20 overflow-x-clip"
     >
-      {/* VOLET 64 — LA LUEUR « GLACE » EST RETIRÉE (demande de
-          l'éditeur : les mockups des cartes projet paraissaient
-          FLOUS à cause de la lueur bleue/blanche — halos beige et
-          gris-bleu — posée derrière la grille) : le fond de la
-          section redevient NET, uni, sans aucune couche ; seule la
-          ZONE BASSE des cartes garde son verre dépoli
-          (.carte-ice-bas). */}
-      <div className="container-site">
-        {/* Titre + double CTA — comme la colonne gauche de la référence */}
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+      {/* ===== MOBILE ET TABLETTE — comme la référence sous 992 px :
+          titre centré, boutons centrés, carrousel horizontal à
+          glisser avec ses flèches. La section épinglée est alors
+          masquée intégralement. ===== */}
+      <div className="lg:hidden">
+        <div className="container-site pt-16 sm:pt-20">
           <SectionHeading
             eyebrow={WORKS.eyebrow}
             title={WORKS.title}
             intro={WORKS.intro}
             tone="light"
-            className="max-w-2xl"
+            align="center"
           />
-          <Reveal direction="up" delay={0.15}>
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <CTAButton
-                action={{ kind: "page", page: "devis" }}
-                variant="secondary"
-                size="lg"
-                icon={CTAIcons.quote}
-              >
-                {CTA_LABELS.devis}
-              </CTAButton>
-              <CTAButton
-                action={{ kind: "page", page: "realisations" }}
-                variant="ghostDark"
-                size="lg"
-                icon={CTAIcons.works}
-              >
-                {CTA_LABELS.realisations}
-              </CTAButton>
-            </div>
-          </Reveal>
+          {boutons(false)}
         </div>
+        <Reveal direction="up" delay={0.1}>
+          <div
+            ref={curseurRef}
+            className="mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-[5vw] pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {projets.map((projet, i) => (
+              <div key={projet.id} className="w-[86%] shrink-0 snap-center sm:w-[54%]">
+                <CarteRealisation projet={projet} index={i} sizes="(max-width: 639px) 86vw, 54vw" />
+              </div>
+            ))}
+          </div>
+        </Reveal>
+        <div className="flex items-center justify-center gap-6 pb-16 pt-8 sm:pb-20">
+          <button
+            type="button"
+            aria-label={t("Projet précédent")}
+            onClick={() => defiler(-1)}
+            className="flex size-11 items-center justify-center rounded-full border border-[#e4e4e4] bg-white text-[#1c1c1c] transition-colors duration-300 hover:border-[#1c1c1c] focus-visible:outline-2 focus-visible:outline-offset-3"
+          >
+            <ChevronLeft className="size-5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label={t("Projet suivant")}
+            onClick={() => defiler(1)}
+            className="flex size-11 items-center justify-center rounded-full border border-[#e4e4e4] bg-white text-[#1c1c1c] transition-colors duration-300 hover:border-[#1c1c1c] focus-visible:outline-2 focus-visible:outline-offset-3"
+          >
+            <ChevronRight className="size-5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
 
-        {/* Grille des projets — captures en COULEUR + « Voir Le
-            Projet ».
-            RÈGLE DE PRÉSENTATION (demande de
-            l'éditeur) : TROIS projets → TROIS SUR LA MÊME LIGNE ;
-            QUATRE OU PLUS → TOUJOURS DEUX PAR LIGNE. Les projets
-            ajoutés depuis l'espace admin suivent la même
-            présentation, partout.
-            mockups réduits sur tablette et
-            bureau (demande de l'éditeur).
-            REMONTÉE D'UN CRAN (demande de
-            l'éditeur : « je veux que tu augmentes un peu légèrement
-            la taille des mockups des projets parce que c'est trop
-            petit sur desktop ») : les plafonds de largeur remontent
-            légèrement — trois projets : 700 px / 880 px (au lieu de
-            640 / 800) ; quatre et plus : 580 px / 780 px (au lieu de
-            540 / 720). Le mobile (< 768 px) garde ses cartes pleine
-            largeur. — NOUVELLE REMONTÉE
-            « légère » demandée par l'éditeur : +8 % de plus —
-            trois projets : 760 px / 950 px ; quatre et plus :
-            640 px / 860 px. */}
+      {/* ===== BUREAU — la section « Websites We Created » : grille
+          épinglée plein écran, titre + double CTA à GAUCHE, les
+          deux colonnes de projets à DROITE défilant en sens
+          inverse pendant que le reste reste immobile. ===== */}
+      <div
+        ref={zoneRef}
+        className={`relative hidden lg:block ${!motionReduite ? "lg:h-[400vh]" : ""}`}
+      >
         <div
-          className={`mx-auto mt-12 grid w-full gap-5 sm:mt-14 ${
-            PROJECTS.length === 3
-              ? "md:max-w-[760px] md:grid-cols-3 lg:max-w-[950px]"
-              : "md:max-w-[640px] md:grid-cols-2 lg:max-w-[860px]"
-          }`}
+          className={
+            !motionReduite
+              ? "sticky top-0 flex h-screen items-center justify-center overflow-hidden"
+              : "flex justify-center py-16"
+          }
         >
-          {PROJECTS.map((project, i) => (
-            /* VOLET 62 — captures en COULEURS D'ORIGINE sur tous les
-               écrans (demande de l'éditeur : « dans toutes les
-               sections restantes de l'accueil là où il y a des
-               images, les images doivent être en couleur originale,
-               que ce soit sur mobile ou sur desktop »). */
-            <ProjectCard key={project.id} project={project} index={i} couleurOriginale />
-          ))}
+          {/* La grille de la référence : 3 colonnes égales, écart
+              16 px, largeur 90 % plafonnée à 1333 px, items-start
+              pour que chaque colonne garde sa hauteur NATURELLE
+              (le viewport la rogne, la transformation la fait
+              défiler). */}
+          <div
+            className={`grid w-[90%] max-w-[1333px] grid-cols-3 items-start gap-4 ${
+              !motionReduite ? "h-full pt-[104px]" : ""
+            }`}
+          >
+            {/* Colonne GAUCHE — le titre enfoncé vers le bas
+                (top 300 px chez la référence, l'entête fixe du
+                site déjà déduite par le pt-[104px] de la grille)
+                puis les DEUX boutons empilés (écart 20 px). Le
+                titre du site est bien plus long que celui de la
+                référence : sa taille y est ramenée à l'échelle de
+                la colonne étroite pour que TITRE + SOUS-TITRE +
+                BOUTONS tiennent dans UN écran épinglé, comme
+                chez la référence. */}
+            <div className={`w-full ${!motionReduite ? "pt-[clamp(64px,14vh,140px)]" : ""}`}>
+              <SectionHeading
+                eyebrow={WORKS.eyebrow}
+                title={WORKS.title}
+                intro={WORKS.intro}
+                tone="light"
+                className="max-w-none titre-colonne-realisations"
+                titleId="realisations-titre"
+              />
+              {boutons(true)}
+            </div>
+
+            {/* Colonne du MILIEU — elle descend pendant le
+                défilement (la « scroll-down » de la référence). */}
+            <div ref={colonneARef} className="w-full will-change-transform">
+              <div className="flex flex-col gap-5">
+                {colonneA.map((projet, i) => (
+                  <CarteRealisation
+                    key={projet.id}
+                    projet={projet}
+                    index={i}
+                    sizes="(max-width: 1279px) 29vw, 410px"
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Colonne de DROITE — elle monte à l'envers (la
+                « reverse-right » de la référence). */}
+            <div ref={colonneBRef} className="w-full will-change-transform">
+              <div className="flex flex-col gap-5">
+                {colonneB.map((projet, i) => (
+                  <CarteRealisation
+                    key={projet.id}
+                    projet={projet}
+                    index={i}
+                    sizes="(max-width: 1279px) 29vw, 410px"
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>

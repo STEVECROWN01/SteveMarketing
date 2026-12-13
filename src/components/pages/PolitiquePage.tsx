@@ -113,8 +113,14 @@ export function PolitiquePage() {
             {puce("Publier votre témoignage : présentation des avis clients sur le site — base légale : votre consentement, matérialisé par l'envoi volontaire du formulaire d'avis.")[1]}
           </li>
           <li>
-            <strong>{puce("Gestion du back-office : suivi des prospects, clients et documents commerciaux — base légale : intérêt légitime à gérer son activité.")[0]}</strong>
-            {puce("Gestion du back-office : suivi des prospects, clients et documents commerciaux — base légale : intérêt légitime à gérer son activité.")[1]}
+            {/* VOLET 76 — PLUS AUCUNE MENTION DU BACK-OFFICE SUR LE
+                SITE (demande de l'éditeur : « On ne doit jamais
+                savoir s'il y a de back-office. On ne doit jamais
+                entendre parler de back-office sur le site ») : la
+                finalité (suivre les demandes, clients et documents)
+                et la base légale RESTENT — seul le mot disparaît. */}
+            <strong>{puce("Gestion de l'activité : suivi des demandes, des clients et des documents commerciaux — base légale : intérêt légitime à gérer son activité.")[0]}</strong>
+            {puce("Gestion de l'activité : suivi des demandes, des clients et des documents commerciaux — base légale : intérêt légitime à gérer son activité.")[1]}
           </li>
         </ul>
       ),
@@ -176,11 +182,36 @@ export function PolitiquePage() {
     {
       title: t("Cookies"),
       body: (
-        <p>
-          {t(
-            "Ce site n'utilise pas de cookies publicitaires ni de traceurs tiers à des fins de profilage. Seuls les échanges techniques indispensables au fonctionnement (session administrateur, soumission de formulaires) peuvent déposer des données éphémères. L'outil Calendly, intégré pour la réservation, est susceptible de déposer ses propres cookies conformément à sa politique.",
-          )}
-        </p>
+        <>
+          {/* VOLET 76 — LE PARAGRAPHE EST MIS EN CONFORMITÉ AVEC LE
+              BANDEAU DE CONSENTEMENT (volet 75) : la politique ne
+              peut plus dire qu'aucune mesure d'audience n'existe —
+              Google Analytics 4 n'est chargé QU'APRÈS le clic
+              « Accepter » du bandeau (et uniquement si
+              l'identifiant de mesure est configuré) ; le refus ne
+              charge RIEN ; le choix est mémorisé et modifiable à
+              tout moment via le lien « Cookies » du pied de page
+              (retrait du consentement aussi simple que
+              l'acceptation — CNIL). Le reste demeure exact :
+              aucun cookie publicitaire, aucun profilage tiers,
+              échanges techniques seuls, Calendly selon sa
+              propre politique. */}
+          <p>
+            {t(
+              "Ce site ne dépose pas de cookies publicitaires ni de traceurs tiers à des fins de profilage. Seuls les échanges techniques indispensables au fonctionnement (session administrateur, soumission de formulaires) peuvent déposer des données éphémères.",
+            )}
+          </p>
+          <p>
+            {t(
+              "La mesure d'audience Google Analytics 4 n'est chargée qu'après votre accord, recueilli via le bandeau de cookies : si vous acceptez, des cookies de mesure peuvent être déposés pour améliorer le site ; si vous refusez, aucun traceur n'est chargé. Votre choix est conservé sur votre appareil et peut être modifié à tout moment via le lien « Cookies » du pied de page.",
+            )}
+          </p>
+          <p>
+            {t(
+              "L'outil Calendly, intégré pour la réservation de rendez-vous, est susceptible de déposer ses propres cookies conformément à sa politique.",
+            )}
+          </p>
+        </>
       ),
     },
     {

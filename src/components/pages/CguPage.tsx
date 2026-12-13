@@ -133,8 +133,18 @@ export function CguPage() {
       title: t("Réversibilité"),
       body: (
         <p>
+          {/* VOLET 76 — LA SECONDE PHRASE EST SUPPRIMÉE À LA DEMANDE
+              DE L'ÉDITEUR : « Le client peut demander, à tout moment
+              et après paiement intégral, la remise des livrables
+              finaux et des éléments nécessaires à la reprise du
+              site. Les documents commerciaux (propositions,
+              factures, reçus) restent accessibles et
+              téléchargeables depuis le back-office du site. » → le
+              texte s'arrête à « … reprise du site. » — ET pour la
+              même raison (plus jamais le mot back-office devant un
+              visiteur), la phrase ne reviendra nulle part. */}
           {t(
-            "Le client peut demander, à tout moment et après paiement intégral, la remise des livrables finaux et des éléments nécessaires à la reprise du site. Les documents commerciaux (propositions, factures, reçus) restent accessibles et téléchargeables depuis le back-office du site.",
+            "Le client peut demander, à tout moment et après paiement intégral, la remise des livrables finaux et des éléments nécessaires à la reprise du site.",
           )}
         </p>
       ),

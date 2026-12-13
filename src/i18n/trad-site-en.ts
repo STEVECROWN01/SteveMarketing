@@ -307,6 +307,12 @@ export const TRAD_SITE: Record<string, string> = {
   "CONDITIONS DE PRESTATION": "SERVICE TERMS",
   "Devis, acomptes, livraison, propriété des travaux et responsabilités — le cadre de notre collaboration, en toute transparence.": "Quotes, deposits, delivery, ownership and liability — the framework of our collaboration, in full transparency.",
   "Cookies": "Cookies",
+  /* ==================== VOLET 76 — SECTION COOKIES DE LA
+     POLITIQUE DE CONFIDENTIALITÉ, MISE EN CONFORMITÉ AVEC LE
+     BANDEAU DE CONSENTEMENT (volet 75) ==================== */
+  "Ce site ne dépose pas de cookies publicitaires ni de traceurs tiers à des fins de profilage. Seuls les échanges techniques indispensables au fonctionnement (session administrateur, soumission de formulaires) peuvent déposer des données éphémères.": "This site does not use advertising cookies or third-party trackers for profiling purposes. Only the technical exchanges essential to its operation (administrator session, form submission) may deposit ephemeral data.",
+  "La mesure d'audience Google Analytics 4 n'est chargée qu'après votre accord, recueilli via le bandeau de cookies : si vous acceptez, des cookies de mesure peuvent être déposés pour améliorer le site ; si vous refusez, aucun traceur n'est chargé. Votre choix est conservé sur votre appareil et peut être modifié à tout moment via le lien « Cookies » du pied de page.": "Google Analytics 4 audience measurement is only loaded after your consent, collected via the cookie banner: if you accept, measurement cookies may be deposited to improve the site; if you refuse, no tracker is loaded. Your choice is stored on your device and can be changed at any time via the “Cookies” link in the footer.",
+  "L'outil Calendly, intégré pour la réservation de rendez-vous, est susceptible de déposer ses propres cookies conformément à sa politique.": "Calendly, integrated for appointment booking, may deposit its own cookies in accordance with its own policy.",
   "Objet et acceptation": "Purpose and acceptance",
   "Les présentes conditions générales régissent les prestations de création et de refonte de sites web, de référencement SEO, de publicité Meta Ads et de services associés, fournies par Stevens Akpovi, concepteur de sites web professionnels indépendant, aux clients qui acceptent une proposition commerciale ou règent un acompte. Toute commande vaut acceptation pleine et entière de ces conditions.": "These general terms govern the website design and redesign, SEO, Meta Ads, and related services provided by Stevens Akpovi, independent professional website designer, to clients who accept a commercial proposal or pay a deposit. Any order implies full acceptance of these terms.",
   "Devis et commande": "Quote and order",
@@ -327,7 +333,12 @@ export const TRAD_SITE: Record<string, string> = {
   "Responsabilité et force majeure": "Liability and force majeure",
   "Stevens Akpovi s'engage à fournir ses services avec soin, conformément aux règles de l'art. La responsabilité ne peut être engagée pour les dommages indirects (perte de revenus, de données, d'image) ni pour les faits imputables au client, à ses prestataires ou à des tiers (hébergeurs, plateformes). Les événements de force majeure suspendent les obligations réciproques.": "Stevens Akpovi commits to providing services with due care, in line with best practices. Liability cannot be engaged for indirect damages (loss of revenue, data, image) or for facts attributable to the client, their providers, or third parties (hosts, platforms). Force majeure events suspend both parties' obligations.",
   "Réversibilité": "Reversibility",
-  "Le client peut demander, à tout moment et après paiement intégral, la remise des livrables finaux et des éléments nécessaires à la reprise du site. Les documents commerciaux (propositions, factures, reçus) restent accessibles et téléchargeables depuis le back-office du site.": "At any time after full payment, the client may request the handover of the final deliverables and the elements needed to take the site over. Commercial documents (proposals, invoices, receipts) remain accessible and downloadable from the site's back-office.",
+  /* VOLET 76 — la seconde phrase (documents accessibles depuis le
+   * back-office) est supprimée de la page CGU à la demande de
+   * l'éditeur : la traduction suit le texte raccourci — et le
+   * mot back-office ne doit plus jamais apparaître devant un
+   * visiteur, dans aucune langue. */
+  "Le client peut demander, à tout moment et après paiement intégral, la remise des livrables finaux et des éléments nécessaires à la reprise du site.": "At any time and after full payment, the client may request the handover of the final deliverables and the elements needed to take the site over.",
   "Données personnelles": "Personal data",
   "Les données échangées dans le cadre de la relation commerciale sont traitées selon la politique de confidentialité du site, consultable depuis le pied de page.": "Data exchanged in the business relationship is processed according to the site's privacy policy, available from the footer.",
   "Droit applicable": "Governing law",
@@ -346,7 +357,10 @@ export const TRAD_SITE: Record<string, string> = {
   "Finalités et base légale": "Purposes and legal basis",
   "Répondre à votre demande : réponse commerciale, suivi de projet et communication pratique — base légale : votre demande (mesures précontractuelles).": "Answering your request: commercial response, project follow-up, and practical communication — legal basis: your request (pre-contractual steps).",
   "Publier votre témoignage : présentation des avis clients sur le site — base légale : votre consentement, matérialisé par l'envoi volontaire du formulaire d'avis.": "Publishing your testimonial: presenting client reviews on the site — legal basis: your consent, given by voluntarily submitting the review form.",
-  "Gestion du back-office : suivi des prospects, clients et documents commerciaux — base légale : intérêt légitime à gérer son activité.": "Back-office management: tracking prospects, clients, and business documents — legal basis: legitimate interest in running the business.",
+  /* VOLET 76 — la finalité reste, le mot back-office disparaît de
+   * la version française (règle absolue de l'éditeur : plus jamais
+   * ce mot devant un visiteur) — la traduction anglaise suit. */
+  "Gestion de l'activité : suivi des demandes, des clients et des documents commerciaux — base légale : intérêt légitime à gérer son activité.": "Running the business: tracking requests, clients, and business documents — legal basis: legitimate interest in running the business.",
   "Destinataires et sous-traitants": "Recipients and processors",
   "Vos données ne sont ni vendues, ni louées, ni partagées à des tiers à des fins commerciales. Elles sont traitées par Stevens Akpovi, avec le concours de :": "Your data is never sold, rented, or shared with third parties for commercial purposes. It is processed by Stevens Akpovi, with the help of:",
   "Hébergement : Vercel (vercel.com) — stockage et diffusion du site.": "Hosting: Vercel (vercel.com) — storage and delivery of the site.",
@@ -364,6 +378,12 @@ export const TRAD_SITE: Record<string, string> = {
    * l'éditeur) : la traduction suit la phrase raccourcie. */
   "Les échanges avec le site sont chiffrés (HTTPS).": "Exchanges with the site are encrypted (HTTPS).",
   "Pour l'éditeur du site, l'hébergement et la propriété intellectuelle, consultez la page": "For the site publisher, hosting, and intellectual property, see the",
+
+  /* ==================== VOLET 76 — SECTION RÉALISATIONS
+     (défilement vertical à colonnes inversées, flèches du
+     carrousel mobile) ==================== */
+  "Projet précédent": "Previous project",
+  "Projet suivant": "Next project",
 
   /* ==================== VOLET 64 — PAGE AVIS :
      étoiles miroir + SECTION RECOMMANDATIONS ==================== */

@@ -24,9 +24,24 @@ import { ASSETS } from "@/lib/site";
  *   collage oblique en bas du portrait sur mobile (le chevauchement
  *   RESTE sur bureau, où les deux images partagent la colonne
  *   gauche) ;
- * - les deux images gardent leurs COULEURS D'ORIGINE (volet 62) et
- *   retrouvent l'EFFET DE ZOOM au survol (classe .couleur-zoom,
- *   volet 64).
+ * - les deux images gardent l'EFFET DE ZOOM au survol (classe
+ *   .couleur-zoom, volet 64) ;
+ * - VOLET 76 — L'IMAGE ÉPINGLÉE (espace de travail) REDEVIENT
+ *   L'EXCEPTION : noir et blanc PAR DÉFAUT (demande de
+ *   l'éditeur : « dans la section qui suis-je, l'image épinglée
+ *   doit être en noir et blanc par défaut. Sur desktop, au
+ *   survol, la vraie couleur apparaît, et quand on retire le
+ *   curseur, ça revient en noir et blanc. Sur tablette et
+ *   mobile, un appui sur l'image révèle la vraie couleur, et un
+ *   appui à l'extérieur de l'image la fait revenir en noir et
+ *   blanc ») : la prop `color` est retirée des DEUX instances
+ *   (bureau et mobile) — .mono-media + le composant
+ *   InteractionCouleurs fournissent EXACTEMENT ce comportement
+ *   (noir et blanc au repos, couleur + zoom au survol sur bureau,
+ *   couleur à l'appui et retour au noir et blanc à l'appui
+ *   extérieur sur tactile). Le PORTRAIT garde ses couleurs
+ *   d'origine (volet 62) — l'exception ne porte que sur
+ *   l'épinglée.
  * La disposition bureau (deux colonnes : portrait + épinglée à
  * gauche, texte à droite) ne change pas.
  */
@@ -92,16 +107,20 @@ export function AboutSection() {
                 de la largeur — demande de l'éditeur). Sur mobile,
                 elle est rendue DANS LA BIOGRAPHIE (entre
                 l'avant-dernier et le dernier paragraphe) — voir la
-                colonne de texte. */}
+                colonne de texte.
+                VOLET 76 — NOIR ET BLANC PAR DÉFAUT (demande de
+                l'éditeur) : la prop `color` est retirée — la
+                vraie couleur se révèle au SURVOL (bureau) ou à
+                l'APPUI (tactile), le retrait du curseur ou l'appui
+                extérieur ramènent le noir et blanc (mécanisme
+                .mono-media + InteractionCouleurs, comme le reste
+                du site). */}
             <Reveal direction="up" delay={0.2} className="absolute -bottom-12 -left-3 hidden w-[72%] sm:-left-6 lg:-left-8 lg:block">
-              {/* VOLET 62 — COULEURS D'ORIGINE ; VOLET 64 — zoom au
-                  survol rétabli. */}
               <MonoImage
                 src={ASSETS.workspace}
                 alt={t("Espace de travail de Stevens Akpovi — conception web en situation réelle")}
                 width={1536}
                 height={1024}
-                color
                 className="rotate-[3deg] rounded-2xl border border-[#e4e4e4] bg-white shadow-[0_25px_50px_-20px_rgba(28,28,28,0.5)]"
               />
             </Reveal>
@@ -141,14 +160,17 @@ export function AboutSection() {
                 rotate-[3deg] reste (la boîte tournée tient dans les
                 marges du conteneur, vérifié sans débordement). Les
                 espaces au-dessus et en-dessous sont réduits de
-                MOITIÉ (demande : my-10 → my-5, 40 px → 20 px). */}
+                MOITIÉ (demande : my-10 → my-5, 40 px → 20 px).
+                VOLET 76 — NOIR ET BLANC PAR DÉFAUT (demande de
+                l'éditeur) : même exception que l'instance bureau —
+                appui sur l'image → vraie couleur, appui à
+                l'extérieur → retour au noir et blanc. */}
             <Reveal direction="up" delay={0.18} className="my-5 lg:hidden">
               <MonoImage
                 src={ASSETS.workspace}
                 alt={t("Espace de travail de Stevens Akpovi — conception web en situation réelle")}
                 width={1536}
                 height={1024}
-                color
                 className="w-full rotate-[3deg] rounded-2xl border border-[#e4e4e4] bg-white shadow-[0_25px_50px_-20px_rgba(28,28,28,0.5)]"
               />
             </Reveal>
