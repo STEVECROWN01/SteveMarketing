@@ -4,6 +4,7 @@ import { Inter, Sora } from "next/font/google";
 import "./globals.css";
 import { ASSETS, PAGES, SITE } from "@/lib/site";
 import { FAQ } from "@/content/site-content";
+import { ConsentCookies } from "@/components/layout/ConsentCookies";
 
 /* Polices : Sora (titres) + Inter (texte / interface).
  * RÉ-OPTIMISATION — PLUS DE TABLEAU `fallback` :
@@ -36,11 +37,14 @@ const sora = Sora({
   adjustFontFallback: true,
 });
 
-/* Mesure d'audience Google Analytics 4 — INACTIVE PAR DÉFAUT : les scripts gtag ne sont
-   rendus que si NEXT_PUBLIC_GA_ID est définie au build (voir
+/* Mesure d'audience Google Analytics 4 — CONSENTEMENT D'ABORD
+   (VOLET 75, point 7 de la checklist : bandeau de consentement
+   cookies). Le chargement de GA4 vit désormais dans
+   ConsentCookies : AUCUNE balise n'est rendue ici — les scripts
+   gtag ne sont injectés QUE si le visiteur clique « Accepter » sur
+   le bandeau ET si NEXT_PUBLIC_GA_ID est définie au build (voir
    DEPLOIEMENT.md). Aucun identifiant d'exemple, aucune requête
-   vers Google tant que la variable n'est pas renseignée. */
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim() || null;
+   vers Google sans consentement explicite. */
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -271,20 +275,12 @@ export default function RootLayout({
           {`(function(){try{var mq=function(q){return window.matchMedia&&window.matchMedia(q).matches};var t='ontouchstart' in window||navigator.maxTouchPoints>0||mq('(pointer: coarse)')||(mq('(hover: none)')&&mq('(max-width: 820px)'));if(!t){document.documentElement.classList.add('hoverable')}}catch(e){}})()`}
         </Script>
         {children}
-        {/* Google Analytics 4 — rendu uniquement si NEXT_PUBLIC_GA_ID
-            est définie (voir constantes en tête de fichier) : aucune
-            balise, aucune requête réseau vers Google sinon. */}
-        {GA_ID ? (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
-              strategy="afterInteractive"
-            />
-            <Script id="ga4-init" strategy="afterInteractive">
-              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}',{'anonymize_ip':true});`}
-            </Script>
-          </>
-        ) : null}
+        {/* VOLET 75 — BANDEAU DE CONSENTEMENT COOKIES (point 7 de la
+            checklist de mise en ligne) : monté dans le RootLayout,
+            il couvre TOUTES les pages — accueil, pages internes et
+            la 404 personnalisée. Jusqu'au choix du visiteur, aucune
+            mesure d'audience n'est chargée (voir ConsentCookies). */}
+        <ConsentCookies />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

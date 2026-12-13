@@ -1995,3 +1995,23 @@ html.hoverable .mock3d-scene-tel:where(:hover, :focus-within) .mock3d-tel {
 .mock3d-tel-bouton--vol2 {
   top: 31%;
 }
+
+/* ============================================================
+   VOLET 75 — PAGE 404 PLEIN ÉCRAN × BANDEAU DE CONSENTEMENT
+   La 404 personnalisée (NotFound2) est centrée dans l'écran SANS
+   défilement : sur téléphone, le bandeau de consentement cookies
+   (bas gauche, pleine largeur) recouvrait les deux boutons
+   « Retour à l'accueil » / « Explorer ». Tant que le bandeau est
+   visible, la classe « bandeau-consentement » (posée sur <html>
+   par ConsentCookies) RESERVE la place du bandeau dans le centrage :
+   le contenu de la 404 se recentre AU-DESSUS, jamais dessous. Au
+   choix du visiteur (Accepter / Refuser), la classe disparaît et
+   la page reprend son centrage exact. Mobile uniquement — sur
+   bureau et tablette le bandeau est posé au coin bas-gauche
+   (max 420 px) et ne recouvre pas le contenu centré.
+   ============================================================ */
+@media (max-width: 639px) {
+  html.bandeau-consentement .page-404 {
+    padding-bottom: min(46vh, 300px);
+  }
+}

@@ -49,6 +49,14 @@ const FOOTER_PROFESSIONAL = [
   { label: "Contact", page: "contact" },
   { label: "À propos", page: "aPropos" },
   { label: "Mentions légales", page: "legal" },
+  /* VOLET 75 — point 6 de la checklist de mise en ligne : la page
+     « Conditions Générales » (CGU) rejoint la colonne, comme les
+     mentions légales (page /conditions-generales). */
+  { label: "Conditions Générales", page: "cgu" },
+  /* VOLET 75 — point 7 : « Cookies » ROUVRE le bandeau de
+     consentement — changer d'avis (retirer son accord) doit être
+     aussi simple que de l'avoir donné (CNIL). */
+  { label: "Cookies", consentement: true },
 ] as const;
 
 /** Liens internes du pied de page — clés du routeur applicatif.
@@ -64,6 +72,8 @@ const FOOTER_LINK_PAGES: Record<string, string> = {
   legal: "/mentions-legales",
   /* VOLET 64 — la page politique de confidentialité (RGPD). */
   confidentialite: "/politique-de-confidentialite",
+  /* VOLET 75 — la page conditions générales (CGU). */
+  cgu: "/conditions-generales",
 };
 
 /** Classe commune des liens des colonnes : AUCUN changement de
@@ -243,13 +253,28 @@ export function Footer() {
                 <ul className="mt-[25px]">
                   {FOOTER_PROFESSIONAL.map((item) => (
                     <li key={item.label} className="mb-[5px]">
-                      <a
-                        href={FOOTER_LINK_PAGES[item.page]}
-                        onClick={(e) => go(e, item.page)}
-                        className={FOOTER_LINK_CLASS}
-                      >
-                        {t(item.label)}
-                      </a>
+                      {"consentement" in item ? (
+                        /* « Cookies » : rouvre le bandeau de
+                            consentement (VOLET 75) — pas une page :
+                            un bouton qui redonne le choix. */
+                        <button
+                          type="button"
+                          onClick={() =>
+                            window.dispatchEvent(new Event("rouvrir-consentement"))
+                          }
+                          className={`${FOOTER_LINK_CLASS} cursor-pointer text-left`}
+                        >
+                          {t(item.label)}
+                        </button>
+                      ) : (
+                        <a
+                          href={FOOTER_LINK_PAGES[item.page]}
+                          onClick={(e) => go(e, item.page)}
+                          className={FOOTER_LINK_CLASS}
+                        >
+                          {t(item.label)}
+                        </a>
+                      )}
                     </li>
                   ))}
                 </ul>

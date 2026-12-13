@@ -177,6 +177,18 @@ export const PAGES = {
     description:
       "Données collectées, finalités, durée de conservation, destinataires et vos droits sur vos données personnelles.",
   },
+  /* VOLET 75 — LA PAGE « CONDITIONS GÉNÉRALES » (CGU, point 6 de la
+   * checklist de mise en ligne de l'éditeur) : les conditions de
+   * prestation encadrent devis, acomptes, livraison et propriété
+   * des travaux. Contrats de longueur respectés
+   * (title ≤ 60, description ≤ 155). */
+  cgu: {
+    hash: "#/conditions-generales",
+    label: "Conditions Générales",
+    title: "Conditions Générales | Stevens Akpovi",
+    description:
+      "Devis, acomptes, réalisation et livraison, propriété des travaux, maintenance et responsabilités — les conditions de prestation.",
+  },
   avis: {
     hash: "#/laisser-un-avis",
     label: "Laisser un avis",

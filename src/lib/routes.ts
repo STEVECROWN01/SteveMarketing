@@ -28,6 +28,7 @@ export type AppPage =
   | "appel"
   | "legal"
   | "confidentialite"
+  | "cgu"
   | "avis"
   | "admin";
 
@@ -49,6 +50,8 @@ export const PAGE_KEYS: Record<AppPage, keyof typeof PAGES | "admin"> = {
   appel: "appel",
   legal: "legal",
   confidentialite: "confidentialite",
+  /* VOLET 75 — LA PAGE CGU (checklist de mise en ligne). */
+  cgu: "cgu",
   avis: "avis",
   admin: "admin",
 };
@@ -72,6 +75,8 @@ export const PAGE_TO_PATH: Record<AppPage, string> = {
   appel: "reserver-un-appel",
   legal: "mentions-legales",
   confidentialite: "politique-de-confidentialite",
+  /* VOLET 75 — LA PAGE CGU (checklist de mise en ligne). */
+  cgu: "conditions-generales",
   avis: "laisser-un-avis",
   admin: "admin",
 };
@@ -97,6 +102,7 @@ export const PATH_TO_PAGE: Record<string, AppPage> = {
   "reserver-un-appel": "appel",
   "mentions-legales": "legal",
   "politique-de-confidentialite": "confidentialite",
+  "conditions-generales": "cgu",
   "laisser-un-avis": "avis",
   admin: "admin",
 };
@@ -117,6 +123,8 @@ export const CHEMINS_PUBLICS: string[] = [
   "/reserver-un-appel",
   "/mentions-legales",
   "/politique-de-confidentialite",
+  /* VOLET 75 — LA PAGE CGU (sitemap + prérendu, comme les autres). */
+  "/conditions-generales",
   "/laisser-un-avis",
 ];
 

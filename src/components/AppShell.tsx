@@ -67,6 +67,10 @@ const LegalPage = React.lazy(() =>
 const PolitiquePage = React.lazy(() =>
   import("@/components/pages/PolitiquePage").then((m) => ({ default: m.PolitiquePage })),
 );
+/* VOLET 75 — LA PAGE CONDITIONS GÉNÉRALES (CGU, checklist de mise en ligne). */
+const CguPage = React.lazy(() =>
+  import("@/components/pages/CguPage").then((m) => ({ default: m.CguPage })),
+);
 const AvisPage = React.lazy(() =>
   import("@/components/pages/AvisPage").then((m) => ({ default: m.AvisPage })),
 );
@@ -89,6 +93,7 @@ const PREFETCH_PAGES = [
   () => import("@/components/pages/CallBookingPage"),
   () => import("@/components/pages/LegalPage"),
   () => import("@/components/pages/PolitiquePage"),
+  () => import("@/components/pages/CguPage"),
 ];
 
 function PageSwitch() {
@@ -136,6 +141,9 @@ function PageSwitch() {
       /* VOLET 64 — la politique de confidentialité (RGPD). */
       case "confidentialite":
         return <PolitiquePage />;
+      /* VOLET 75 — les conditions générales de prestation. */
+      case "cgu":
+        return <CguPage />;
       case "avis":
         return <AvisPage />;
       case "admin":

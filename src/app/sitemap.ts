@@ -38,6 +38,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entree("/a-propos", 0.5),
     entree("/contact", 0.5),
     entree("/mentions-legales", 0.5, "yearly"),
+    /* VOLET 75 — pages légales et l'avis, absentes du sitemap :
+       politique de confidentialité (volet 64), Conditions
+       Générales (volet 75) et la page « Laisser un avis » sont
+       des pages PUBLIQUES indexables — elles rejoignent le
+       fichier comme les mentions légales (fréquence « yearly »
+       pour les textes légaux). */
+    entree("/politique-de-confidentialite", 0.5, "yearly"),
+    entree("/conditions-generales", 0.5, "yearly"),
+    entree("/laisser-un-avis", 0.5),
     /* Pages projet — une URL réelle par réalisation. */
     ...PROJECTS.map((p) => entree(`/projet/${p.id}`, 0.6)),
   ];
