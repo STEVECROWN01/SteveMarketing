@@ -181,22 +181,16 @@ html.lenis body {
   line-height: 1.12;
   letter-spacing: -0.018em;
 }
-/* ---------- VOLET 76 — TITRE DE LA COLONNE GAUCHE « RÉALISATIONS »
-   La mise en page « Websites We Created » (sheragency.com, demande
-   de l'éditeur) enferme le titre + le sous-titre + les DEUX
-   boutons dans UNE colonne étroite (⅓ de 1333 px) d'un écran
-   ÉPINGLÉ (100 vh) : le titre de la section Réalisations — bien
-   plus long que celui de la référence — doit y tenir ENTIÈREMENT,
-   avec ses boutons, sur TOUT bureau (du 1024 px de haut au 4 K).
-   Sa taille y est donc ramenée à l'échelle de la colonne (≈ 38 px
-   au lieu du clamp standard 28-48 px — la référence affiche du
-   48 px pour trois mots, nous en avons dix) : AUCUN autre titre
-   du site n'est concerné. */
-.titre-colonne-realisations h2 {
-  font-size: clamp(1.6rem, 2.4vw, 2.375rem);
-  line-height: 1.15;
-  letter-spacing: -0.012em;
-}
+/* VOLET 77 (14/12/2026) — LA RÈGLE DU VOLET 76 CI-DESSOUS EST
+   RETIRÉE (demande de l'éditeur : « Je vois que c'est à cause du
+   manque d'espace que tu as réduit la taille du titre de la
+   section. Quand on aura plus d'espace, tu vas ramener la taille
+   du titre à sa taille précédente ») : le titre est désormais
+   « Mes réalisations » et la colonne de gauche gagne l'espace
+   horizontal libéré par la zone des cartes (réduite à la largeur
+   EXACTE du mur des témoignages) — le titre retrouve DONC SA
+   TAILLE D'ORIGINE, le clamp standard .text-section-title
+   (clamp(1.75rem, 3.6vw, 3rem)), SANS aucune règle dédiée. */
 .text-card-title {
   font-family: var(--font-sora), sans-serif;
   font-weight: 600;

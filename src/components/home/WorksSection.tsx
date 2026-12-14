@@ -23,13 +23,37 @@ import { useTousLesProjets, type ProjetSite } from "@/hooks/use-projets-admin";
  * Les valeurs de la référence sont extraites de son code réel
  * (HTML/CSS + interactions Webflow IX2 du site en ligne) :
  *
+ * VOLET 77 (14/12/2026) — TROIS révisions demandées par
+ * l'éditeur sur cette section :
+ * - LE TITRE « Mes réalisations » (au lieu de « Des réalisations
+ *   concrètes. Des expériences digitales pensées avec
+ *   intention. ») ET SA TAILLE D'ORIGINE : titre court + colonne
+ *   de gauche élargie = la réduction du volet 76
+ *   (.titre-colonne-realisations, retirée) n'a plus lieu d'être —
+ *   le titre retrouve le clamp standard .text-section-title ;
+ * - LA ZONE DES QUATRE VIGNETTES EXACTEMENT AUSSI LARGE QUE LE
+ *   MUR DES TÉMOIGNAGES : le conteneur de la grille prend LA
+ *   MÊME LARGEUR que .container-site des témoignages (100 %
+ *   plafonné 78 rem, padding-inline 2,5 rem dès 1024 px) et LA
+ *   MÊME GRILLE (minmax(0,5fr) minmax(0,7fr), écart 32 px) : la
+ *   colonne 7fr qui porte les cartes occupe la largeur EXACTE de
+ *   la colonne du mur, à CHAQUE viewport, par construction
+ *   identique ; les deux colonnes de cartes vivent dedans
+ *   (sous-grille 1fr 1fr, écart 16 px), la colonne de gauche
+ *   (5fr) gagne tout l'espace horizontal libéré ;
+ * - LA CAPTURE DE CHAQUE CARTE ASSOMBRIE : un voile plat sur
+ *   TOUTE la capture + le dégradé du bas ouvert plus tôt et fini
+ *   plus noir — le nom du projet et le bouton blanc deviennent
+ *   lisibles, le mockup reste visible en arrière-plan.
+ *
  * BUREAU (≥ 1024 px ici ; 992 px là-bas) :
  * - une zone HAUTE (400 vh fixes chez la référence — ici calculée
  *   au contenu réel : viewport + la distance de défilement
  *   consacrée au mouvement) contenant une grille ÉPINGLÉE
- *   (position: sticky, hauteur 100 vh, 3 colonnes égales 1fr 1fr
- *   1fr, écart 16 px, largeur 90 %, plafond 1333 px,
- *   overflow: hidden — .vertical-columns-new) ;
+ *   (position: sticky, hauteur 100 vh, overflow: hidden —
+ *   .vertical-columns-new ; VOLET 76 : 3 colonnes égales 1fr 1fr
+ *   1fr, écart 16 px, largeur 90 % plafonnée 1333 px ; VOLET 77 :
+ *   le conteneur et la grille DES TÉMOIGNAGES — voir ci-dessus) ;
  * - colonne GAUCHE : titre (48 px chez la référence, enfoncé à
  *   300 px du haut — .div-block-63 top: 300px) puis les DEUX
  *   boutons EMPIÉLÉS verticalement (flex column, écart 20 px,
@@ -76,6 +100,9 @@ import { useTousLesProjets, type ProjetSite } from "@/hooks/use-projets-admin";
  * cartes restent dans leurs couleurs d'origine sur tous les
  * écrans — chez la référence aussi, les captures sont en
  * couleur ; aucun zoom de survol (la référence n'en a pas).
+ * VOLET 77 : les captures demeurent en couleur MAIS voilées
+ * d'assombrissement (lisibilité du nom et du bouton, le mockup
+ * reste visible — voir CarteRealisation).
  */
 
 /* ---------- Une carte « Websites We Created » ---------- */
@@ -124,12 +151,26 @@ function CarteRealisation({
           decoding="async"
           className="absolute inset-0 h-full w-full object-cover object-top"
         />
-        {/* Le dégradé de la référence (.vs-overlay) : transparent
-            → #090909 (75 %) → #070707 — le nom et le bouton
-            reposent dessus, lisibles sur toute capture. */}
+        {/* VOLET 77 — LA CAPTURE ASSOMBRIE (demande de l'éditeur :
+            « rends les mockups en arrière-plan dans les cartes un
+            peu plus sombres afin que le nom des projets et les
+            boutons affichés sur les cartes soient plus lisibles,
+            tout en gardant les mockups visibles ») : DEUX
+            couches — (1) UN VOILE PLAT rgba(9,9,9,0.32) couvre
+            TOUTE la capture : le mockup reste visible, un cran
+            plus sombre ; (2) le dégradé de la référence
+            (.vs-overlay) s'ouvre PLUS TÔT et finit PLUS NOIR
+            (rgba(9,9,9,0.45) dès 72 %, #070707 à 88 % — l'ancien
+            75 % ne survenait qu'à 94 %) : le nom du projet et le
+            bouton blanc reposent sur un fond quasi noir, lisibles
+            sur toute capture. */}
         <span
           aria-hidden="true"
-          className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(35,35,35,0)_0%,rgba(9,9,9,0.75)_94%,rgba(7,7,7,0.79)_100%)]"
+          className="absolute inset-0 bg-[rgba(9,9,9,0.32)]"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(35,35,35,0)_0%,rgba(9,9,9,0.45)_72%,rgba(7,7,7,0.88)_100%)]"
         />
         {/* Nom du projet — EN BLANC SUR LA CAPTURE, comme
             .heading-21 (bas 98 px, gauche/droite 20 px). */}
@@ -376,64 +417,88 @@ export function WorksSection() {
               : "flex justify-center py-16"
           }
         >
-          {/* La grille de la référence : 3 colonnes égales, écart
-              16 px, largeur 90 % plafonnée à 1333 px, items-start
-              pour que chaque colonne garde sa hauteur NATURELLE
-              (le viewport la rogne, la transformation la fait
-              défiler). */}
+          {/* VOLET 77 — LA GRILLE EXACTEMENT AUSSI LARGE QUE LA
+              SECTION TÉMOIGNAGES (demande de l'éditeur : « réduis
+              un peu la taille des quatre vignettes afin que
+              l'espace horizontal que l'ensemble de ces quatre
+              occupe soit EXACTEMENT égal à l'espace que
+              l'ensemble des témoignages occupe horizontalement,
+              exactement ; le contenu de gauche aura plus
+              d'espace horizontal ») : le conteneur porte LA MÊME
+              LARGEUR que .container-site des témoignages
+              (100 % plafonné à 78 rem, padding-inline 2,5 rem
+              dès 1024 px) et LA MÊME GRILLE
+              (minmax(0,5fr) minmax(0,7fr), écart 32 px) : la
+              colonne 7fr qui porte les cartes occupe la largeur
+              EXACTE du mur des témoignages, à CHAQUE viewport,
+              par construction identique — et la colonne de gauche
+              (5fr) hérite de tout l'espace horizontal libéré.
+              items-start garde chaque colonne à sa hauteur
+              NATURELLE (le viewport la rogne, la transformation
+              la fait défiler). */}
           <div
-            className={`grid w-[90%] max-w-[1333px] grid-cols-3 items-start gap-4 ${
+            className={`grid w-full max-w-[78rem] grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-x-8 px-10 ${
               !motionReduite ? "h-full pt-[104px]" : ""
             }`}
           >
             {/* Colonne GAUCHE — le titre enfoncé vers le bas
                 (top 300 px chez la référence, l'entête fixe du
                 site déjà déduite par le pt-[104px] de la grille)
-                puis les DEUX boutons empilés (écart 20 px). Le
-                titre du site est bien plus long que celui de la
-                référence : sa taille y est ramenée à l'échelle de
-                la colonne étroite pour que TITRE + SOUS-TITRE +
-                BOUTONS tiennent dans UN écran épinglé, comme
-                chez la référence. */}
-            <div className={`w-full ${!motionReduite ? "pt-[clamp(64px,14vh,140px)]" : ""}`}>
+                puis les DEUX boutons empilés (écart 20 px).
+                VOLET 77 — le titre « Mes réalisations » est court
+                et la colonne 5fr rend l'espace qui manquait : la
+                réduction de taille du volet 76
+                (.titre-colonne-realisations) disparaît — le titre
+                retrouve SA TAILLE D'ORIGINE (demande de
+                l'éditeur : « c'est à cause du manque d'espace
+                que tu as réduit la taille du titre ; quand on
+                aura plus d'espace, ramène la taille du titre à
+                sa taille précédente »). */}
+            <div className={`min-w-0 ${!motionReduite ? "pt-[clamp(64px,14vh,140px)]" : ""}`}>
               <SectionHeading
                 eyebrow={WORKS.eyebrow}
                 title={WORKS.title}
                 intro={WORKS.intro}
                 tone="light"
-                className="max-w-none titre-colonne-realisations"
+                className="max-w-none"
                 titleId="realisations-titre"
               />
               {boutons(true)}
             </div>
 
-            {/* Colonne du MILIEU — elle descend pendant le
-                défilement (la « scroll-down » de la référence). */}
-            <div ref={colonneARef} className="w-full will-change-transform">
-              <div className="flex flex-col gap-5">
-                {colonneA.map((projet, i) => (
-                  <CarteRealisation
-                    key={projet.id}
-                    projet={projet}
-                    index={i}
-                    sizes="(max-width: 1279px) 29vw, 410px"
-                  />
-                ))}
+            {/* La zone des cartes — colonne 7fr, la largeur EXACTE
+                du mur des témoignages : les DEUX colonnes de
+                projets vivent dedans (sous-grille 1fr 1fr,
+                écart 16 px). */}
+            <div className="grid min-w-0 grid-cols-2 items-start gap-4">
+              {/* Colonne du MILIEU — elle descend pendant le
+                  défilement (la « scroll-down » de la référence). */}
+              <div ref={colonneARef} className="min-w-0 will-change-transform">
+                <div className="flex flex-col gap-5">
+                  {colonneA.map((projet, i) => (
+                    <CarteRealisation
+                      key={projet.id}
+                      projet={projet}
+                      index={i}
+                      sizes="(max-width: 1279px) 27vw, 330px"
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
 
-            {/* Colonne de DROITE — elle monte à l'envers (la
-                « reverse-right » de la référence). */}
-            <div ref={colonneBRef} className="w-full will-change-transform">
-              <div className="flex flex-col gap-5">
-                {colonneB.map((projet, i) => (
-                  <CarteRealisation
-                    key={projet.id}
-                    projet={projet}
-                    index={i}
-                    sizes="(max-width: 1279px) 29vw, 410px"
-                  />
-                ))}
+              {/* Colonne de DROITE — elle monte à l'envers (la
+                  « reverse-right » de la référence). */}
+              <div ref={colonneBRef} className="min-w-0 will-change-transform">
+                <div className="flex flex-col gap-5">
+                  {colonneB.map((projet, i) => (
+                    <CarteRealisation
+                      key={projet.id}
+                      projet={projet}
+                      index={i}
+                      sizes="(max-width: 1279px) 27vw, 330px"
+                    />
+                  ))}
+                </div>
               </div>
             </div>
           </div>

@@ -21,7 +21,10 @@ export const TRAD_SITE: Record<string, string> = {
      FINAL_CTA.cta1 (appel) / cta2 (devis) — une seule clé couvre toutes les
      occurrences, y compris PAGES.appel.label dans lib/site.ts. */
   "Réserver Un Appel": "Book A Call",
-  "Demander Un Devis Personnalisé": "Request A Custom Quote",
+  /* VOLET 77 — « Demandez Un Devis » (anciennement « Demander Un
+     Devis Personnalisé ») : demande de l'éditeur, simplement
+     « Demandez un devis ». */
+  "Demandez Un Devis": "Request A Quote",
   "Voir Mes Réalisations": "View My Portfolio",
   "Demander Mon Audit Gratuit": "Request My Free Audit",
 
@@ -172,7 +175,9 @@ export const TRAD_SITE: Record<string, string> = {
 
   /* ==================== 09 — RÉALISATIONS (WORKS) ==================== */
   "PROJETS RÉALISÉS": "COMPLETED PROJECTS",
-  "Des réalisations concrètes. Des expériences digitales pensées avec intention.": "Concrete achievements. Digital experiences designed with intention.",
+  /* VOLET 77 — « Mes réalisations » (anciennement le titre long
+     « Des réalisations concrètes… ») : demande de l'éditeur. */
+  "Mes réalisations": "My Portfolio",
   "Découvrez quelques projets auxquels j'ai donné vie.": "Discover a few of the projects I've brought to life.",
   "Votre projet peut être ma prochaine réalisation.": "Your project could be my next achievement.",
 

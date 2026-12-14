@@ -20,7 +20,12 @@
  * section : ils sont volontairement spécifiques à son message. */
 export const CTA_LABELS = {
   appel: "Réserver Un Appel",
-  devis: "Demander Un Devis Personnalisé",
+  /* VOLET 77 (14/12/2026) — demande de l'éditeur : « le bouton
+   * Demandez un devis personnalisé, renomme ce bouton en
+   * Demandez un devis, simplement » — le libellé global du CTA
+   * devis, simplement « Demandez Un Devis » (la casse du site :
+   * comme « Réserver Un Appel »). */
+  devis: "Demandez Un Devis",
   realisations: "Voir Mes Réalisations",
   audit: "Demander Mon Audit Gratuit",
 } as const;
@@ -326,7 +331,13 @@ export const COMPLEMENTARY = {
 
 export const WORKS = {
   eyebrow: "PROJETS RÉALISÉS",
-  title: "Des réalisations concrètes. Des expériences digitales pensées avec intention.",
+  /* VOLET 77 (14/12/2026) — demande de l'éditeur : « Corrige le
+   * titre de la section en "Mes réalisations" au lieu de "Des
+   * réalisations concrètes. Des expériences digitales pensées
+   * avec intention." » — le titre court de la section, partout
+   * où WORKS.title paraît (section d'accueil ET page
+   * Réalisations). */
+  title: "Mes réalisations",
   intro: "Découvrez quelques projets auxquels j'ai donné vie.",
   cta: "Votre projet peut être ma prochaine réalisation.",
 } as const;
