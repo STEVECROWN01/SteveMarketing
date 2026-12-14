@@ -372,7 +372,7 @@ export const TRAD_UI: Record<string, string> = {
   "Processus": "Process",
   "Des sites web qui transforment vos visiteurs en clients.": "Websites that turn your visitors into customers.",
   "Réserver un appel stratégique de 30 minutes avec Stevens Akpovi": "Book a 30-minute strategy call with Stevens Akpovi",
-  "Offre : site web professionnel, page de vente et refonte de site web": "Offer: professional website, sales page and website redesign",
+  "Offre : site web professionnel, référencement SEO et publicité Meta": "Offer: professional website, SEO, and Meta advertising",
   "DES SITES WEB QUI VENDENT": "WEBSITES THAT SELL",
   "Voici comment je crée des sites web qui génèrent des ventes.": "Here's how I create websites that generate sales.",
   // RECONSTITUTION: coupée sur 2 lignes dans le JSX
@@ -451,7 +451,7 @@ export const TRAD_UI: Record<string, string> = {
   "La réservation de rendez-vous s'effectue via Calendly : les données saisies sur cette plateforme relèvent de la politique de confidentialité de Calendly, disponible sur son site officiel.": "Appointment booking is handled through Calendly: data entered on that platform is governed by Calendly's privacy policy, available on its official website.",
   "Cookies": "Cookies",
   // RECONSTITUTION: coupée sur 5 lignes dans le JSX
-  "Ce site n'utilise pas de cookies publicitaires ni de traceurs tiers à des fins de profilage. Seuls les échanges techniques indispensables au fonctionnement (session administrateur, soumission de formulaires) peuvent déposer des données éphémères. L'outil Calendly, intégré pour la réservation, est susceptible de déposer ses propres cookies conformément à sa politique.": "This website uses no advertising cookies or third-party trackers for profiling purposes. Only the technical exchanges essential to its operation (admin session, form submission) may store ephemeral data. Calendly, integrated for booking, may deposit its own cookies in accordance with its policy.",
+  "Ce site n'utilise pas de cookies publicitaires ni de traceurs tiers à des fins de profilage. L'outil Calendly, intégré pour la réservation, est susceptible de déposer ses propres cookies conformément à sa politique.": "This website uses no advertising cookies or third-party trackers for profiling purposes. Calendly, integrated for booking, may deposit its own cookies in accordance with its policy.",
   "Responsabilité": "Liability",
   // RECONSTITUTION: coupée sur 5 lignes dans le JSX
   "Les informations diffusées sur ce site sont fournies à titre de présentation professionnelle. Stevens Akpovi s'efforce d'en garantir l'exactitude sans pouvoir garantir l'absence d'erreur ou d'omission. Les liens externes proposés (réalisations, réseaux professionnels) renvoient vers des sites tiers dont le contenu n'engage pas l'éditeur du présent site.": "The information published on this website is provided for professional presentation purposes. Stevens Akpovi strives to ensure its accuracy but cannot guarantee it is free of errors or omissions. The external links provided (portfolio, professional networks) lead to third-party sites whose content does not bind the publisher of this site.",

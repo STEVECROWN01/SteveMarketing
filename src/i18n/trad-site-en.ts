@@ -61,35 +61,39 @@ export const TRAD_SITE: Record<string, string> = {
   "Portrait professionnel de Stevens Akpovi, concepteur de sites web orientés conversion": "Professional portrait of Stevens Akpovi, conversion-focused website designer",
   "Stevens Akpovi, concepteur de sites web professionnels, dans son espace de travail": "Stevens Akpovi, professional website designer, in his workspace",
 
-  /* ==================== 02 — LE PROBLÈME (PROBLEM) ==================== */
-  "VOTRE ACTIVITÉ MÉRITE D'ÊTRE DAVANTAGE VISIBLE": "YOUR BUSINESS DESERVES TO BE MORE VISIBLE",
-  "Disposez-vous réellement d'un site web capable d'aider votre activité ?": "Do you really have a website that can support your business?",
-  "Vos compétences, vos services et votre expérience ont de la valeur.\n\nMais combien de personnes peuvent réellement découvrir votre activité, comprendre vos offres et vous contacter facilement ?\n\nSans un véritable espace professionnel sur Internet, vous limitez les possibilités de présenter vos services, de rassurer vos futurs clients et de recevoir de nouvelles demandes.\n\nCar votre présence sur les réseaux sociaux ne suffit pas toujours à présenter toute la valeur de votre activité.": "Your skills, your services, and your experience have real value.\n\nBut how many people can actually discover your business, understand your offers, and contact you easily?\n\nWithout a genuine professional space on the Internet, you limit your ability to present your services, reassure your future clients, and receive new inquiries.\n\nBecause your presence on social media is not always enough to convey the full value of your business.",
+  /* ==================== 02 — LE PROBLÈME (PROBLEM) ====================
+     VOLET 78 — nouveau nom de section « VOTRE PRÉSENCE WEB »,
+     nouveau titre (sans « réellement »), nouvelle description,
+     cartes 2/4/6 remplacées par des questions au prospect,
+     nouveau bloc conclusion, bouton « Démarrer mon projet ». */
+  "VOTRE PRÉSENCE WEB": "YOUR WEB PRESENCE",
+  "Disposez-vous d'un site web capable d'aider votre activité ?": "Do you have a website that can support your business?",
+  "Sans un véritable espace professionnel sur Internet, vous laissez de l'argent sur la table. Car votre présence sur les réseaux sociaux ne suffit pas toujours à présenter toute la valeur de votre activité.\n\nAussi, un site web peut être en ligne depuis plusieurs années, avoir une belle apparence et pourtant ne pas contribuer suffisamment à la croissance de votre activité.": "Without a genuine professional space on the Internet, you're leaving money on the table. Because your presence on social media is not always enough to convey the full value of your business.\n\nAlso, a website can be online for several years, look great, and still not contribute enough to the growth of your business.",
   "Aucune vitrine professionnelle pour présenter votre activité.": "No professional online showcase to present your business.",
-  "Une dépendance excessive aux réseaux sociaux.": "Excessive dependence on social media.",
-  "Des clients potentiels qui ne trouvent pas facilement vos informations.": "Potential clients who can't easily find your information.",
-  "Une présentation qui ne reflète pas la qualité de votre travail.": "A presentation that doesn't reflect the quality of your work.",
-  "Des demandes et des réservations difficiles à organiser.": "Inquiries and bookings that are hard to keep organized.",
-  "Une activité qui dépend constamment de votre disponibilité pour expliquer vos services.": "A business that constantly depends on your availability to explain your services.",
-  "Votre travail mérite d'être vu. Votre expertise mérite d'être valorisée. Votre entreprise mérite une présence digitale à la hauteur de ses ambitions.": "Your work deserves to be seen. Your expertise deserves to be valued. Your business deserves a digital presence that matches its ambitions.",
-  "Construire Mon Site Professionnel": "Build My Professional Website",
-
-  /* ==================== 03 — REMISE EN QUESTION (QUESTIONING) ==================== */
-  "VOUS AVEZ DÉJÀ UN SITE ?": "ALREADY HAVE A WEBSITE?",
-  "Votre site web vous rapporte-t-il réellement quelque chose ?": "Is your website actually bringing you anything in return?",
-  "Un site web peut être en ligne depuis plusieurs années, avoir une belle apparence et pourtant ne pas contribuer suffisamment à la croissance de votre activité.\n\nPosez-vous ces questions :": "A website can be online for several years, look great, and still not contribute enough to the growth of your business.\n\nAsk yourself these questions:",
   "Votre site est-il à la hauteur de votre image professionnelle actuelle ?": "Does your website live up to your current professional image?",
-  "Vos visiteurs comprennent-ils immédiatement vos services ?": "Do your visitors immediately understand your services?",
-  "Votre site les encourage-t-il réellement à vous contacter ?": "Does your website actually encourage them to contact you?",
-  "Votre entreprise peut-elle être trouvée lorsqu'on recherche vos prestations sur Google ?": "Can your business be found when people search for your services on Google?",
-  "Votre site vous apporte-t-il des demandes de rendez-vous et de devis ?": "Is your website bringing you appointment and quote requests?",
-  "Continue-t-il à présenter votre activité lorsque vous êtes absent ?": "Does it keep presenting your business when you're not available?",
-  "Un site web ne devrait pas être une simple décoration numérique. Il devrait être un véritable outil au service de votre entreprise.": "A website should not be mere digital decoration. It should be a genuine tool serving your business.",
+  "Des clients potentiels qui ne trouvent pas facilement vos informations.": "Potential clients who can't easily find your information.",
+  "Votre site actuel amène-t-il vos visiteurs à vous faire confiance ?": "Does your current website earn your visitors' trust?",
+  "Des demandes et des réservations difficiles à organiser.": "Inquiries and bookings that are hard to keep organized.",
+  "Votre site vous apporte-t-il des ventes, plus de rendez-vous ou de devis ?": "Is your website bringing you sales, more appointments, or quotes?",
+  "Votre site web ne doit pas être une simple décoration numérique. Il doit être un véritable outil au service de votre entreprise.": "Your website must not be mere digital decoration. It must be a genuine tool serving your business.",
+  "Démarrer mon projet": "Start my project",
 
-  /* ==================== 04 — LA TRANSFORMATION (TRANSFORMATION) ==================== */
-  "ET SI VOTRE SITE DEVENAIT UN VÉRITABLE ATOUT ?": "WHAT IF YOUR WEBSITE BECAME A REAL ASSET?",
-  "Imaginez une présence professionnelle qui travaille pour votre activité, même en votre absence.": "Imagine a professional presence that works for your business, even in your absence.",
-  "Un visiteur découvre votre entreprise. Il consulte vos services, comprend votre proposition, découvre votre expertise et peut facilement vous contacter.\n\nVoilà ce qu'un site professionnel bien pensé peut rendre possible.": "A visitor discovers your company. They browse your services, understand your proposition, discover your expertise, and can easily contact you.\n\nThat's what a well-designed professional website makes possible.",
+  /* ==================== 03 — (SUPPRIMÉ AU VOLET 78) ====================
+     La section « VOUS AVEZ DÉJÀ UN SITE ? » (REMISE EN QUESTION)
+     n'existe plus : son contenu est intégralement remplacé par la
+     section TRANSFORMATION déplacée (renommée « VOTRE ACTIVITÉ
+     MÉRITE MIEUX »). Toutes les traductions de la section sont
+     retirées — la question de l'image professionnelle et celle
+     des ventes/rendez-vous/devis, RÉÉCRITES pour la section
+     PROBLÈME, vivent désormais dans la section 02 ci-dessus. */
+
+  /* ==================== 04 — LA TRANSFORMATION (VOLET 78 :
+     section déplacée sur le fond blanc en grille de l'ancienne
+     « VOUS AVEZ DÉJÀ UN SITE ? », renommée, nouveau titre, la
+     CONFIANCE précède le CONTACT) ==================== */
+  "VOTRE ACTIVITÉ MÉRITE MIEUX": "YOUR BUSINESS DESERVES BETTER",
+  "Imaginez un Site Web professionnel qui travaille pour votre activité, même en votre absence.": "Imagine a professional website that works for your business, even in your absence.",
+  "Un visiteur découvre votre entreprise. Il consulte vos services, comprend votre proposition, découvre votre expertise et peut facilement vous faire confiance puis vous contacter.\n\nVoilà ce qu'un site professionnel bien pensé peut rendre possible.": "A visitor discovers your company. They browse your services, understand your proposition, discover your expertise, and can easily trust you, then contact you.\n\nThat's what a well-designed professional website makes possible.",
   "Une disponibilité permanente": "Round-the-clock availability",
   "Votre entreprise reste accessible en ligne, même en dehors de vos heures de travail.": "Your business remains accessible online, even outside your working hours.",
   "Une image professionnelle plus forte": "A stronger professional image",
@@ -128,15 +132,21 @@ export const TRAD_SITE: Record<string, string> = {
   "Créer une expérience élégante, cohérente et agréable à parcourir.": "Creating an elegant, consistent experience that is enjoyable to browse.",
   "Construire un parcours qui facilite les prises de contact, les réservations et les demandes commerciales.": "Building a journey that makes contacting you, booking, and business inquiries easy.",
 
-  /* ==================== RÉSUMÉ 3 CARTES (SERVICES_SUMMARY) ==================== */
+  /* ==================== RÉSUMÉ 3 CARTES (SERVICES_SUMMARY) ====================
+     VOLET 78 — les cartes 2 et 3 sont les TROIS SERVICES du site :
+     Référencement SEO (description adaptée) et Publicité Meta
+     (description reprise de la page Meta Ads). Les clés
+     « Page de vente », « Présentez votre offre… » et
+     « Modernisez votre site… » restent : la section SERVICES (06)
+     et le projet PRELAUNCH les utilisent. */
   "Création et refonte de site web": "Website creation & redesign",
   "Le bon site web pour le bon objectif commercial.": "The right website for the right business goal.",
   "Site Web Professionnel": "Professional Website",
   "Présentez votre entreprise, vos services et votre identité avec une véritable présence professionnelle sur Internet.": "Present your company, your services, and your identity with a genuine professional presence on the Internet.",
-  "Page de vente": "Sales Page",
-  "Présentez votre offre, valorisez ses bénéfices, répondez aux hésitations et facilitez le passage à l'action.": "Present your offer, highlight its benefits, address hesitations, and make taking action easy.",
-  "Refonte de Site Web": "Website Redesign",
-  "Modernisez votre site, améliorez son expérience et donnez une nouvelle dimension à votre présence digitale.": "Modernize your site, improve its experience, and take your digital presence to a new level.",
+  "Référencement SEO": "SEO",
+  "Améliorez votre positionnement sur les moteurs de recherche, renforcez votre visibilité et attirez des visiteurs sur la durée grâce à une stratégie de référencement adaptée à votre marché.": "Improve your search engine rankings, strengthen your visibility, and attract visitors over time with an SEO strategy tailored to your market.",
+  "Publicité Meta": "Meta Advertising",
+  "Développez votre présence sur Facebook et Instagram grâce à des campagnes publicitaires ciblées et structurées autour de vos objectifs.": "Grow your presence on Facebook and Instagram with targeted advertising campaigns structured around your goals.",
   "Discuter De Mon Projet": "Discuss My Project",
 
   /* ==================== 06 — SERVICES (page Services) ====================
@@ -147,8 +157,16 @@ export const TRAD_SITE: Record<string, string> = {
   "Structurez vos différentes activités et offres dans une expérience cohérente et complète.": "Structure your different activities and offers into a consistent, complete experience.",
   "Landing page": "Landing Page",
   "Concentrez l'attention de vos visiteurs sur une seule offre et une action précise.": "Focus your visitors' attention on a single offer and one specific action.",
-  /* Clé distincte de « Refonte de Site Web » (casse différente dans la source) ;
-     même traduction volontairement. */
+  /* VOLET 78 — « Page de vente » et sa description ne sont plus dans
+     le résumé 3 cartes (remplacées par Référencement SEO) : la
+     section SERVICES (06) et le projet PRELAUNCH (site.ts) les
+     utilisent — la clé vit ICI. */
+  "Page de vente": "Sales Page",
+  "Présentez votre offre, valorisez ses bénéfices, répondez aux hésitations et facilitez le passage à l'action.": "Present your offer, highlight its benefits, address hesitations, and make taking action easy.",
+  /* VOLET 78 — l'ancienne clé « Refonte de Site Web » (résumé 3
+     cartes, casse majuscule) a disparu avec la carte remplacée par
+     « Publicité Meta » ; seule cette casse de la section SERVICES
+     (06) demeure. */
   "Refonte de site web": "Website Redesign",
   "Système d'acquisition client": "Client acquisition system",
   "Associez plusieurs pages et parcours commerciaux pour accompagner les visiteurs de leur première découverte jusqu'à la prise de contact.": "Combine multiple pages and sales funnels to guide visitors from their very first discovery all the way to getting in touch.",
@@ -315,8 +333,8 @@ export const TRAD_SITE: Record<string, string> = {
   /* ==================== VOLET 76 — SECTION COOKIES DE LA
      POLITIQUE DE CONFIDENTIALITÉ, MISE EN CONFORMITÉ AVEC LE
      BANDEAU DE CONSENTEMENT (volet 75) ==================== */
-  "Ce site ne dépose pas de cookies publicitaires ni de traceurs tiers à des fins de profilage. Seuls les échanges techniques indispensables au fonctionnement (session administrateur, soumission de formulaires) peuvent déposer des données éphémères.": "This site does not use advertising cookies or third-party trackers for profiling purposes. Only the technical exchanges essential to its operation (administrator session, form submission) may deposit ephemeral data.",
-  "La mesure d'audience Google Analytics 4 n'est chargée qu'après votre accord, recueilli via le bandeau de cookies : si vous acceptez, des cookies de mesure peuvent être déposés pour améliorer le site ; si vous refusez, aucun traceur n'est chargé. Votre choix est conservé sur votre appareil et peut être modifié à tout moment via le lien « Cookies » du pied de page.": "Google Analytics 4 audience measurement is only loaded after your consent, collected via the cookie banner: if you accept, measurement cookies may be deposited to improve the site; if you refuse, no tracker is loaded. Your choice is stored on your device and can be changed at any time via the “Cookies” link in the footer.",
+  "Ce site ne dépose pas de cookies publicitaires ni de traceurs tiers à des fins de profilage.": "This site does not use advertising cookies or third-party trackers for profiling purposes.",
+  "La mesure d'audience Google Analytics 4 n'est chargée qu'après votre accord, recueilli via le bandeau de cookies : si vous acceptez, des cookies de mesure peuvent être déposés pour améliorer le site ; si vous refusez, aucun traceur n'est chargé. Votre choix est conservé sur votre appareil et peut être modifié à tout moment via le lien « Cookies » du menu du site.": "Google Analytics 4 audience measurement is only loaded after your consent, collected via the cookie banner: if you accept, measurement cookies may be deposited to improve the site; if you refuse, no tracker is loaded. Your choice is stored on your device and can be changed at any time via the “Cookies” link in the site menu.",
   "L'outil Calendly, intégré pour la réservation de rendez-vous, est susceptible de déposer ses propres cookies conformément à sa politique.": "Calendly, integrated for appointment booking, may deposit its own cookies in accordance with its own policy.",
   "Objet et acceptation": "Purpose and acceptance",
   "Les présentes conditions générales régissent les prestations de création et de refonte de sites web, de référencement SEO, de publicité Meta Ads et de services associés, fournies par Stevens Akpovi, concepteur de sites web professionnels indépendant, aux clients qui acceptent une proposition commerciale ou règent un acompte. Toute commande vaut acceptation pleine et entière de ces conditions.": "These general terms govern the website design and redesign, SEO, Meta Ads, and related services provided by Stevens Akpovi, independent professional website designer, to clients who accept a commercial proposal or pay a deposit. Any order implies full acceptance of these terms.",
@@ -365,11 +383,13 @@ export const TRAD_SITE: Record<string, string> = {
   /* VOLET 76 — la finalité reste, le mot back-office disparaît de
    * la version française (règle absolue de l'éditeur : plus jamais
    * ce mot devant un visiteur) — la traduction anglaise suit. */
-  "Gestion de l'activité : suivi des demandes, des clients et des documents commerciaux — base légale : intérêt légitime à gérer son activité.": "Running the business: tracking requests, clients, and business documents — legal basis: legitimate interest in running the business.",
+  "Gestion de l'activité : suivi des demandes et des clients — base légale : intérêt légitime à gérer son activité.": "Running the business: tracking requests and clients — legal basis: legitimate interest in running the business.",
   "Destinataires et sous-traitants": "Recipients and processors",
   "Vos données ne sont ni vendues, ni louées, ni partagées à des tiers à des fins commerciales. Elles sont traitées par Stevens Akpovi, avec le concours de :": "Your data is never sold, rented, or shared with third parties for commercial purposes. It is processed by Stevens Akpovi, with the help of:",
   "Hébergement : Vercel (vercel.com) — stockage et diffusion du site.": "Hosting: Vercel (vercel.com) — storage and delivery of the site.",
-  "Stockage des documents et réglages : un dépôt GitHub privé dédié.": "Document and settings storage: a dedicated private GitHub repository.",
+  /* VOLET 78 — la ligne du dépôt GitHub est SUPPRIMÉE du site
+     public : le site ne parle plus NI de stockage GitHub, NI de
+     gestion de documents, NI de back-office (traduction retirée). */
   "Réservation de rendez-vous : Calendly, selon sa propre politique de confidentialité.": "Appointment booking: Calendly, under its own privacy policy.",
   "Durée de conservation": "Retention period",
   "Les données des demandes commerciales sont conservées le temps nécessaire au traitement, puis archivées selon la durée légale applicable à l'activité. Les avis publiés restent en ligne tant qu'ils ne sont pas retirés (vous pouvez demander leur retrait à tout moment).": "Commercial request data is kept for as long as needed for processing, then archived according to the legally applicable period for the business. Published reviews stay online until they are withdrawn (you can request their removal at any time).",

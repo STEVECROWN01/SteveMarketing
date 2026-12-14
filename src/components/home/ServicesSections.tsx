@@ -1,105 +1,33 @@
 "use client";
 
 import React from "react";
-import {
-  Building2,
-  LayoutGrid,
-  MousePointerClick,
-  ShoppingCart,
-  RefreshCcw,
-  Network,
-  PenTool,
-  Search,
-  BadgeCheck,
-} from "lucide-react";
+import { PenTool, Search, BadgeCheck } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
 import { SectionHeading, CTAButton, CTAIcons, RichText } from "@/components/marketing/Marketing";
-/* i18n : SERVICES_SUMMARY / INCLUDED traduits via useContenu. */
+/* i18n : INCLUDED traduit via useContenu. */
 import { useContenu, useT } from "@/i18n";
-import { useRouter } from "@/components/router-context";
 
-const SERVICE_ICONS = [Building2, LayoutGrid, MousePointerClick, ShoppingCart, RefreshCcw, Network];
 const INCLUDED_ICONS = [PenTool, Search];
 
+/* ==================== VOLET 78 — SECTION SUPPRIMÉE ====================
+ * La SECTION « Création et refonte de site web » (id « services »,
+ * résumé à trois cartes de l'offre, fond clair en grille) N'EXISTE
+ * PLUS. À la demande de l'éditeur : « supprime définitivement la
+ * section “Création et refonte de site web” en la remplaçant par la
+ * section “Ils ont travaillé avec moi” (désormais en fond gris sans
+ * grille en arrière plan : comme le fond de la section “QUI
+ * SUIS-JE ?”, et non noir actuel, tout en gardant les cartes de
+ * témoignages défilant en noir ainsi que le modal de présentation
+ * qui s'ouvre au clic) » : le composant ServicesSection est retiré
+ * de l'accueil ; la section TÉMOIGNAGES prend son emplacement
+ * (voir Temoignages.tsx et HomePage.tsx). Les trois cartes de
+ * l'offre vivent sur la page Méthode (ProcessPage, section « DES
+ * SITES WEB QUI VENDENT »), désormais les TROIS SERVICES du site
+ * (Site Web Professionnel, Référencement SEO, Publicité Meta). */
+
 /**
- * SECTION 06 — DES SOLUTIONS ADAPTÉES À VOS OBJECTIFS (fond clair)
- * Résumé à TROIS cartes (Site Web Professionnel, Page de vente,
- * Refonte de Site Web) alignées sur une seule rangée — demande de
- * l'éditeur ; la page Services conserve le détail
- * complet des six offres.
  * SECTION 07 — AVANTAGES INCLUS (fond sombre)
- * NB : la section « DÉVELOPPER VOTRE VISIBILITÉ » (services
- * complémentaires) a été supprimée de l'accueil à la demande de
- * l'éditeur — elle reste détaillée sur la page
- * Services.
  */
-export function ServicesSection() {
-  const router = useRouter();
-  const { t } = useT();
-  const { SERVICES_SUMMARY } = useContenu();
-  return (
-    <section
-      id="services"
-      aria-labelledby="services-titre"
-      className="section-light bg-grid-light scroll-mt-20 py-20 sm:py-24 lg:py-32"
-    >
-      <div className="container-site">
-        <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
-          <SectionHeading eyebrow={SERVICES_SUMMARY.eyebrow} title={SERVICES_SUMMARY.title} tone="light" className="max-w-2xl" />
-          <Reveal direction="up" delay={0.15}>
-            {/* La page Services a été supprimée — le détail de l'offre et le processus vivent
-                désormais sur la page Méthode. */}
-            <a
-              href="/methode"
-              onClick={(e) => {
-                e.preventDefault();
-                router.navigate("processus");
-              }}
-              className="group inline-flex items-center gap-2 rounded-full border border-[#1c1c1c]/20 px-5 py-2.5 text-sm font-medium text-[#1c1c1c] transition-colors duration-300 hover:border-[#1c1c1c] hover:bg-[#1c1c1c] hover:text-white"
-            >
-              {t("Découvrir Ma Méthode")}
-              <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span>
-            </a>
-          </Reveal>
-        </div>
-
-        {/* Trois cartes — une seule rangée (bureau) */}
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:mt-14">
-          {SERVICES_SUMMARY.items.map((service, i) => {
-            const Icon = SERVICE_ICONS[i] ?? Building2;
-            return (
-              <Reveal key={service.title} direction="up" delay={i * 0.05} as="article">
-                <div className="group flex h-full flex-col rounded-2xl border border-[#e4e4e4] bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-28px_rgba(28,28,28,0.3)] sm:p-7">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1c1c1c] text-[#e4e4e4] transition-colors duration-300 group-hover:bg-[#e4e4e4] group-hover:text-[#1c1c1c]">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <h3 className="mt-5 font-display text-lg font-semibold text-[#1c1c1c]">
-                    {service.title}
-                  </h3>
-                  <p className="mt-3 text-sm leading-relaxed text-[#555555]">{service.text}</p>
-                </div>
-              </Reveal>
-            );
-          })}
-        </div>
-
-        <Reveal direction="up" delay={0.15}>
-          <div className="mt-12 sm:mt-14">
-            <CTAButton
-              action={{ kind: "page", page: "devis" }}
-              variant="secondary"
-              size="lg"
-              icon={CTAIcons.quote}
-            >
-              {SERVICES_SUMMARY.cta}
-            </CTAButton>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
 export function IncludedSection() {
   const { INCLUDED } = useContenu();
   const { t } = useT();

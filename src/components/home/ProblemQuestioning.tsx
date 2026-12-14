@@ -1,17 +1,21 @@
 "use client";
 
 import React from "react";
-import { XCircle, HelpCircle } from "lucide-react";
-import { Reveal, RevealText } from "@/components/motion/Reveal";
-import { SectionHeading, CTAButton, CTAIcons, RichText } from "@/components/marketing/Marketing";
+import { XCircle } from "lucide-react";
+import { Reveal } from "@/components/motion/Reveal";
+import { SectionHeading, CTAButton, RichText } from "@/components/marketing/Marketing";
 import { MonoImage } from "@/components/media/Media";
-/* i18n : PROBLEM / QUESTIONING traduits via useContenu. */
+/* i18n : PROBLEM traduit via useContenu. VOLET 78 — la SECTION 03
+ * « REMISE EN QUESTION » (« VOUS AVEZ DÉJÀ UN SITE ? ») est
+ * SUPPRIMÉE : son contenu est intégralement remplacé par celui de
+ * la section TRANSFORMATION (renommée « VOTRE ACTIVITÉ MÉRITE
+ * MIEUX »), qui vit désormais sur son fond blanc en grille — voir
+ * TransformationSolution.tsx et HomePage.tsx. */
 import { useContenu, useT } from "@/i18n";
 import { ASSETS } from "@/lib/site";
 
 /**
  * SECTION 02 — LE PROBLÈME (fond sombre)
- * SECTION 03 — REMISE EN QUESTION (fond clair)
  */
 export function ProblemSection() {
   const { PROBLEM } = useContenu();
@@ -91,7 +95,12 @@ export function ProblemSection() {
               action={{ kind: "page", page: "devis" }}
               variant="primary"
               className="mt-6"
-              icon={CTAIcons.quote}
+              /* VOLET 78 — L'ICÔNE DE GAUCHE DU BOUTON EST SUPPRIMÉE
+               * (demande de l'éditeur : « renomme le bouton en
+               * “Démarrer mon projet” au lieu de “Construire Mon Site
+               * Professionnel” (tout en supprimant l'icône de gauche
+               * du bouton) ») — la prop `icon` disparaît, seule la
+               * flèche de droite du CTA demeure. */
             >
               {PROBLEM.cta}
             </CTAButton>
@@ -102,75 +111,14 @@ export function ProblemSection() {
   );
 }
 
-/** SECTION 03 — REMISE EN QUESTION (fond clair)
- * Contenus de gauche RESTAURÉS à leur place (demande de l'éditeur,
- * : la réorganisation des six bandes en deux colonnes ×
- * trois rangées avait été faite, mais le bloc-titre « VOUS AVEZ
- * DÉJÀ UN SITE ? » + le texte descriptif — qui se trouvaient à
- * GAUCHE, les bandes de questions à DROITE — avaient été supprimés
- * par erreur). Désormais : titre + texte à gauche, six bandes en
- * deux colonnes × trois rangées à droite, puis le bloc conclusion
- * + CTA. */
-export function QuestioningSection() {
-  const { QUESTIONING } = useContenu();
-  const { t } = useT();
-
-  return (
-    <section
-      id="remise-en-question"
-      aria-label={t("Questions à vous poser sur votre site web")}
-      className="section-light bg-grid-light scroll-mt-20 py-20 sm:py-24 lg:py-32"
-    >
-      <div className="container-site">
-        <div className="grid items-start gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 xl:gap-20">
-          {/* Contenus de gauche — restaurés (eyebrow, titre, texte) */}
-          <div>
-            <SectionHeading
-              eyebrow={QUESTIONING.eyebrow}
-              title={QUESTIONING.title}
-              tone="light"
-            />
-            <Reveal direction="up" delay={0.15}>
-              <RichText text={QUESTIONING.text} className="text-body mt-6 max-w-xl on-paper-muted" />
-            </Reveal>
-          </div>
-
-          {/* Bandes de questions à droite — deux colonnes, trois rangées */}
-          <ul className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
-            {QUESTIONING.questions.map((q, i) => (
-              <Reveal key={q} direction="left" delay={0.08 * (i % 3) + 0.04 * Math.floor(i / 3)} as="li">
-                <div className="flex h-full items-start gap-4 rounded-xl border border-[#e4e4e4] bg-white px-5 py-4.5 transition-shadow duration-300 hover:shadow-[0_18px_40px_-24px_rgba(28,28,28,0.25)]">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e4e4e4]/20 text-[#1c1c1c]">
-                    <HelpCircle className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <p className="text-[15px] font-medium leading-relaxed text-[#1c1c1c]">{q}</p>
-                </div>
-              </Reveal>
-            ))}
-          </ul>
-        </div>
-
-        <Reveal direction="up" delay={0.2}>
-          <div className="mt-12 max-w-3xl rounded-2xl bg-[#1c1c1c] px-6 py-7 sm:px-8">
-            <p className="font-display text-lg font-medium leading-relaxed text-white sm:text-xl">
-              {QUESTIONING.conclusion}
-            </p>
-            {/* CTA « Demander Mon Audit Gratuit » → page dédiée
-                #/audit-gratuit : le bouton promettait un
-                audit mais menait au formulaire de contact — il ouvre
-                désormais le VRAI formulaire d'audit, avec l'URL du
-                site actuel en champ obligatoire. */}
-            <CTAButton
-              action={{ kind: "page", page: "audit" }}
-              variant="primary"
-              className="mt-6"
-              icon={CTAIcons.audit}
-            >
-              {QUESTIONING.cta}
-            </CTAButton>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
+/* ==================== VOLET 78 — SECTION SUPPRIMÉE ====================
+ * La SECTION 03 « REMISE EN QUESTION » (« VOUS AVEZ DÉJÀ UN SITE ? »,
+ * fond blanc en grille, six bandes de questions, conclusion et CTA
+ * audit) N'EXISTE PLUS. À la demande de l'éditeur : « supprime
+ * complètement et définitivement le contenu de la section “VOUS
+ * AVEZ DÉJÀ UN SITE ?” pour le remplacer avec le contenu de la
+ * section “ET SI VOTRE SITE DEVENAIT UN VÉRITABLE ATOUT ?” » — le
+ * composant QuestioningSection est retiré du site ; la section
+ * TransformationSection (renommée « VOTRE ACTIVITÉ MÉRITE MIEUX »)
+ * occupe son emplacement en conservant le fond blanc en grille —
+ * voir TransformationSolution.tsx et HomePage.tsx. */

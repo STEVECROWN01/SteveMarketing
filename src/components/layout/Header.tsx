@@ -24,6 +24,10 @@ const NAV_PAGES: Record<string, string> = {
   aPropos: "a-propos",
   contact: "contact",
   legal: "mentions-legales",
+  /* VOLET 78 — le lien « Conditions Générales » vit désormais dans
+     la colonne « Autres Liens » du menu plein écran (déplacé du
+     footer, demande de l'éditeur). */
+  cgu: "conditions-generales",
 };
 
 /** Navigation du header (bureau) : « Accueil » n'y figure pas (le
@@ -57,11 +61,19 @@ const MENU_MAIN_ITEMS: { key: string; label: string; section?: string }[] = [
  * LA SUITE des liens — sans décalage au-dessus et SANS trait de
  * séparation (demande de l'éditeur : le séparateur du panneau
  * disparaît, les pastilles sociales suivent les éléments
- * « autres liens »). */
+ * « autres liens »).
+ * VOLET 78 (14/12/2026) — « Conditions Générales » et « Cookies »
+ * REJOIGNENT la colonne (demande de l'éditeur : « Déplace-les et
+ * amène-les dans la colonne autres liens du panel plein écran du
+ * menu hamburger ») : les deux liens quittaient la colonne
+ * « Professionnel » du footer. « Cookies » ROUVRE le bandeau de
+ * consentement (volet 75) — même comportement qu'avant, nouvelle
+ * adresse. */
 const MENU_OTHER_ITEMS: { key: string; label: string }[] = [
   { key: "aPropos", label: "À propos" },
   { key: "contact", label: "Contact" },
   { key: "legal", label: "Mentions légales" },
+  { key: "cgu", label: "Conditions Générales" },
 ];
 
 /**
@@ -494,6 +506,28 @@ export function Header() {
                         </a>
                       </motion.li>
                     ))}
+                    {/* VOLET 78 — « Cookies » REJOINT la colonne « Autres
+                        Liens » (déplacé du footer, demande de l'éditeur) :
+                        il ROUVRE le bandeau de consentement (volet 75) —
+                        pas une page : un bouton avec le MÊME habillage que
+                        les liens de la colonne (texte-link : trait qui
+                        s'étend au survol, aucun soulignement au repos,
+                        règle du VOLET 67). */}
+                    <motion.li
+                      initial={reduce ? undefined : { opacity: 0, x: -14 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.16 + 0.05 * MENU_OTHER_ITEMS.length, duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          window.dispatchEvent(new Event("rouvrir-consentement"))
+                        }
+                        className="group relative inline-block cursor-pointer py-1.5 text-left font-display text-[16px] font-medium leading-tight text-white transition-colors duration-300 hover:text-[#efefef] after:absolute after:bottom-1.5 after:h-px after:bg-white after:transition-all after:duration-300 after:left-1/2 after:w-0 hover:after:left-0 hover:after:w-full sm:py-2"
+                      >
+                        {t("Cookies")}
+                      </button>
+                    </motion.li>
                   </ul>
 
                   {/* Trois VRAIES icônes de contact (email, LinkedIn,

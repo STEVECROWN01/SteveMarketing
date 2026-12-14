@@ -57,10 +57,18 @@ import { AvatarDefaut } from "@/components/marketing/AvatarDefaut";
  * section témoignages ne le passe pas (scroller vers soi-même
  * n'aurait pas de sens).
  */
-export function PreuveSocialeAvis({ onClicPhotos }: { onClicPhotos?: () => void } = {}) {
+export function PreuveSocialeAvis({ onClicPhotos, tone = "dark" }: { onClicPhotos?: () => void; tone?: "dark" | "light" } = {}) {
   const { tf } = useT();
   const { resume: resumeAvis, chargement } = useResumeAvis();
   const resume = resumeAvis ?? { ok: true as const, moyenne: null, total: 0, avis: [] };
+
+  /* VOLET 78 — LE TON DU BLOC SUIT LE FOND DE SA SECTION : « dark »
+   * (défaut — hero et pied de page, fonds noirs : textes gris
+   * clair / blanc) ou « light » (section Témoignages, désormais
+   * sur le fond gris de « QUI SUIS-JE ? » : textes gris foncé /
+   * noir). */
+  const couleurTexte = tone === "light" ? "text-[#525252]" : "text-[#c8c8c8]";
+  const couleurNote = tone === "light" ? "text-[#1c1c1c]" : "text-white";
 
   /* AUCUN AVIS PUBLIÉ (l'éditeur a tout retiré) : pas de bloc du
    * tout — jamais un faux nombre, jamais un faux vide qui clignote. */
@@ -104,7 +112,7 @@ export function PreuveSocialeAvis({ onClicPhotos }: { onClicPhotos?: () => void 
   const derniers = resume.avis.slice(0, 5);
   return (
     <div
-      className="flex w-fit max-w-full flex-wrap items-center divide-x divide-[#e4e4e4]/20 text-[10px] font-medium leading-[1.4] tracking-[0.02em] text-[#c8c8c8] sm:text-[11px]"
+      className={`flex w-fit max-w-full flex-wrap items-center divide-x divide-[#e4e4e4]/20 text-[10px] font-medium leading-[1.4] tracking-[0.02em] ${couleurTexte} sm:text-[11px]`}
       aria-label={tf("Note moyenne de {note} sur 5, {total} avis clients", { note: noteAffichee, total: resume.total })}
     >
       {/* LES AVATARS EMPILÉS — VOLET 67 : un avis sans photo retombe
@@ -214,16 +222,17 @@ export function PreuveSocialeAvis({ onClicPhotos }: { onClicPhotos?: () => void 
               );
             })}
           </span>
-          <span className="font-semibold text-white">
+          <span className={`font-semibold ${couleurNote}`}>
             {noteAffichee}
             {/* le « /5 » porte la MÊME COULEUR PURE que la note
              * (demande de l'éditeur : plus jamais de gris). */}
-            <span className="font-medium text-white">/5</span>
+            <span className={`font-medium ${couleurNote}`}>/5</span>
           </span>
         </span>
-        {/* le nombre de clients satisfaits — BLANC PUR comme la
-         * note (demande de l'éditeur : plus jamais de gris). */}
-        <span className="mt-0 block text-[9px] font-normal leading-[1.3] text-white sm:text-[10px]">
+        {/* le nombre de clients satisfaits — couleur PURE comme la
+         * note (demande de l'éditeur : plus jamais de gris), ton
+         * de la section (VOLET 78). */}
+        <span className={`mt-0 block text-[9px] font-normal leading-[1.3] ${couleurNote} sm:text-[10px]`}>
           {tf(
             resume.total > 1 ? "— {total} clients satisfaits" : "— {total} client satisfait",
             { total: resume.total },

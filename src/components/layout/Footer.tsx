@@ -29,8 +29,13 @@ import { useT } from "@/i18n";
  * pages du site. */
 type LienService = { label: string; page: string; section?: string } | { label: string; href: string };
 const FOOTER_SERVICES: LienService[] = [
-  { label: "Conception de site web", page: "accueil", section: "services" },
-  { label: "Refonte de site web", page: "accueil", section: "services" },
+  /* VOLET 78 — la section « services » de l'accueil n'existe plus
+   * (remplacée par les témoignages) : les deux liens mènent à la
+   * page MÉTHODE, qui présente l'offre (les trois services :
+   * Site Web Professionnel, Référencement SEO, Publicité Meta) —
+   * plus d'ancre morte. */
+  { label: "Conception de site web", page: "processus" },
+  { label: "Refonte de site web", page: "processus" },
   { label: "Référencement SEO", page: "referencement" },
   { label: "Publicité Meta Ads", page: "publicite" },
 ];
@@ -43,20 +48,20 @@ const FOOTER_SERVICES: LienService[] = [
  * VOLET 64 — « Mentions légales » rejoint la colonne (demande de
  * l'éditeur) : le lien du BAS DU PIED devient la « Politique de
  * confidentialité », les mentions légales restent accessibles
- * depuis cette colonne. */
+ * depuis cette colonne.
+ * VOLET 78 (14/12/2026) — « Conditions Générales » et « Cookies »
+ * QUITTENT la colonne « Professionnel » (demande de l'éditeur :
+ * « dans la colonne professionnelle footer je veux que tu
+ * déplaces les liens liés conditions générales et cookies qui
+ * sont là. Déplace-les et amène-les dans la colonne autres liens
+ * du panel plein écran du menu hamburger ») : les DEUX liens
+ * vivent désormais dans la colonne « Autres Liens » du menu plein
+ * écran du hamburger (Header.tsx). */
 const FOOTER_PROFESSIONAL = [
   { label: "Portfolio", page: "realisations" },
   { label: "Contact", page: "contact" },
   { label: "À propos", page: "aPropos" },
   { label: "Mentions légales", page: "legal" },
-  /* VOLET 75 — point 6 de la checklist de mise en ligne : la page
-     « Conditions Générales » (CGU) rejoint la colonne, comme les
-     mentions légales (page /conditions-generales). */
-  { label: "Conditions Générales", page: "cgu" },
-  /* VOLET 75 — point 7 : « Cookies » ROUVRE le bandeau de
-     consentement — changer d'avis (retirer son accord) doit être
-     aussi simple que de l'avoir donné (CNIL). */
-  { label: "Cookies", consentement: true },
 ] as const;
 
 /** Liens internes du pied de page — clés du routeur applicatif.

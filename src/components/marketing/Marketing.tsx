@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ArrowRight, ArrowUpRight, CalendarCheck, Eye, FileText, SearchCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ArrowDown, CalendarCheck, Eye, FileText, SearchCheck } from "lucide-react";
 import { useRouter } from "@/components/router-context";
 import { useCalendly } from "@/components/calendly/CalendlyContext";
 import { Reveal, RevealText } from "@/components/motion/Reveal";
@@ -195,11 +195,17 @@ export function CTAButton({
   hideArrowBelowSm?: boolean;
   /** Forme de la flèche de droite —, précision :
    * « right » (flèche horizontale →, défaut historique de tous les
-   * CTA du site) ou « up-right » (flèche OBLIQUE ASCENDANTE ↗,
+   * CTA du site), « up-right » (flèche OBLIQUE ASCENDANTE ↗,
    * comme celle du CTA « Démarrer Un Projet » du header — demande
    * de l'éditeur pour le CTA « Réserver Un Appel » du hero ; au
-   * survol elle glisse en diagonale vers le haut à droite). */
-  arrow?: "right" | "up-right";
+   * survol elle glisse en diagonale vers le haut à droite) ou
+   * « down » (flèche DESCENDANTE ↓ — VOLET 78 : le bouton
+   * « Voir Comment Je Travaille » de la page Méthode cible une
+   * section EN DESSOUS de lui : « l'icône flèche qui est à
+   * l'intérieur pointe vers la droite. Ça devait pointer vers le
+   * bas puisque la session est en dessous » ; au survol elle glisse
+   * vers le bas). */
+  arrow?: "right" | "up-right" | "down";
 }) {
   const router = useRouter();
   const calendly = useCalendly();
@@ -305,6 +311,18 @@ export function CTAButton({
             <ArrowUpRight
               className={cn(
                 "h-4 w-4 transition-transform duration-300 group-hover/btn:translate-x-1 group-hover/btn:-translate-y-0.5",
+                hideArrowBelowSm && "hidden sm:block",
+              )}
+              aria-hidden="true"
+            />
+          ) : arrow === "down" ? (
+            /* VOLET 78 — flèche DESCENDANTE ↓ : le bouton cible une
+             * section placée EN DESSOUS (page Méthode, « Voir
+             * Comment Je Travaille ») ; au survol, elle glisse vers
+             * le bas. */
+            <ArrowDown
+              className={cn(
+                "h-4 w-4 transition-transform duration-300 group-hover/btn:translate-y-1",
                 hideArrowBelowSm && "hidden sm:block",
               )}
               aria-hidden="true"

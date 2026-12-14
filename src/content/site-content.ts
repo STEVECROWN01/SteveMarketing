@@ -100,47 +100,68 @@ export const HERO = {
 /* ============================ 02 — LE PROBLÈME ============================ */
 
 export const PROBLEM = {
-  eyebrow: "VOTRE ACTIVITÉ MÉRITE D'ÊTRE DAVANTAGE VISIBLE",
-  title: "Disposez-vous réellement d'un site web capable d'aider votre activité ?",
-  text: "Vos compétences, vos services et votre expérience ont de la valeur.\n\nMais combien de personnes peuvent réellement découvrir votre activité, comprendre vos offres et vous contacter facilement ?\n\nSans un véritable espace professionnel sur Internet, vous limitez les possibilités de présenter vos services, de rassurer vos futurs clients et de recevoir de nouvelles demandes.\n\nCar votre présence sur les réseaux sociaux ne suffit pas toujours à présenter toute la valeur de votre activité.",
+  /* VOLET 78 (14/12/2026) — demande de l'éditeur : « corrige le
+   * nom de la section en “VOTRE PRÉSENCE WEB” au lieu de
+   * “VOTRE ACTIVITÉ MÉRITE D'ÊTRE DAVANTAGE VISIBLE” ». */
+  eyebrow: "VOTRE PRÉSENCE WEB",
+  /* VOLET 78 — « Corrige le titre de la section en “Disposez-vous
+   * d'un site web capable d'aider votre activité ?” » (le
+   * “réellement” disparaît). */
+  title: "Disposez-vous d'un site web capable d'aider votre activité ?",
+  /* VOLET 78 — la description de la section est remplacée (demande
+   * de l'éditeur, mot pour mot). */
+  text: "Sans un véritable espace professionnel sur Internet, vous laissez de l'argent sur la table. Car votre présence sur les réseaux sociaux ne suffit pas toujours à présenter toute la valeur de votre activité.\n\nAussi, un site web peut être en ligne depuis plusieurs années, avoir une belle apparence et pourtant ne pas contribuer suffisamment à la croissance de votre activité.",
   pains: [
     "Aucune vitrine professionnelle pour présenter votre activité.",
-    "Une dépendance excessive aux réseaux sociaux.",
-    "Des clients potentiels qui ne trouvent pas facilement vos informations.",
-    "Une présentation qui ne reflète pas la qualité de votre travail.",
-    "Des demandes et des réservations difficiles à organiser.",
-    "Une activité qui dépend constamment de votre disponibilité pour expliquer vos services.",
-  ],
-  conclusion:
-    "Votre travail mérite d'être vu. Votre expertise mérite d'être valorisée. Votre entreprise mérite une présence digitale à la hauteur de ses ambitions.",
-  cta: "Construire Mon Site Professionnel",
-} as const;
-
-/* ============================ 03 — REMISE EN QUESTION ============================ */
-
-export const QUESTIONING = {
-  eyebrow: "VOUS AVEZ DÉJÀ UN SITE ?",
-  title: "Votre site web vous rapporte-t-il réellement quelque chose ?",
-  text: "Un site web peut être en ligne depuis plusieurs années, avoir une belle apparence et pourtant ne pas contribuer suffisamment à la croissance de votre activité.\n\nPosez-vous ces questions :",
-  questions: [
+    /* VOLET 78 — les cartes 2, 4 et 6 sont remplacées (demande de
+     * l'éditeur) : la section pose désormais SES questions au
+     * prospect. */
     "Votre site est-il à la hauteur de votre image professionnelle actuelle ?",
-    "Vos visiteurs comprennent-ils immédiatement vos services ?",
-    "Votre site les encourage-t-il réellement à vous contacter ?",
-    "Votre entreprise peut-elle être trouvée lorsqu'on recherche vos prestations sur Google ?",
-    "Votre site vous apporte-t-il des demandes de rendez-vous et de devis ?",
-    "Continue-t-il à présenter votre activité lorsque vous êtes absent ?",
+    "Des clients potentiels qui ne trouvent pas facilement vos informations.",
+    "Votre site actuel amène-t-il vos visiteurs à vous faire confiance ?",
+    "Des demandes et des réservations difficiles à organiser.",
+    "Votre site vous apporte-t-il des ventes, plus de rendez-vous ou de devis ?",
   ],
+  /* VOLET 78 — le bloc sous la section est remplacé (demande de
+   * l'éditeur, mot pour mot). */
   conclusion:
-    "Un site web ne devrait pas être une simple décoration numérique. Il devrait être un véritable outil au service de votre entreprise.",
-  cta: CTA_LABELS.audit,
+    "Votre site web ne doit pas être une simple décoration numérique. Il doit être un véritable outil au service de votre entreprise.",
+  /* VOLET 78 — « renomme le bouton en “Démarrer mon projet” au lieu
+   * de “Construire Mon Site Professionnel” » (l'icône de gauche du
+   * bouton est SUPPRIMÉE — voir ProblemQuestioning.tsx). */
+  cta: "Démarrer mon projet",
 } as const;
+
+/* ============================ 03 — (SUPPRIMÉ AU VOLET 78) ============================
+ * VOLET 78 (14/12/2026) — LA SECTION « VOUS AVEZ DÉJÀ UN SITE ? »
+ * (REMISE EN QUESTION) N'EXISTE PLUS : à la demande de l'éditeur,
+ * « supprime complètement et définitivement le contenu de la
+ * section “VOUS AVEZ DÉJÀ UN SITE ?” pour le remplacer avec le
+ * contenu de la section “ET SI VOTRE SITE DEVENAIT UN VÉRITABLE
+ * ATOUT ?” (le fond blanc en grille restant intact) ». Le contenu
+ * de l'ancienne section — titre « Votre site web vous
+ * rapporte-t-il réellement quelque chose ? », texte, six
+ * questions, conclusion et CTA audit — est RETIRÉ DU SITE et de
+ * la traduction ; la section TRANSFORMATION (renommée « VOTRE
+ * ACTIVITÉ MÉRITE MIEUX ») occupe désormais son emplacement sur
+ * son fond blanc en grille (voir TransformationSolution.tsx). */
 
 /* ============================ 04 — LA TRANSFORMATION ============================ */
 
 export const TRANSFORMATION = {
-  eyebrow: "ET SI VOTRE SITE DEVENAIT UN VÉRITABLE ATOUT ?",
-  title: "Imaginez une présence professionnelle qui travaille pour votre activité, même en votre absence.",
-  text: "Un visiteur découvre votre entreprise. Il consulte vos services, comprend votre proposition, découvre votre expertise et peut facilement vous contacter.\n\nVoilà ce qu'un site professionnel bien pensé peut rendre possible.",
+  /* VOLET 78 (14/12/2026) — la section est DÉPLACÉE à l'emplacement
+   * de l'ancienne section « VOUS AVEZ DÉJÀ UN SITE ? » (fond blanc
+   * en grille conservé — voir TransformationSolution.tsx) et son
+   * nom est corrigé : « corrige le texte “ET SI VOTRE SITE DEVENAIT
+   * UN VÉRITABLE ATOUT ?” en “VOTRE ACTIVITÉ MÉRITE MIEUX” ». */
+  eyebrow: "VOTRE ACTIVITÉ MÉRITE MIEUX",
+  /* VOLET 78 — « corrige le titre de la section en “Imaginez un
+   * Site Web professionnel qui travaille pour votre activité,
+   * même en votre absence.” ». */
+  title: "Imaginez un Site Web professionnel qui travaille pour votre activité, même en votre absence.",
+  /* VOLET 78 — « peut facilement vous faire confiance puis vous
+   * contacter » (la confiance précède le contact). */
+  text: "Un visiteur découvre votre entreprise. Il consulte vos services, comprend votre proposition, découvre votre expertise et peut facilement vous faire confiance puis vous contacter.\n\nVoilà ce qu'un site professionnel bien pensé peut rendre possible.",
   benefits: [
     {
       title: "Une disponibilité permanente",
@@ -244,13 +265,25 @@ export const SERVICES_SUMMARY = {
       title: "Site Web Professionnel",
       text: "Présentez votre entreprise, vos services et votre identité avec une véritable présence professionnelle sur Internet.",
     },
+    /* VOLET 78 (14/12/2026) — LES CARTES 2 ET 3 PRÉSENTENT DÉSORMAIS
+     * LES TROIS SERVICES DU SITE (demande de l'éditeur : « l'objectif
+     * de ces modifications de ces deux cartes, c'est en fait de
+     * finalement avoir ces trois cartes qui présentent plutôt nos
+     * services, c'est-à-dire la première carte concerne la création
+     * de site, c'est-à-dire site web professionnel. La deuxième carte
+     * référencement SEO et référencement SEO pour moteur de
+     * recherche. Et la troisième carte qui est publicité méta ») :
+     * carte 2 « Page de vente » → « Référencement SEO », carte 3
+     * « Refonte de Site Web » → « Publicité Meta » — descriptions
+     * adaptées, icônes adaptées (ProcessPage.tsx). La première
+     * carte est MAINTENUEE telle quelle. */
     {
-      title: "Page de vente",
-      text: "Présentez votre offre, valorisez ses bénéfices, répondez aux hésitations et facilitez le passage à l'action.",
+      title: "Référencement SEO",
+      text: "Améliorez votre positionnement sur les moteurs de recherche, renforcez votre visibilité et attirez des visiteurs sur la durée grâce à une stratégie de référencement adaptée à votre marché.",
     },
     {
-      title: "Refonte de Site Web",
-      text: "Modernisez votre site, améliorez son expérience et donnez une nouvelle dimension à votre présence digitale.",
+      title: "Publicité Meta",
+      text: "Développez votre présence sur Facebook et Instagram grâce à des campagnes publicitaires ciblées et structurées autour de vos objectifs.",
     },
   ],
   cta: "Discuter De Mon Projet",

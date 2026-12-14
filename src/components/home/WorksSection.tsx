@@ -128,29 +128,55 @@ function CarteRealisation({
   /* Hauteur : 400 px minimum comme la référence, élastique
    * jusqu'à 58 vh pour que les colonnes dépassent le viewport
    * même à quatre projets — c'est CE dépassement qui donne sa
-   * course à l'animation des deux colonnes. */
+   * course à l'animation des deux colonnes.
+   *
+   * VOLET 78 — LE MOUVEMENT DE SURVOL DES MOCKUPS EST RESTAURÉ
+   * (demande de l'éditeur : « lorsqu'on survole les mockups, les
+   * mockups s'il y avait des effets, s'il y avait d'animation, voilà
+   * de mouvement lorsqu'on survole, ça se présente bien à l'écran
+   * et quand on enlève le curseur ou bien la main, ça se met à son
+   * état de départ. Mais je ne sais pas pourquoi tu as supprimé ce
+   * mouvement-là. Ramène ça comme c'était, ramène ce mouvement-là
+   * comme c'était ») : le volet 76 l'avait retiré (« la référence
+   * n'en a pas ») — il REVIENT, exactement comme AVANT le volet 76
+   * (l'ancienne carte ProjectCard, volet 65) :
+   * - la capture zoome LÉGÈREMENT au survol de la carte (scale 1.035,
+   *   transition 0,55 s de .couleur-zoom) et RETOURNE à son état de
+   *   départ quand le curseur s'en va — le mécanisme STANDARD du
+   *   site (media-group sur la carte + .couleur-zoom sur le porteur
+   *   de la capture, neutralisé sur les appareils tactiles par
+   *   html.hoverable) ;
+   * - la carte se soulève d'un demi-pixel (hover:-translate-y-1,
+   *   transition transform/box-shadow 0,3 s) et retombe au retrait. */
   return (
     <Reveal direction="up" delay={Math.min(index * 0.06, 0.3)} as="article">
       <a
         href={`/projet/${projet.id}`}
         onClick={allerProjet}
         aria-label={tf("Voir Le Projet — {name}", { name: projet.name })}
-        className="group/btn relative block h-[clamp(440px,58vh,680px)] overflow-hidden rounded-[20px] bg-[#232323]"
+        className="group/btn media-group relative block h-[clamp(440px,58vh,680px)] overflow-hidden rounded-[20px] bg-[#232323] transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_30px_60px_-35px_rgba(0,0,0,0.55)]"
       >
         {/* La capture couvre TOUTE la carte, rognee par l'arrondi
             — object-top : le HAUT du site capturé reste visible
-            (.vs-image : object-position 50% 0%). */}
-        <img
-          src={projet.desktop}
-          srcSet={projet.desktop2x ? `${projet.desktop} 1440w, ${projet.desktop2x} 1920w` : undefined}
-          sizes={sizes}
-          alt={tf("Aperçu du site {name}", { name: projet.name })}
-          width={projet.largeurDesktop ?? 1440}
-          height={projet.hauteurDesktop ?? 900}
-          loading="lazy"
-          decoding="async"
-          className="absolute inset-0 h-full w-full object-cover object-top"
-        />
+            (.vs-image : object-position 50% 0%).
+            VOLET 78 — le porteur .couleur-zoom (position absolue
+            inset-0, overflow hidden) porte le ZOOM DE SURVOL : la
+            règle .media-group:hover .couleur-zoom > img de
+            globals.css fait le reste — le voile et le dégradé
+            ci-dessous restent FIXES au-dessus du zoom. */}
+        <span className="couleur-zoom absolute inset-0">
+          <img
+            src={projet.desktop}
+            srcSet={projet.desktop2x ? `${projet.desktop} 1440w, ${projet.desktop2x} 1920w` : undefined}
+            sizes={sizes}
+            alt={tf("Aperçu du site {name}", { name: projet.name })}
+            width={projet.largeurDesktop ?? 1440}
+            height={projet.hauteurDesktop ?? 900}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover object-top"
+          />
+        </span>
         {/* VOLET 77 — LA CAPTURE ASSOMBRIE (demande de l'éditeur :
             « rends les mockups en arrière-plan dans les cartes un
             peu plus sombres afin que le nom des projets et les
@@ -200,10 +226,42 @@ function CarteRealisation({
 
 /* ---------- La section ---------- */
 
-export function WorksSection() {
+/** VOLET 78 — LA SECTION EST RÉUTILISABLE : la page MÉTHODE
+ * (ProcessPage) présente désormais ses projets EXACTEMENT comme
+ * cette section de l'accueil (« Je veux que ce soit plutôt
+ * présenté comment exactement la section mes réalisations de
+ * l'accueil. Voilà comment les projets sont en deux colonnes
+ * défilant. Voilà, je veux que ce soit exactement comme cela » —
+ * demande de l'éditeur) : les PROPS optionnelles surchargent le
+ * contenu de la colonne de gauche (eyebrow, titre, intro, boutons)
+ * et l'identifiant de section ; SANS PROP, la section de l'accueil
+ * reste EXACTEMENT celle d'avant (WORKS + les deux CTA). La
+ * PRÉSENTATION — grille épinglée, deux colonnes défilant en sens
+ * inverse, carrousel mobile — est PARTAGÉE, identique partout. */
+export function WorksSection({
+  eyebrow: eyebrowPerso,
+  title: titlePerso,
+  intro: introPerso,
+  boutons: boutonsPerso,
+  idSection = "realisations",
+}: {
+  eyebrow?: string;
+  title?: string;
+  intro?: string;
+  /** Boutons de la colonne gauche — sinon les DEUX CTA de l'accueil. */
+  boutons?: React.ReactNode;
+  /** Identifiant DOM de la section (accueille aussi le titre :
+   * `${idSection}-titre`). */
+  idSection?: string;
+} = {}) {
   const { CTA_LABELS, WORKS } = useContenu();
   const { t } = useT();
   const { projets } = useTousLesProjets();
+
+  const eyebrow = eyebrowPerso ?? WORKS.eyebrow;
+  const title = titlePerso ?? WORKS.title;
+  const intro = introPerso !== undefined ? introPerso : WORKS.intro;
+  const titreId = `${idSection}-titre`;
 
   /* Mouvement réduit : la section épinglée disparaît (comme le
    * composant Reveal rend son contenu statique) — les colonnes
@@ -329,30 +387,36 @@ export function WorksSection() {
             : "mt-8 flex flex-wrap items-center justify-center gap-3"
         }
       >
-        <CTAButton
-          action={{ kind: "page", page: "devis" }}
-          variant="secondary"
-          size="lg"
-          icon={CTAIcons.quote}
-        >
-          {CTA_LABELS.devis}
-        </CTAButton>
-        <CTAButton
-          action={{ kind: "page", page: "realisations" }}
-          variant="ghostDark"
-          size="lg"
-          icon={CTAIcons.works}
-        >
-          {CTA_LABELS.realisations}
-        </CTAButton>
+        {/* VOLET 78 — boutons personnalisés (page Méthode) quand ils
+            sont fournis ; sinon les DEUX CTA de l'accueil. */}
+        {boutonsPerso ?? (
+          <>
+            <CTAButton
+              action={{ kind: "page", page: "devis" }}
+              variant="secondary"
+              size="lg"
+              icon={CTAIcons.quote}
+            >
+              {CTA_LABELS.devis}
+            </CTAButton>
+            <CTAButton
+              action={{ kind: "page", page: "realisations" }}
+              variant="ghostDark"
+              size="lg"
+              icon={CTAIcons.works}
+            >
+              {CTA_LABELS.realisations}
+            </CTAButton>
+          </>
+        )}
       </div>
     </Reveal>
   );
 
   return (
     <section
-      id="realisations"
-      aria-labelledby="realisations-titre"
+      id={idSection}
+      aria-labelledby={titreId}
       className="section-bright relative scroll-mt-20 overflow-x-clip"
     >
       {/* ===== MOBILE ET TABLETTE — comme la référence sous 992 px :
@@ -362,9 +426,9 @@ export function WorksSection() {
       <div className="lg:hidden">
         <div className="container-site pt-16 sm:pt-20">
           <SectionHeading
-            eyebrow={WORKS.eyebrow}
-            title={WORKS.title}
-            intro={WORKS.intro}
+            eyebrow={eyebrow}
+            title={title}
+            intro={intro}
             tone="light"
             align="center"
           />
@@ -456,12 +520,12 @@ export function WorksSection() {
                 sa taille précédente »). */}
             <div className={`min-w-0 ${!motionReduite ? "pt-[clamp(64px,14vh,140px)]" : ""}`}>
               <SectionHeading
-                eyebrow={WORKS.eyebrow}
-                title={WORKS.title}
-                intro={WORKS.intro}
+                eyebrow={eyebrow}
+                title={title}
+                intro={intro}
                 tone="light"
                 className="max-w-none"
-                titleId="realisations-titre"
+                titleId={titreId}
               />
               {boutons(true)}
             </div>

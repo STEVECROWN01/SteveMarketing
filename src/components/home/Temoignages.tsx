@@ -497,11 +497,18 @@ function Defilement3D({ avis }: { avis: AvisClient[] }) {
               ))}
             </Marquee>
           ))}
-          {/* Les fondus aux quatre bords du mur de cartes. */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-[#1c1c1c]" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#1c1c1c]" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-[#1c1c1c]" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-1/4 bg-gradient-to-l from-[#1c1c1c]" />
+          {/* Les fondus aux quatre bords du mur de cartes.
+              VOLET 78 — la section vit désormais sur le FOND GRIS de
+              « QUI SUIS-JE ? » (section-light, #f5f5f5 — demande de
+              l'éditeur : « désormais en fond gris sans grille en
+              arrière plan : comme le fond de la section “QUI
+              SUIS-JE ?”, et non noir actuel ») : les voiles de fondu
+              suivent la NOUVELLE couleur de fond — les cartes
+              défilantes, elles, RESTENT NOIRES (demandé). */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-[#f5f5f5]" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#f5f5f5]" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-[#f5f5f5]" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-1/4 bg-gradient-to-l from-[#f5f5f5]" />
         </div>
       </div>
       {/* LA FENÊTRE DES TÉMOIGNAGES — refermée, le défilement REPREND
@@ -1048,12 +1055,18 @@ function InvitationAvis() {
   const { t } = useT();
   return (
     <div className="mt-8">
-      <p className="text-sm text-[#c8c8c8] sm:text-base">
+      {/* VOLET 78 — texte FONCÉ sur le fond gris de la section. */}
+      <p className="text-sm text-[#525252] sm:text-base">
         {t("Vous avez travaillé avec moi ? Laissez votre avis")}
       </p>
       <a
         href="/laisser-un-avis"
-        className="btn-fill mt-4 inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#e4e4e4] bg-white px-7 py-2.5 text-sm font-medium text-[#1c1c1c] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-[#c9baac] focus-visible:outline-2 focus-visible:outline-offset-3 [&::before]:bg-[#e4e4e4]"
+        /* VOLET 78 — BOUTON NOIR sur la section claire (la règle du
+            VOLET 61, chasse aux ghost buttons : sur fond clair, le
+            bouton secondaire porte un corps NOIR — texte blanc,
+            remplissage #3c3c3c au survol) ; le mécanisme .btn-fill
+            du VOLET 71 est conservé tel quel. */
+        className="btn-fill mt-4 inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#e4e4e4]/30 bg-[#000000] px-7 py-2.5 text-sm font-medium text-white transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-[#c9baac] focus-visible:outline-2 focus-visible:outline-offset-3 [&::before]:bg-[#3c3c3c]"
       >
         <Star className="h-4 w-4" fill="#FACC15" strokeWidth={1.8} aria-hidden="true" />
         {t("Laisser un avis")}
@@ -1077,21 +1090,31 @@ export function TemoignagesSection() {
    * ouvre. Le bloc de textes et de boutons est RANGÉ À GAUCHE (nom
    * de la section, titre, résumé d'avis, invitation et bouton), le
    * bloc de témoignages animé À DROITE (sur mobile : le texte, puis
-   * le mur, puis l'invitation). */
+   * le mur, puis l'invitation).
+   * VOLET 78 — LA SECTION EST DÉPLACÉE à l'emplacement de
+   * l'ancienne section « Création et refonte de site web » (entre
+   * « VOTRE ACTIVITÉ MÉRITE MIEUX » et « COMMENT JE TRAVAILLE ») et
+   * passe sur le FOND GRIS SANS GRILLE de « QUI SUIS-JE ? »
+   * (section-light, demande de l'éditeur) : textes clairs → textes
+   * foncés ; les CARTES DÉFILANTES RESTENT NOIRES, la fenêtre de
+   * présentation au clic est inchangée. */
   return (
     <section
       id="temoignages"
       aria-label="Témoignages de clients"
       /* VOLET 64 — MARGES HAUTES ET BASSES RÉDUITES DE MOITIÉ
-         (demande de l'éditeur) : py-16 sm:py-24 → py-8 sm:py-12. */
-      className="section-dark relative scroll-mt-20 py-8 sm:py-12"
+         (demande de l'éditeur) : py-16 sm:py-24 → py-8 sm:py-12.
+         VOLET 78 — fond GRIS clair (comme « QUI SUIS-JE ? ») au
+         lieu du noir. */
+      className="section-light relative scroll-mt-20 py-8 sm:py-12"
     >
       <div className="container-site">
         <div className="flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-x-8">
-          {/* Le texte — colonne de gauche. */}
+          {/* Le texte — colonne de gauche. VOLET 78 : textes
+              foncés sur le fond gris. */}
           <div className="order-1 lg:col-start-1 lg:row-start-1">
             <Reveal direction="up">
-              <p className="text-[13px] font-medium uppercase tracking-[0.22em] text-[#c8c8c8] sm:text-sm">
+              <p className="text-[13px] font-medium uppercase tracking-[0.22em] text-[#525252] sm:text-sm">
                 {t("Ils ont travaillé avec moi")}
               </p>
             </Reveal>
@@ -1100,11 +1123,13 @@ export function TemoignagesSection() {
               text={t("Ce que disent mes clients")}
               boldText={t("clients")}
               delay={0.08}
-              className="text-hero-title-viewport mt-[clamp(0.5rem,1.2vw,1.05rem)] text-white"
+              className="text-hero-title-viewport mt-[clamp(0.5rem,1.2vw,1.05rem)] text-[#1c1c1c]"
             />
             <Reveal direction="up" delay={0.14}>
               <div className="mt-4">
-                <PreuveSocialeAvis />
+                {/* VOLET 78 — le résumé d'avis en teinte CLAIRE sur le
+                    fond gris (prop tone de PreuveSocialeAvis). */}
+                <PreuveSocialeAvis tone="light" />
               </div>
             </Reveal>
           </div>

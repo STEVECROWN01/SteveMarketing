@@ -1,17 +1,21 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus, Minus, Building2, ShoppingCart, RefreshCcw } from "lucide-react";
+import { Plus, Minus, Building2, Search, Megaphone } from "lucide-react";
 import { useCalendly } from "@/components/calendly/CalendlyContext";
 import { PageHero, CTAButton, RichText } from "@/components/marketing/Marketing";
 import { Reveal, RevealText } from "@/components/motion/Reveal";
 import { StartProjectButton } from "@/components/marketing/StartProjectButton";
-import { ProjectCard } from "@/components/marketing/ProjectCard";
+import { WorksSection } from "@/components/home/WorksSection";
 /* i18n : CTA_LABELS / SERVICES_SUMMARY / SOLUTION via
-   useContenu, PROJECTS via useSite, textes inline via t()/tf(). */
-import { useContenu, useSite, useT } from "@/i18n";
+   useContenu, textes inline via t()/tf(). */
+import { useContenu, useT } from "@/i18n";
 
-const SERVICE_ICONS = [Building2, ShoppingCart, RefreshCcw];
+/* VOLET 78 — LES ICÔNES DES TROIS CARTES SUIVENT LES TROIS
+ * SERVICES DU SITE (demande de l'éditeur) : carte 1 création de
+ * site (bâtiment, inchangé), carte 2 Référencement SEO (loupe),
+ * carte 3 Publicité Meta (mégaphone). */
+const SERVICE_ICONS = [Building2, Search, Megaphone];
 
 /**
  * PAGE MÉTHODE (ex « Mon Process », renommée à la demande de
@@ -47,7 +51,6 @@ export function ProcessPage() {
   const calendly = useCalendly();
   const { t } = useT();
   const { CTA_LABELS, SERVICES_SUMMARY, SOLUTION } = useContenu();
-  const { PROJECTS } = useSite();
   // Une seule étape ouverte à la fois — la première par défaut,
   // comme le déroulé de lecture de la section d'accueil.
   const [open, setOpen] = useState<number | null>(0);
@@ -72,7 +75,7 @@ export function ProcessPage() {
 
       {/* ---------- 2. Les trois cadres de l'offre + titre/bouton ---------- */}
       <section
-        aria-label={t("Offre : site web professionnel, page de vente et refonte de site web")}
+        aria-label={t("Offre : site web professionnel, référencement SEO et publicité Meta")}
         className="section-light bg-grid-light py-20 sm:py-24 lg:py-32"
       >
         <div className="container-site">
@@ -113,6 +116,17 @@ export function ProcessPage() {
                     variant="ghostDark"
                     size="lg"
                     ariaLabel={t("Voir Comment Je Travaille — la méthode de collaboration, étape par étape")}
+                    /* VOLET 78 — LA FLÈCHE POINTE VERS LE BAS
+                       (demande de l'éditeur : « ce bouton voir
+                       comment je travaille, je veux que tu corriges
+                       l'icône flèche qui est à l'intérieur. L'icône
+                       flèche qui est à l'intérieur pointe vers la
+                       droite. Ça devait pointer vers le bas puisque
+                       la session est en dessous ») : la cible du
+                       bouton est la section « COMMENT JE TRAVAILLE »
+                       placée EN DESSOUS — la variante « down » de
+                       CTAButton (voir Marketing.tsx). */
+                    arrow="down"
                   >
                     {t("Voir Comment Je Travaille")}
                   </CTAButton>
@@ -299,55 +313,41 @@ export function ProcessPage() {
         </div>
       </section>
 
-      {/* ---------- 4. MES RÉALISATIONS (avant l'appel à l'action) : les projets présentés
-          avec leurs mockups — les mêmes cartes que la section
-          « PROJETS RÉALISÉS » de l'accueil (grande capture en
-          couleur, nom, catégorie, bouton « Voir Le Projet ») —
-          alignés VERTICALEMENT, un projet par ligne. ---------- */}
-      <section
-        aria-label={t("Sites web que j'ai créés — mes réalisations")}
-        className="section-bright py-20 sm:py-24 lg:py-32"
-      >
-        <div className="container-site">
-          <div className="grid gap-12 lg:grid-cols-[0.62fr_1.38fr] lg:items-start lg:gap-16 xl:gap-20">
-            {/* Colonne gauche : titre + bouton */}
-            <div className="lg:sticky lg:top-28">
-              <Reveal direction="up">
-                <p className="text-eyebrow">{t("MES RÉALISATIONS")}</p>
-              </Reveal>
-              <RevealText
-                as="h2"
-                text={t("Sites web que j'ai créés.")}
-                delay={0.08}
-                className="text-section-title mt-4 max-w-md text-[#1c1c1c]"
-              />
-              <Reveal direction="up" delay={0.16}>
-                <div className="mt-8">
-                  {/* VOLET 61 — section CLAIRE (section-bright) : le
-                      bouton secondaire porte le style NOIR (la
-                      variante « dark » est devenue le style BLANC des
-                      sections sombres — chasse aux ghost buttons). */}
-                  <CTAButton
-                    action={{ kind: "page", page: "realisations" }}
-                    variant="ghostDark"
-                    size="lg"
-                  >
-                    {t("Voir Plus De Projets")}
-                  </CTAButton>
-                </div>
-              </Reveal>
-            </div>
-
-            {/* Colonne droite : les trois réalisations avec leurs
-                mockups, empilées verticalement. */}
-            <div className="flex flex-col gap-6">
-              {PROJECTS.map((project, i) => (
-                <ProjectCard key={project.id} project={project} index={i} />
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* ---------- 4. MES RÉALISATIONS (avant l'appel à l'action).
+          VOLET 78 (14/12/2026) — LES PROJETS SONT PRÉSENTÉS
+          EXACTEMENT COMME LA SECTION RÉALISATIONS DE L'ACCUEIL
+          (demande de l'éditeur : « Et dans la session mes
+          réalisations de la page méthode, je veux que le projet
+          soit actuellement on défile et il s'agit d'une colonne. Je
+          veux que ce soit plutôt présenté comment exactement la
+          session mes réalisations de l'accueil. Voilà comment les
+          projets sont en deux colonnes défilant. Voilà, je veux que
+          ce soit exactement comme cela ») : l'ancienne colonne
+          verticale de ProjectCard est REMPLACÉE par LE MÊME
+          composant WorksSection que l'accueil — grille épinglée,
+          titre + bouton à GAUCHE, les DEUX colonnes de projets à
+          DROITE défilant en sens inverse, carrousel à glisser sur
+          mobile — seuls les contenus de la colonne gauche restent
+          propres à la page (eyebrow « MES RÉALISATIONS », titre
+          « Sites web que j'ai créés. », bouton « Voir Plus De
+          Projets ») ; les projets suivent useTousLesProjets
+          (statiques + publiés depuis l'espace admin), comme
+          l'accueil. ---------- */}
+      <WorksSection
+        eyebrow={t("MES RÉALISATIONS")}
+        title={t("Sites web que j'ai créés.")}
+        intro=""
+        idSection="methode-realisations"
+        boutons={
+          <CTAButton
+            action={{ kind: "page", page: "realisations" }}
+            variant="ghostDark"
+            size="lg"
+          >
+            {t("Voir Plus De Projets")}
+          </CTAButton>
+        }
+      />
 
       {/* ---------- 5. Appel à l'action « Franchissons ensemble… »
           (APRÈS la section réalisations, demande de l'éditeur,

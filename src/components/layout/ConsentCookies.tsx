@@ -23,9 +23,10 @@ import { CookieIcon } from "lucide-react";
  * - le lien « Politique de confidentialité » en bas du bandeau
  *   explique la finalité ;
  * - un événement global « rouvrir-consentement » (lien « Cookies »
- *   du pied de page) réaffiche le bandeau pour CHANGER d'avis —
- *   retrait du consentement conforme (CNIL : aussi simple
- *   d'accepter que de refuser/retirer).
+ *   du menu plein écran du hamburger — VOLET 78, déplacé du pied
+ *   de page à la demande de l'éditeur) réaffiche le bandeau pour
+ *   CHANGER d'avis — retrait du consentement conforme (CNIL :
+ *   aussi simple d'accepter que de refuser/retirer).
  *
  * Monté dans le RootLayout (couvre TOUTES les pages : accueil,
  * pages internes ET la 404 personnalisée). Hors LangProvider : le
@@ -95,8 +96,9 @@ export function ConsentCookies() {
     setVisible(aAfficher);
     majClasseHtml(aAfficher);
 
-    /* Lien « Cookies » du pied de page : réafficher le bandeau
-       (changement d'avis = retrait du consentement possible). */
+    /* Lien « Cookies » (menu plein écran du hamburger, VOLET 78) :
+       réafficher le bandeau (changement d'avis = retrait du
+       consentement possible). */
     const rouvrir = () => {
       setVisible(true);
       majClasseHtml(true);

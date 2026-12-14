@@ -2,9 +2,9 @@
 
 import React from "react";
 import { Hero } from "@/components/home/Hero";
-import { ProblemSection, QuestioningSection } from "@/components/home/ProblemQuestioning";
+import { ProblemSection } from "@/components/home/ProblemQuestioning";
 import { TransformationSection, SolutionSection } from "@/components/home/TransformationSolution";
-import { ServicesSection, IncludedSection } from "@/components/home/ServicesSections";
+import { IncludedSection } from "@/components/home/ServicesSections";
 import { WorksSection } from "@/components/home/WorksSection";
 import { TemoignagesSection } from "@/components/home/Temoignages";
 import { AboutSection } from "@/components/home/MethodAbout";
@@ -69,10 +69,23 @@ export function HomePage() {
       {/* Demi-largeur à la demande de l'éditeur : ce
           trait-là était trop long — réduit de moitié, centré. */}
       <FadeSeparator className="separator-fade-half" />
+      {/* VOLET 78 — L'ORDRE DES SECTIONS DE L'ACCUEIL :
+       * - la section « VOUS AVEZ DÉJÀ UN SITE ? » N'EXISTE PLUS : son
+       *   contenu est intégralement remplacé par celui de la section
+       *   « ET SI VOTRE SITE DEVENAIT UN VÉRITABLE ATOUT ? »,
+       *   renommée « VOTRE ACTIVITÉ MÉRITE MIEUX » — elle prend
+       *   l'emplacement de l'ancienne et son fond blanc en grille
+       *   (TransformationSection, déplacée ici) ;
+       * - la section « Création et refonte de site web »
+       *   (ServicesSection) est SUPPRIMÉE : la section TÉMOIGNAGES
+       *   « Ils ont travaillé avec moi » la remplace, désormais sur
+       *   le fond gris de « QUI SUIS-JE ? » (VOLET 78) ;
+       * - l'ancien emplacement des témoignages (après les
+       *   réalisations) est vide : « QUI SUIS-JE ? » suit les
+       *   réalisations directement. */}
       <ProblemSection />
-      <QuestioningSection />
       <TransformationSection />
-      <ServicesSection />
+      <TemoignagesSection />
       {/* « COMMENT JE TRAVAILLE » : grand titre, trait
           vertical à hauteur de la liste, espaces symétriques. */}
       <SolutionSection />
@@ -83,13 +96,11 @@ export function HomePage() {
       <MarqueeBand variante="citron" />
       <IncludedSection />
       <WorksSection />
-      {/* LES TÉMOIGNAGES des clients publiés (design stagger) — la
-          section vit uniquement avec des avis publiés. */}
-      <TemoignagesSection />
-      {/* VOLET 64 — LA BANDE DÉFILANTE QUI VIVAIT ICI (entre les
-          témoignages et « QUI SUIS-JE ? ») est SUPPRIMÉE à la
-          demande de l'éditeur : la section « QUI SUIS-JE » commence
-          directement, son portrait ouvrant la section sur mobile. */}
+      {/* VOLET 78 — plus de section témoignages ici : elle vit
+          désormais plus haut, à la place de l'ancienne section
+          « Création et refonte de site web ». */}
+      {/* VOLET 64 — la section « QUI SUIS-JE » commence
+          directement après les réalisations. */}
       <AboutSection />
       <FaqSection />
       <FinalCtaSection />

@@ -14,7 +14,19 @@ import { ASSETS } from "@/lib/site";
 const BENEFIT_ICONS = [Clock, TrendingUp, Users, Home, RefreshCw];
 
 /**
- * SECTION 04 — LA TRANSFORMATION (fond sombre)
+ * SECTION 04 — LA TRANSFORMATION — VOLET 78 (14/12/2026) :
+ * DÉPLACÉE à l'emplacement de l'ancienne section « VOUS AVEZ
+ * DÉJÀ UN SITE ? » et renommée « VOTRE ACTIVITÉ MÉRITE MIEUX »
+ * (demande de l'éditeur : « supprime complètement et définitivement
+ * le contenu de la section “VOUS AVEZ DÉJÀ UN SITE ?” pour le
+ * remplacer — le fond blanc en grille reste intacte, tout en
+ * supprimant donc la section “ET SI VOTRE SITE DEVENAIT UN
+ * VÉRITABLE ATOUT ?” actuelle puisqu'on l'a déplacée — avec le
+ * contenu de la section “ET SI VOTRE SITE DEVENAIT UN VÉRITABLE
+ * ATOUT ?” ») : la section vit désormais sur le FOND BLANC EN
+ * GRILLE de l'ancienne section (section-light bg-grid-light) au
+ * lieu du fond sombre, avec textes et cartes adaptés au fond
+ * clair (l'illustration garde ses couleurs d'origine).
  * SECTION 05 — MA SOLUTION (fond sombre, trois piliers)
  */
 export function TransformationSection() {
@@ -25,7 +37,11 @@ export function TransformationSection() {
     <section
       id="transformation"
       aria-labelledby="transformation-titre"
-      className="section-dark scroll-mt-20 py-20 sm:py-24 lg:py-32"
+      /* VOLET 78 — le fond blanc en grille de l'ancienne section
+       * « VOUS AVEZ DÉJÀ UN SITE ? » est conservé TEL QUEL
+       * (demande de l'éditeur : « le fond blanc en grille reste
+       * intacte »). */
+      className="section-light bg-grid-light scroll-mt-20 py-20 sm:py-24 lg:py-32"
     >
       <div className="container-site">
         <div className="grid items-center gap-14 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16 xl:gap-24">
@@ -40,7 +56,7 @@ export function TransformationSection() {
           <div className="relative mx-auto w-full max-w-md lg:order-2 lg:max-w-none">
             <div
               aria-hidden="true"
-              className="absolute -inset-3 -rotate-[2.5deg] rounded-[2rem] bg-[#e4e4e4] opacity-[0.12]"
+              className="absolute -inset-3 -rotate-[2.5deg] rounded-[2rem] bg-[#1c1c1c] opacity-[0.08]"
             />
             <Reveal direction="right">
               {/* VOLET 62 — COULEURS D'ORIGINE sur TOUS les écrans
@@ -48,47 +64,50 @@ export function TransformationSection() {
                   restantes de l'accueil là où il y a des images, les
                   images doivent être en couleur originale, que ce
                   soit sur mobile ou sur desktop. Exclusivement leurs
-                  couleurs originales sur tous les appareils ») —
-                  seule l'image du hero et celle de la section qui
-                  suit le hero gardent leur traitement ; plus AUCUN
-                  noir et blanc ici.
+                  couleurs originales sur tous les appareils »).
                   VOLET 64 — le ZOOM léger au survol est RÉTABI
                   (.couleur-zoom posé par MonoImage en mode
-                  couleur). */}
+                  couleur).
+                  VOLET 78 — sur fond clair : bordure et ombre
+                  adaptées. */}
               <MonoImage
                 src={ASSETS.benefitGrowth}
                 alt={t("Illustration : croissance de l'activité grâce à une présence professionnelle en ligne")}
                 width={1280}
                 height={853}
                 color
-                className="relative rounded-2xl border border-[#e4e4e4]/12 shadow-[0_30px_70px_-30px_rgba(0,0,0,0.7)]"
+                className="relative rounded-2xl border border-[#e4e4e4] shadow-[0_30px_70px_-30px_rgba(28,28,28,0.35)]"
               />
             </Reveal>
           </div>
 
           <div className="lg:order-1">
-            <SectionHeading eyebrow={TRANSFORMATION.eyebrow} title={TRANSFORMATION.title} tone="dark" />
+            {/* VOLET 78 — tone="light" : la section déplacée vit sur
+                le fond blanc en grille de l'ancienne section. */}
+            <SectionHeading eyebrow={TRANSFORMATION.eyebrow} title={TRANSFORMATION.title} tone="light" />
             <Reveal direction="up" delay={0.15}>
-              <RichText text={TRANSFORMATION.text} className="text-body mt-6 max-w-xl on-dark-muted" />
+              <RichText text={TRANSFORMATION.text} className="text-body mt-6 max-w-xl on-paper-muted" />
             </Reveal>
           </div>
         </div>
 
-        {/* Bénéfices */}
+        {/* Bénéfices — VOLET 78 : cartes adaptées au fond clair
+            (bordure et fond de la famille des sections claires,
+            comme les bandes de l'ancienne section). */}
         <div className="mt-16 sm:mt-20">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {TRANSFORMATION.benefits.map((benefit, i) => {
               const Icon = BENEFIT_ICONS[i] ?? TrendingUp;
               return (
                 <Reveal key={benefit.title} direction="up" delay={i * 0.06} as="article">
-                  <div className="group h-full rounded-2xl border border-[#e4e4e4]/12 bg-[#232323] p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#e4e4e4]/35">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e4e4e4]/12 text-[#e4e4e4]">
+                  <div className="group h-full rounded-2xl border border-[#e4e4e4] bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-28px_rgba(28,28,28,0.3)]">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e4e4e4]/20 text-[#1c1c1c]">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <h3 className="mt-5 font-display text-base font-semibold text-white">
+                    <h3 className="mt-5 font-display text-base font-semibold text-[#1c1c1c]">
                       {benefit.title}
                     </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-[#c8c8c8]">{benefit.text}</p>
+                    <p className="mt-2.5 text-sm leading-relaxed text-[#525252]">{benefit.text}</p>
                   </div>
                 </Reveal>
               );

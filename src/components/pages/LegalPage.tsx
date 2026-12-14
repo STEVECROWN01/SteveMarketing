@@ -148,7 +148,17 @@ export function LegalPage() {
       title: t("Cookies"),
       body: (
         <p>
-          {t("Ce site n'utilise pas de cookies publicitaires ni de traceurs tiers à des fins de profilage. Seuls les échanges techniques indispensables au fonctionnement (session administrateur, soumission de formulaires) peuvent déposer des données éphémères. L'outil Calendly, intégré pour la réservation, est susceptible de déposer ses propres cookies conformément à sa politique.")}
+          {/* VOLET 78 (14/12/2026) — LA PHRASE DES ÉCHANGES TECHNIQUES
+              EST SUPPRIMÉE DÉFINITIVEMENT, ICI COMME DANS LA
+              POLITIQUE (demande de l'éditeur : « supprime
+              définitivement la phrase “Seuls les échanges techniques
+              indispensables au fonctionnement (session administrateur,
+              soumission de formulaires) peuvent déposer des données
+              éphémères.” ») : la mention d'une « session
+              administrateur » révélait l'existence d'une
+              administration interne — elle disparaît, le reste
+              demeure. */}
+          {t("Ce site n'utilise pas de cookies publicitaires ni de traceurs tiers à des fins de profilage. L'outil Calendly, intégré pour la réservation, est susceptible de déposer ses propres cookies conformément à sa politique.")}
         </p>
       ),
     },

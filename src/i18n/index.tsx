@@ -192,7 +192,10 @@ export function useContenu() {
           CTA_LABELS: CONTENU.CTA_LABELS,
           HERO: CONTENU.HERO,
           PROBLEM: CONTENU.PROBLEM,
-          QUESTIONING: CONTENU.QUESTIONING,
+          /* VOLET 78 — QUESTIONING SUPPRIMÉ : la section « VOUS AVEZ
+           * DÉJÀ UN SITE ? » n'existe plus (remplacée par la section
+           * TRANSFORMATION déplacée, renommée « VOTRE ACTIVITÉ MÉRITE
+           * MIEUX »). */
           TRANSFORMATION: CONTENU.TRANSFORMATION,
           SOLUTION: CONTENU.SOLUTION,
           ABOUT_APPROACH: CONTENU.ABOUT_APPROACH,

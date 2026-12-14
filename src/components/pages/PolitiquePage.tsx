@@ -113,14 +113,16 @@ export function PolitiquePage() {
             {puce("Publier votre témoignage : présentation des avis clients sur le site — base légale : votre consentement, matérialisé par l'envoi volontaire du formulaire d'avis.")[1]}
           </li>
           <li>
-            {/* VOLET 76 — PLUS AUCUNE MENTION DU BACK-OFFICE SUR LE
-                SITE (demande de l'éditeur : « On ne doit jamais
-                savoir s'il y a de back-office. On ne doit jamais
-                entendre parler de back-office sur le site ») : la
-                finalité (suivre les demandes, clients et documents)
-                et la base légale RESTENT — seul le mot disparaît. */}
-            <strong>{puce("Gestion de l'activité : suivi des demandes, des clients et des documents commerciaux — base légale : intérêt légitime à gérer son activité.")[0]}</strong>
-            {puce("Gestion de l'activité : suivi des demandes, des clients et des documents commerciaux — base légale : intérêt légitime à gérer son activité.")[1]}
+            {/* VOLET 78 — PLUS AUCUNE MENTION DE LA GESTION DE
+                DOCUMENTS (demande de l'éditeur : « rassure toi que
+                le site ne parle jamais de notre gestion de
+                document, notre stockage github, comme notre
+                back-office ») : la finalité de gestion d'activité
+                (suivi des demandes et des clients) et sa base
+                légale RESTENT — la mention des documents
+                commerciaux disparaît. */}
+            <strong>{puce("Gestion de l'activité : suivi des demandes et des clients — base légale : intérêt légitime à gérer son activité.")[0]}</strong>
+            {puce("Gestion de l'activité : suivi des demandes et des clients — base légale : intérêt légitime à gérer son activité.")[1]}
           </li>
         </ul>
       ),
@@ -137,10 +139,16 @@ export function PolitiquePage() {
               <strong>{puce("Hébergement : Vercel (vercel.com) — stockage et diffusion du site.", )[0]}</strong>
               {puce("Hébergement : Vercel (vercel.com) — stockage et diffusion du site.", )[1]}
             </li>
-            <li>
-              <strong>{puce("Stockage des documents et réglages : un dépôt GitHub privé dédié.", )[0]}</strong>
-              {puce("Stockage des documents et réglages : un dépôt GitHub privé dédié.", )[1]}
-            </li>
+            {/* VOLET 78 (14/12/2026) — LA LIGNE DU DÉPÔT GITHUB EST
+                SUPPRIMÉE DÉFINITIVEMENT (demande de l'éditeur :
+                « supprime la ligne “Stockage des documents et
+                réglages : un dépôt GitHub privé dédié.” et
+                rassure-toi que le site ne parle jamais de notre
+                gestion de document, notre stockage GitHub, comme
+                notre back-office ») : PLUS AUCUNE page du site
+                public ne mentionne le stockage GitHub, la gestion
+                de documents ou le back-office (vérifié sur toutes
+                les pages visiteur). */}
             <li>
               <strong>{puce("Réservation de rendez-vous : Calendly, selon sa propre politique de confidentialité.", )[0]}</strong>
               {puce("Réservation de rendez-vous : Calendly, selon sa propre politique de confidentialité.", )[1]}
@@ -184,26 +192,31 @@ export function PolitiquePage() {
       body: (
         <>
           {/* VOLET 76 — LE PARAGRAPHE EST MIS EN CONFORMITÉ AVEC LE
-              BANDEAU DE CONSENTEMENT (volet 75) : la politique ne
-              peut plus dire qu'aucune mesure d'audience n'existe —
-              Google Analytics 4 n'est chargé QU'APRÈS le clic
-              « Accepter » du bandeau (et uniquement si
+              BANDEAU DE CONSENTEMENT (volet 75) : la mesure
+              d'audience Google Analytics 4 n'est chargée QU'APRÈS
+              le clic « Accepter » du bandeau (et uniquement si
               l'identifiant de mesure est configuré) ; le refus ne
               charge RIEN ; le choix est mémorisé et modifiable à
-              tout moment via le lien « Cookies » du pied de page
-              (retrait du consentement aussi simple que
-              l'acceptation — CNIL). Le reste demeure exact :
-              aucun cookie publicitaire, aucun profilage tiers,
-              échanges techniques seuls, Calendly selon sa
-              propre politique. */}
+              tout moment via le lien « Cookies » (retrait du
+              consentement aussi simple que l'acceptation — CNIL).
+              VOLET 78 (14/12/2026) — LA PHRASE DES ÉCHANGES
+              TECHNIQUES EST SUPPRIMÉE DÉFINITIVEMENT (demande de
+              l'éditeur : « Dans la partie “Cookies”, supprime
+              définitivement la phrase “Seuls les échanges
+              techniques indispensables au fonctionnement (session
+              administrateur, soumission de formulaires) peuvent
+              déposer des données éphémères.” ») : la mention d'une
+              « session administrateur » révélait l'existence d'une
+              administration interne — elle disparaît, seule la
+              phrase d'ouverture demeure. */}
           <p>
             {t(
-              "Ce site ne dépose pas de cookies publicitaires ni de traceurs tiers à des fins de profilage. Seuls les échanges techniques indispensables au fonctionnement (session administrateur, soumission de formulaires) peuvent déposer des données éphémères.",
+              "Ce site ne dépose pas de cookies publicitaires ni de traceurs tiers à des fins de profilage.",
             )}
           </p>
           <p>
             {t(
-              "La mesure d'audience Google Analytics 4 n'est chargée qu'après votre accord, recueilli via le bandeau de cookies : si vous acceptez, des cookies de mesure peuvent être déposés pour améliorer le site ; si vous refusez, aucun traceur n'est chargé. Votre choix est conservé sur votre appareil et peut être modifié à tout moment via le lien « Cookies » du pied de page.",
+              "La mesure d'audience Google Analytics 4 n'est chargée qu'après votre accord, recueilli via le bandeau de cookies : si vous acceptez, des cookies de mesure peuvent être déposés pour améliorer le site ; si vous refusez, aucun traceur n'est chargé. Votre choix est conservé sur votre appareil et peut être modifié à tout moment via le lien « Cookies » du menu du site.",
             )}
           </p>
           <p>
