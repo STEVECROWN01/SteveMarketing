@@ -26,7 +26,10 @@ import { CookieIcon } from "lucide-react";
  *   du menu plein écran du hamburger — VOLET 78, déplacé du pied
  *   de page à la demande de l'éditeur) réaffiche le bandeau pour
  *   CHANGER d'avis — retrait du consentement conforme (CNIL :
- *   aussi simple d'accepter que de refuser/retirer).
+ *   aussi simple d'accepter que de refuser/retirer). Le VOLET 79
+ *   (15/12/2026) fait fermer le menu plein écran au clic sur ce
+ *   lien : ce bandeau vit en bas à GAUCHE (z-30), SOUS l'overlay
+ *   opaque du menu (z-40) — sans fermeture, il restait invisible.
  *
  * Monté dans le RootLayout (couvre TOUTES les pages : accueil,
  * pages internes ET la 404 personnalisée). Hors LangProvider : le
@@ -98,7 +101,10 @@ export function ConsentCookies() {
 
     /* Lien « Cookies » (menu plein écran du hamburger, VOLET 78) :
        réafficher le bandeau (changement d'avis = retrait du
-       consentement possible). */
+       consentement possible). Le VOLET 79 fait fermer le menu au
+       clic — l'événement part APRÈS closeMenu() du Header : ce
+       composant n'a rien à gérer, le bandeau apparaît quand
+       l'overlay s'efface. */
     const rouvrir = () => {
       setVisible(true);
       majClasseHtml(true);

@@ -512,7 +512,19 @@ export function Header() {
                         pas une page : un bouton avec le MÊME habillage que
                         les liens de la colonne (texte-link : trait qui
                         s'étend au survol, aucun soulignement au repos,
-                        règle du VOLET 67). */}
+                        règle du VOLET 67).
+                        VOLET 79 (15/12/2026) — le clic FERME AUSSI le menu
+                        plein écran (demande de l'éditeur : « lorsqu'on
+                        clique sur ce lien cookies, le panneau plein écran
+                        du menu hamburger doit automatiquement se fermer
+                        pour qu'on puisse voir le cookie et le panneau de
+                        cookies affiché ») : le bandeau rouvert vit en bas
+                        à GAUCHE (z-30), SOUS l'overlay opaque du menu
+                        (fixed inset-0, z-40) — sans cette fermeture, le
+                        clic « Cookies » réaffichait un bandeau que
+                        l'overlay masquait ENTIÈREMENT. closeMenu() rend
+                        aussi le focus au bouton hamburger (pattern
+                        dialogue modal du WAI-ARIA, comme pour Échap). */}
                     <motion.li
                       initial={reduce ? undefined : { opacity: 0, x: -14 }}
                       animate={{ opacity: 1, x: 0 }}
@@ -520,9 +532,15 @@ export function Header() {
                     >
                       <button
                         type="button"
-                        onClick={() =>
-                          window.dispatchEvent(new Event("rouvrir-consentement"))
-                        }
+                        onClick={() => {
+                          /* VOLET 79 — fermer le menu PUIS rouvrir le
+                             bandeau : le bandeau apparaît en bas à gauche
+                             pendant que l'overlay s'efface (0,35 s) — il
+                             est pleinement visible à la fin de l'anim de
+                             sortie du menu. */
+                          closeMenu();
+                          window.dispatchEvent(new Event("rouvrir-consentement"));
+                        }}
                         className="group relative inline-block cursor-pointer py-1.5 text-left font-display text-[16px] font-medium leading-tight text-white transition-colors duration-300 hover:text-[#efefef] after:absolute after:bottom-1.5 after:h-px after:bg-white after:transition-all after:duration-300 after:left-1/2 after:w-0 hover:after:left-0 hover:after:w-full sm:py-2"
                       >
                         {t("Cookies")}
