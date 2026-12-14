@@ -51,15 +51,18 @@ function AudienceStrip() {
 }
 
 /** Page d'accueil — composition des sections.
- * : la bande de mots-clés défilante remplace le trait de
+ * VOLET 60 : la bande de mots-clés défilante remplaçait le trait de
  * séparation entre « COMMENT JE TRAVAILLE » et « DAVANTAGE DE
- * VALEUR… » (demande de l'éditeur, volet 60 : « je veux que tu
- * remplaces le trait horizontal de séparation qui est entre la
- * section “Comment Je Travaille” et la section “DAVANTAGE DE
- * VALEUR, SANS FRAIS SUPPLÉMENTAIRES” par la bande de mots-clés de
- * défilement ») — la MÊME bande (composant partagé MarqueeBand)
- * que celle qui vit entre « Projets Réalisés » et « QUI SUIS-JE ? »,
- * qui reste en place ; le trait demi-largeur reste lui aussi entre
+ * VALEUR… » (demande de l'éditeur).
+ * VOLET 80 (15/12/2026) — LA BANDE DE MOTS-CLÉS EST RAMENÉE AVANT
+ * LA SECTION « COMMENT JE TRAVAILLE » (demande de l'éditeur :
+ * « la bande de mots-clés qui est en dessous, qui est après la
+ * session Comment je travaille, je veux que tu le ramènes plutôt
+ * avant la section Comment je travaille, c'est-à-dire au début de
+ * la session, en haut de la section Comment je travaille, au
+ * lieu d'être en bas de cette session ») : elle vit désormais
+ * ENTRE les témoignages et « COMMENT JE TRAVAILLE », au SOMMET de
+ * cette section ; le trait demi-largeur reste lui aussi entre
  * « POUR QUI JE CONÇOIS CES SITES » et « VOTRE ACTIVITÉ MÉRITE… ». */
 export function HomePage() {
   return (
@@ -86,14 +89,16 @@ export function HomePage() {
       <ProblemSection />
       <TransformationSection />
       <TemoignagesSection />
+      {/* VOLET 80 — LA BANDE DE MOTS-CLÉS EST RAMENÉE ICI, AVANT la
+          section « COMMENT JE TRAVAILLE » (demande de l'éditeur :
+          elle vivait EN BAS de cette section, elle vit désormais à
+          son SOMMET). VOLET 64 — variante VERT CITRON PUR,
+          mots-clés et points NOIRS (demande de l'éditeur), sur
+          TOUS les appareils. */}
+      <MarqueeBand variante="citron" />
       {/* « COMMENT JE TRAVAILLE » : grand titre, trait
           vertical à hauteur de la liste, espaces symétriques. */}
       <SolutionSection />
-      {/* VOLET 60 — la bande de mots-clés défilante remplace le
-          trait de séparation. VOLET 64 — elle passe en VERT CITRON
-          PUR, mots-clés et points NOIRS (demande de l'éditeur), sur
-          TOUS les appareils. */}
-      <MarqueeBand variante="citron" />
       <IncludedSection />
       <WorksSection />
       {/* VOLET 78 — plus de section témoignages ici : elle vit

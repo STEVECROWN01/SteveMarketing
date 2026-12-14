@@ -26,8 +26,15 @@ const INCLUDED_ICONS = [PenTool, Search];
  * (Site Web Professionnel, Référencement SEO, Publicité Meta). */
 
 /**
- * SECTION 07 — AVANTAGES INCLUS (fond sombre)
- */
+ * SECTION 07 — AVANTAGES INCLUS
+ * VOLET 80 (15/12/2026) — FOND BLANC AU LIEU DE NOIR (demande de
+ * l'éditeur : « je veux que la session davantage de valeur, sans
+ * frais supplémentaires, soit une session de couleur et avec
+ * fond blanc, au lieu de noir ») : la section passe de
+ * section-dark (#1c1c1c) à section-bright (#ffffff) et TOUS les
+ * textes/cadres s'adaptent au fond clair — titre et conclusion
+ * #1c1c1c, corps #525252, cartes BLANCHES à bordure #e4e4e4 (le
+ * CTA reste vert citron pur, la couleur de la section). */
 export function IncludedSection() {
   const { INCLUDED } = useContenu();
   const { t } = useT();
@@ -36,28 +43,32 @@ export function IncludedSection() {
     <section
       id="avantages-inclus"
       aria-labelledby="inclus-titre"
-      className="section-dark scroll-mt-20 py-20 sm:py-24 lg:py-32"
+      /* VOLET 80 — fond BLANC (section-bright) au lieu du noir. */
+      className="section-bright scroll-mt-20 py-20 sm:py-24 lg:py-32"
     >
       <div className="container-site">
-        <SectionHeading eyebrow={INCLUDED.eyebrow} title={INCLUDED.title} tone="dark" align="center" className="mx-auto" />
+        <SectionHeading eyebrow={INCLUDED.eyebrow} title={INCLUDED.title} tone="light" align="center" className="mx-auto" />
 
         <div className="mx-auto mt-12 grid max-w-5xl gap-5 sm:mt-14 md:grid-cols-2">
           {INCLUDED.items.map((item, i) => {
             const Icon = INCLUDED_ICONS[i] ?? BadgeCheck;
             return (
               <Reveal key={item.title} direction={i === 0 ? "right" : "left"} delay={0.1 * i} as="article">
-                <div className="flex h-full flex-col rounded-2xl border border-[#e4e4e4]/25 bg-[#232323] p-7 sm:p-8">
+                {/* VOLET 80 — cartes BLANCHES à bordure claire sur le
+                    fond blanc (comme les cartes des sections claires
+                    du site), textes foncés adaptés. */}
+                <div className="flex h-full flex-col rounded-2xl border border-[#e4e4e4] bg-white p-7 sm:p-8">
                   <div className="flex items-center gap-4">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e4e4e4] text-[#1c1c1c]">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <h3 className="font-display text-xl font-semibold text-white">{item.title}</h3>
+                    <h3 className="font-display text-xl font-semibold text-[#1c1c1c]">{item.title}</h3>
                   </div>
                   <RichText
                     text={item.text}
-                    className="mt-5 text-[15px] leading-relaxed text-[#c8c8c8]"
+                    className="mt-5 text-[15px] leading-relaxed text-[#525252]"
                   />
-                  <p className="mt-auto inline-flex items-center gap-2 pt-6 text-xs font-medium tracking-widest text-[#e4e4e4]">
+                  <p className="mt-auto inline-flex items-center gap-2 pt-6 text-xs font-medium tracking-widest text-[#1c1c1c]">
                     <BadgeCheck className="h-4 w-4" aria-hidden="true" />
                     {t("INCLUS SANS FRAIS SUPPLÉMENTAIRES")}
                   </p>
@@ -68,7 +79,7 @@ export function IncludedSection() {
         </div>
 
         <Reveal direction="up" delay={0.2}>
-          <p className="mx-auto mt-10 max-w-2xl text-center font-display text-lg font-medium text-white sm:text-xl">
+          <p className="mx-auto mt-10 max-w-2xl text-center font-display text-lg font-medium text-[#1c1c1c] sm:text-xl">
             {INCLUDED.conclusion}
           </p>
           <div className="mt-7 text-center">

@@ -339,9 +339,14 @@ export function ProcessPage() {
         intro=""
         idSection="methode-realisations"
         boutons={
+          /* VOLET 80 — le bouton « Voir Plus De Projets » passe de
+            ghostDark (corps noir — invisible sur le NOUVEAU fond
+            noir de la section) à DARK (corps blanc) : la section
+            réalisations est noire comme sur l'accueil, la règle du
+            VOLET 61 sur section sombre s'applique. */
           <CTAButton
             action={{ kind: "page", page: "realisations" }}
-            variant="ghostDark"
+            variant="dark"
             size="lg"
           >
             {t("Voir Plus De Projets")}

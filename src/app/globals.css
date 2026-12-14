@@ -208,7 +208,8 @@ html.lenis body {
 }
 .on-paper .text-eyebrow,
 .section-light .text-eyebrow,
-.section-bright .text-eyebrow {
+.section-bright .text-eyebrow,
+.section-gray .text-eyebrow {
   color: #525252;
 }
 .text-body {
@@ -266,6 +267,18 @@ html.lenis body {
 }
 .section-bright {
   background-color: #ffffff;
+  color: #1c1c1c;
+}
+/* VOLET 80 (15/12/2026) — LE FOND GRIS ÉVIDENT de la section
+   « VOTRE ACTIVITÉ MÉRITE MIEUX » (demande de l'éditeur : « Et que
+   cette session ne soit pas blanc, mais de couleur grise. Grise
+   comme la couleur grise… Mais on maintient aussi la grille du
+   fond arrière ») : #e4e4e4, LA couleur grise canonique du site
+   (bordures, boutons, accents) — un gris qui SE LIT gris, entre le
+   #f5f5f5 que l'éditeur perçoit blanc et les sections noires. La
+   grille claire (.bg-grid-light) est conservée par-dessus. */
+.section-gray {
+  background-color: #e4e4e4;
   color: #1c1c1c;
 }
 .on-paper {

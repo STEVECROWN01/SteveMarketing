@@ -12,7 +12,11 @@ import { useContenu, useT } from "@/i18n";
 import { useTousLesProjets, type ProjetSite } from "@/hooks/use-projets-admin";
 
 /**
- * SECTION 09 — RÉALISATIONS (fond clair)
+ * SECTION 09 — RÉALISATIONS — VOLET 80 (15/12/2026) : FOND NOIR
+ * COMME « COMMENT JE TRAVAILLE » (demande de l'éditeur : « la
+ * session de réalisation soit et ait un fond noir, comme le fond
+ * de la section comment on travaille ») : section-dark #1c1c1c,
+ * textes clairs (tone="dark"), bouton secondaire BLANC.
  *
  * VOLET 76 — LA MISE EN PAGE ET L'ANIMATION EXACTEMENT COMME LA
  * SECTION « WEBSITES WE CREATED » DE SHERAGENCY.COM (demande de
@@ -387,8 +391,12 @@ export function WorksSection({
             : "mt-8 flex flex-wrap items-center justify-center gap-3"
         }
       >
-        {/* VOLET 78 — boutons personnalisés (page Méthode) quand ils
-            sont fournis ; sinon les DEUX CTA de l'accueil. */}
+            {/* VOLET 80 — boutons personnalisés (page Méthode) quand ils
+            sont fournis ; sinon les DEUX CTA de l'accueil. Le bouton
+            secondaire « Voir Mes Réalisations » passe de ghostDark
+            (corps noir) à DARK (corps BLANC) : la règle du VOLET 61
+            sur section SOMBRE — le fond de la section est désormais
+            noir (VOLET 80). */}
         {boutonsPerso ?? (
           <>
             <CTAButton
@@ -401,7 +409,7 @@ export function WorksSection({
             </CTAButton>
             <CTAButton
               action={{ kind: "page", page: "realisations" }}
-              variant="ghostDark"
+              variant="dark"
               size="lg"
               icon={CTAIcons.works}
             >
@@ -417,7 +425,16 @@ export function WorksSection({
     <section
       id={idSection}
       aria-labelledby={titreId}
-      className="section-bright relative scroll-mt-20 overflow-x-clip"
+      /* VOLET 80 — FOND NOIR COMME « COMMENT JE TRAVAILLE »
+         (demande de l'éditeur : « la session de réalisation soit
+         et ait un fond noir, comme le fond de la section comment
+         on travaille ») : section-bright (#ffffff) → section-dark
+         (#1c1c1c) — la section est PARTAGÉE avec la page Méthode
+         (VOLET 78 : « exactement comme l'accueil »), qui suit. Les
+         deux SectionHeading passent en tone="dark" et le bouton
+         secondaire ghostDark (corps noir, invisible sur noir)
+         devient DARK (corps blanc). */
+      className="section-dark relative scroll-mt-20 overflow-x-clip"
     >
       {/* ===== MOBILE ET TABLETTE — comme la référence sous 992 px :
           titre centré, boutons centrés, carrousel horizontal à
@@ -429,7 +446,7 @@ export function WorksSection({
             eyebrow={eyebrow}
             title={title}
             intro={intro}
-            tone="light"
+            tone="dark"
             align="center"
           />
           {boutons(false)}
@@ -523,7 +540,7 @@ export function WorksSection({
                 eyebrow={eyebrow}
                 title={title}
                 intro={intro}
-                tone="light"
+                tone="dark"
                 className="max-w-none"
                 titleId={titreId}
               />

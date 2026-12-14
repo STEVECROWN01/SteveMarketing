@@ -23,10 +23,26 @@ const BENEFIT_ICONS = [Clock, TrendingUp, Users, Home, RefreshCw];
  * supprimant donc la section “ET SI VOTRE SITE DEVENAIT UN
  * VÉRITABLE ATOUT ?” actuelle puisqu'on l'a déplacée — avec le
  * contenu de la section “ET SI VOTRE SITE DEVENAIT UN VÉRITABLE
- * ATOUT ?” ») : la section vit désormais sur le FOND BLANC EN
- * GRILLE de l'ancienne section (section-light bg-grid-light) au
- * lieu du fond sombre, avec textes et cartes adaptés au fond
- * clair (l'illustration garde ses couleurs d'origine).
+ * ATOUT ?” »).
+ * VOLET 80 (15/12/2026) — TROIS corrections de couleurs demandées
+ * par l'éditeur sur cette section :
+ * - LE FOND DE SECTION : « cette session ne soit pas blanc, mais
+ *   de couleur grise… on maintient aussi la grille du fond
+ *   arrière » — le #f5f5f5 (perçu blanc) devient le GRIS ÉVIDENT
+ *   #e4e4e4 (la couleur grise canonique du site — classe
+ *   .section-gray de globals.css), LA GRILLE claire est
+ *   conservée ;
+ * - LE FOND ARRIÈRE DE L'IMAGE À DROITE : « le fond gris arrière
+ *   de cette image, soit plutôt noir » — le rectangle incliné
+ *   derrière l'image, gris léger (#1c1c1c à 8 %), devient NOIR
+ *   PLEIN (#1c1c1c, opacité retirée) ;
+ * - LES CINQ CADRES ALIGNÉS : « je veux que ces cadres soient des
+ *   cadres noirs… comme le fond de la couleur du fond de la
+ *   section Comment je travaille. Je veux que ces cadres soient
+ *   de cette couleur, et le texte de couleur adaptée » — les cinq
+ *   cartes deviennent NOIRES (#1c1c1c, le fond de « COMMENT JE
+ *   TRAVAILLE ») avec textes CLAIRS adaptés (titre blanc, corps
+ *   #c8c8c8, pastille d'icône claire).
  * SECTION 05 — MA SOLUTION (fond sombre, trois piliers)
  */
 export function TransformationSection() {
@@ -37,11 +53,11 @@ export function TransformationSection() {
     <section
       id="transformation"
       aria-labelledby="transformation-titre"
-      /* VOLET 78 — le fond blanc en grille de l'ancienne section
-       * « VOUS AVEZ DÉJÀ UN SITE ? » est conservé TEL QUEL
-       * (demande de l'éditeur : « le fond blanc en grille reste
-       * intacte »). */
-      className="section-light bg-grid-light scroll-mt-20 py-20 sm:py-24 lg:py-32"
+      /* VOLET 80 — le fond devient GRIS ÉVIDENT (#e4e4e4, classe
+       * .section-gray — demande de l'éditeur : « cette session ne
+       * soit pas blanc, mais de couleur grise ») ; LA GRILLE du
+       * fond arrière est MAINTENUE (bg-grid-light). */
+      className="section-gray bg-grid-light scroll-mt-20 py-20 sm:py-24 lg:py-32"
     >
       <div className="container-site">
         <div className="grid items-center gap-14 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16 xl:gap-24">
@@ -54,9 +70,15 @@ export function TransformationSection() {
               (lg:order-2) : la disposition desktop ne change pas. */}
           {/* Visuel */}
           <div className="relative mx-auto w-full max-w-md lg:order-2 lg:max-w-none">
+            {/* VOLET 80 — LE FOND ARRIÈRE DE L'IMAGE DEVIENT NOIR
+                (demande de l'éditeur : « le fond gris arrière de
+                cette image, soit plutôt noir ») : le rectangle
+                incliné derrière l'illustration, #1c1c1c à 8 %
+                d'opacité (gris léger), passe au NOIR PLEIN —
+                l'opacité-[0.08] est retirée. */}
             <div
               aria-hidden="true"
-              className="absolute -inset-3 -rotate-[2.5deg] rounded-[2rem] bg-[#1c1c1c] opacity-[0.08]"
+              className="absolute -inset-3 -rotate-[2.5deg] rounded-[2rem] bg-[#1c1c1c]"
             />
             <Reveal direction="right">
               {/* VOLET 62 — COULEURS D'ORIGINE sur TOUS les écrans
@@ -82,8 +104,9 @@ export function TransformationSection() {
           </div>
 
           <div className="lg:order-1">
-            {/* VOLET 78 — tone="light" : la section déplacée vit sur
-                le fond blanc en grille de l'ancienne section. */}
+            {/* VOLET 78 — tone="light" : la section vit sur un fond
+                clair ; VOLET 80 — le fond est désormais GRIS #e4e4e4,
+                les textes sombres du ton clair restent adaptés. */}
             <SectionHeading eyebrow={TRANSFORMATION.eyebrow} title={TRANSFORMATION.title} tone="light" />
             <Reveal direction="up" delay={0.15}>
               <RichText text={TRANSFORMATION.text} className="text-body mt-6 max-w-xl on-paper-muted" />
@@ -91,23 +114,28 @@ export function TransformationSection() {
           </div>
         </div>
 
-        {/* Bénéfices — VOLET 78 : cartes adaptées au fond clair
-            (bordure et fond de la famille des sections claires,
-            comme les bandes de l'ancienne section). */}
+        {/* Bénéfices — VOLET 80 : les CINQ CADRES deviennent NOIRES
+            comme le fond de « COMMENT JE TRAVAILLE » (#1c1c1c —
+            demande de l'éditeur : « je veux que ces cadres soient
+            des cadres noirs… comme le fond de la couleur du fond
+            de la section Comment je travaille. Je veux que ces
+            cadres soient de cette couleur, et le texte de couleur
+            adaptée ») : titre blanc, corps #c8c8c8, pastille
+            d'icône claire — textes ADAPTÉS au cadre sombre. */}
         <div className="mt-16 sm:mt-20">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {TRANSFORMATION.benefits.map((benefit, i) => {
               const Icon = BENEFIT_ICONS[i] ?? TrendingUp;
               return (
                 <Reveal key={benefit.title} direction="up" delay={i * 0.06} as="article">
-                  <div className="group h-full rounded-2xl border border-[#e4e4e4] bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-28px_rgba(28,28,28,0.3)]">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e4e4e4]/20 text-[#1c1c1c]">
+                  <div className="group h-full rounded-2xl border border-[#e4e4e4]/12 bg-[#1c1c1c] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-28px_rgba(0,0,0,0.6)]">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e4e4e4]/15 text-[#e4e4e4]">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <h3 className="mt-5 font-display text-base font-semibold text-[#1c1c1c]">
+                    <h3 className="mt-5 font-display text-base font-semibold text-white">
                       {benefit.title}
                     </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-[#525252]">{benefit.text}</p>
+                    <p className="mt-2.5 text-sm leading-relaxed text-[#c8c8c8]">{benefit.text}</p>
                   </div>
                 </Reveal>
               );
