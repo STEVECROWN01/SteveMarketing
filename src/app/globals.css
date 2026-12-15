@@ -269,6 +269,25 @@ html.lenis body {
   background-color: #ffffff;
   color: #1c1c1c;
 }
+/* VOLET 82 (15/12/2026) — PROTECTION DES IMAGES DU SITE (demande
+   de l'éditeur : AUCUNE image copiable ni téléchargeable, ni par
+   clic droit, ni par appui long, ni par glissement — sur toutes
+   les pages). Les écouteurs « contextmenu » / « dragstart » vivent
+   dans ProtectionImages (RootLayout) ; ces règles couvrent le
+   RESTE des chemins natifs du navigateur :
+   - -webkit-touch-callout : PAS de feuille d'appui long iOS
+     (Enregistrer dans la photothèque, Copier, Partager) ;
+   - -webkit-user-drag : PAS de glisser-déposer Chrome/Safari
+     (glisser l'image vers le bureau = téléchargement) ;
+   - user-select : PAS de sélection de l'image (copie par
+     sélection). Les clics gauches restent pleinement actifs. */
+img,
+svg,
+[role="img"] {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
 /* VOLET 80 (15/12/2026) — LE FOND GRIS ÉVIDENT de la section
    « VOTRE ACTIVITÉ MÉRITE MIEUX » (demande de l'éditeur : « Et que
    cette session ne soit pas blanc, mais de couleur grise. Grise

@@ -1574,16 +1574,21 @@ export function ComboVillesClient({
     return () => document.removeEventListener("mousedown", clicDehors);
   }, []);
 
-  /* Les villes du pays choisi. */
+  /* Les villes du pays choisi.
+   * VOLET 82 — RÈGLES REACT : plus AUCUN setState SYNCHRONE dans le
+   * corps de l'effet (react-hooks/set-state-in-effect) — la décision
+   * (liste du pays, ou liste vide sans pays) part dans la promesse,
+   * avec garde d'annulation. */
   useEffect(() => {
-    if (!pays) {
-      setVilles([]);
-      return;
-    }
-    const code = codePays(pays);
+    let annule = false;
+    const code = pays ? codePays(pays) : null;
     void chargerVillesClients().then((data) => {
-      setVilles(data?.[code] ?? []);
+      if (annule) return;
+      setVilles(code ? (data?.[code] ?? []) : []);
     });
+    return () => {
+      annule = true;
+    };
   }, [pays]);
 
   const correspondances = useMemo(() => {

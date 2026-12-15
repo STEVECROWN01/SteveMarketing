@@ -96,8 +96,16 @@ export function ConsentCookies() {
          bandeau affiché, choix tenu en mémoire pour la visite. */
       aAfficher = true;
     }
-    setVisible(aAfficher);
-    majClasseHtml(aAfficher);
+    /* VOLET 82 — RÈGLES REACT (react-hooks/set-state-in-effect) :
+       la décision de visibilité part en MICROTÂCHE — plus aucun
+       setState SYNCHRONE dans le corps de l'effet ; le bandeau
+       apparaît un battement plus tard, imperceptiblement, et
+       l'implantation reste strictement identique (lecture du
+       stockage, classe <html>, GA4 pour le retour « accorde »). */
+    queueMicrotask(() => {
+      setVisible(aAfficher);
+      majClasseHtml(aAfficher);
+    });
 
     /* Lien « Cookies » (menu plein écran du hamburger, VOLET 78) :
        réafficher le bandeau (changement d'avis = retrait du

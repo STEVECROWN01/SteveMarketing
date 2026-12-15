@@ -239,7 +239,9 @@ function TexteDepliableInline({
     } else {
       setCoupe(null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    /* VOLET 82 — la directive eslint-disable exhaustive-deps est
+       RETIRÉE : le nouveau moteur ne signale plus rien ici (elle
+       était « inutilisée » — avertissement de lint). */
   }, [texte, lignes]);
 
   /* LE DÉPLIAGE MÉCANIQUE : on capture la hauteur AVANT le clic,

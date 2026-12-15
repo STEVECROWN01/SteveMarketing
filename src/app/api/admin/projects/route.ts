@@ -47,9 +47,15 @@ export async function GET(req: NextRequest) {
     /* `siteSupprimes` : identifiants des projets STATIQUES
      * supprimés définitivement (l'espace admin ne les affiche plus).
      * `hero` : le réglage des mockups épinglés du hero (null =
-     * réglage d'origine AFRIBAYIT). */
+     * réglage d'origine AFRIBAYIT).
+     * VOLET 82 — MODE LÉGER (`?leger=1`, la lenteur de l'espace
+     * Portfolio) : la liste part SANS les octets base64 des images
+     * (quelques Ko au lieu des mégaoctets) ; chaque vignette et
+     * chaque édition se chargent À LA DEMANDE par
+     * GET /api/admin/projects/<id>. */
+    const leger = req.nextUrl.searchParams.get("leger") === "1";
     const [projets, siteSupprimes, hero] = await Promise.all([
-      listerProjetsAdmin(),
+      listerProjetsAdmin(leger),
       lireSupprimesSite().catch(() => [] as string[]),
       lireHeroSite().catch(() => null),
     ]);

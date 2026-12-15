@@ -985,10 +985,13 @@ export function AdminPage() {
 
   /* PROJETS DU PORTFOLIO : projets administrés (avec leur
    * statut) + identifiants des réalisations du site supprimées —
-   * sert au COMPTEUR de l'option « Portfolio du site ». */
+   * sert au COMPTEUR de l'option « Portfolio du site ».
+   * VOLET 82 — LISTE LÉGÈRE (?leger=1) : le compteur n'a besoin
+   * d'AUCUNE image — la réponse ne pèse que quelques Ko, plus
+   * jamais les mégaoctets de la liste complète. */
   const chargerProjets = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/projects", { cache: "no-store" });
+      const res = await fetch("/api/admin/projects?leger=1", { cache: "no-store" });
       if (res.status === 401) {
         sessionExpiree();
         return;
@@ -1568,7 +1571,7 @@ export function AdminPage() {
                         aria-current={actif ? "page" : undefined}
                         className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-left text-[13.5px] transition-colors ${
                           actif
-                            ? "bg-white font-medium text-[#1c1c1c]"
+                            ? "bg-[#BFFF00] font-medium text-[#1c1c1c]"
                             : "text-[#c8c8c8] hover:bg-[#e4e4e4]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
                         }`}
                       >

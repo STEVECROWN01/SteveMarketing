@@ -37,6 +37,12 @@ export function ProjectPage({ projectId }: { projectId: string }) {
   const { CTA_LABELS } = useContenu();
   const { projets: PROJECTS, chargement } = useTousLesProjets();
   const index = PROJECTS.findIndex((p) => p.id === projectId);
+  /* VOLET 82 — RÈGLES DES HOOKS : useCaptureLive est appelé AVANT
+   * tout retour conditionnel (exigence des règles des hooks) ;
+   * l'identifiant est NULL quand le projet est inconnu ou que la
+   * liste est en chargement — le hook reste alors inactif (aucun
+   * sondage, aucune capture). */
+  const captureLive = useCaptureLive(index === -1 ? null : projectId);
   /* identifiant ADMIN en cours de chargement : écran
      d'attente discret ; identifiant définitivement inconnu : repli
      sur la liste des réalisations (comportement historique). */
@@ -63,8 +69,10 @@ export function ProjectPage({ projectId }: { projectId: string }) {
    * avec le JETON de fraîcheur ?v=<instant> : quand une recapture
    * atterrit, l'image change SANS RECHARGEMENT. Les projets
    * STATIQUES comme les projets admin y passent ; sans capture
-   * automatique, les images d'origine du projet sont servies. */
-  const captureLive = useCaptureLive(project.id);
+   * automatique, les images d'origine du projet sont servies.
+   * VOLET 82 : le hook est appelé PLUS HAUT, avant les retours
+   * conditionnels (règles des hooks) — voir captureLive en tête
+   * de composant. */
   const srcDesktop = captureLive
     ? `/api/projects/${encodeURIComponent(project.id)}/desktop?v=${captureLive.instant}`
     : project.desktop;

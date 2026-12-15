@@ -23,8 +23,26 @@ function messageStockageNonConfigure(): string {
 
 export { isStorageConfigured, DOSSIER as DOSSIER_PORTFOLIO };
 
-/** Liste TOUS les projets (brouillons compris — espace admin). */
-export async function listerProjetsAdmin(): Promise<ProjetAdmin[]> {
+/** Une image VIDÉE DE SES OCTETS pour le mode léger : les
+ * dimensions et le MIME restent (réserves de place, attributs
+ * width/height), seul `data` (les mégaoctets de base64) part —
+ * la vignette complète est chargée À LA DEMANDE par le client
+ * (GET /api/admin/projects/<id>). */
+function imageLegere(img: ImageProjet | null): ImageProjet | null {
+  return img ? { ...img, data: "" } : img;
+}
+
+/** Liste TOUS les projets (brouillons compris — espace admin).
+ *
+ * VOLET 82 — MODE LÉGER (`leger = true`, la lenteur de l'espace
+ * Portfolio) : la liste embarquait les images base64 de TOUS les
+ * projets — des MÉGAOCTETS téléchargés et analysés à CHAQUE
+ * visite de l'espace. En mode léger, chaque image est vidée de
+ * ses octets (`data: ""`) : la réponse ne pèse plus que quelques
+ * kilooctets, l'espace s'affiche VITE ; chaque carte charge
+ * ensuite SA vignette à la demande, et l'édition d'un projet
+ * télécharge CE projet seul. */
+export async function listerProjetsAdmin(leger = false): Promise<ProjetAdmin[]> {
   if (!isStorageConfigured()) throw new Error(messageStockageNonConfigure());
   const { repo, branch } = getConfigStockage();
   const res = await gh(
@@ -53,9 +71,17 @@ export async function listerProjetsAdmin(): Promise<ProjetAdmin[]> {
       }
     }),
   );
-  return projets
+  const liste = projets
     .filter((p): p is ProjetAdmin => Boolean(p && p.id))
     .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+  /* MODE LÉGER : les images partent VIDÉES de leurs octets —
+   * dimensions et MIME conservés. */
+  if (!leger) return liste;
+  return liste.map((p) => ({
+    ...p,
+    desktop: imageLegere(p.desktop),
+    mobile: imageLegere(p.mobile),
+  }));
 }
 
 /** Lit UN projet par identifiant de fichier (brouillons compris). */

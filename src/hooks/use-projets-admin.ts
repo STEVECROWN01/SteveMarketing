@@ -540,12 +540,29 @@ function abonnesCaptureLive() {
  * /api/projects/<id>/live (20 s + retour sur l'onglet), DÉCLENCHE la
  * recapture quand elle manque ou périmée, et expose l'instant de
  * prise — la page s'en sert pour ses URLs d'images (?v=<instant>) et
- * leurs dimensions réelles. */
-export function useCaptureLive(id: string): CaptureLiveSite | null {
-  const [etat, setEtat] = useState<CaptureLiveSite | null>(capturesLivePartagees[id] ?? null);
+ * leurs dimensions réelles.
+ *
+ * VOLET 82 — RÈGLES DES HOOKS : l'identifiant peut être NULL (projet
+ * inconnu ou liste en cours de chargement) — le hook reste INACTIF
+ * (aucun sondage) et la page peut l'appeler AVANT ses retours
+ * conditionnels, comme l'exigent les règles des hooks (avant :
+ * useCaptureLive(project.id) APRÈS des « return » conditionnels —
+ * erreur react-hooks/rules-of-hooks, déséquilibre des hooks). */
+export function useCaptureLive(id: string | null): CaptureLiveSite | null {
+  /* L'état porte l'IDENTIFIANT qu'il décrit : quand l'identifiant
+   * change (null → projet, projet → autre), la valeur affichée se
+   * recalculera depuis le cache partagé au prochain rendu — sans
+   * setState dans le corps d'un effet (règle react-hooks). */
+  const [etat, setEtat] = useState<{ id: string | null; valeur: CaptureLiveSite | null }>({
+    id,
+    valeur: id ? (capturesLivePartagees[id] ?? null) : null,
+  });
 
   useEffect(() => {
-    const abonne = () => setEtat(capturesLivePartagees[id] ?? null);
+    /* Identifiant NULL : aucun sondage, aucune capture — le hook
+     * reste inactif (projet inconnu / chargement). */
+    if (!id) return;
+    const abonne = () => setEtat({ id, valeur: capturesLivePartagees[id] ?? null });
     abonnesCapturesLive.add(abonne);
     let annule = false;
     const sonder = async () => {
@@ -571,7 +588,7 @@ export function useCaptureLive(id: string): CaptureLiveSite | null {
             }
           : null;
         capturesLivePartagees[id] = nouvelle;
-        setEtat(nouvelle);
+        setEtat({ id, valeur: nouvelle });
         /* Aucune capture (ou périmée) sur un projet recapturable :
          * LA PAGE DÉCLENCHE la recapture synchrone — une fois par
          * session. */
@@ -596,5 +613,8 @@ export function useCaptureLive(id: string): CaptureLiveSite | null {
     };
   }, [id]);
 
-  return etat;
+  /* L'identifiant a changé depuis le dernier rendu : la valeur du
+   * cache partagé fait foi le temps que l'état se resynchronise. */
+  if (etat.id !== id) return id ? (capturesLivePartagees[id] ?? null) : null;
+  return etat.valeur;
 }

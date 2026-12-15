@@ -89,6 +89,129 @@ function apercuDataUri(image: ImageProjet | null | undefined): string {
   return `data:${image.mime};base64,${image.data}`;
 }
 
+/* ------------------------------------------------------------------ */
+/* VOLET 82 — LA VIGNETTE À LA DEMANDE (la lenteur de l'espace        */
+/* Portfolio) : la liste est LÉGÈRE (sans les octets des images) ;    */
+/* chaque carte charge SA capture seulement quand elle entre à       */
+/* l'écran, une seule fois par projet.                                */
+/* ------------------------------------------------------------------ */
+
+/** Cache module des vignettes déjà chargées : id → capture desktop
+ * (null : le projet n'en a pas). Recharger la liste ne
+ * re-télécharge JAMAIS les vignettes déjà vues. */
+const cacheVignettes = new Map<string, ImageProjet | null>();
+const vignettesEnCours = new Map<string, Promise<ImageProjet | null>>();
+
+/** Charge la capture desktop d'UN projet — une seule requête à la
+ * fois par identifiant, résultat mémorisé pour tous les montages
+ * suivants. */
+function chargerVignette(id: string): Promise<ImageProjet | null> {
+  const enCours = vignettesEnCours.get(id);
+  if (enCours) return enCours;
+  const dejaLa = cacheVignettes.get(id);
+  if (dejaLa !== undefined) return Promise.resolve(dejaLa);
+  const promesse = (async () => {
+    try {
+      const res = await fetch(`/api/admin/projects/${encodeURIComponent(id)}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) return null;
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        projet?: ProjetAdmin;
+      } | null;
+      const image = data?.ok && data.projet ? data.projet.desktop : null;
+      cacheVignettes.set(id, image);
+      return image;
+    } catch {
+      return null;
+    } finally {
+      vignettesEnCours.delete(id);
+    }
+  })();
+  vignettesEnCours.set(id, promesse);
+  return promesse;
+}
+
+/** La vignette d'une carte de projet : la capture s'affiche
+ * IMMÉDIATEMENT si elle vit déjà en mémoire (liste complète après
+ * une action), sinon AU DÉFILEMENT — la carte entre dans l'écran,
+ * SA capture se charge à la demande, une icône l'occupe pendant ce
+ * temps. Mêmes dimensions et styles que la vignette d'origine. */
+function VignetteProjet({ projet }: { projet: ProjetAdmin }) {
+  /* Les octets sont-ils DÉJÀ en mémoire ? (liste complète : projet
+   * tout juste enregistré, publié, dépublié…) */
+  const locale = projet.desktop?.data ? projet.desktop : null;
+  const [demandee, setDemandee] = useState(false);
+  const [vignette, setVignette] = useState<ImageProjet | null | undefined>(() =>
+    locale ? locale : cacheVignettes.get(projet.id),
+  );
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  /* La carte devient VISIBLE (marge 120 px) : on demande la
+   * capture — une seule fois. */
+  useEffect(() => {
+    const noeud = ref.current;
+    if (!noeud || locale || demandee) return;
+    if (typeof IntersectionObserver === "undefined") {
+      /* Navigateur sans IntersectionObserver : la demande part en
+       * MICROTÂCHE — jamais de setState synchrone dans le corps de
+       * l'effet (règle react-hooks). */
+      queueMicrotask(() => setDemandee(true));
+      return;
+    }
+    const observateur = new IntersectionObserver(
+      (entrees) => {
+        if (entrees.some((e) => e.isIntersecting)) {
+          setDemandee(true);
+          observateur.disconnect();
+        }
+      },
+      { rootMargin: "120px" },
+    );
+    observateur.observe(noeud);
+    return () => observateur.disconnect();
+  }, [locale, demandee]);
+
+  /* Visible → capture chargée à la demande (résultat mis en cache
+   * module : re-filtrer ou réentrer dans l'espace ne re-télécharge
+   * rien). */
+  useEffect(() => {
+    if (!demandee || locale || vignette !== undefined) return;
+    let vivant = true;
+    void chargerVignette(projet.id).then((image) => {
+      if (vivant) setVignette(image);
+    });
+    return () => {
+      vivant = false;
+    };
+  }, [demandee, locale, vignette, projet.id]);
+
+  const image = locale ?? (vignette?.data ? vignette : null);
+  return (
+    <div
+      ref={ref}
+      className="h-[64px] w-[104px] shrink-0 overflow-hidden rounded-lg border border-[#e4e4e4]/12 bg-[#1c1c1c]"
+    >
+      {image ? (
+        <img
+          src={apercuDataUri(image)}
+          alt=""
+          width={image.largeur}
+          height={image.hauteur}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <span className="flex h-full w-full items-center justify-center text-[#c8c8c8]/50">
+          <ImageIcon className="h-5 w-5" aria-hidden="true" />
+        </span>
+      )}
+    </div>
+  );
+}
+
 function formatDateCourte(iso: string): string {
   try {
     return new Date(iso).toLocaleDateString("fr-FR", { dateStyle: "medium" });
@@ -1171,7 +1294,11 @@ export function GestionPortfolio({
   const charger = useCallback(async () => {
     setChargement(true);
     try {
-      const res = await fetch("/api/admin/projects", { cache: "no-store" });
+      /* VOLET 82 — LA LISTE LÉGÈRE : sans les octets des images
+       * (?leger=1) — quelques Ko au lieu des mégaoctets, l'espace
+       * s'affiche VITE ; chaque vignette et chaque édition se
+       * chargent ensuite à la demande. */
+      const res = await fetch("/api/admin/projects?leger=1", { cache: "no-store" });
       /* session expirée : écran de connexion + message clair — plus de
        * toast rouge « Portfolio — Non autorisé ». */
       if (res.status === 401) {
@@ -1548,6 +1675,58 @@ export function GestionPortfolio({
     }
   }
 
+  /* VOLET 82 — OUVRIR L'ÉDITION D'UN PROJET : le projet de la
+   * liste est LÉGER (images vidées de leurs octets) ; l'éditeur a
+   * besoin des octets (aperçus, recapture, enregistrement) — LE
+   * projet complet est téléchargé d'abord (une seule requête). En
+   * cas d'échec, le formulaire ne s'ouvre PAS sur la version
+   * légère : l'enregistrer viderait les captures du projet. */
+  const [editionEnChargement, setEditionEnChargement] = useState<string | null>(null);
+
+  async function ouvrirEditionProjet(projet: ProjetAdmin) {
+    if (editionEnChargement) return;
+    /* Octets déjà en mémoire (projet complet reçu d'une action :
+     * enregistrement, publication, dépublication) → ouverture
+     * directe. */
+    if (projet.desktop?.data) {
+      setEnCreation(false);
+      setEnEdition(projet);
+      return;
+    }
+    setEditionEnChargement(projet.id);
+    try {
+      const res = await fetch(`/api/admin/projects/${encodeURIComponent(projet.id)}`, {
+        cache: "no-store",
+      });
+      if (res.status === 401) {
+        sessionExpiree();
+        return;
+      }
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        projet?: ProjetAdmin;
+      } | null;
+      if (!res.ok || !data?.ok || !data.projet) {
+        toast({
+          title: "Ouverture impossible",
+          description: "Le projet n'a pas pu être chargé — réessayez.",
+          variant: "destructive",
+        });
+        return;
+      }
+      setEnCreation(false);
+      setEnEdition(data.projet);
+    } catch {
+      toast({
+        title: "Ouverture impossible",
+        description: "Le serveur n'a pas répondu — réessayez.",
+        variant: "destructive",
+      });
+    } finally {
+      setEditionEnChargement(null);
+    }
+  }
+
   /* MODIFIER une réalisation STATIQUE du site : l'original
    * est converti en projet ADMIN (même identifiant, origine "site",
    * captures chargées depuis les images du site) et le formulaire
@@ -1739,26 +1918,10 @@ export function GestionPortfolio({
               filtrés par statut (). */}
           {projetsFiltres.map((projet) => (
             <Carte key={projet.id} className="flex flex-wrap items-center gap-4 p-4 sm:p-5">
-              <div className="h-[64px] w-[104px] shrink-0 overflow-hidden rounded-lg border border-[#e4e4e4]/12 bg-[#1c1c1c]">
-                {projet.desktop ? (
-                  <img
-                    src={apercuDataUri(projet.desktop)}
-                    alt=""
-                    width={projet.desktop.largeur}
-                    height={projet.desktop.hauteur}
-                    /* VOLET 81 — PERFORMANCE : vignettes de la liste des
-                       projets chargées AU DÉFILEMENT (la liste peut être
-                       longue) — loading="lazy", décodage asynchrone. */
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <span className="flex h-full w-full items-center justify-center text-[#c8c8c8]/50">
-                    <ImageIcon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                )}
-              </div>
+              {/* VOLET 82 — LA VIGNETTE À LA DEMANDE : la liste est
+                  légère (sans les octets), la capture se charge au
+                  défilement de chaque carte. */}
+              <VignetteProjet projet={projet} />
               <div className="min-w-[180px] flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   {/* L'ÉTOILE DU PROJET ÉPINGLÉ DANS LE HERO (demande de
@@ -1838,12 +2001,18 @@ export function GestionPortfolio({
                 ) : null}
                 <BoutonIcone
                   titre="Modifier ce projet"
-                  onClick={() => {
-                    setEnCreation(false);
-                    setEnEdition(projet);
-                  }}
+                  /* VOLET 82 — le projet de la liste est LÉGER (sans
+                     ses octets d'images) : l'édition télécharge LE
+                     projet complet d'abord (une seule requête) ; le
+                     crayon devient un tourne le temps du chargement. */
+                  onClick={() => void ouvrirEditionProjet(projet)}
+                  disabled={editionEnChargement === projet.id}
                 >
-                  <Pencil className="h-4 w-4" />
+                  {editionEnChargement === projet.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Pencil className="h-4 w-4" />
+                  )}
                 </BoutonIcone>
                 {projet.statut === "publie" ? (
                   /* DÉPUBLICATION avec confirmation (le

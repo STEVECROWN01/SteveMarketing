@@ -5,6 +5,7 @@ import "./globals.css";
 import { ASSETS, PAGES, SITE } from "@/lib/site";
 import { FAQ } from "@/content/site-content";
 import { ConsentCookies } from "@/components/layout/ConsentCookies";
+import { ProtectionImages } from "@/components/layout/ProtectionImages";
 
 /* Polices : Sora (titres) + Inter (texte / interface).
  * RÉ-OPTIMISATION — PLUS DE TABLEAU `fallback` :
@@ -281,6 +282,10 @@ export default function RootLayout({
             la 404 personnalisée. Jusqu'au choix du visiteur, aucune
             mesure d'audience n'est chargée (voir ConsentCookies). */}
         <ConsentCookies />
+        {/* VOLET 82 — PROTECTION DES IMAGES : aucune image du site
+            copiable ni téléchargeable (clic droit, glisser, appui
+            long mobile) — écouteurs globaux, voir le composant. */}
+        <ProtectionImages />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

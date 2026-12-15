@@ -27,14 +27,19 @@ const INCLUDED_ICONS = [PenTool, Search];
 
 /**
  * SECTION 07 — AVANTAGES INCLUS
- * VOLET 80 (15/12/2026) — FOND BLANC AU LIEU DE NOIR (demande de
- * l'éditeur : « je veux que la session davantage de valeur, sans
- * frais supplémentaires, soit une session de couleur et avec
- * fond blanc, au lieu de noir ») : la section passe de
- * section-dark (#1c1c1c) à section-bright (#ffffff) et TOUS les
- * textes/cadres s'adaptent au fond clair — titre et conclusion
- * #1c1c1c, corps #525252, cartes BLANCHES à bordure #e4e4e4 (le
- * CTA reste vert citron pur, la couleur de la section). */
+ * VOLET 80 — fond clair au lieu du noir d'origine.
+ * VOLET 82 — FOND GRIS COMME « QUI SUIS-JE ? » (demande de
+ * l'éditeur : « le fond de la section davantage de valeur, sans
+ * frais supplémentaires, devrait être de couleur grise comme la
+ * couleur du fond de la section Qui suis-je ? ») : la section
+ * passe de section-bright (#ffffff) à section-light (#f5f5f5),
+ * EXACTEMENT le fond de la section « QUI SUIS-JE ? » — et ses
+ * DEUX cartes gagnent un EFFET DE SURVOL (soulevées, ombre
+ * douce) ; les icônes à gauche des titres CHANGENT DE COULEUR
+ * au survol (leur tuile passe au CITRON #BFFF00) ; les icônes
+ * des mentions « INCLUS SANS FRAIS SUPPLÉMENTAIRES » deviennent
+ * VERT CITRON #BFFF00. Textes foncés conservés (le CTA reste
+ * vert citron pur, la couleur de la section). */
 export function IncludedSection() {
   const { INCLUDED } = useContenu();
   const { t } = useT();
@@ -43,8 +48,9 @@ export function IncludedSection() {
     <section
       id="avantages-inclus"
       aria-labelledby="inclus-titre"
-      /* VOLET 80 — fond BLANC (section-bright) au lieu du noir. */
-      className="section-bright scroll-mt-20 py-20 sm:py-24 lg:py-32"
+      /* VOLET 82 — fond GRIS (section-light, #f5f5f5), EXACTEMENT
+          comme la section « QUI SUIS-JE ? ». */
+      className="section-light scroll-mt-20 py-20 sm:py-24 lg:py-32"
     >
       <div className="container-site">
         <SectionHeading eyebrow={INCLUDED.eyebrow} title={INCLUDED.title} tone="light" align="center" className="mx-auto" />
@@ -54,12 +60,17 @@ export function IncludedSection() {
             const Icon = INCLUDED_ICONS[i] ?? BadgeCheck;
             return (
               <Reveal key={item.title} direction={i === 0 ? "right" : "left"} delay={0.1 * i} as="article">
-                {/* VOLET 80 — cartes BLANCHES à bordure claire sur le
-                    fond blanc (comme les cartes des sections claires
-                    du site), textes foncés adaptés. */}
-                <div className="flex h-full flex-col rounded-2xl border border-[#e4e4e4] bg-white p-7 sm:p-8">
+                {/* VOLET 82 — cartes BLANCHES sur fond gris, AVEC
+                    EFFET DE SURVOL (soulevées + ombre douce, comme
+                    les cartes des solutions) ; l'icône à gauche du
+                    titre CHANGE DE COULEUR au survol : sa tuile
+                    passe du gris #e4e4e4 au VERT CITRON PUR
+                    #BFFF00 (demande de l'éditeur) ; l'icône des
+                    mentions « INCLUS SANS FRAIS SUPPLÉMENTAIRES »
+                    est VERT CITRON #BFFF00. */}
+                <div className="group flex h-full flex-col rounded-2xl border border-[#e4e4e4] bg-white p-7 transition-all duration-300 hover:-translate-y-1 hover:border-[#a9d400]/60 hover:shadow-[0_24px_50px_-28px_rgba(28,28,28,0.35)] sm:p-8">
                   <div className="flex items-center gap-4">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e4e4e4] text-[#1c1c1c]">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e4e4e4] text-[#1c1c1c] transition-colors duration-300 group-hover:bg-[#BFFF00] group-hover:text-[#1c1c1c]">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <h3 className="font-display text-xl font-semibold text-[#1c1c1c]">{item.title}</h3>
@@ -69,7 +80,7 @@ export function IncludedSection() {
                     className="mt-5 text-[15px] leading-relaxed text-[#525252]"
                   />
                   <p className="mt-auto inline-flex items-center gap-2 pt-6 text-xs font-medium tracking-widest text-[#1c1c1c]">
-                    <BadgeCheck className="h-4 w-4" aria-hidden="true" />
+                    <BadgeCheck className="h-4 w-4 text-[#BFFF00]" aria-hidden="true" />
                     {t("INCLUS SANS FRAIS SUPPLÉMENTAIRES")}
                   </p>
                 </div>

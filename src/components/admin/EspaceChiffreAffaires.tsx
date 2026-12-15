@@ -454,7 +454,7 @@ export function EspaceChiffreAffaires({
             aria-pressed={devise === "EUR"}
             title="Afficher les montants en euros"
             className={`min-h-[34px] cursor-pointer rounded-full px-4 text-sm font-medium transition-colors ${
-              devise === "EUR" ? "bg-white text-[#1c1c1c]" : "text-[#c8c8c8] hover:text-white"
+              devise === "EUR" ? "bg-[#BFFF00] text-[#1c1c1c]" : "text-[#c8c8c8] hover:text-white"
             }`}
           >
             €
@@ -465,7 +465,7 @@ export function EspaceChiffreAffaires({
             aria-pressed={devise === "USD"}
             title="Afficher les montants en dollars (taux en temps réel)"
             className={`min-h-[34px] cursor-pointer rounded-full px-4 text-sm font-medium transition-colors ${
-              devise === "USD" ? "bg-white text-[#1c1c1c]" : "text-[#c8c8c8] hover:text-white"
+              devise === "USD" ? "bg-[#BFFF00] text-[#1c1c1c]" : "text-[#c8c8c8] hover:text-white"
             }`}
           >
             $
@@ -476,7 +476,7 @@ export function EspaceChiffreAffaires({
             aria-pressed={devise === "XOF"}
             title="Afficher les montants en francs CFA (taux en temps réel)"
             className={`min-h-[34px] cursor-pointer rounded-full px-4 text-sm font-medium transition-colors ${
-              devise === "XOF" ? "bg-white text-[#1c1c1c]" : "text-[#c8c8c8] hover:text-white"
+              devise === "XOF" ? "bg-[#BFFF00] text-[#1c1c1c]" : "text-[#c8c8c8] hover:text-white"
             }`}
           >
             FCFA
@@ -595,7 +595,20 @@ export function EspaceChiffreAffaires({
         )}
       </Carte>
 
-      {/* L'ÉVOLUTION DU CHIFFRE D'AFFAIRES — 12 mois. */}
+      {/* L'ÉVOLUTION DU CHIFFRE D'AFFAIRES — 12 mois.
+          VOLET 82 — LE VRAI CORRECTIF « GRAPHE VIDE » : depuis le
+          volet 48, la hauteur de chaque barre vivait en
+          POURCENTAGE d'une colonne flex SANS HAUTEUR DÉFINIE
+          (hauteur = contenu, écrasée par le items-end du parent) :
+          un pourcentage d'une hauteur INDEFINIE est RÉSOLU EN
+          AUTO → 0 PIXEL — les barres étaient INVISIBLES même avec
+          les données (seuls les libellés des mois s'affichaient).
+          Chaque barre vit désormais en pourcentage d'une PISTE DE
+          HAUTEUR FIXE (h-28 sm:h-32), posée en absolute en bas de
+          sa piste : le pourcentage a TOUJOURS une référence en
+          pixels — le graphe est VRAIMENT ACTIF, chaque facture
+          datée d'un des 12 derniers mois dresse SA barre (les
+          dates sont lues en LOCAL depuis le volet 81). */}
       <Carte className="p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-display text-base font-semibold text-white sm:text-lg">
@@ -603,17 +616,21 @@ export function EspaceChiffreAffaires({
           </h3>
           <Pastille ton="neutre">12 derniers mois</Pastille>
         </div>
-        <div className="flex h-44 items-end gap-1.5 sm:gap-2.5">
+        <div className="flex items-end gap-1.5 sm:gap-2.5">
           {mois.map((m) => (
             <div key={m.cle} className="group flex min-w-0 flex-1 flex-col items-center gap-1.5">
               <span className="text-[10px] font-medium text-[#c8c8c8]/0 transition-colors group-hover:text-[#c8c8c8]">
                 {m.total > 0 ? formatMontant(m.total, devise, taux) : ""}
               </span>
-              <div
-                className="w-full rounded-t-md bg-[#e4e4e4]/25 transition-colors group-hover:bg-[#e4e4e4]/50"
-                style={{ height: `${Math.max(3, Math.round((m.total / moisMax) * 100))}%` }}
-                title={`${m.libelle} : ${formatMontant(m.total, devise, taux)}`}
-              />
+              {/* La PISTE : hauteur FIXE — la référence du
+                  pourcentage de la barre. */}
+              <div className="relative h-28 w-full sm:h-32">
+                <div
+                  className="absolute inset-x-0 bottom-0 rounded-t-md bg-[#e4e4e4]/25 transition-colors group-hover:bg-[#BFFF00]/70"
+                  style={{ height: `${m.total > 0 ? Math.max(6, Math.round((m.total / moisMax) * 100)) : 3}%` }}
+                  title={`${m.libelle} : ${formatMontant(m.total, devise, taux)}`}
+                />
+              </div>
               <span className="truncate text-[10px] text-[#c8c8c8]/70">{m.libelle}</span>
             </div>
           ))}

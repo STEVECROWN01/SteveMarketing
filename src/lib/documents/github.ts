@@ -115,18 +115,80 @@ async function resoudreIdDepot(): Promise<string | null> {
 
 /** Appel brut à l'API GitHub Contents — EXPORTÉ pour le
  * stockage du PORTFOLIO (mêmes dépôt privé, jeton et branche que
- * les documents commerciaux). */
+ * les documents commerciaux).
+ *
+ * VOLET 82 — LE CACHE ÉTAG DES LECTURES (la lenteur de l'espace
+ * Portfolio) : chaque appel de liste télécharge TOUS les fichiers
+ * JSON du dossier (les images sont EMBARQUÉES en base64 : des
+ * mégaoctets par projet) ; l'éditeur qui REVENAIT dans l'espace
+ * re-téléchargeait TOUT à chaque visite. Les GET sont désormais
+ * CONDITIONNELS : la première lecture mémorise l'ETag et le corps
+ * de la réponse (par instance de fonction, limité en volume) ;
+ * les lectures suivantes envoient « If-None-Match » — GitHub
+ * répond 304 SANS CORPS (quelques octets au lieu des mégaoctets)
+ * et le corps CACHÉ est resservi tel quel. AUTO-CORRECTIF : dès
+ * qu'un fichier change (écriture), son ETag change aussi → GitHub
+ * répond 200 avec le nouveau corps → le cache se rafraîchit.
+ * Seules les lectures (GET) sont cachées, jamais les écritures.
+ * Le paramètre anti-cache « t=… » des anciennes URL est retiré de
+ * la REQUÊTE (il neutralisait l'ETag en rendant chaque URL
+ * unique) : GitHub l'ignorait de toute façon. */
+type EntreeCacheEtag = { etag: string; corps: string };
+const cacheEtag = new Map<string, EntreeCacheEtag>();
+const TAILLE_MAX_CACHE_ETAG = 48;
+
+/** Le chemin DÉPOUILLÉ du paramètre anti-cache « t=… » — la clé
+ * de cache ET l'URL réellement appelée. */
+function cheminNettoyeEtag(chemin: string): string {
+  const sansT = chemin.replace(/([?&])t=\d+/, "");
+  return sansT.replace(/[?&]$/, "");
+}
+
+/** Une lecture cachable : GET sans corps (jamais les écritures). */
+function estLectureCachable(init: RequestInit): boolean {
+  const methode = (init.method ?? "GET").toUpperCase();
+  return methode === "GET" && !init.body;
+}
+
 export async function gh(chemin: string, init: RequestInit = {}): Promise<Response> {
   const { token, repo } = getConfig();
+  const lecture = estLectureCachable(init);
+  const cle = lecture ? cheminNettoyeEtag(chemin) : "";
+  const enCache = cle ? cacheEtag.get(cle) : undefined;
   const tete = {
     Authorization: `Bearer ${token}`,
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
     "Content-Type": "application/json",
+    ...(enCache ? { "If-None-Match": enCache.etag } : {}),
     ...(init.headers ?? {}),
   };
-  const appeler = (c: string) =>
-    fetch(`${API}${c}`, { ...init, headers: tete, cache: "no-store" });
+  const appeler = async (c: string): Promise<Response> => {
+    const url = cle ? cheminNettoyeEtag(c) : c;
+    const res = await fetch(`${API}${url}`, { ...init, headers: tete, cache: "no-store" });
+    /* 304 NON MODIFIÉ : le corps caché est resservi — un statut 200
+     * pour l'appelant, avec le JSON d'origine. */
+    if (res.status === 304 && enCache) {
+      return new Response(enCache.corps, {
+        status: 200,
+        headers: { "Content-Type": "application/json", "X-Cache-Etag": "hit" },
+      });
+    }
+    /* 200 : mémorisation ETag + corps (taille bornée par le nombre
+     * d'entrées ; les corps restent ceux des fichiers réels). */
+    if (res.status === 200 && cle) {
+      const etag = res.headers.get("etag");
+      if (etag) {
+        const corps = await res.clone().text();
+        if (cacheEtag.size >= TAILLE_MAX_CACHE_ETAG) {
+          const premiere = cacheEtag.keys().next();
+          if (!premiere.done) cacheEtag.delete(premiere.value);
+        }
+        cacheEtag.set(cle, { etag, corps });
+      }
+    }
+    return res;
+  };
   const transitoire = (s: number) => [404, 429, 500, 502, 503, 504].includes(s);
 
   /* 1er essai : chemin classique. */
