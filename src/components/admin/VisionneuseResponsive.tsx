@@ -306,6 +306,9 @@ function PageDefilable({
           src={ecran.capture}
           alt={`Rendu réel de la page sur ${ecran.nom} (${ecran.largeur} × ${ecran.hauteur})`}
           draggable={false}
+          /* VOLET 81 — PERFORMANCE : décodage asynchrone (capture de
+             la visionneuse — jamais sur le chemin critique du clic). */
+          decoding="async"
           style={{
             display: "block",
             width: ecran.largeur,

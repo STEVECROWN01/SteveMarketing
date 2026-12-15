@@ -377,6 +377,56 @@ export function RevealText({
     );
   }
 
+  /* VOLET 81 (15/12/2026) — LE CHEMIN SCROLL RESPECTE ENFIN `lines` :
+   * le contrat documenté (« chaque chaîne du tableau occupe sa
+   * PROPRE LIGNE, <span class="block">, quel que soit l'écran »)
+   * n'était tenu que par les chemins reduced-motion et aboveFold ;
+   * le chemin scroll aplatistait les mots SANS regroupement — les
+   * sauts imposés étaient PERDUS (le titre « Comment Je Travaille »
+   * de l'accueil revenait au retour naturel « Comment Je /
+   * Travaille »). Même gabarit que le chemin aboveFold : chaque
+   * LIGNE IMPOSÉE est un conteneur bloc, la révélation mot à mot
+   * continue à travers les lignes (compteur GLOBAL — la cadence ne
+   * repart pas de zéro à chaque ligne). */
+  if (useLines) {
+    let idx = 0;
+    return (
+      <Comp className={className} ref={ref} id={id}>
+        {perLine.map((wordsInLine, li) => (
+          <span key={li} className="block">
+            {wordsInLine.map(({ word, bold }) => {
+              const i = idx++;
+              const wordDelay = delay + i * 35;
+              const transition = animated
+                ? `transform 550ms ${EASE} ${wordDelay}ms, opacity 550ms ${EASE} ${wordDelay}ms`
+                : "none";
+              const style: React.CSSProperties = inView
+                ? {
+                    transform: "translateY(0)",
+                    opacity: 1,
+                    transition,
+                    fontWeight: hasBold ? (bold ? 700 : 400) : undefined,
+                  }
+                : {
+                    transform: "translateY(0.9em)",
+                    opacity: 0,
+                    transition: "none",
+                    fontWeight: hasBold ? (bold ? 700 : 400) : undefined,
+                  };
+              return (
+                <span key={`${i}-${word}`} className="inline-block overflow-hidden align-bottom">
+                  <span className="inline-block" style={style}>
+                    {word}
+                    {i < totalWords - 1 ? "\u00A0" : ""}
+                  </span>
+                </span>
+              );
+            })}
+          </span>
+        ))}
+      </Comp>
+    );
+  }
   return (
     <Comp className={className} ref={ref} id={id}>
       {entries.map(({ word, bold }, i) => {

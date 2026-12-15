@@ -196,6 +196,18 @@ export const TRANSFORMATION = {
  * l'éditeur). La page Méthode réutilise `steps`. */
 export const SOLUTION = {
   title: "Comment Je Travaille",
+  /* VOLET 81 (15/12/2026) — SAUTS DE LIGNE IMPOSÉS du titre
+   * (convention HERO.h1Lines) : « Comment » sur la PREMIÈRE ligne,
+   * « Je Travaille » sur la DEUXIÈME, quelle que soit la taille
+   * d'écran (demande de l'éditeur : « au niveau du titre de cette
+   * section, le mot Comment et le mot je travaille doit être à la
+   * ligne. C'est-à-dire on aura Comment en première ligne et à la
+   * ligne on aura je travaille »). La page Méthode s'en sert aussi
+   * pour ses DEUX LIGNES VERTICALES (demande de l'éditeur : « C'est
+   * Comment qui sera sur la première ligne verticale et je
+   * travaille sera sur la deuxième ligne verticale »). Contrôle de
+   * cohérence : title === titleLines.join(" "). */
+  titleLines: ["Comment", "Je Travaille"],
   text: "Je ne crée pas simplement des sites web. Je conçois des sites pensés pour convaincre et transformer vos visiteurs en clients.",
   steps: [
     {

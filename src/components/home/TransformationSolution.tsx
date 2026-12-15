@@ -194,10 +194,20 @@ export function SolutionSection() {
           <div className="lg:sticky lg:top-28 lg:self-start lg:py-1.5">
             {/* GRAND TITRE « Comment Je Travaille » — grande
                 typographie display, graisse normale, comme les grands
-                titres de la page Réalisations. */}
+                titres de la page Réalisations.
+                VOLET 81 (15/12/2026) — SAUTS DE LIGNE IMPOSÉS
+                (demande de l'éditeur : « au niveau du titre de cette
+                section, le mot Comment et le mot je travaille doit
+                être à la ligne. C'est-à-dire on aura Comment en
+                première ligne et à la ligne on aura je travaille ») :
+                « Comment » sur la PREMIÈRE ligne, « Je Travaille »
+                sur la DEUXIÈME — SOLUTION.titleLines (convention
+                HERO.h1Lines, title === titleLines.join(" ")), sur
+                TOUTES les tailles d'écran. */}
             <RevealText
               as="h2"
               text={SOLUTION.title}
+              lines={SOLUTION.titleLines as readonly string[] as unknown as string[]}
               delay={0.05}
               className="font-display text-[clamp(2.5rem,4.5vw,3.75rem)] font-normal leading-[1.05] tracking-[-0.02em] text-white"
             />

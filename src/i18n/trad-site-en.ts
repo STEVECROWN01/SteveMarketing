@@ -108,6 +108,13 @@ export const TRAD_SITE: Record<string, string> = {
 
   /* ==================== 05 — COMMENT JE TRAVAILLE (SOLUTION) ==================== */
   "Comment Je Travaille": "How I Work",
+  /* SOLUTION.titleLines — « Comment » ligne 1, « Je Travaille »
+     ligne 2 (VOLET 81) : les deux traductions se recomposent,
+     jointes par un espace, en « How I Work » (= traduction de
+     title) afin de préserver le contrôle title === titleLines.join(" ").
+     Mêmes lignes pour le titre VERTICAL de la page Méthode. */
+  "Comment": "How",
+  "Je Travaille": "I Work",
   /* SOLUTION.text = ABOUT_APPROACH.title (même chaîne) — une seule clé. */
   "Je ne crée pas simplement des sites web. Je conçois des sites pensés pour convaincre et transformer vos visiteurs en clients.": "I don't just build websites. I design sites crafted to convince and convert your visitors into customers.",
   "Échange & Compréhension": "Discussion & Understanding",

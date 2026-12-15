@@ -185,6 +185,38 @@ export function lignesResteARecevoir(documents: { docType: string }[]): LigneRes
   return lignes;
 }
 
+/* ------------------------------------------------------------------
+ * VOLET 81 — ANALYSE DE DATE LOCALE PARTAGÉE par le « CA de
+ * l'année » et la COURBE des 12 mois (correctif « le graphique ne
+ * suivait pas les données ») : `date` (« AAAA-MM-JJ ») lue comme
+ * date LOCALE (« T00:00:00 », la convention de formatDate — PAS
+ * UTC), repli sur `createdAt` si absente, null si inexploitable.
+ * Fonctions PURES au niveau du module : elles ne captive aucune
+ * mémoïsation du composant (le compilateur React préserve les
+ * useCallback/useMemo).
+ * ------------------------------------------------------------------ */
+function dateLocaleDocument(d: { date?: string; createdAt?: string }): Date | null {
+  const brute = d.date && d.date.trim() !== "" ? d.date : (d.createdAt ?? "");
+  if (!brute) return null;
+  const local =
+    /^\d{4}-\d{2}-\d{2}/.test(brute) ? new Date(`${brute.slice(0, 10)}T00:00:00`) : new Date(brute);
+  const t = local.getTime();
+  return Number.isFinite(t) ? local : null;
+}
+
+/** L'ANNÉE locale d'un document (repli : l'année courante). */
+function anneeDocument(d: { date?: string; createdAt?: string }, anneeCourante: number): number {
+  const local = dateLocaleDocument(d);
+  return local ? local.getFullYear() : anneeCourante;
+}
+
+/** La CLÉ « AAAA-MM » locale d'un document (null si inexploitable). */
+function cleMoisDocument(d: { date?: string; createdAt?: string }): string | null {
+  const local = dateLocaleDocument(d);
+  if (!local) return null;
+  return `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, "0")}`;
+}
+
 /** Un montant affiché selon la devise choisie — VOLET 67 : la
  * conversion se fait au TAUX EN TEMPS RÉEL relevé sur le web (la
  * valeur chargée par la route /api/taux-change). */
@@ -282,10 +314,19 @@ export function EspaceChiffreAffaires({
    * (volet 67 : une facture d'acompte compte pour sa part). */
   const caTotal = useMemo(() => factures.reduce((s, f) => s + montantEur(f), 0), [factures]);
 
-  /* CA DE L'ANNÉE : les factures émises cette année. */
+  /* CA DE L'ANNÉE : les factures émises cette année.
+   * VOLET 81 — CORRECTIF « LE GRAPHIQUE NE SUIVAIT PAS LES
+   * DONNÉES » : `f.date` (« AAAA-MM-JJ ») doit être lue comme date
+   * LOCALE (même convention que formatDate : « T00:00:00 »), PAS
+   * comme date UTC — `new Date("AAAA-MM-JJ")` interprète l'heure en
+   * UTC : sur tout fuseau à l'OUEST de l'UTC, une facture datée du
+   * 1er du mois partait dans le mois PRÉCÉDENT du graphique ; une
+   * date absente ou invalide (NaN) disparaissait silencieusement
+   * du graphique pendant que les indicateurs la comptaient —
+   * repli sur `createdAt`, puis sur l'année courante. */
   const annee = new Date().getFullYear();
   const caAnnee = useMemo(
-    () => factures.filter((f) => new Date(f.date).getFullYear() === annee).reduce((s, f) => s + montantEur(f), 0),
+    () => factures.filter((f) => anneeDocument(f, annee) === annee).reduce((s, f) => s + montantEur(f), 0),
     [factures, annee],
   );
 
@@ -322,7 +363,17 @@ export function EspaceChiffreAffaires({
   }, [restes]);
 
   /* LA COURBE — le CA des 12 DERNIERS MOIS (barres simples,
-   * étiquetées, toujours lisibles). */
+   * étiquetées, toujours lisibles).
+   * VOLET 81 — MÊME CORRECTIF que le CA de l'année : chaque date de
+   * facture est lue en date LOCALE (« AAAA-MM-JJT00:00:00 », la
+   * convention de formatDate), avec repli sur `createdAt` quand
+   * `date` est absente ou invalide — AVANT, `new Date(f.date)`
+   * lisait l'heure en UTC : sur tout fuseau à l'OUEST de l'UTC les
+   * factures datées du 1er partaient dans le barre du mois
+   * précédent, et toute date absente/invalide faisait DISPARAÎTRE
+   * la facture du graphique (clé « NaN-NaN » introuvable) pendant
+   * que les indicateurs la comptaient — c'est exactement « le
+   * graphique ne se mettait pas à jour avec les données ». */
   const mois = useMemo(() => {
     const liste: { cle: string; libelle: string; total: number }[] = [];
     const maintenant = new Date();
@@ -335,9 +386,8 @@ export function EspaceChiffreAffaires({
       });
     }
     for (const f of factures) {
-      const d = new Date(f.date);
-      const cle = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      const cible = liste.find((m) => m.cle === cle);
+      const cle = cleMoisDocument(f);
+      const cible = cle ? liste.find((m) => m.cle === cle) : undefined;
       if (cible) cible.total += montantEur(f);
     }
     return liste;

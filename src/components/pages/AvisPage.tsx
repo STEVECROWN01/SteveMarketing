@@ -673,6 +673,10 @@ export function AvisPage() {
                         alt="Aperçu de votre photo de profil"
                         width={64}
                         height={64}
+                        /* VOLET 81 — PERFORMANCE : l'aperçu (64 px, bas de
+                           page) charge AU DÉFILEMENT, décodage asynchrone. */
+                        loading="lazy"
+                        decoding="async"
                         className="h-16 w-16 rounded-full border border-[#e4e4e4]/25 object-cover"
                       />
                     ) : nom.trim() ? (

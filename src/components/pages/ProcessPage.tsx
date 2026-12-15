@@ -212,11 +212,31 @@ export function ProcessPage() {
                 . Trait : fondu en
                 haut et en bas, étendu sur la hauteur de l'écran. */}
             <div className="hidden shrink-0 self-start lg:sticky lg:top-32 lg:z-10 lg:flex lg:h-[calc(100svh-13rem)] lg:items-center lg:gap-12">
+              {/* VOLET 81 (15/12/2026) — DEUX LIGNES VERTICALES IMPOSÉES
+                  (demande de l'éditeur : « le titre est écrit de façon
+                  verticale. Je veux, actuellement il est mis Comment Je
+                  et Travaille est à la ligne. C'est pas bien. C'est
+                  Comment qui sera sur la première ligne verticale et
+                  je travaille sera sur la deuxième ligne verticale ») :
+                  PLUS JAMAIS le retour à la ligne naturel « Comment
+                  Je » / « Travaille » — « Comment » vit sur la
+                  PREMIÈRE ligne verticale, « Je Travaille » sur la
+                  DEUXIÈME, par DEUX blocs <span className="block">.
+                  En writing-mode:vertical-rl tourné de 180° (lecture
+                  de bas en haut), la PREMIÈRE ligne verticale est la
+                  plus à GAUCHE — SOLUTION.titleLines (convention
+                  HERO.h1Lines, title === titleLines.join(" ")), les
+                  mêmes lignes que le titre horizontal de la section
+                  « Comment Je Travaille » de l'accueil. */}
               <h2
                 id="methode-processus-titre"
                 className="font-display text-[clamp(2.25rem,3vw,3.25rem)] font-bold leading-tight tracking-[0.01em] text-white [writing-mode:vertical-rl] rotate-180"
               >
-                {t("Comment Je Travaille")}
+                {SOLUTION.titleLines.map((ligne) => (
+                  <span key={ligne} className="block">
+                    {ligne}
+                  </span>
+                ))}
               </h2>
 
               {/* Trait vertical de séparation — fondu en haut et en

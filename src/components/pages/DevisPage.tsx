@@ -1,9 +1,19 @@
 "use client";
 
 import React from "react";
-import { Star } from "lucide-react";
 import { Reveal, RevealText } from "@/components/motion/Reveal";
 import { LeadForm, type ServiceDevis } from "@/components/forms/LeadForm";
+/* VOLET 81 (15/12/2026) — LA MENTION CINQ ÉTOILES devient le bloc
+   d'avis PARTAGÉ PreuveSocialeAvis (celui du hero, de la section
+   témoignages et du footer — demande de l'éditeur : « que ça soit
+   exactement comme on a présenté la mention et les mentions d'avis
+   dans le hero et dans la section témoignages et dans le footer.
+   Que ce soit exactement, que ce soit la même chose. Et lorsqu'on
+   clique aussi, ça va ramener directement dans la section là-bas »)
+   : le clic des photos de profil mène à la section témoignages de
+   l'accueil, exactement comme dans le hero et le footer. */
+import { PreuveSocialeAvis } from "@/components/marketing/PreuveSociale";
+import { useRouter } from "@/components/router-context";
 /* i18n : textes inline via t/tf ; la phrase croisée
    « Vous préférez commencer par une conversation ?… » est traduite
    ENTIÈRE (clé complète) puis découpée sur le libellé du lien pour
@@ -34,13 +44,30 @@ function CheckOne({ className = "" }: { className?: string }) {
  * PAGE DEMANDER UN DEVIS (#/demander-un-devis) — présentation
  * calquée sur « /request-a-quote » de sheragency.com : page claire,
  * grand titre centré, sous-texte, trois bénéfices à cocher (icône
- * coche pleine, empilés verticalement — exactement comme la
- * référence, demande de l'éditeur), badge de note
- * 4,9/5, puis le formulaire de devis — reproduit EXACTEMENT le
+ * coche pleine) et le bloc d'avis PreuveSocialeAvis — puis le
+ * formulaire de devis — reproduit EXACTEMENT le
  * widget « New Client Application » de la référence :
  * carte blanche à ombre douce, Prénom/Nom sur deux colonnes,
  * consentement SMS, questions à choix unique et bouton vert
  * « Obtenir Un Devis » pleine largeur.
+ *
+ * VOLET 81 (15/12/2026) — LES TROIS MENTIONS SOUS LE SOUS-TITRE
+ * (demande de l'éditeur : « les deux premières mentions devaient
+ * être sur la même ligne, les deux mentions à check devaient être
+ * sur la même ligne horizontale. Le premier à gauche et le
+ * deuxième à droite. Et le troisième sera sur la ligne suivante,
+ * sur une deuxième ligne, sur la ligne suivante en dessous des
+ * autres. Et horizontalement centré par rapport aux autres qui
+ * sont au-dessus ») : la PREMIÈRE ligne porte les mentions 1 et 2
+ * CÔTE À CÔTE (la première à gauche, la deuxième à droite), la
+ * TROISIÈME mention vit sur la ligne suivante, CENTRÉE
+ * horizontalement par rapport aux deux — le groupe vit hors de
+ * la colonne max-w-3xl pour que la première ligne reste entière
+ * même sur ses variantes longues (SEO) ; LA MENTION CINQ ÉTOILES
+ * devient le bloc PARTAGÉ PreuveSocialeAvis (photos empilées |
+ * cinq étoiles jaunes | note réelle X,X/5 | — N clients
+ * satisfaits), le clic des photos ramène à la section témoignages
+ * de l'accueil, exactement comme dans le hero et le footer.
  *
  * PAGES DE DEVIS DÉDIÉES PAR SERVICE
  * (demande de l'éditeur : « tous les boutons de demande de devis
@@ -72,6 +99,10 @@ const BENEFITS: Record<ServiceDevis, string[]> = {
 
 export function DevisPage({ service = "site" }: { service?: ServiceDevis }) {
   const { t } = useT();
+  /* VOLET 81 — le clic des photos du bloc d'avis ramène à la
+   * section témoignages de l'accueil, comme dans le hero et le
+   * footer. */
+  const router = useRouter();
 
   /* contenus par service ; le variant « site » garde les
    * textes historiques. */
@@ -141,44 +172,70 @@ export function DevisPage({ service = "site" }: { service?: ServiceDevis }) {
               </p>
             </Reveal>
 
-            {/* Trois bénéfices à cocher — exactement comme sheragency.com :
-                icône coche pleine dans
-                un cercle, un par ligne, alignés à gauche, le groupe centré. */}
-            <Reveal direction="up" delay={0.18}>
-              <ul className="mx-auto mt-8 flex w-fit flex-col items-start gap-3.5">
-                {benefices.map((benefit) => (
-                  <li
+          </div>
+
+          {/* VOLET 81 — LES TROIS MENTIONS SOUS LE SOUS-TITRE, hors de
+              la colonne max-w-3xl (la première ligne doit rester
+              ENTIÈRE même sur ses variantes longues — SEO) : les DEUX
+              PREMIÈRES mentions sur la MÊME LIGNE HORIZONTALE (la
+              première à GAUCHE, la deuxième à DROITE), la TROISIÈME
+              sur la ligne suivante, CENTRÉE horizontalement par
+              rapport aux deux (demande de l'éditeur). Sur écran
+              étroit (mobile / tablette), la première ligne se replie
+              (flex-wrap) : le groupe reprend sa présentation
+              EMPILÉE d'origine — coches ALIGNÉES à gauche, groupe
+              centré (items-start sous lg) — puis, à partir de lg, la
+              troisième se centre sous la paire (items-center). */}
+          <Reveal direction="up" delay={0.18}>
+            <ul className="mx-auto mt-8 flex w-fit max-w-full flex-col items-start gap-3.5 lg:items-center">
+              {/* Première ligne : les mentions 1 et 2 côte à côte —
+                  la première à gauche, la deuxième à droite.
+                  justify-start JUSQU'À lg : quand la ligne se replie
+                  (mobile / tablette), les mentions empilées gardent
+                  leurs coches ALIGNÉES à gauche comme la troisième
+                  (qui remplit la largeur quand son texte s'enroule) ;
+                  à partir de lg, la ligne tient entière et le groupe
+                  est centré (justify-center) — première à gauche,
+                  deuxième à droite, exactement la demande. */}
+              <li className="flex w-full flex-wrap items-center justify-start gap-x-10 gap-y-3.5 lg:justify-center">
+                {benefices.slice(0, 2).map((benefit) => (
+                  <span
                     key={benefit}
                     className="flex items-center gap-3 text-left text-[16px] font-medium text-[#1c1c1c]"
                   >
                     <CheckOne className="h-[26px] w-[27px] shrink-0" />
                     {t(benefit)}
-                  </li>
-                ))}
-              </ul>
-            </Reveal>
-
-            {/* Badge de note — la cinquième étoile à moitié remplie */}
-            <Reveal direction="up" delay={0.22}>
-              <p
-                className="mt-8 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[13px] font-medium tracking-[0.02em] text-[#525252]"
-                aria-label={t("Note moyenne de 4,9 sur 5")}
-              >
-                <span className="flex items-center gap-1" aria-hidden="true">
-                  {[0, 1, 2, 3].map((i) => (
-                    <Star key={i} fill="#1c1c1c" strokeWidth={0} className="h-4 w-4" />
-                  ))}
-                  <span className="relative inline-flex h-4 w-4 items-center justify-center">
-                    <Star className="absolute h-4 w-4 text-[#c8c8c8]" strokeWidth={1.5} />
-                    <span className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
-                      <Star fill="#1c1c1c" strokeWidth={0} className="h-4 w-4" />
-                    </span>
                   </span>
-                </span>
-                <span>{t("4,9/5")}</span>
-              </p>
-            </Reveal>
-          </div>
+                ))}
+              </li>
+              {/* Deuxième ligne : la troisième mention, centrée sous
+                  les deux premières. */}
+              <li className="flex items-center gap-3 text-left text-[16px] font-medium text-[#1c1c1c]">
+                <CheckOne className="h-[26px] w-[27px] shrink-0" />
+                {t(benefices[2])}
+              </li>
+            </ul>
+          </Reveal>
+
+          {/* VOLET 81 — LA MENTION CINQ ÉTOILES : le bloc d'avis
+              PARTAGÉ PreuveSocialeAvis, EXACTEMENT comme dans le
+              hero, la section témoignages et le footer — photos de
+              profil empilées | cinq étoiles jaunes remplies au
+              prorata de la moyenne réelle | note X,X/5 | — N clients
+              satisfaits. Le clic des PHOTOS ramène à la section
+              témoignages de l'accueil, comme dans le hero et le
+              footer. tone="light" : les textes suivent le fond BLANC
+              de la section (photos et étoiles gardent leurs couleurs
+              originales). Sans avis publié, le bloc disparaît
+              (jamais de fausse preuve sociale), comme partout. */}
+          <Reveal direction="up" delay={0.22}>
+            <div className="mt-8 flex justify-center">
+              <PreuveSocialeAvis
+                tone="light"
+                onClicPhotos={() => router.navigate("accueil", "temoignages")}
+              />
+            </div>
+          </Reveal>
         </div>
       </section>
 

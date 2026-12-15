@@ -255,31 +255,25 @@ export function Footer() {
                 <p className="font-display text-[20px] font-semibold text-white sm:text-[32px]">
                   {t("Professionnel")}
                 </p>
+                {/* VOLET 81 — GRAND NETTOYAGE : l'ancienne branche
+                    « consentement » (le bouton « Cookies » qui rouvrait
+                    le bandeau) est du CODE MORT depuis le VOLET 78 —
+                    « Conditions Générales » et « Cookies » ont quitté
+                    cette colonne pour le menu plein écran du hamburger
+                    (Header.tsx) ; aucun élément de FOOTER_PROFESSIONAL
+                    ne porte plus cette clé. Elle est SUPPRIMÉE (demande
+                    de l'éditeur : « nettoie tous les codes morts du
+                    site ») — ne reste que le rendu simple des liens. */}
                 <ul className="mt-[25px]">
                   {FOOTER_PROFESSIONAL.map((item) => (
                     <li key={item.label} className="mb-[5px]">
-                      {"consentement" in item ? (
-                        /* « Cookies » : rouvre le bandeau de
-                            consentement (VOLET 75) — pas une page :
-                            un bouton qui redonne le choix. */
-                        <button
-                          type="button"
-                          onClick={() =>
-                            window.dispatchEvent(new Event("rouvrir-consentement"))
-                          }
-                          className={`${FOOTER_LINK_CLASS} cursor-pointer text-left`}
-                        >
-                          {t(item.label)}
-                        </button>
-                      ) : (
-                        <a
-                          href={FOOTER_LINK_PAGES[item.page]}
-                          onClick={(e) => go(e, item.page)}
-                          className={FOOTER_LINK_CLASS}
-                        >
-                          {t(item.label)}
-                        </a>
-                      )}
+                      <a
+                        href={FOOTER_LINK_PAGES[item.page]}
+                        onClick={(e) => go(e, item.page)}
+                        className={FOOTER_LINK_CLASS}
+                      >
+                        {t(item.label)}
+                      </a>
                     </li>
                   ))}
                 </ul>

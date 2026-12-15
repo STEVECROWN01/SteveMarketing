@@ -627,6 +627,10 @@ function FormulaireProjet({
                   alt=""
                   width={image.largeur}
                   height={image.hauteur}
+                  /* VOLET 81 — PERFORMANCE : chargement AU DÉFILEMENT,
+                     décodage asynchrone. */
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -1742,6 +1746,11 @@ export function GestionPortfolio({
                     alt=""
                     width={projet.desktop.largeur}
                     height={projet.desktop.hauteur}
+                    /* VOLET 81 — PERFORMANCE : vignettes de la liste des
+                       projets chargées AU DÉFILEMENT (la liste peut être
+                       longue) — loading="lazy", décodage asynchrone. */
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                 ) : (
@@ -2438,6 +2447,9 @@ function SlotImageHero({
             <img
               src={slot.url}
               alt={`${libelle} du hero`}
+              /* VOLET 81 — PERFORMANCE : chargement AU DÉFILEMENT. */
+              loading="lazy"
+              decoding="async"
               className="absolute inset-0 h-full w-full object-contain"
             />
             {/* LE SURVOL : la barre « Changer l'image » EN BAS de
@@ -2559,6 +2571,8 @@ function ApercuImageHeroPleinEcran({
         <img
           src={url}
           alt={`${titre} — image du hero, aperçu plein écran`}
+          /* VOLET 81 — PERFORMANCE : décodage asynchrone. */
+          decoding="async"
           className="max-h-full max-w-full rounded-lg object-contain shadow-[0_24px_90px_rgba(0,0,0,0.55)]"
         />
       </div>
