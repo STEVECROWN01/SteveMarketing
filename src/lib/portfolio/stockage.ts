@@ -47,6 +47,8 @@ export async function listerProjetsAdmin(leger = false): Promise<ProjetAdmin[]> 
   const { repo, branch } = getConfigStockage();
   const res = await gh(
     `/repos/${repo}/contents/${DOSSIER}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
+    {},
+    { facultatif: true },
   );
   if (res.status === 404) return [];
   if (!res.ok) throw new Error(`GitHub (liste portfolio) : ${res.status} ${res.statusText}`);
@@ -56,6 +58,8 @@ export async function listerProjetsAdmin(leger = false): Promise<ProjetAdmin[]> 
     fichiers.map(async (f) => {
       const r = await gh(
         `/repos/${repo}/contents/${DOSSIER}/${f.name}?ref=${encodeURIComponent(branch)}`,
+        {},
+        { facultatif: true },
       );
       if (!r.ok) return null;
       const data = (await r.json()) as { content?: string; encoding?: string };
@@ -91,6 +95,8 @@ export async function lireProjet(id: string): Promise<ProjetAdmin | null> {
   const nom = id.endsWith(".json") ? id : `${id}.json`;
   const res = await gh(
     `/repos/${repo}/contents/${DOSSIER}/${nom}?ref=${encodeURIComponent(branch)}`,
+    {},
+    { facultatif: true },
   );
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`GitHub (lecture portfolio) : ${res.status} ${res.statusText}`);
@@ -173,6 +179,8 @@ export async function lireSupprimesSite(): Promise<string[]> {
   const { repo, branch } = getConfigStockage();
   const res = await gh(
     `/repos/${repo}/contents/${DOSSIER_SITE}/supprimes.json?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
+    {},
+    { facultatif: true },
   );
   if (res.status === 404) return [];
   if (!res.ok) throw new Error(`GitHub (liste projets du site supprimés) : ${res.status}`);
@@ -290,6 +298,8 @@ export async function lireHeroSite(force = false): Promise<ReglageHero | null> {
   const { repo, branch } = getConfigStockage();
   const res = await gh(
     `/repos/${repo}/contents/${DOSSIER_SITE}/hero.json?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
+    {},
+    { facultatif: true },
   );
   if (res.status === 404) {
     memoireHeroGlobale.__memoireHero = { donnees: null, instant: Date.now() };
@@ -406,6 +416,8 @@ export async function lireImagesHero(force = false): Promise<ImagesHero | null> 
   const { repo, branch } = getConfigStockage();
   const res = await gh(
     `/repos/${repo}/contents/${DOSSIER_SITE}/hero-images.json?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
+    {},
+    { facultatif: true },
   );
   if (res.status === 404) {
     memoireImagesHeroGlobale.__memoireImagesHero = { donnees: null, instant: Date.now() };
@@ -485,6 +497,8 @@ export async function lireImagesHeroDefaut(force = false): Promise<ImagesHero | 
   const { repo, branch } = getConfigStockage();
   const res = await gh(
     `/repos/${repo}/contents/${DOSSIER_SITE}/hero-images-defaut.json?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
+    {},
+    { facultatif: true },
   );
   if (res.status === 404) {
     memoireImagesDefautGlobale.__memoireImagesHeroDefaut = { donnees: null, instant: Date.now() };
@@ -584,6 +598,8 @@ export async function lireCapturesLive(force = false): Promise<FichierCapturesLi
   const { repo, branch } = getConfigStockage();
   const res = await gh(
     `/repos/${repo}/contents/${DOSSIER_SITE}/captures-live.json?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
+    {},
+    { facultatif: true },
   );
   if (res.status === 404) {
     memoireCapturesLiveGlobale.__memoireCapturesLive = { donnees: {}, instant: Date.now() };

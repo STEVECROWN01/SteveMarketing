@@ -132,7 +132,21 @@ async function resoudreIdDepot(): Promise<string | null> {
  * Seules les lectures (GET) sont cachées, jamais les écritures.
  * Le paramètre anti-cache « t=… » des anciennes URL est retiré de
  * la REQUÊTE (il neutralisait l'ETag en rendant chaque URL
- * unique) : GitHub l'ignorait de toute façon. */
+ * unique) : GitHub l'ignorait de toute façon.
+ *
+ * VOLET 82 (complément du 17/12) — options.facultatif : quand
+ * l'appelant déclare que l'ABSENCE (404) est une réponse NORMALE
+ * (fichier pas encore créé, projet supprimé, réglage revenu à
+ * son état d'origine…), le 404 n'est PLUS rejoué : une seule
+ * tentative. La cascade anti-panne coûtait MESURÉ ~3 s de
+ * pauses (700+600+1500 ms) + 4 aller-retours pour CHAQUE fichier
+ * absent, à CHAQUE requête — le pire cas étant PUBLIC :
+ * portfolio-site/supprimes.json (absent de la production) faisait
+ * patienter ~3-4 s chaque appel de /api/projects, donc chaque
+ * visite de la section Réalisations. Les autres statuts transitoires
+ * (429/5xx — micro-pannes GitHub) gardent leurs reprises ; les
+ * lectures de SHA AVANT écriture (existence critique) restent
+ * en mode complet. */
 type EntreeCacheEtag = { etag: string; corps: string };
 const cacheEtag = new Map<string, EntreeCacheEtag>();
 const TAILLE_MAX_CACHE_ETAG = 48;
@@ -150,7 +164,11 @@ function estLectureCachable(init: RequestInit): boolean {
   return methode === "GET" && !init.body;
 }
 
-export async function gh(chemin: string, init: RequestInit = {}): Promise<Response> {
+export async function gh(
+  chemin: string,
+  init: RequestInit = {},
+  options: { facultatif?: boolean } = {},
+): Promise<Response> {
   const { token, repo } = getConfig();
   const lecture = estLectureCachable(init);
   const cle = lecture ? cheminNettoyeEtag(chemin) : "";
@@ -189,7 +207,8 @@ export async function gh(chemin: string, init: RequestInit = {}): Promise<Respon
     }
     return res;
   };
-  const transitoire = (s: number) => [404, 429, 500, 502, 503, 504].includes(s);
+  const transitoire = (s: number) =>
+    [429, 500, 502, 503, 504].includes(s) || (s === 404 && !options.facultatif);
 
   /* 1er essai : chemin classique. */
   let res = await appeler(chemin);
@@ -221,7 +240,11 @@ export async function listDocuments(): Promise<ToutDocument[]> {
   if (!isStorageConfigured()) throw new Error(messageStockageNonConfigure());
   const { repo, branch } = getConfig();
 
-  const res = await gh(`/repos/${repo}/contents/${DOSSIER}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`);
+  const res = await gh(
+    `/repos/${repo}/contents/${DOSSIER}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
+    {},
+    { facultatif: true },
+  );
   if (res.status === 404) return []; // dossier pas encore créé : aucun document
   if (!res.ok) {
     throw new Error(`GitHub (liste) : ${res.status} ${res.statusText}`);
@@ -233,6 +256,8 @@ export async function listDocuments(): Promise<ToutDocument[]> {
     fichiers.map(async (f) => {
       const r = await gh(
         `/repos/${repo}/contents/${DOSSIER}/${f.name}?ref=${encodeURIComponent(branch)}`,
+        {},
+        { facultatif: true },
       );
       if (!r.ok) return null;
       const data = (await r.json()) as { content?: string; encoding?: string };
@@ -281,7 +306,7 @@ export async function getDocument(id: string): Promise<ToutDocument | null> {
   if (!isStorageConfigured()) throw new Error(messageStockageNonConfigure());
   const { repo, branch } = getConfig();
   const nomFichier = id.endsWith(".json") ? id : `${id}.json`;
-  const res = await gh(`/repos/${repo}/contents/${DOSSIER}/${nomFichier}?ref=${encodeURIComponent(branch)}`);
+  const res = await gh(`/repos/${repo}/contents/${DOSSIER}/${nomFichier}?ref=${encodeURIComponent(branch)}`, {}, { facultatif: true });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`GitHub (lecture) : ${res.status} ${res.statusText}`);
   const data = (await res.json()) as { content?: string; encoding?: string };
@@ -355,6 +380,8 @@ export async function lireFichier(chemin: string): Promise<Buffer | null> {
   const { repo, branch } = getConfig();
   const res = await gh(
     `/repos/${repo}/contents/${chemin}?ref=${encodeURIComponent(branch)}`,
+    {},
+    { facultatif: true },
   );
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`GitHub (lecture fichier) : ${res.status} ${res.statusText}`);
@@ -396,6 +423,8 @@ export async function listerDossier(
   const { repo, branch } = getConfig();
   const res = await gh(
     `/repos/${repo}/contents/${dossier}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
+    {},
+    { facultatif: true },
   );
   if (res.status === 404) return [];
   if (!res.ok) throw new Error(`GitHub (liste dossier) : ${res.status} ${res.statusText}`);
