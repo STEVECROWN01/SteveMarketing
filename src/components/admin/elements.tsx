@@ -301,6 +301,16 @@ export function Pastille({
  * dépasserait à gauche, sur le bord gauche ; à défaut de carte, il
  * reste dans la fenêtre. Le tableau n'est PLUS JAMAIS élargi par
  * l'ouverture d'un menu.
+ *
+ * VOLET 67 — JAMAIS DE DÉBORDEMENT D'ÉCRAN, MÊME EN PLEIN ÉCRAN
+ * (demande de l'éditeur sur le menu de tri de l'espace Prospects :
+ * « le dropdown déborde l'écran. Ce n'est pas possible. Le dropdown
+ * ne doit JAMAIS déborde l'écran ») : le calage horizontal
+ * s'applique désormais AUSSI aux menus d'entête (MenuIcone) —
+ * l'ancre (gauche/droite) du panneau est prise en compte pour
+ * calculer sa position NATURELLE, puis les bornes la resserrent
+ * dans la carte ou, à défaut, la fenêtre : aucun menu du
+ * back-office ne dépasse plus l'écran, ni à droite ni à gauche.
  * ------------------------------------------------------------------ */
 export function usePositionMenu(
   ouvert: boolean,
@@ -311,6 +321,12 @@ export function usePositionMenu(
    * besoin — leur largeur suit leur bouton, ils ne débordent
    * jamais. */
   panneau?: React.RefObject<HTMLDivElement | null>,
+  /* Le bord du DÉCLENCHEUR sur lequel le panneau s'ancre
+   * naturellement : "gauche" (left-0) ou "droite" (right-0 — le
+   * panneau s'étend vers la gauche du bouton). Le calage horizontal
+   * a besoin de cette ancre pour connaître la position naturelle
+   * du panneau AVANT de la resserrer dans les bornes. */
+  ancre: "gauche" | "droite" = "gauche",
 ) {
   const [versLeHaut, setVersLeHaut] = useState(false);
   const [hauteurMax, setHauteurMax] = useState(300);
@@ -330,7 +346,11 @@ export function usePositionMenu(
     /* LE CALAGE HORIZONTAL (volet 64) : la borne est la CARTE du
      * tableau (premier ancêtre .overflow-x-clip) — à défaut, la
      * fenêtre entière. Le panneau garde sa largeur naturelle
-     * (w-max) mais son bord droit ne dépasse JAMAIS la borne. */
+     * (w-max) mais son bord droit ne dépasse JAMAIS la borne.
+     * L'ANCRE (volet 67) donne la position NATURELLE du panneau :
+     * ancré à droite, il s'étend vers la gauche du bouton
+     * (rect.right - largeur) ; ancré à gauche, il part du bord
+     * gauche du bouton. */
     if (panneau?.current) {
       const largeur = panneau.current.getBoundingClientRect().width;
       let borneGauche = 8;
@@ -345,7 +365,7 @@ export function usePositionMenu(
         }
         el = el.parentElement;
       }
-      let gauche = rect.left; /* position naturelle (left-0) */
+      let gauche = ancre === "droite" ? rect.right - largeur : rect.left; /* position naturelle */
       if (gauche + largeur > borneDroite) gauche = borneDroite - largeur;
       if (gauche < borneGauche) gauche = borneGauche;
       setDecalageX(Math.round(gauche - rect.left));
@@ -354,6 +374,80 @@ export function usePositionMenu(
     }
   }, [ouvert]);
   return { versLeHaut, hauteurMax, decalageX };
+}
+
+/* ------------------------------------------------------------------
+ * LE PANNEAU FLOTTANT DES LISTES DÉROULANTES DE FORMULAIRE (volet
+ * 67) — pays / ville du client et du prospect.
+ *
+ * Demande de l'éditeur sur la modale « Ajouter un prospect » : «
+ * lorsqu'on ouvre le modal et le dropdown de sélection de ville, ça
+ * déborde le modal et une partie du dropdown est cachée. Ce n'est
+ * pas possible. Le dropdown ne doit jamais déborder. » La modale
+ * (ModaleContenu) garde son contenu dans overflow-y-auto : tout
+ * panneau posé EN ABSOLU dans le formulaire est ROGNÉ au bord de la
+ * modale dès qu'il descend plus bas — ou pousse une barre de
+ * défilement.
+ *
+ * LA SOLUTION : le panneau est rendu dans un PORTAL (document.body)
+ * en position FIXE — plus AUCUN ancêtre ne peut le rogner, ni la
+ * modale ni aucune carte. Il se cale sur le bouton qui l'ouvre
+ * (mêmes largeur et bord gauche), s'ouvre vers le bas s'il y a de
+ * la place, SINON VERS LE HAUT, sa hauteur s'ajuste à l'espace réel
+ * de la fenêtre (moins la zone de recherche), et il RECALCULE sa
+ * position au moindre défilement — y compris celui du contenu de
+ * la modale (écouteur en phase de capture) — ou au
+ * redimensionnement : il reste collé à son bouton, toujours
+ * entièrement visible à l'écran.
+ * ------------------------------------------------------------------ */
+export function usePanneauFlottant(
+  ouvert: boolean,
+  racine: React.RefObject<HTMLDivElement | null>,
+): {
+  /** À poser sur le panneau du portal (le clic dedans n'est pas un clic « dehors »). */
+  panneau: React.RefObject<HTMLDivElement | null>;
+  /** Hauteur max déjà ajustée pour la zone de recherche du panneau. */
+  hauteurMax: number;
+  /** Style fixe calé sur le bouton (left/width/top ou bottom). */
+  style: React.CSSProperties;
+} {
+  const panneau = useRef<HTMLDivElement | null>(null);
+  const [hauteurMax, setHauteurMax] = useState(240);
+  const [style, setStyle] = useState<React.CSSProperties>({ position: "fixed", left: -9999, top: -9999 });
+
+  React.useLayoutEffect(() => {
+    if (!ouvert) return;
+    const MARGE = 8;
+    const caler = () => {
+      const bouton = racine.current?.getBoundingClientRect();
+      if (!bouton || bouton.width === 0) return;
+      const dessous = window.innerHeight - bouton.bottom - MARGE;
+      const dessus = bouton.top - MARGE;
+      const versLeHaut = dessous < 260 && dessus > dessous;
+      /* ~64 px sont réservés à la zone de recherche au sommet du
+       * panneau : la liste tient dans le reste. */
+      setHauteurMax(Math.max(120, Math.min(320, (versLeHaut ? dessus : dessous) - 64)));
+      setStyle({
+        position: "fixed",
+        left: Math.round(bouton.left),
+        width: Math.round(bouton.width),
+        ...(versLeHaut
+          ? { bottom: Math.round(window.innerHeight - bouton.top + MARGE), top: undefined }
+          : { top: Math.round(bouton.bottom + MARGE), bottom: undefined }),
+      });
+    };
+    caler();
+    window.addEventListener("resize", caler);
+    /* la phase de CAPTURE attrape le défilement du contenu de la
+     * modale (l'événement scroll des éléments ne bouillonne pas). */
+    document.addEventListener("scroll", caler, true);
+    return () => {
+      window.removeEventListener("resize", caler);
+      document.removeEventListener("scroll", caler, true);
+    };
+  }, [ouvert, racine]);
+
+  return { panneau, hauteurMax, style };
 }
 
 /** Menu déroulant générique en BOUTON ICÔNE. */
@@ -374,7 +468,12 @@ export function MenuIcone({
 }) {
   const [ouvert, setOuvert] = useState(false);
   const racine = useRef<HTMLDivElement>(null);
-  const { versLeHaut, hauteurMax } = usePositionMenu(ouvert, racine);
+  const panneau = useRef<HTMLDivElement>(null);
+  /* VOLET 67 — LE PANNEAU EST MESURÉ ET CALÉ HORIZONTALEMENT (lui
+   * aussi) : le calage respecte son ANCRE (gauche/droite) et le
+   * resserre dans la fenêtre — le menu de tri comme tous les
+   * autres ne déborde PLUS JAMAIS l'écran. */
+  const { versLeHaut, hauteurMax, decalageX } = usePositionMenu(ouvert, racine, panneau, aligne);
 
   useEffect(() => {
     function clicDehors(e: MouseEvent) {
@@ -419,9 +518,10 @@ export function MenuIcone({
       </button>
       {ouvert ? (
         <div
+          ref={panneau}
           role="menu"
-          className={`scroll-slim absolute z-50 ${aligne === "gauche" ? "left-0" : "right-0"} ${versLeHaut ? "bottom-full mb-2" : "mt-2"} ${largeur} overflow-y-auto rounded-xl border border-[#e4e4e4]/15 bg-[#1c1c1c] p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)]`}
-          style={{ maxHeight: hauteurMax }}
+          style={{ maxHeight: hauteurMax, left: decalageX }}
+          className={`scroll-slim absolute z-50 ${versLeHaut ? "bottom-full mb-2" : "mt-2"} ${largeur} overflow-y-auto rounded-xl border border-[#e4e4e4]/15 bg-[#1c1c1c] p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)]`}
         >
           {children(() => setOuvert(false))}
         </div>

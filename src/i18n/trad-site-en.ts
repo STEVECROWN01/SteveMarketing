@@ -193,7 +193,10 @@ export const TRAD_SITE: Record<string, string> = {
      chaîne strictement identique. */
   "DÉVELOPPER VOTRE VISIBILITÉ": "GROW YOUR VISIBILITY",
   "Votre site est prêt. Maintenant, faisons-le connaître.": "Your site is ready. Now let's make it known.",
-  "Développez votre présence sur Facebook et Instagram grâce à des campagnes publicitaires ciblées et structurées autour de vos objectifs.": "Grow your presence on Facebook and Instagram with targeted advertising campaigns structured around your goals.",
+  /* VOLET 84 — clé DOUBLÉE (volets 67-83) retirée : « Développez
+     votre présence sur Facebook et Instagram… » vit déjà plus haut
+     (section 08), valeur strictement identique — tsc refusait
+     les doublons (TS1117). */
   "Référencement approfondi sur les moteurs de recherche": "In-depth search engine optimization",
   "Améliorez votre positionnement sur Google, renforcez votre visibilité et attirez des visiteurs sur la durée, sans dépendre de la publicité, grâce à une stratégie de référencement adaptée à votre marché.": "Improve your positioning on Google, strengthen your visibility, and attract visitors over the long term, without depending on paid advertising, thanks to an SEO strategy tailored to your market.",
   "Discuter De Ma Stratégie Digitale": "Discuss My Digital Strategy",
@@ -287,7 +290,9 @@ export const TRAD_SITE: Record<string, string> = {
   "Méthode": "Method",
   "Méthode — Comment je travaille | Stevens Akpovi": "Method — How I Work | Stevens Akpovi",
   "La méthode de Stevens Akpovi : compréhension de votre activité, parcours de vos visiteurs, conception, rédaction, développement et mise en ligne.": "Stevens Akpovi's method: understanding your business, your visitors' journey, design, copywriting, development, and launch.",
-  "Référencement SEO": "SEO",
+  /* VOLET 84 — clé DOUBLÉE (volets 67-83) retirée : « Référencement
+     SEO » vit déjà plus haut, valeur identique — tsc refusait les
+     doublons (TS1117). */
   "Référencement SEO — Positionnement Google | Stevens Akpovi": "SEO — Google Rankings | Stevens Akpovi",
   "Améliorez votre positionnement sur Google et attirez des visiteurs sur la durée, sans dépendre de la publicité : référencement adapté à votre marché.": "Improve your Google rankings and attract visitors over the long term, without depending on paid advertising: SEO tailored to your market.",
   "Publicité Meta Ads": "Meta Ads",

@@ -356,6 +356,18 @@ export async function POST(req: NextRequest) {
           prospects: [],
         };
         classeur.lots.push(lot);
+      } else {
+        /* VOLET 84 — le lot « Ajout manuel » VIT AVEC SES AJOUTS
+         * (demande de l'éditeur : « peu importe ce que je fais, ce
+         * que je viens d'ajouter n'est pas en haut ») : créé une
+         * seule fois à sa première utilisation, sa date restait
+         * FIGÉE à ce premier jour — le prospect tout frais
+         * rejoignait un lot daté d'un ancien jour, qui restait en
+         * milieu de tableau même avec le tri « plus récents
+         * d'abord ». Chaque ajout RAFRAÎCHIT la date du lot : son
+         * entête porte le dernier ajout, et le tri chronologique
+         * des lots le ramène NATURELLEMENT EN TÊTE. */
+        lot.importeLe = maintenant;
       }
       const prospect: ProspectEnregistre = {
         id: `manuel-${maintenant.replace(/[-:TZ.]/g, "").slice(0, 14)}-${Math.random().toString(36).slice(2, 6)}`,

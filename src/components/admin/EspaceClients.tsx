@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Briefcase,
   ChevronDown,
@@ -33,6 +34,7 @@ import {
   ModaleContenu,
   Pastille,
   styleInput,
+  usePanneauFlottant,
   usePositionMenu,
 } from "./elements";
 import { MockupsLive } from "./MockupsLive";
@@ -646,37 +648,50 @@ export function EspaceClients({
             Adresse et Activité se replient sous xl (la donnée vit
             aussi dans la fiche complète). */}
         <Carte className="hidden overflow-x-clip lg:block">
-            <table className="w-full border-collapse text-left">
+            {/* VOLET 84 — L'ENTÊTE SUIT LES COINS ARRONDIS DE LA CARTE
+                (comme le tableau des prospects) : en border-collapse,
+                le fond carré de la ligne d'entête peignait PAR-DESSUS
+                les coins arrondis de la carte. border-separate
+                (écart 0, même rendu) : le fond vit sur CHAQUE
+                cellule d'entête, les DEUX cellules d'angle suivent le
+                rayon INTÉRIEUR de la carte (15 px) ; les bordures des
+                lignes vivent sur les cellules (la dernière n'en
+                porte pas — le cadre de la carte ferme la table). */}
+            <table className="w-full border-separate border-spacing-0 text-left">
               <thead>
-                <tr className="border-b border-[#e4e4e4]/15 bg-[#1c1c1c] text-[10px] font-semibold uppercase tracking-[0.14em] text-[#c8c8c8]">
-                  <th className="px-4 py-3">Client</th>
+                <tr className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#c8c8c8]">
+                  <th className="rounded-tl-[15px] border-b border-[#e4e4e4]/15 bg-[#1c1c1c] px-4 py-3">Client</th>
                   {/* L'ADRESSE CLIQUABLE (volet 58 : « au niveau de la
                       colonne ville, ça doit être la colonne adresse —
                       l'adresse client sera l'adresse géographique et
                       ce sera cliquable… Google Maps pour localiser le
                       client ») — repliée sous xl (volet 64). */}
-                  <th className="hidden px-3 py-3 xl:table-cell">Adresse</th>
-                  <th className="px-3 py-3">Téléphone</th>
-                  <th className="px-3 py-3">Email</th>
-                  <th className="hidden px-3 py-3 xl:table-cell">Activité</th>
+                  <th className="hidden border-b border-[#e4e4e4]/15 bg-[#1c1c1c] px-3 py-3 xl:table-cell">Adresse</th>
+                  <th className="border-b border-[#e4e4e4]/15 bg-[#1c1c1c] px-3 py-3">Téléphone</th>
+                  <th className="border-b border-[#e4e4e4]/15 bg-[#1c1c1c] px-3 py-3">Email</th>
+                  <th className="hidden border-b border-[#e4e4e4]/15 bg-[#1c1c1c] px-3 py-3 xl:table-cell">Activité</th>
                   {/* LA COLONNE « DOC » (volet 58) : le menu déroulant
                       qui ouvre le document lié en aperçu — ou propose
                       de le lier (document commercial, devis,
                       facture). */}
-                  <th className="px-3 py-3">Doc</th>
-                  <th className="px-3 py-3 text-right">Actions</th>
+                  <th className="border-b border-[#e4e4e4]/15 bg-[#1c1c1c] px-3 py-3">Doc</th>
+                  <th className="border-b border-[#e4e4e4]/15 bg-[#1c1c1c] px-3 py-3 text-right">Actions</th>
                   {/* LE STATUT EN DERNIÈRE COLONNE (volet 58),
                       renommé simplement « Statut ». */}
-                  <th className="px-3 py-3">Statut</th>
+                  <th className="rounded-tr-[15px] border-b border-[#e4e4e4]/15 bg-[#1c1c1c] px-3 py-3">Statut</th>
                 </tr>
               </thead>
               <tbody>
-                {clients.map((c) => {
+                {clients.map((c, iClient) => {
+                  /* la bordure du bas vit sur les cellules
+                   * (border-separate) ; la dernière ligne
+                   * s'appuie sur le cadre de la carte. */
+                  const bordBas = iClient < clients.length - 1 ? " border-b border-[#e4e4e4]/8" : "";
                   const maps = lienMapsClient(c);
                   return (
-                    <tr key={c.id} className="border-b border-[#e4e4e4]/8 align-top hover:bg-[#e4e4e4]/4">
+                    <tr key={c.id} className="group align-top hover:bg-[#e4e4e4]/4">
                       {/* Client — cliquable : la fiche complète */}
-                      <td className="max-w-[220px] px-4 py-3">
+                      <td className={`max-w-[220px] px-4 py-3${bordBas}`}>
                         <button
                           type="button"
                           onClick={() => setFiche(c)}
@@ -698,7 +713,7 @@ export function EspaceClients({
                           Maps localise le client (volet 58) ; repliée
                           sous xl (volet 64 : la table tient sans
                           défilement). */}
-                      <td className="hidden max-w-[180px] px-3 py-3 text-xs leading-snug xl:table-cell">
+                      <td className={`hidden max-w-[180px] px-3 py-3 text-xs leading-snug xl:table-cell${bordBas}`}>
                         {maps ? (
                           <a
                             href={maps}
@@ -714,7 +729,7 @@ export function EspaceClients({
                           <span className="italic text-[#c8c8c8]/50">—</span>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-xs">
+                      <td className={`whitespace-nowrap px-3 py-3 text-xs${bordBas}`}>
                         {c.telephone ? (
                           <a href={`tel:${c.telephone.replace(/\s+/g, "")}`} className="text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]">
                             {c.telephone}
@@ -723,7 +738,7 @@ export function EspaceClients({
                           <span className="text-[#c8c8c8]/50">—</span>
                         )}
                       </td>
-                      <td className="max-w-[180px] px-3 py-3 text-xs">
+                      <td className={`max-w-[180px] px-3 py-3 text-xs${bordBas}`}>
                         {c.email ? (
                           <a href={`mailto:${c.email}`} className="break-words text-[#e4e4e4] underline decoration-[#e4e4e4]/40 underline-offset-2 hover:decoration-[#e4e4e4]">
                             {c.email}
@@ -732,14 +747,14 @@ export function EspaceClients({
                           <span className="text-[#c8c8c8]/50">—</span>
                         )}
                       </td>
-                      <td className="hidden max-w-[170px] px-3 py-3 text-xs leading-snug text-[#c8c8c8] xl:table-cell">{c.activite || "—"}</td>
+                      <td className={`hidden max-w-[170px] px-3 py-3 text-xs leading-snug text-[#c8c8c8] xl:table-cell${bordBas}`}>{c.activite || "—"}</td>
                       {/* LA COLONNE « DOC » — le menu déroulant du
                           document (volet 58) : ouvre le document lié
                           en APERÇU, ou propose de le LIER. */}
-                      <td className="px-3 py-3">
+                      <td className={`px-3 py-3${bordBas}`}>
                         <MenuDocClient client={c} onChoisir={(type) => ouvrirDoc(c, type)} />
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-right">
+                      <td className={`whitespace-nowrap px-3 py-3 text-right${bordBas}`}>
                         <div className="inline-flex items-center gap-1.5">
                           {c.travail ? (
                             <BoutonIcone titre="Modifier le travail livré" onClick={() => ouvrirTravail(c)}>
@@ -763,7 +778,7 @@ export function EspaceClients({
                           (volet 58), organisé comme l'espace
                           Prospects : le menu déroulant COLORÉ (fond
                           du statut, texte lisible). */}
-                      <td className="px-3 py-3">
+                      <td className={`px-3 py-3${bordBas}`}>
                         <MenuStatut
                           valeur={c.statut}
                           options={STATUTS_CLIENT}
@@ -1472,20 +1487,45 @@ async function chargerVillesClients(): Promise<Record<string, [string, number][]
   return cacheVillesClients;
 }
 
-/** Le dropdown du PAYS du client (drapeau + recherche). */
+/** Le dropdown du PAYS du client (drapeau + recherche).
+ *
+ * VOLET 84 — LE PANNEAU VIT EN PORTAL FIXE (usePanneauFlottant,
+ * demande de l'éditeur : « le dropdown de sélection de ville DÉBORDE
+ * le modal et une partie est cachée — le dropdown ne doit jamais
+ * déborder ») : dans les modales d'ajout / d'édition, l'ancien
+ * panneau absolu était ROGNÉ par le bord de la modale (contenu en
+ * overflow-y-auto). Rendu dans document.body en position fixe, il
+ * ne peut plus être rogné par qui que ce soit : il reste calé sur
+ * son bouton (même largeur, même bord gauche), s'ouvre vers le bas
+ * ou VERS LE HAUT selon la place réelle, recalcule sa position au
+ * moindre défilement (y compris celui du contenu de la modale) et
+ * se referme à Échap. Le clic DANS le panneau n'est pas un clic
+ * « dehors ». */
 export function ComboPaysClient({ valeur, onChange }: { valeur: string; onChange: (pays: string) => void }) {
   const [ouvert, setOuvert] = useState(false);
   const [recherche, setRecherche] = useState("");
   const racine = useRef<HTMLDivElement>(null);
-  const { versLeHaut, hauteurMax } = usePositionMenu(ouvert, racine);
+  const { panneau, hauteurMax, style } = usePanneauFlottant(ouvert, racine);
 
   useEffect(() => {
     function clicDehors(e: MouseEvent) {
-      if (racine.current && !racine.current.contains(e.target as Node)) setOuvert(false);
+      const cible = e.target as Node;
+      if (racine.current?.contains(cible) || panneau.current?.contains(cible)) return;
+      setOuvert(false);
     }
     document.addEventListener("mousedown", clicDehors);
     return () => document.removeEventListener("mousedown", clicDehors);
   }, []);
+
+  /* ÉCHAP referme le panneau, comme les menus du back-office. */
+  useEffect(() => {
+    if (!ouvert) return;
+    function surTouche(e: KeyboardEvent) {
+      if (e.key === "Escape") setOuvert(false);
+    }
+    document.addEventListener("keydown", surTouche);
+    return () => document.removeEventListener("keydown", surTouche);
+  }, [ouvert]);
 
   const correspondances = useMemo(() => {
     const q = recherche.trim().toLowerCase();
@@ -1508,43 +1548,49 @@ export function ComboPaysClient({ valeur, onChange }: { valeur: string; onChange
         <ChevronDown className={`h-4 w-4 shrink-0 text-[#c8c8c8] transition-transform ${ouvert ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       {ouvert ? (
-        <div
-          className={`absolute z-40 w-full rounded-xl border border-[#e4e4e4]/15 bg-[#1c1c1c] shadow-[0_18px_50px_rgba(0,0,0,0.55)] ${versLeHaut ? "bottom-full mb-2" : "mt-2"}`}
-        >
-          <div className="border-b border-[#e4e4e4]/10 p-2">
-            <input
-              className="w-full rounded-lg border border-[#e4e4e4]/18 bg-[#232323] px-3 py-2 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:border-[#e4e4e4] focus:outline-none"
-              value={recherche}
-              onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Rechercher un pays…"
-              autoFocus
-            />
-          </div>
-          <ul role="listbox" className="scroll-slim overflow-y-auto py-1" style={{ maxHeight: hauteurMax }}>
-            {correspondances.map((p) => (
-              <li key={p.code}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={valeur === p.nom}
-                  className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2 text-left text-sm text-white hover:bg-[#e4e4e4]/8"
-                  onClick={() => {
-                    onChange(p.nom);
-                    setOuvert(false);
-                    setRecherche("");
-                  }}
-                >
-                  <DrapeauClient code={p.code} />
-                  <span>{p.nom}</span>
-                  <span className="ml-auto shrink-0 text-[10px] text-[#c8c8c8]/60">{indicatif(p.code)}</span>
-                </button>
-              </li>
-            ))}
-            {correspondances.length === 0 ? (
-              <li className="px-3.5 py-3 text-sm text-[#c8c8c8]/70">Aucun pays de ce nom.</li>
-            ) : null}
-          </ul>
-        </div>
+        createPortal(
+          <div
+            ref={panneau}
+            data-combo-panneau="pays"
+            className="z-[110] rounded-xl border border-[#e4e4e4]/15 bg-[#1c1c1c] shadow-[0_18px_50px_rgba(0,0,0,0.55)]"
+            style={style}
+          >
+            <div className="border-b border-[#e4e4e4]/10 p-2">
+              <input
+                className="w-full rounded-lg border border-[#e4e4e4]/18 bg-[#232323] px-3 py-2 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:border-[#e4e4e4] focus:outline-none"
+                value={recherche}
+                onChange={(e) => setRecherche(e.target.value)}
+                placeholder="Rechercher un pays…"
+                autoFocus
+              />
+            </div>
+            <ul role="listbox" className="scroll-slim overflow-y-auto py-1" style={{ maxHeight: hauteurMax }}>
+              {correspondances.map((p) => (
+                <li key={p.code}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={valeur === p.nom}
+                    className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2 text-left text-sm text-white hover:bg-[#e4e4e4]/8"
+                    onClick={() => {
+                      onChange(p.nom);
+                      setOuvert(false);
+                      setRecherche("");
+                    }}
+                  >
+                    <DrapeauClient code={p.code} />
+                    <span>{p.nom}</span>
+                    <span className="ml-auto shrink-0 text-[10px] text-[#c8c8c8]/60">{indicatif(p.code)}</span>
+                  </button>
+                </li>
+              ))}
+              {correspondances.length === 0 ? (
+                <li className="px-3.5 py-3 text-sm text-[#c8c8c8]/70">Aucun pays de ce nom.</li>
+              ) : null}
+            </ul>
+          </div>,
+          document.body,
+        )
       ) : null}
     </div>
   );
@@ -1564,15 +1610,29 @@ export function ComboVillesClient({
   const [recherche, setRecherche] = useState("");
   const [villes, setVilles] = useState<[string, number][]>([]);
   const racine = useRef<HTMLDivElement>(null);
-  const { versLeHaut, hauteurMax } = usePositionMenu(ouvert, racine);
+  /* VOLET 84 — le panneau vit EN PORTAL FIXE : jamais rogné par la
+   * modale (voir ComboPaysClient). */
+  const { panneau, hauteurMax, style } = usePanneauFlottant(ouvert, racine);
 
   useEffect(() => {
     function clicDehors(e: MouseEvent) {
-      if (racine.current && !racine.current.contains(e.target as Node)) setOuvert(false);
+      const cible = e.target as Node;
+      if (racine.current?.contains(cible) || panneau.current?.contains(cible)) return;
+      setOuvert(false);
     }
     document.addEventListener("mousedown", clicDehors);
     return () => document.removeEventListener("mousedown", clicDehors);
   }, []);
+
+  /* ÉCHAP referme le panneau, comme les menus du back-office. */
+  useEffect(() => {
+    if (!ouvert) return;
+    function surTouche(e: KeyboardEvent) {
+      if (e.key === "Escape") setOuvert(false);
+    }
+    document.addEventListener("keydown", surTouche);
+    return () => document.removeEventListener("keydown", surTouche);
+  }, [ouvert]);
 
   /* Les villes du pays choisi.
    * VOLET 82 — RÈGLES REACT : plus AUCUN setState SYNCHRONE dans le
@@ -1611,44 +1671,50 @@ export function ComboVillesClient({
         <ChevronDown className={`h-4 w-4 shrink-0 text-[#c8c8c8] transition-transform ${ouvert ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       {ouvert ? (
-        <div
-          className={`absolute z-40 w-full rounded-xl border border-[#e4e4e4]/15 bg-[#1c1c1c] shadow-[0_18px_50px_rgba(0,0,0,0.55)] ${versLeHaut ? "bottom-full mb-2" : "mt-2"}`}
-        >
-          <div className="border-b border-[#e4e4e4]/10 p-2">
-            <input
-              className="w-full rounded-lg border border-[#e4e4e4]/18 bg-[#232323] px-3 py-2 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:border-[#e4e4e4] focus:outline-none"
-              value={recherche}
-              onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Rechercher une ville…"
-              autoFocus
-            />
-          </div>
-          <ul role="listbox" className="scroll-slim overflow-y-auto py-1" style={{ maxHeight: hauteurMax }}>
-            {correspondances.map(([nom, population]) => (
-              <li key={nom}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={valeur === nom}
-                  className="flex w-full cursor-pointer items-baseline justify-between gap-2 px-3.5 py-2 text-left text-sm text-white hover:bg-[#e4e4e4]/8"
-                  onClick={() => {
-                    onChange(nom);
-                    setOuvert(false);
-                    setRecherche("");
-                  }}
-                >
-                  <span>{nom}</span>
-                  <span className="shrink-0 text-[10px] text-[#c8c8c8]/60">
-                    {population.toLocaleString("fr-FR")} hab.
-                  </span>
-                </button>
-              </li>
-            ))}
-            {correspondances.length === 0 ? (
-              <li className="px-3.5 py-3 text-sm text-[#c8c8c8]/70">Aucune ville de ce nom.</li>
-            ) : null}
-          </ul>
-        </div>
+        createPortal(
+          <div
+            ref={panneau}
+            data-combo-panneau="ville"
+            className="z-[110] rounded-xl border border-[#e4e4e4]/15 bg-[#1c1c1c] shadow-[0_18px_50px_rgba(0,0,0,0.55)]"
+            style={style}
+          >
+            <div className="border-b border-[#e4e4e4]/10 p-2">
+              <input
+                className="w-full rounded-lg border border-[#e4e4e4]/18 bg-[#232323] px-3 py-2 text-sm text-white placeholder:text-[#c8c8c8]/45 focus:border-[#e4e4e4] focus:outline-none"
+                value={recherche}
+                onChange={(e) => setRecherche(e.target.value)}
+                placeholder="Rechercher une ville…"
+                autoFocus
+              />
+            </div>
+            <ul role="listbox" className="scroll-slim overflow-y-auto py-1" style={{ maxHeight: hauteurMax }}>
+              {correspondances.map(([nom, population]) => (
+                <li key={nom}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={valeur === nom}
+                    className="flex w-full cursor-pointer items-baseline justify-between gap-2 px-3.5 py-2 text-left text-sm text-white hover:bg-[#e4e4e4]/8"
+                    onClick={() => {
+                      onChange(nom);
+                      setOuvert(false);
+                      setRecherche("");
+                    }}
+                  >
+                    <span>{nom}</span>
+                    <span className="shrink-0 text-[10px] text-[#c8c8c8]/60">
+                      {population.toLocaleString("fr-FR")} hab.
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {correspondances.length === 0 ? (
+                <li className="px-3.5 py-3 text-sm text-[#c8c8c8]/70">Aucune ville de ce nom.</li>
+              ) : null}
+            </ul>
+          </div>,
+          document.body,
+        )
       ) : null}
     </div>
   );

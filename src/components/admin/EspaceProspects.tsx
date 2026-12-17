@@ -1085,20 +1085,49 @@ export function EspaceProspects({
               replient (elles reviennent au rapport complet) pour que
               les colonnes restantes respirent sans jamais déborder. */}
           <Carte className="hidden overflow-x-clip lg:block">
-            <table className="w-full border-collapse text-left">
+            {/* VOLET 84 — L'ENTÊTE DU TABLEAU SUIT LES COINS ARRONDIS
+                DE LA CARTE (demande de l'éditeur : « dans le top
+                right corner et top left corner, on constate que le
+                tableau a des border radius en arrière mais le fond
+                du header du tableau ne suit pas ce border radius —
+                corrige ça ») : en border-collapse, le fond carré de
+                la ligne d'entête peignait PAR-DESSUS les coins
+                arrondis de la carte. Le tableau passe en
+                border-separate (écart 0 — même rendu) : le fond
+                vit sur CHAQUE cellule d'entête et les DEUX
+                cellules d'angle suivent le rayon de la carte
+                (15 px = le rayon intérieur de la carte arrondie à
+                16 px moins sa bordure de 1 px). Les bordures des
+                lignes vivent désormais sur les cellules (en
+                separate, une bordure posée sur <tr> n'est pas
+                peinte) ; la DERNIÈRE ligne d'un lot n'en porte
+                pas — la bordure de 3 px de l'entête de lot
+                suivant, puis le cadre de la carte en bas de
+                table, assurent déjà la séparation, sans jamais
+                sortir des coins arrondis. */}
+            <table className="w-full border-separate border-spacing-0 text-left">
               <thead>
-                <tr className="border-b border-[#e4e4e4]/15 bg-[#1c1c1c] text-[10px] font-semibold uppercase tracking-[0.14em] text-[#c8c8c8]">
-                  {modeSelection ? <th className="w-10 px-2 py-3" aria-label="Sélection" /> : null}
-                  <th className="px-3 py-3">Entreprise</th>
-                  <th className="hidden px-2.5 py-3 xl:table-cell">Dirigeant</th>
-                  <th className="px-2.5 py-3">Email</th>
-                  <th className="px-2.5 py-3">Téléphone</th>
-                  <th className="hidden px-2.5 py-3 xl:table-cell">Adresse</th>
-                  <th className="px-2.5 py-3">Site web</th>
+                <tr className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#c8c8c8]">
+                  {modeSelection ? (
+                    <th
+                      className="w-10 rounded-tl-[15px] border-b border-[#e4e4e4]/15 bg-[#1c1c1c] px-2 py-3"
+                      aria-label="Sélection"
+                    />
+                  ) : null}
+                  <th
+                    className={`${modeSelection ? "" : "rounded-tl-[15px] "}border-b border-[#e4e4e4]/15 bg-[#1c1c1c] px-3 py-3`}
+                  >
+                    Entreprise
+                  </th>
+                  <th className="hidden border-b border-[#e4e4e4]/15 bg-[#1c1c1c] px-2.5 py-3 xl:table-cell">Dirigeant</th>
+                  <th className="border-b border-[#e4e4e4]/15 bg-[#1c1c1c] px-2.5 py-3">Email</th>
+                  <th className="border-b border-[#e4e4e4]/15 bg-[#1c1c1c] px-2.5 py-3">Téléphone</th>
+                  <th className="hidden border-b border-[#e4e4e4]/15 bg-[#1c1c1c] px-2.5 py-3 xl:table-cell">Adresse</th>
+                  <th className="border-b border-[#e4e4e4]/15 bg-[#1c1c1c] px-2.5 py-3">Site web</th>
                   {/* LA COLONNE UNIQUE « STATUT » (volet 55) — le menu
                       déroulant coloré qui remplace les deux colonnes à
                       cocher « Contacté » / « Converti ». */}
-                  <th className="px-2.5 py-3">Statut</th>
+                  <th className="rounded-tr-[15px] border-b border-[#e4e4e4]/15 bg-[#1c1c1c] px-2.5 py-3">Statut</th>
                 </tr>
               </thead>
                 {lotsAffiches.map((lot) => (
@@ -1115,13 +1144,19 @@ export function EspaceProspects({
                         {lot.prospects.length > 1 ? "s" : ""}
                       </td>
                     </tr>
-                    {lot.prospects.map((p) => {
+                    {lot.prospects.map((p, iLigne) => {
                       const maps = lienGoogleMaps(p);
+                      /* la bordure du bas vit sur les cellules
+                       * (border-separate) et disparaît sur la
+                       * dernière ligne du lot : l'entête du lot
+                       * suivant (3 px) ou le cadre de la carte
+                       * (bas de table) suffisent. */
+                      const bordBas = iLigne < lot.prospects.length - 1 ? " border-b border-[#e4e4e4]/8" : "";
                       return (
-                        <tr key={p.id} className="group border-b border-[#e4e4e4]/8 align-top hover:bg-[#e4e4e4]/4">
+                        <tr key={p.id} className="group align-top hover:bg-[#e4e4e4]/4">
                           {/* Sélection (mode sélection uniquement) */}
                           {modeSelection ? (
-                            <td className="px-2 py-3">
+                            <td className={`px-2 py-3${bordBas}`}>
                               <input
                                 type="checkbox"
                                 checked={selection.has(p.id)}
@@ -1132,7 +1167,7 @@ export function EspaceProspects({
                             </td>
                           ) : null}
                           {/* Entreprise — L'ÉTOILE puis LE RAPPORT COMPLET */}
-                          <td className="max-w-[190px] px-3 py-3">
+                          <td className={`max-w-[190px] px-3 py-3${bordBas}`}>
                             <div className="flex items-start gap-1.5">
                               <button
                                 type="button"
@@ -1172,7 +1207,7 @@ export function EspaceProspects({
                           {/* Dirigeant — replié sous xl (volet 64 : la
                               table tient sans défilement) ; la donnée
                               vit aussi dans le rapport complet. */}
-                          <td className="hidden max-w-[120px] px-2.5 py-3 text-xs xl:table-cell">
+                          <td className={`hidden max-w-[120px] px-2.5 py-3 text-xs xl:table-cell${bordBas}`}>
                             {p.dirigeant ? (
                               <span className="leading-snug text-white">{p.dirigeant}</span>
                             ) : (
@@ -1180,7 +1215,7 @@ export function EspaceProspects({
                             )}
                           </td>
                           {/* Email */}
-                          <td className="max-w-[150px] px-2.5 py-3 text-xs">
+                          <td className={`max-w-[150px] px-2.5 py-3 text-xs${bordBas}`}>
                             {p.email ? (
                               <a
                                 href={`mailto:${p.email}`}
@@ -1193,7 +1228,7 @@ export function EspaceProspects({
                             )}
                           </td>
                           {/* Téléphone */}
-                          <td className="whitespace-nowrap px-3 py-3 text-xs">
+                          <td className={`whitespace-nowrap px-3 py-3 text-xs${bordBas}`}>
                             {p.telephone ? (
                               <a
                                 href={`tel:${p.telephone.replace(/\s+/g, "")}`}
@@ -1208,7 +1243,7 @@ export function EspaceProspects({
                           {/* Adresse — CLIQUABLE : Google Maps localisé
                               (repliée sous xl, volet 64 : la table
                               tient sans défilement). */}
-                          <td className="hidden max-w-[160px] px-2.5 py-3 text-xs leading-snug xl:table-cell">
+                          <td className={`hidden max-w-[160px] px-2.5 py-3 text-xs leading-snug xl:table-cell${bordBas}`}>
                             {maps ? (
                               <a
                                 href={maps}
@@ -1225,7 +1260,7 @@ export function EspaceProspects({
                             )}
                           </td>
                           {/* Site web — le diagnostic suit le prospect. */}
-                          <td className="max-w-[180px] px-2.5 py-3 text-xs">
+                          <td className={`max-w-[180px] px-2.5 py-3 text-xs${bordBas}`}>
                             {p.siteWeb ? (
                               <>
                                 <a
@@ -1267,7 +1302,7 @@ export function EspaceProspects({
                               deux coches. « Signé » transfère le
                               prospect vers l'espace Clients 2 secondes
                               plus tard. */}
-                          <td className="whitespace-nowrap px-2.5 py-3">
+                          <td className={`whitespace-nowrap px-2.5 py-3${bordBas}`}>
                             <MenuStatutProspect
                               prospect={p}
                               onChoisir={(statut) => void choisirStatut(p, statut)}
